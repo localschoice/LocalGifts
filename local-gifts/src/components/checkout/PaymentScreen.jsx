@@ -35,20 +35,7 @@ import { useQuery } from '@tanstack/react-query';
 import { WrappedStoryPlayer } from '@/components/wrapped/WrappedStoryPlayer';
 import { useWrappedDraft } from '@/hooks/useWrapped';
 import { motion } from 'motion/react';
-import {
-  CreditCard,
-  Lock,
-  ShieldCheck,
-  User,
-  Video,
-  AlertCircle,
-  Loader2,
-  Send,
-  Clock3,
-  ChevronLeft,
-  Mail,
-  Play,
-} from 'lucide-react';
+import { CreditCard, Lock, ShieldCheck, User, Video, AlertCircle, Loader2, Send, Clock3, ChevronLeft, Mail, Play, ChevronRight } from 'lucide-react';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useResumeCheckoutIntent } from '@/hooks/useCheckoutIntent';
@@ -402,6 +389,8 @@ export function PaymentScreen() {
   const occasionRow = intent?.occasion ? occasionData?.occasions?.find((o) => o.value === intent.occasion) : null;
   const occasionLabel = occasionRow ? (locale === 'nl' ? occasionRow.label_nl : occasionRow.label_en) : null;
   const cardOn = intent?.card_enabled !== false;
+  // Checkout V7: the optional full Reveal preview needs a personalised Gift Reveal (Wrapped has its own story preview in its row)
+  const canPreviewReveal = withReveal && !isWrapped && cardOn;
   const cardQuote = intent?.card_display_name?.trim() || null;
   const buyerOk = EMAIL_RE.test((buyerEmail ?? '').trim());
   const showBuyerFields = buyerEditing || !buyerOk;
@@ -427,7 +416,7 @@ export function PaymentScreen() {
       <FlowHeader className="mx-auto max-w-lg lg:hidden" onBack={() => router.push(editHref)} />
       <div className="relative hidden border-b bg-background lg:block">
         <div className="mx-auto flex h-14 max-w-6xl items-center px-8">
-          <CheckoutStepper current="payment" steps={stepperSteps} />
+          {stepperSteps.length > 1 && <CheckoutStepper current="payment" steps={stepperSteps} />}
         </div>
         <CustomerLanguageToggle className="absolute right-8 top-1/2 -translate-y-1/2" />
       </div>
@@ -444,15 +433,11 @@ export function PaymentScreen() {
           </button>
           <div>
             {stepperSteps.length > 1 && <div className="mb-3 flex justify-center lg:hidden"><CheckoutStepper current="payment" steps={stepperSteps} /></div>}
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground lg:hidden" data-testid="pay-eyebrow">
-              {isFlow(flow)
-                ? t('pf.pay.eyebrow', 'Step {n} of {n} · Finish').replaceAll('{n}', String(stepperSteps.length))
-                : t('giftflow.pay.eyebrow', 'Step 3 of 3 · Finish')}
-            </p>
-            <h1 data-testid="pay-title" className="text-[32px] font-extrabold leading-[1.1] tracking-tight text-navy lg:text-[26px] lg:leading-tight">
-              {t('giftflow.pay.title', 'Review & pay')}
+            {/* Checkout V7 (24 Nov 2026): progress markers only (no "Step 3 of 3" line), then the page's own title + subtitle */}
+            <h1 data-testid="pay-title" className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy lg:text-[26px] lg:leading-tight">
+              {t('pf.pay.title', 'Your gift is almost ready.')}
             </h1>
-            <p className="mt-1 text-[15px] text-muted-foreground">{t('giftflow.pay.subtitle', 'Check your gift and pay securely.')}</p>
+            <p className="mt-1 text-[15px] text-muted-foreground" data-testid="pay-subtitle">{t('pf.pay.subtitle', 'Preview, review and pay for your gift.')}</p>
           </div>
         </div>
 
@@ -463,6 +448,24 @@ export function PaymentScreen() {
             <div className="lg:hidden">
               <ReviewGiftCard gift={gift} recipientName={recipientName} t={t} locale={locale} />
             </div>
+
+            {/* Checkout V7: the optional full Gift Reveal preview, right below the gift (not a separate step); closing it keeps everything. */}
+            {canPreviewReveal && (
+              <button
+                type="button"
+                onClick={() => setRevealOpen(true)}
+                className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#fde8ea] to-[#fdf1ee] p-3 text-left ring-1 ring-primary/15 transition-colors hover:from-[#fbdde1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                data-testid="pay-reveal-preview"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- small local illustration */}
+                <img src="/reveal/popup-envelope.jpg" alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-navy"><Play className="size-4 shrink-0 text-primary" aria-hidden="true" />{t('pf.pay.preview_reveal', 'Preview Gift Reveal')}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-navy/70">{t('pf.pay.preview_hint', 'See how the recipient will experience your gift.')}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
+              </button>
+            )}
 
             <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="divide-y divide-border rounded-2xl border border-border bg-card px-4" data-testid="pay-review">
               {/* Ontvanger & bezorging (a purchase for yourself: "Voor jezelf") */}
@@ -503,12 +506,6 @@ export function PaymentScreen() {
                       <p data-testid="review-card-state">{t('giftflow.pay.card_none', 'No personal card')}</p>
                     )}
                     {cardOn && hasVideo && <p className="mt-0.5 inline-flex items-center gap-1" data-testid="review-video"><Video className="size-3.5" aria-hidden="true" />{t('giftflow.pay.with_video', 'With video message')}</p>}
-                    {/* #54 (24 Nov 2026): the personalised Gift Reveal can be watched once more here, right before paying (the same preview as in the editor). */}
-                    {!isWrapped && cardOn && (
-                      <button type="button" onClick={() => setRevealOpen(true)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary/30 bg-accent/40 px-3 text-sm font-bold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="pay-reveal-preview">
-                        <Play className="size-4" aria-hidden="true" />{t('pf.pay.preview_reveal', 'Watch your Gift Reveal')}
-                      </button>
-                    )}
                   </ReviewRow>
                 </div>
               )}

@@ -229,8 +229,8 @@ export default function LgInstanceDetailSheet({ instanceId, open, onOpenChange }
                   both keyed off price_paid_cents, untouched by this. */}
               {(instance.service_fee_cents != null || instance.video_fee_cents != null) && (
                 <>
-                  <Row label="Gift Service" value={euros(instance.service_fee_cents)} />
-                  {instance.video_fee_cents > 0 && <Row label="Gift Service – Video" value={euros(instance.video_fee_cents)} />}
+                  <Row label="Gift service" value={euros(instance.service_fee_cents)} />
+                  {instance.video_fee_cents > 0 && <Row label="Gift service – video" value={euros(instance.video_fee_cents)} />}
                   {/* instance.payment.amount_cents is the real, stored
                       Mollie total — used directly rather than re-summing
                       the parts, so this can never drift from what was

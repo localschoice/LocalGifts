@@ -127,8 +127,8 @@ test('receipt NL: paid lines, Gift Service (23 Nov 2026), no video row, no other
   await email.sendLgGiftBuyerReceiptEmail(receipt());
   const [m] = sent;
   assert.equal(m.to, 'buyer@stub.invalid');
-  assert.ok(m.html.includes('>Gift Service<') && m.html.includes('Incl. unieke QR-code') && m.html.includes('€1,99') && m.html.includes('€50,00') && m.html.includes('€51,99'));
-  assert.ok(!m.html.includes('Cadeaukaart') && !m.html.includes('Gift Service – Video'));
+  assert.ok(m.html.includes('>Gift service<') && m.html.includes('Incl. unieke QR-code') && m.html.includes('€1,99') && m.html.includes('€50,00') && m.html.includes('€51,99'));
+  assert.ok(!m.html.includes('Cadeaukaart') && !m.html.includes('Gift service – video'));
   assert.ok(!/Servicekosten<|Service fee<|andere servicekosten/i.test(m.html));
   sample('O01_receipt_NL', m);
 });
@@ -136,13 +136,13 @@ test('receipt NL: paid lines, Gift Service (23 Nov 2026), no video row, no other
 test('receipt EN with video: Gift Service + Gift Service – Video, video only because it was bought', async () => {
   await email.sendLgGiftBuyerReceiptEmail(receipt({ locale: 'en', amountCents: 5298, videoFeeCents: 99, cardStyle: 'wrapped' }));
   const [m] = sent;
-  assert.ok(m.html.includes('>Gift Service<') && m.html.includes('>Gift Service – Video<') && m.html.includes('€0.99') && m.html.includes('€52.98'));
+  assert.ok(m.html.includes('>Gift service<') && m.html.includes('>Gift service – video<') && m.html.includes('€0.99') && m.html.includes('€52.98'));
   sample('O01_receipt_video_EN', m);
 });
 
 test('receipt for yourself (23 Nov 2026): Gift Service row, and the Reveal-only link only when there is one', async () => {
   await email.sendLgGiftBuyerReceiptEmail(receipt({ isGift: false, recipientName: null, amountCents: 5199, cardFeeCents: 199 }));
-  assert.ok(sent[0].html.includes('>Gift Service<') && !sent[0].html.includes('/reveal-share/'));
+  assert.ok(sent[0].html.includes('>Gift service<') && !sent[0].html.includes('/reveal-share/'));
   sent.length = 0;
   await email.sendLgGiftBuyerReceiptEmail(receipt({ isGift: false, recipientName: null, amountCents: 5199, cardFeeCents: 199, revealShareToken: 'abcdefghijklmnopqrstuvwxyzABCDEF' }));
   assert.ok(sent[0].html.includes('/reveal-share/abcdefghijklmnopqrstuvwxyzABCDEF') && sent[0].html.includes('Deel je Gift Reveal'));

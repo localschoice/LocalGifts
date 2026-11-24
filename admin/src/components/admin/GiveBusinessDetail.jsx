@@ -15,6 +15,7 @@
  * already inside Locations) "Edit in Locations" link should show.
  */
 import { useState } from "react";
+import LocationLogoPanel from "@/components/admin/LocationLogoPanel";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -399,6 +400,11 @@ export default function GiveBusinessDetail({ id, backHref, backLabel = "Back", p
         <GiveFindHereEditor businessId={id} setting={business.find_here} />
 
         <GiveGooglePlaceEditor businessId={id} setting={business.google_place} businessName={business.name} />
+
+        {/* ── Store Page logo (#3, 24 Nov 2026): review the business upload or set / replace / remove it ── */}
+        <div className="space-y-3 lg:col-span-2" id="logo">
+          <LocationLogoPanel locationId={id} />
+        </div>
 
         {/* ── Business notes ─────────────────────────────────────────── */}
         <div className="space-y-3 lg:col-span-2">

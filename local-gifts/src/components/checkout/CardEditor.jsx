@@ -366,19 +366,17 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
   return (
     <section ref={rootRef} className="space-y-4" data-testid="card-editor" data-tab={tab} data-editing={editing ?? ''}>
       <div role="tablist" aria-label={t('pf.editor.title', 'Personalise your Gift Reveal')} className="flex items-center gap-2">
-        {[['opening', t('pf.editor.tab_opening', '1/2 Opening')], ['card', t('pf.editor.tab_card', '2/2 Card')]].map(([key, name], i) => (
+        {[['opening', t('pf.editor.tab_opening', 'Occasion')], ['card', t('pf.editor.tab_card', 'Message')]].map(([key, name]) => (
           <Fragment key={key}>
-            {i === 1 && <span aria-hidden="true" className="h-px w-3 shrink-0 bg-border" />}
             <button
               type="button"
               role="tab"
               aria-selected={tab === key}
               disabled={!!editing}
               onClick={() => setTab(key)}
-              className={cn('flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60', tab === key ? 'bg-[#fde4e4] font-bold text-[#b3122a]' : 'bg-muted text-navy hover:bg-muted/70')}
+              className={cn('flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60', tab === key ? 'bg-[#fde4e4] font-bold text-[#b3122a]' : 'border border-border bg-background text-navy hover:bg-muted/60')}
               data-testid={`card-tab-${key}`}
             >
-              {key === 'opening' && tab === 'card' && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
               <span className="truncate">{name}</span>
             </button>
           </Fragment>
@@ -402,8 +400,12 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
           </div>
         </div>
       ) : (
-        <div className={cn(CARD, 'min-h-[220px] pb-12')} data-testid="card-back">
-          {editing === 'back' && draft ? backEditFields() : backView()}
+        <div className="space-y-2">
+          {/* Checkout V7: the Message tab is the card back only */}
+          <h3 className="text-[17px] font-extrabold text-navy" data-testid="card-back-title">{t('pf.editor.back_title', 'Back of your card')}</h3>
+          <div className={cn(CARD, 'min-h-[220px] pb-12')} data-testid="card-back">
+            {editing === 'back' && draft ? backEditFields() : backView()}
+          </div>
         </div>
       )}
 

@@ -71,8 +71,8 @@ const waitPatch = async (page, st, pred, ms = 4000) => { const t0 = Date.now(); 
 const inView = (page, sel) => page.locator(sel).first().evaluate((el) => { el.scrollIntoView({ block: 'end' }); const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight + 0.5 && r.height > 0; }).catch(() => false);
 
 const T = {
-  nl: { stage1: '1/3', stage2: 'Gelegenheid & kaart', stage3: 'Bekijk & betaal', payTitle: 'Controleer & betaal', thanks: 'Bedankt', helper: 'Laat leeg om dit voorstel te gebruiken', skip: 'Gift Reveal overslaan', // #24 (24 Nov 2026) on: 'Inbegrepen', off: 'Geen persoonlijke kaart', for: 'Voor Mama', line1: 'Jij maakt', line2: 'gewone dagen leuker', f06: 'Ik zocht iets', unwrap: 'Pak mijn cadeau uit' },
-  en: { stage1: '1/3', stage2: 'Occasion & card', stage3: 'Review & pay', payTitle: 'Review & pay', thanks: 'Thank you', helper: 'Leave empty to use this suggestion', skip: 'Skip Gift Reveal', // #24 (24 Nov 2026) on: 'Included', off: 'No personal card', for: 'For Mama', line1: 'You make', line2: 'ordinary days brighter', f06: 'I looked for something', unwrap: 'Unwrap my gift' },
+  nl: { stage1: 'Ontvanger', stage2: 'Personaliseren', stage3: 'Afronden', payTitle: 'Bijna klaar om te verrassen.', /* Checkout V7 (24 Nov 2026) */ thanks: 'Bedankt', helper: 'Laat leeg om dit voorstel te gebruiken', skip: 'Gift Reveal overslaan', /* #24 (24 Nov 2026) */ on: 'Inbegrepen', off: 'Geen persoonlijke kaart', for: 'Voor Mama', line1: 'Jij maakt', line2: 'gewone dagen leuker', f06: 'Ik zocht iets', unwrap: 'Pak mijn cadeau uit' },
+  en: { stage1: 'Recipient', stage2: 'Personalisation', stage3: 'Checkout', payTitle: 'Your gift is almost ready.', /* Checkout V7 (24 Nov 2026) */ thanks: 'Thank you', helper: 'Leave empty to use this suggestion', skip: 'Skip Gift Reveal', /* #24 (24 Nov 2026) */ on: 'Included', off: 'No personal card', for: 'For Mama', line1: 'You make', line2: 'ordinary days brighter', f06: 'I looked for something', unwrap: 'Unwrap my gift' },
 };
 
 const WIDTHS = (process.env.WIDTHS || '375,390,430').split(',').map(Number);

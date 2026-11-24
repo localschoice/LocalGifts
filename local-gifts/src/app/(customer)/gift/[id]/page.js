@@ -240,7 +240,7 @@ function ServiceTotal({ t, priceCents }) {
   return (
     <div className="flex items-end justify-between gap-3 px-1" data-testid="gift-service-total">
       <div className="min-w-0">
-        <p className="text-[13px] font-bold text-navy">{t('pf.service', 'Gift Service')} <span data-testid="gift-service-fee">{formatEuro(GIFT_SERVICE_FEE_CENTS)}</span></p>
+        <p className="text-[13px] font-bold text-navy">{t('pf.service', 'Gift service')} <span data-testid="gift-service-fee">{formatEuro(GIFT_SERVICE_FEE_CENTS)}</span></p>
         <p className="text-[13px] text-navy/80">{t('pf.total_to_pay', 'Total to pay')}</p>
       </div>
       <p className="text-xl font-extrabold text-primary" data-testid="gift-total-to-pay">{formatEuro(priceCents + GIFT_SERVICE_FEE_CENTS)}</p>

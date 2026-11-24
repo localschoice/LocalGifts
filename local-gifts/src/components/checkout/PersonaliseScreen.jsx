@@ -903,6 +903,12 @@ function PersonaliseScreenInner({ initialMode }) {
     else router.back();
   };
   const stepperSteps = journeySteps({ isGift: someone, flow: form.flow, t });
+  // Checkout V7: which of the four pages this is (Recipient | Occasion | Message), for the title and subtitle
+  const pageKey = step === 'recipient' ? 'recipient' : editorStep ? (cardTab === 'card' ? 'message' : 'occasion') : 'personalise';
+  const pageSubtitle = pageKey === 'recipient' ? t('pf.recipient.subtitle', 'Choose the recipient and how you want to send the gift.')
+    : pageKey === 'occasion' ? t('pf.editor.occ_subtitle', 'Choose the occasion and personalise the front of your card.')
+      : pageKey === 'message' ? t('pf.editor.card_subtitle', 'Add your personal message and an optional video.')
+        : null;
   const toggleBase = 'flex h-12 items-center justify-center gap-2 rounded-2xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   const toggleOn = 'border-primary bg-accent text-primary';
   const toggleOff = 'border-transparent bg-muted text-navy hover:bg-muted/70';
@@ -1037,41 +1043,35 @@ function PersonaliseScreenInner({ initialMode }) {
       <main className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10 lg:px-8 lg:py-8">
         <div className="space-y-5 px-6 pb-5 lg:space-y-6 lg:rounded-3xl lg:border lg:border-border/80 lg:bg-card lg:p-8 lg:shadow-xs">
           <FlowHeader onBack={goBack} backLabel={t('common.back', 'Back')} className="-mx-6 lg:hidden" />
-          {!editorStep && <div className="flex justify-center lg:hidden"><CheckoutStepper current={step} steps={stepperSteps} /></div>}
-          {!editorStep && <div className="-mt-1 space-y-1 lg:hidden">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t('checkout.personalise.eyebrow', 'Your gift')}</p>
-            <h1 className="text-[32px] font-extrabold leading-[1.1] tracking-tight text-navy">{t('checkout.personalise.make_personal', 'Make it personal')}</h1>
-          </div>}
-          {!editorStep && <CheckoutGiftSummary gift={gift} priceOverrideCents={intent?.gift_amount_cents ?? intent?.amount_cents} variant="pill" className="lg:hidden" />}
-          <div className="hidden items-center gap-2 lg:flex">
+          {/* Checkout V7 (24 Nov 2026): the journey's progress markers on every page, then ONE title + subtitle per page (no eyebrow, no
+              second "Make it personal" heading): Recipient = "Voor wie is het cadeau?", editor tab Occasion = "Een bijzonder moment.",
+              tab Message = "Maak het persoonlijk.". Desktop shows the same heading next to its back button. */}
+          <div className="flex justify-center lg:hidden"><CheckoutStepper current={step} steps={stepperSteps} /></div>
+          <div className="flex items-start gap-2" data-testid="checkout-heading" data-page={pageKey}>
             <button
               type="button"
               onClick={goBack}
-              aria-label="Back"
-              className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-navy transition hover:bg-muted active:scale-95"
+              aria-label={t('common.back', 'Back')}
+              className="-ml-1 mt-0.5 hidden size-9 shrink-0 items-center justify-center rounded-full text-navy transition hover:bg-muted active:scale-95 lg:flex"
             >
               <ChevronLeft className="size-6" />
             </button>
-            <h1 className="text-[26px] font-extrabold leading-tight text-navy">
-              {t('checkout.personalise.make_personal', 'Make it personal')}
-            </h1>
-          </div>
-          {/* #24: the editor's own heading per screen (mock 1/2 Opening, 2/2 Kaart) */}
-          {editorStep && (
-            <div className="space-y-1 text-center" data-testid="editor-heading">
-              {cardTab === 'opening' ? (
-                <>
-                  <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-navy">{t('pf.editor.title', 'Personalise your Gift Reveal')}</h1>
-                  <p className="text-[14px] text-navy/70">{t('pf.editor.subtitle', 'Make it extra personal with a card and/or video.')}</p>
-                </>
-              ) : (
-                <>
-                  <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-navy">{t('pf.editor.card_title_a', 'Make it')} <em className="font-extrabold text-primary">{t('pf.editor.card_title_b', 'personal')}</em></h1>
-                  <p className="text-[14px] text-navy/70">{t('pf.editor.card_subtitle', 'Add your personal message.')}</p>
-                </>
-              )}
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy lg:text-[30px]" data-testid="checkout-title">
+                {pageKey === 'occasion' ? (
+                  <>{t('pf.editor.occ_title_a', 'A')} <em className="font-extrabold text-primary">{t('pf.editor.occ_title_b', 'special occasion.')}</em></>
+                ) : pageKey === 'message' ? (
+                  <>{t('pf.editor.card_title_a', 'Make it')} <em className="font-extrabold text-primary">{t('pf.editor.card_title_b', 'personal.')}</em></>
+                ) : pageKey === 'recipient' ? (
+                  t('pf.recipient.title', 'Who is the gift for?')
+                ) : (
+                  t('checkout.personalise.make_personal', 'Make it personal')
+                )}
+              </h1>
+              {pageSubtitle && <p className="text-[15px] leading-snug text-navy/70" data-testid="checkout-subtitle">{pageSubtitle}</p>}
             </div>
-          )}
+          </div>
+          {!editorStep && <CheckoutGiftSummary gift={gift} priceOverrideCents={intent?.gift_amount_cents ?? intent?.amount_cents} variant="pill" className="lg:hidden" />}
 
           <div aria-live="polite" className="space-y-2">
             {confirmRecipient && (

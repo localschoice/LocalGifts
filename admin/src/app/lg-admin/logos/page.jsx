@@ -31,7 +31,7 @@ export default function LogoReviewsPage() {
           <li key={item.location_id} className="space-y-3 rounded-xl border p-4" data-testid="admin-logo-queue-item">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-semibold">{item.name}{item.city ? <span className="font-normal text-muted-foreground"> · {item.city}</span> : null}</p>
-              <NextLink href={`/lg-admin/locations/${item.location_id}?tab=logo`} className="text-sm font-medium text-primary underline-offset-2 hover:underline">Open business</NextLink>
+              <NextLink href={`/lg-admin/locations/${item.location_id}?product=lg#logo`} className="text-sm font-medium text-primary underline-offset-2 hover:underline">Open business</NextLink>
             </div>
             <LocationLogoPanel locationId={item.location_id} compact onChanged={() => load()} />
           </li>

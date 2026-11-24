@@ -114,9 +114,10 @@ for (const width of WIDTHS) {
         ok(await page.getByTestId('gift-cta').isVisible(), `${tag} C03 bar stays sticky while scrolling`);
       }
       await self.click(); if (await page.getByTestId('pf-popup').waitFor({ timeout: 1500 }).then(() => true, () => false)) await page.getByTestId('pf-choose-editor').click(); // 24 Nov 2026 (#24): the popup only for a Surprise for several people
-      ok(await bar.locator('[aria-busy=true]').count() === 1 || page.url().includes('/personalise/self'), `${tag} C03 first tap locks both buttons`);
-      await page.waitForURL(/personalise\/self/, { timeout: 15000 }).catch(() => {});
-      ok(page.url().includes('/checkout/multi/personalise/self?amount=2500'), `${tag} C03 "${L.self}" reaches the existing self checkout`);
+      ok(await bar.locator('[aria-busy=true]').count() === 1 || page.url().includes('/checkout/multi/'), `${tag} C03 first tap locks both buttons`);
+      // #24 (24 Nov 2026): Zelf ontvangen on a Choice Gift goes straight to checkout (no popup, flow=none)
+      await page.waitForURL(/\/checkout\/multi\/(personalise\/self|payment)/, { timeout: 15000 }).catch(() => {});
+      ok(/\/checkout\/multi\/(personalise\/self\?amount=2500|payment)/.test(page.url()), `${tag} C03 "${L.self}" reaches the existing self checkout (${page.url().replace(APP, '')})`);
       await page.getByTestId('checkout-continue').waitFor({ timeout: 15000 }).catch(() => {});
       ok(await page.locator('#recipientName').count() === 0 && await page.locator('#personalMessage').count() === 0 && await page.getByTestId('reveal-preview-row').count() === 0, `${tag} C03 self path skips recipient, message and Reveal`);
       await page.goto(`${APP}/gift/none`, { waitUntil: 'networkidle' }); await page.getByTestId('gift-title').waitFor();

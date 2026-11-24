@@ -34,7 +34,7 @@ export function CheckoutPriceBreakdown({ intent, t, paymentFeeCents, totalCents 
         <div className="flex items-start justify-between gap-4">
           <span className="min-w-0">
             {/* 23 Nov 2026 brief: "Gift Service" EUR 1.99 on every purchase, with its fixed explanation. */}
-            <span data-testid="card-fee-label" className="block">{t('pf.service', 'Gift Service')}</span>
+            <span data-testid="card-fee-label" className="block">{t('pf.service', 'Gift service')}</span>
             <span data-testid="card-fee-hint" className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
               {t('pf.service_hint', 'Incl. unique QR code, digital Gift management & Gift Reveal.')}
             </span>
@@ -45,7 +45,7 @@ export function CheckoutPriceBreakdown({ intent, t, paymentFeeCents, totalCents 
       {hasVideoFee && (
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1">
-            <span data-testid="video-fee-label">{t('pf.video_fee', 'Gift Service – Video')}</span>
+            <span data-testid="video-fee-label">{t('pf.video_fee', 'Gift service – video')}</span>
             <Info className="size-3.5 text-muted-foreground/70" aria-hidden="true" />
           </span>
           <span>{formatEuroFull(intent?.video_fee_cents)}</span>
