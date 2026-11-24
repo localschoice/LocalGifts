@@ -1,0 +1,651 @@
+/* ===================================================
+   MY PASS PAGE — dark/gold member dashboard
+   Mobile-first. Breakpoints: 480 → 640 → 768 → 1024 → 1280
+   =================================================== */
+
+/* ── Local variable aliases (maps to existing site vars) ──────── */
+.mp-page {
+  --mp-font:        var(--lc-font);
+  --mp-accent-grad: linear-gradient(135deg, var(--lc-gold), var(--lc-gold-dark));
+
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── LC logo mark (text badge) ────────────────────── */
+.mp-logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--mp-accent-grad);
+  color: var(--lc-dark-text-primary);
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-family: var(--mp-font);
+  letter-spacing: -0.01em;
+}
+.mp-logo-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--lc-icon-filter-primary);
+}
+
+/* ── Page wrap ────────────────────────────────────── */
+.mp-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  /* Extra bottom padding clears the fixed BottomNav (shown up to 1024px) */
+  padding: 24px 16px 96px;
+}
+
+/* ── Empty / Loading / Error states ──────────────── */
+.mp-empty {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+  padding: 40px 20px;
+}
+
+.mp-empty-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--mp-accent-grad);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 22px;
+  font-family: var(--mp-font);
+  opacity: 0.5;
+}
+.mp-empty-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.mp-empty-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.mp-empty-sub {
+  font-size: 15px;
+  color: var(--lc-dark-text-secondary);
+  max-width: 380px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ── "No active pass" state (used for both no-pass and expired-pass) ─ */
+.mp-noactive-page-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  text-align: center;
+  margin: 4px 0 0;
+}
+
+.mp-noactive-icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+  border: 1.5px solid var(--lc-border-dark);
+  display: grid;
+  place-items: center;
+  color: var(--lc-dark-text-secondary);
+}
+
+.mp-noactive-cta {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 15px 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ===================================================
+   MOBILE FULLSCREEN
+   =================================================== */
+@media (max-width: 480px) {
+  body.mypass-mob-fullscreen .lc-footer {
+    display: none !important;
+  }
+}
+
+/* ===================================================
+   ACCOUNT SECTION
+   =================================================== */
+.mp-mob-account {
+  padding: 4px 0 20px;
+}
+
+.mp-mob-account-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.mp-mob-account-title {
+  font-family: var(--mp-font);
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.mp-mob-account-settings {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.mp-mob-account-settings:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.mp-mob-account-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mp-mob-account-avatar {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--lc-dark-surface);
+  border: 2px solid var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+  font-family: var(--mp-font);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.mp-mob-account-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.mp-mob-account-welcome {
+  color: var(--lc-dark-text-primary);
+  font-weight: 600;
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-mob-account-email {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  margin: 3px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-mob-account-edit {
+  margin-top: 12px;
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--mp-font);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.mp-mob-account-edit:hover {
+  border-color: var(--lc-gold-bright);
+  background: rgba(244, 180, 26, 0.08);
+}
+
+/* ── Pass card (incl. QR) ─────────────────────────── */
+.mp-mob-pass {
+  padding: 4px 0 24px;
+}
+
+.mp-mob-pass-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.mp-mob-pass-title {
+  font-family: var(--mp-font);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.mp-mob-pass-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-icon-green);
+}
+
+.mp-mob-pass-status--expired { color: var(--lc-icon-orange); }
+.mp-mob-pass-status--invalid { color: #EF4444; }
+
+.mp-mob-pass-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--lc-pass-card-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.mp-mob-pass-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mp-mob-pass-card-info { min-width: 0; position: relative; z-index: 1; }
+
+.mp-mob-pass-card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.mp-mob-pass-card-name svg {
+  width: 18px;
+  height: 18px;
+  color: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+.mp-mob-pass-card-days {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.mp-mob-pass-card-qr {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.7);
+}
+
+.mp-mob-pass-card-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mp-mob-pass-stats {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--lc-border-dark);
+}
+
+.mp-mob-pass-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.mp-mob-pass-stat-label {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+}
+
+.mp-mob-pass-stat-num {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--mp-font);
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.mp-mob-pass-stat-sub {
+  color: var(--lc-dark-text-secondary);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.mp-mob-pass-btn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-family: var(--mp-font);
+  font-weight: 700;
+  font-size: 14.5px;
+  padding: 14px 0;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.mp-mob-pass-btn--primary {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.mp-mob-pass-btn--primary:hover { opacity: 0.92; }
+
+.mp-mob-pass-btn--ghost {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+}
+
+.mp-mob-pass-btn--ghost:hover {
+  border-color: var(--lc-gold-bright);
+}
+
+/* ===================================================
+   INVITE & CREDITS + RECENT ACTIVITY — layout grid
+   =================================================== */
+.mp-mob-invite-activity-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── Invite & credits ────────────────────────────── */
+.mp-mob-invite {
+  padding: 0 0 24px;
+}
+
+.mp-mob-invite-title {
+  font-family: var(--mp-font);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 14px;
+}
+
+/* ── Recent activity ─────────────────────────────── */
+.mp-mob-activity {
+  padding: 0 0 24px;
+}
+
+.mp-mob-activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mp-mob-activity-title {
+  font-family: var(--mp-font);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.mp-mob-activity-viewall {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-family: var(--mp-font);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mp-mob-activity-viewall svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mp-mob-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-mob-activity-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font-family: var(--mp-font);
+  transition: border-color 0.15s;
+}
+
+.mp-mob-activity-row:hover {
+  border-color: var(--lc-dark-text-secondary);
+}
+
+.mp-mob-activity-row > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--lc-dark-text-secondary);
+  flex-shrink: 0;
+}
+
+.mp-mob-activity-ico {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid;
+}
+
+.mp-mob-activity-ico svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mp-mob-activity-ico--orange {
+  background: rgba(251, 146, 60, 0.12);
+  border-color: rgba(251, 146, 60, 0.4);
+  color: var(--lc-icon-orange);
+}
+
+.mp-mob-activity-ico--green {
+  background: var(--lc-icon-green-bg);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: var(--lc-icon-green);
+}
+
+.mp-mob-activity-ico--purple {
+  background: var(--lc-icon-purple-bg);
+  border-color: rgba(192, 132, 252, 0.4);
+  color: var(--lc-icon-purple);
+}
+
+.mp-mob-activity-ico--blue {
+  background: var(--lc-icon-blue-bg);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: var(--lc-icon-blue);
+}
+
+.mp-mob-activity-ico--gold {
+  background: rgba(244, 180, 26, 0.12);
+  border-color: rgba(244, 180, 26, 0.4);
+  color: var(--lc-gold-bright);
+}
+
+.mp-mob-activity-ico--red {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f87171;
+}
+
+.mp-mob-activity-ico--neutral {
+  background: rgba(var(--lc-overlay-rgb), 0.06);
+  border-color: var(--lc-dark-text-secondary);
+  color: var(--lc-dark-text-secondary);
+}
+
+.mp-mob-activity-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.mp-mob-activity-row-title {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.mp-mob-activity-row-desc {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-mob-activity-row-when {
+  color: var(--lc-dark-text-secondary);
+  font-size: 11.5px;
+  margin-top: 4px;
+}
+
+/* ===================================================
+   RESPONSIVE BREAKPOINTS — tablet & desktop
+   =================================================== */
+
+@media (min-width: 480px) {
+  .mp-mob-account-title { font-size: 28px; }
+}
+
+@media (min-width: 640px) {
+  .mp-wrap { padding: 32px 24px 96px; }
+
+  .mp-mob-account { padding: 4px 0 28px; }
+  .mp-mob-account-title { font-size: 32px; margin-bottom: 22px; }
+  .mp-mob-account-avatar { width: 64px; height: 64px; font-size: 20px; }
+  .mp-mob-account-welcome { font-size: 16px; }
+  .mp-mob-account-email { font-size: 13.5px; }
+
+  .mp-mob-pass-title,
+  .mp-mob-invite-title,
+  .mp-mob-activity-title { font-size: 22px; }
+
+  .mp-mob-pass-card { padding: 24px; }
+
+  .mp-mob-pass-card-qr { width: 72px; height: 72px; }
+}
+
+@media (min-width: 768px) {
+  .mp-wrap { padding: 36px 32px 96px; }
+
+  .mp-mob-pass-stat-num { font-size: 28px; }
+}
+
+@media (min-width: 1024px) {
+  .mp-wrap { padding: 44px 40px 96px; }
+
+  /* Pass card reads as a fixed-size card, not a full-bleed bar */
+  .mp-mob-pass-head,
+  .mp-mob-pass-card {
+    max-width: 460px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .mp-mob-pass-top { justify-content: flex-start; gap: 20px; }
+  .mp-mob-pass-card-info { flex: 1; }
+
+  /* Invite & credits + Recent activity side by side */
+  .mp-mob-invite-activity-grid {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+    margin-top: 8px;
+  }
+
+  .mp-mob-invite,
+  .mp-mob-activity { flex: 1; padding-bottom: 0; min-width: 0; }
+
+  .mp-mob-account-row { gap: 18px; }
+  .mp-mob-account-edit { padding: 10px 20px; }
+}
+
+@media (min-width: 1280px) {
+  .mp-wrap { padding: 52px 0 72px; }
+}

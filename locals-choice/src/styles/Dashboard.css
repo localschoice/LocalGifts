@@ -1,0 +1,1434 @@
+/* Dashboard reuses MyPass.css for account/pass-card/activity building blocks —
+   this file covers the sidebar shell layout and pieces that are new here. */
+
+/* Home tab's shared LocalDiscoverySection sits directly under the pass summary
+   card with no spacing of its own — give it room to breathe here. */
+.dash-home-discover-wrap {
+  margin-top: 24px;
+}
+
+/* ── Home section — pass card + bell ─────────────── */
+.dash-home-pass-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  /* Pass tab's title doesn't switch to a separate desktop element like the
+     other tabs — it's the same row at every width, so it carries its own
+     sticky offset. --dash-header-h is the site Header's real measured height
+     (see Dashboard.js), so this sits flush against it with no gap at any
+     width, rather than swapping via .dash-mobile-topbar/.dash-content-head. */
+  position: sticky;
+  top: var(--dash-header-h, 61px);
+  z-index: 10;
+  background: var(--lc-dark-bg);
+  padding-top: 4px;
+}
+
+.dash-home-pass-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.dash-home-pass-bell {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+}
+
+.dash-home-pass-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dash-home-pass-card--empty {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 20px;
+  gap: 14px;
+}
+
+.dash-home-pass-visual {
+  position: relative;
+  /* Mobile: the QR badge floats half outside the card (see --inline below),
+     so this can't clip its own children. */
+  overflow: visible;
+  /* Always dark, like a physical membership card — unlike --lc-pass-card-bg
+     (used elsewhere), this one intentionally does NOT flip with the site theme. */
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(175, 145, 85, 0.18), transparent 60%),
+    linear-gradient(155deg, #1a1a1a, #0a0a0a);
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  text-align: center;
+  /* Mobile only: extra bottom padding keeps the brand text clear of the QR
+     badge's top half, which overlaps up into the card from the bottom edge;
+     margin-bottom leaves room below for the half that hangs off the edge. */
+  padding-bottom: 64px;
+  margin-bottom: 56px;
+}
+
+.dash-home-pass-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.dash-home-pass-brand-text {
+  /* Hardcoded, not theme-aware — .dash-home-pass-visual stays black regardless
+     of site theme, so this text must always stay white to read against it. */
+  color: #fff;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+
+.dash-home-pass-brand-pass {
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+}
+
+.dash-home-pass-qr {
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.5);
+}
+
+.dash-home-pass-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dash-home-pass-qr--inline {
+  /* Straddles the visual's bottom edge — half sits on the black card,
+     half hangs below it, matching the physical-pass mockup. */
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  z-index: 2;
+}
+.dash-home-pass-qr--aside { display: none; }
+
+.dash-home-pass-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.dash-home-pass-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: var(--lc-font);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dash-home-pass-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.dash-home-pass-meta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-home-pass-meta-label {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+}
+
+.dash-home-pass-meta-value {
+  color: var(--lc-dark-text-primary);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.dash-home-pass-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dash-home-pass-details-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 0;
+  border-radius: 12px;
+  border: none;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .dash-home-pass-card {
+    /* Theme-aware — matches .dash-sidebar's background so it's white in light
+       theme, dark in dark theme, instead of a hardcoded white card. */
+    background: var(--lc-dark-bg);
+    border: 1px solid var(--lc-border-dark);
+    border-radius: 20px;
+    padding: 24px;
+    /* Positioning context for .dash-home-pass-visual below, so it can span
+       the card's full height (main row + actions row) instead of just
+       matching .dash-home-pass-main's row height. */
+    position: relative;
+  }
+
+  .dash-home-pass-main {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 28px;
+    /* Reserves the space .dash-home-pass-visual would otherwise take —
+       it's removed from flow (absolutely positioned) so it can stretch
+       past this row into the actions row below. */
+    padding-left: 228px;
+  }
+
+  .dash-home-pass-visual {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 200px;
+    justify-content: center;
+    overflow: hidden;
+    padding: 32px 24px;
+    margin-bottom: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .dash-home-pass-qr {
+    width: 128px;
+    height: 128px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .dash-home-pass-qr--inline { display: none; }
+  .dash-home-pass-qr--aside { display: block; }
+
+  .dash-home-pass-info {
+    flex: 1;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .dash-home-pass-details-btn {
+    width: auto;
+    padding: 12px 24px;
+  }
+}
+
+/* ── Home section — compact pass summary card ────── */
+.dash-home-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.dash-home-summary-card--empty {
+  background: var(--lc-dark-surface-subtle);
+  gap: 14px;
+}
+
+.dash-home-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dash-home-summary-visual {
+  position: relative;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(175, 145, 85, 0.18), transparent 60%),
+    linear-gradient(155deg, #1a1a1a, #0a0a0a);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
+}
+
+.dash-home-summary-visual-crown {
+  width: 16px;
+  height: 16px;
+  color: var(--lc-gold-bright);
+}
+
+.dash-home-summary-visual-crown svg {
+  width: 100%;
+  height: 100%;
+}
+
+.dash-home-summary-visual-text {
+  color: #fff;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 7.5px;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.dash-home-summary-visual-pass {
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.dash-home-summary-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dash-home-summary-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.dash-home-summary-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-home-summary-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.dash-home-summary-meta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-home-summary-meta-label {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+
+.dash-home-summary-meta-value {
+  color: var(--lc-dark-text-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.dash-home-summary-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 20px;
+  border-radius: 10px;
+  border: none;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .dash-home-summary-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 20px;
+  }
+
+  .dash-home-summary-top {
+    flex: 1;
+  }
+
+  .dash-home-summary-meta {
+    flex-direction: row;
+    gap: 32px;
+  }
+
+  .dash-home-summary-cta {
+    width: auto;
+  }
+}
+
+.dash-no-pass-card {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Home section — recommended-for-you ──────────── */
+.dash-home-recommend-section {
+  margin-top: 28px;
+}
+
+.dash-home-recommend-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px;
+  margin-bottom: 20px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 999px;
+  scrollbar-width: none;
+}
+
+.dash-home-recommend-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-home-recommend-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--lc-dark-text-secondary);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dash-home-recommend-tab--active {
+  background: var(--lc-dark-bg);
+  color: var(--lc-dark-text-primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.dash-home-recommend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.dash-home-recommend-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.dash-home-recommend-viewall {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dash-home-recommend-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.dash-home-recommend-row::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-home-recommend-card {
+  flex: 0 0 150px;
+  width: 150px;
+  cursor: pointer;
+}
+
+.dash-home-recommend-img-wrap {
+  position: relative;
+  width: 100%;
+  height: 110px;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.dash-home-recommend-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dash-home-recommend-fav-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(20, 20, 20, 0.45);
+  cursor: pointer;
+}
+
+.dash-home-recommend-fav-btn--active {
+  background: rgba(20, 20, 20, 0.65);
+}
+
+.dash-home-recommend-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dash-home-recommend-name {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-home-recommend-meta {
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-home-recommend-empty {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  margin: 0;
+}
+
+/* ── Home section — "Available now" single benefit ───────── */
+.dash-home-available-section {
+  margin-top: 28px;
+}
+
+.dash-home-available-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.dash-home-available-img {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.dash-home-available-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.dash-home-available-name {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.dash-home-available-meta {
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.dash-home-available-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: none;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .dash-home-available-card {
+    flex-wrap: wrap;
+  }
+
+  .dash-home-available-cta {
+    width: 100%;
+    order: 3;
+  }
+}
+
+.dash-home-recommend-cta {
+  width: 100%;
+  padding: 9px 0;
+  border-radius: 10px;
+  border: 1px solid var(--lc-gold-bright);
+  background: transparent;
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.dash-no-pass-text {
+  color: var(--lc-dark-text-secondary);
+  font-size: 14px;
+  margin: 0;
+}
+
+.dash-section-status-row {
+  justify-content: flex-end;
+}
+
+.dash-activity-empty {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  margin: 0 0 8px;
+}
+
+/* ── Activity tab — filters, day groups, status/unread ───────── */
+.dash-activity-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 18px;
+  scrollbar-width: none;
+}
+
+.dash-activity-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-activity-filter {
+  flex-shrink: 0;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 999px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 9px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.dash-activity-filter--active {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.dash-activity-group {
+  margin-bottom: 22px;
+}
+
+.dash-activity-group-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 10px;
+}
+
+.dash-activity-row {
+  position: relative;
+  align-items: flex-start;
+}
+
+.dash-activity-row--unread {
+  border-color: rgba(244, 180, 26, 0.4);
+}
+
+.dash-activity-row:disabled {
+  cursor: default;
+}
+
+.dash-activity-row-desc--wrap {
+  overflow: visible;
+  text-overflow: initial;
+  white-space: normal;
+}
+
+.dash-activity-row-dot {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+.dash-activity-row-status {
+  align-self: flex-start;
+  margin-top: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 11px;
+  border: 1px solid;
+}
+
+.dash-activity-row-status--orange {
+  background: rgba(251, 146, 60, 0.1);
+  border-color: rgba(251, 146, 60, 0.35);
+  color: var(--lc-icon-orange);
+}
+
+.dash-activity-row-status--green {
+  background: var(--lc-icon-green-bg);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--lc-icon-green);
+}
+
+.dash-activity-row-status--gold {
+  background: rgba(244, 180, 26, 0.1);
+  border-color: rgba(244, 180, 26, 0.35);
+  color: var(--lc-gold-bright);
+}
+
+.dash-activity-row-status--neutral {
+  background: rgba(var(--lc-overlay-rgb), 0.05);
+  border-color: var(--lc-dark-text-secondary);
+  color: var(--lc-dark-text-secondary);
+}
+
+.dash-activity-row-status--red {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #f87171;
+}
+
+.dash-activity-loadmore {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.dash-activity-loadmore:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dash-pass-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lc-border-dark);
+}
+
+.dash-pass-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+}
+
+.dash-pass-meta-row svg { color: var(--lc-gold-bright); flex-shrink: 0; }
+.dash-pass-meta-row strong { color: var(--lc-dark-text-primary); font-weight: 700; }
+
+/* ===================================================
+   SHELL LAYOUT — sidebar (desktop) / drawer (mobile)
+   =================================================== */
+
+/* .mp-page (MyPass.css) sets overflow-x: hidden, which implicitly computes
+   overflow-y as auto — turning it into a scroll container and breaking both
+   position:fixed (mobile drawer) and position:sticky (desktop sidebar), since
+   they'd then anchor to this box instead of the real viewport. Cancel that
+   out here so descendants behave normally. */
+.dash-page { overflow: visible; }
+
+.dash-shell { align-items: flex-start; }
+
+.dash-content {
+  min-width: 0;
+  padding: 0 16px 96px;
+}
+
+@media (min-width: 640px) {
+  .dash-content { padding: 0 24px 96px; }
+}
+
+.dash-content-head { padding-top: 4px; }
+.dash-desktop-title { display: none; }
+
+/* Activity tab's header wrapper only ever renders its (desktop-only) title —
+   on mobile that title is display:none, so mp-mob-account's own bottom padding
+   was just dead empty space above the activity list. Overview keeps the normal
+   padding since its welcome text actually renders there on mobile too. */
+.dash-content-head--tight { padding-bottom: 0; }
+
+/* ── Likes tab (embedded Likes.js) — it's built as a standalone page with its
+   own back button and page padding (see Activity.css's .act-*), both redundant
+   once it's nested inside the dashboard's own content panel + sidebar nav.
+   Higher specificity than .act-wrap's un-nested media-query rules in Activity.css
+   lets this win at every breakpoint without needing to mirror each one. */
+/* overflow-x:hidden alone (Activity.css) makes overflow-y compute to auto,
+   turning .act-page into its own scroll container — that hijacks position:
+   sticky on .act-head below, anchoring it to .act-page's (never-actually-
+   scrolling) box instead of the real page/viewport scroll. Same fix as
+   .dash-page's own "Cancel that out" comment further down this file. */
+.dash-content .act-page { min-height: 0; overflow: visible; }
+.dash-content .act-back { display: none; }
+.dash-content .act-wrap { max-width: none; margin: 0; padding: 16px 2px 10px; }
+
+/* ── Profile / Payments / Preferences tabs — same reasoning as Likes above.
+   prof-wrap / pay-wrap / set-wrap are each unique to their own standalone page
+   (Profile.js, Payments.js, Settings.js — Preferences.js reuses Settings.css's
+   .set-* classes but Settings.js itself is never embedded here), so scoping
+   through .dash-content is safe: it can never match those standalone routes. */
+/* Same overflow-x:hidden-turns-into-scroll-container gotcha as .act-page
+   above — each of these standalone pages' CSS sets it, which silently
+   hijacks position:sticky on their own head row (added below) unless
+   cancelled back to visible here. */
+.dash-content .prof-page,
+.dash-content .pay-page,
+.dash-content .set-page {
+  min-height: 0;
+  overflow: visible;
+}
+.dash-content .prof-back,
+.dash-content .pay-back,
+.dash-content .set-back {
+  display: none;
+}
+.dash-content .prof-wrap,
+.dash-content .pay-wrap,
+.dash-content .set-wrap {
+  max-width: none;
+  margin: 0;
+  padding: 16px 2px 10px;
+}
+
+/* Preferences' sticky save bar pulls negative-margin full-bleed against
+   .set-wrap's original 16/24/32px side padding — with that padding now ~2px,
+   the same-size negative margin would overshoot the container. */
+.dash-content .pref-sticky-save {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* ── My Referrals tab (embedded MyReferral.js) — reuses PartnerDashboard's
+   .lc-pd-page/.lc-pd-inner structural classes, which PartnerDashboard.js's own
+   standalone route also uses directly. Scope through MyReferral's own
+   .myref-page class (not bare .lc-pd-inner) so PartnerDashboard is unaffected. */
+.dash-content .myref-back {
+  display: none;
+}
+/* Same overflow-x:hidden-turns-into-scroll-container gotcha as .act-page
+   above (PartnerDashboard.css sets it on .lc-pd-page) — hijacks position:
+   sticky on .myref-page-head (added below) unless cancelled here. */
+.dash-content .myref-page.lc-pd-page,
+.dash-content .myref-page .lc-pd-inner {
+  min-height: 0;
+  overflow: visible;
+}
+.dash-content .myref-page .lc-pd-inner {
+  max-width: none;
+  margin: 0;
+  padding: 16px 2px 10px;
+}
+
+/* ── Mobile top bar with the menu toggle ─────────── */
+.dash-mobile-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 18px;
+}
+
+/* Keeps the tab title in view while its content scrolls underneath. Sticks
+   right below the site Header — --dash-header-h is its real measured height
+   (set in Dashboard.js), so this stays flush against it with no gap even if
+   that header's height ever changes. */
+.dash-mobile-topbar--sticky {
+  position: sticky;
+  top: var(--dash-header-h, 61px);
+  z-index: 10;
+  background: var(--lc-dark-bg);
+}
+
+.dash-menu-toggle {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+}
+
+.dash-mobile-topbar-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+/* ── Sidebar ──────────────────────────────────────── */
+.dash-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+  padding: 0;
+  z-index: 690;
+  cursor: default;
+}
+
+.dash-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 260px;
+  max-width: 82vw;
+  background: var(--lc-dark-bg);
+  border-right: 1px solid var(--lc-border-dark);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  z-index: 700;
+  transform: translateX(-100%);
+  transition: transform 0.22s ease;
+  /* Header (avatar/name) and footer (log out) stay put; only the nav list
+     between them scrolls — see .dash-sidebar-nav below. */
+  overflow: hidden;
+}
+
+.dash-sidebar--open { transform: translateX(0); }
+
+.dash-sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.dash-sidebar-user { min-width: 0; flex: 1; }
+
+.dash-sidebar-name {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14.5px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-sidebar-email {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-sidebar-close {
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.dash-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Breathing room so the last item doesn't touch the footer button below it. */
+  margin: 0 -4px;
+  padding: 0 4px 4px;
+}
+
+.dash-sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  color: var(--lc-dark-text-secondary);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+
+.dash-sidebar-nav-item:hover {
+  background: var(--lc-dark-surface-subtle);
+  color: var(--lc-dark-text-primary);
+}
+
+.dash-sidebar-nav-item--active {
+  background: rgba(175, 145, 85, 0.12);
+  border-left-color: var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+
+.dash-sidebar-footer-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  /* auto pushes this all the way to the bottom of the sidebar's flex column,
+     regardless of how tall .dash-sidebar-nav's own content happens to be. */
+  margin-top: auto;
+  padding: 16px 0 14px;
+  border: none;
+  border-top: 1px solid var(--lc-border-dark);
+  background: transparent;
+  color: #EF4444;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.dash-sidebar-footer-btn:hover { color: #dc2626; }
+
+/* ===================================================
+   DESKTOP — persistent sidebar, no drawer/backdrop
+   Sidebar switches to position:sticky and becomes a normal flex sibling of
+   .dash-content — being in-flow (not fixed) means it naturally stops at the
+   bottom of .dash-shell instead of floating over the Footer while scrolling.
+   =================================================== */
+@media (min-width: 1024px) {
+  .dash-mobile-topbar { display: none; }
+  .dash-desktop-title { display: block; }
+
+  /* Desktop title takes over from .dash-mobile-topbar here. --dash-header-h
+     (real measured site Header height, see Dashboard.js) keeps it flush
+     against it with no gap — deliberately not reusing .dash-sidebar's
+     top:88px below, which bakes in extra breathing room for the sidebar
+     rail itself and would leave a visible strip above a title bar tuned to
+     match the header exactly. */
+  .dash-content-head--sticky {
+    position: sticky;
+    top: var(--dash-header-h, 81px);
+    z-index: 10;
+    background: var(--lc-dark-bg);
+  }
+
+  /* Pass tab's own topbar stays sticky at every width via its own base rule
+     (already using --dash-header-h) — nothing to override here. */
+
+  /* Likes / Profile / Payments / My Referrals / Preferences tabs — on mobile
+     .dash-mobile-topbar--sticky already covers the title; these pages' own
+     internal header rows only need their own sticky treatment once that
+     shared topbar disappears here (≥1024px) and each page's own title row
+     becomes the only title shown. */
+  .dash-content .act-head,
+  .dash-content .prof-head,
+  .dash-content .pay-head,
+  .dash-content .myref-page-head,
+  .dash-content .set-head {
+    position: sticky;
+    top: var(--dash-header-h, 81px);
+    z-index: 10;
+    background: var(--lc-dark-bg);
+    padding-top: 4px;
+  }
+
+  .dash-sidebar-backdrop { display: none !important; }
+  .dash-sidebar-close { display: none; }
+
+  .dash-shell { display: flex; gap: 32px; }
+
+  .dash-sidebar {
+    position: sticky;
+    top: 88px;
+    left: auto;
+    bottom: auto;
+    /* Below Header's z-index (100) — the mobile drawer needs to sit above
+       BottomNav (500), but here it's just an in-flow sticky column and should
+       never paint over the sticky Header above it. */
+    z-index: 10;
+    height: calc(100vh - 108px);
+    max-height: none;
+    width: 240px;
+    flex-shrink: 0;
+    border-radius: 0;
+    transform: none;
+  }
+
+  .dash-content { flex: 1; padding: 0 40px 72px 0; }
+}
+
+/* ── Home section — "For You" compact triage strip (mocked, see Dashboard.js TODO) ── */
+.dash-foryou-section {
+  margin-top: 28px;
+}
+
+.dash-foryou-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.dash-foryou-row::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-foryou-card {
+  flex: 0 0 168px;
+  width: 168px;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.dash-foryou-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+}
+
+.dash-foryou-tag--not_redeemed {
+  background: var(--lc-icon-orange-bg);
+  color: var(--lc-icon-orange);
+}
+
+.dash-foryou-tag--update {
+  background: var(--lc-icon-blue-bg);
+  color: var(--lc-icon-blue);
+}
+
+.dash-foryou-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.dash-foryou-meta {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+}
+
+/* ── Home section — 4 category tiles ─────────────────────── */
+.dash-cat-tiles-section {
+  margin-top: 28px;
+}
+
+.dash-cat-tiles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dash-cat-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--lc-font);
+}
+
+/* Category has a live image_url from GET /api/categories — used as the tile's
+   background photo, with a dark scrim so the icon/name/meta (styled for the
+   plain dark surface) stay legible over whatever the photo looks like. The
+   photo itself comes in via the --dash-cat-tile-bg-image custom property set
+   inline, layered under this rule's own scrim gradient. */
+.dash-cat-tile--has-image {
+  background-color: var(--lc-dark-bg);
+  background-image:
+    linear-gradient(180deg, rgba(20, 17, 13, 0.5) 0%, rgba(20, 17, 13, 0.9) 100%),
+    var(--dash-cat-tile-bg-image, none);
+  background-size: cover;
+  background-position: center;
+}
+
+.dash-cat-tile-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.dash-cat-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+/* Solid (not translucent) circle background — these icons now sit on top of the
+   tile's own background photo, so a translucent tint would let the photo bleed
+   through the circle instead of reading as a clean badge. */
+.dash-cat-tile-icon--gold    { background: var(--lc-icon-gold-bg-solid);    color: var(--lc-gold-bright); }
+.dash-cat-tile-icon--orange  { background: var(--lc-icon-orange-bg-solid);  color: var(--lc-icon-orange); }
+.dash-cat-tile-icon--green   { background: var(--lc-icon-green-bg-solid);   color: var(--lc-icon-green); }
+.dash-cat-tile-icon--purple  { background: var(--lc-icon-purple-bg-solid);  color: var(--lc-icon-purple); }
+.dash-cat-tile-icon--blue    { background: var(--lc-icon-blue-bg-solid);    color: var(--lc-icon-blue); }
+
+.dash-cat-tile-name {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--lc-dark-text-primary);
+}
+
+.dash-cat-tile-meta {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+}
+
+@media (min-width: 640px) {
+  .dash-cat-tiles-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ── Category detail (drill-down from a tile) ────────────── */
+.dash-cat-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-cat-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dash-cat-detail-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--lc-border-dark);
+  background: var(--lc-dark-bg);
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dash-cat-detail-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.dash-cat-detail-icon--gold    { background: var(--lc-icon-gold-bg);    color: var(--lc-gold-bright); }
+.dash-cat-detail-icon--orange  { background: var(--lc-icon-orange-bg);  color: var(--lc-icon-orange); }
+.dash-cat-detail-icon--green   { background: var(--lc-icon-green-bg);   color: var(--lc-icon-green); }
+.dash-cat-detail-icon--purple  { background: var(--lc-icon-purple-bg);  color: var(--lc-icon-purple); }
+.dash-cat-detail-icon--blue    { background: var(--lc-icon-blue-bg);    color: var(--lc-icon-blue); }
+
+.dash-cat-detail-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 19px;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.dash-cat-detail-section {
+  margin-top: 24px;
+}
+
+.dash-cat-detail-section:first-of-type {
+  margin-top: 0;
+}
+
+.dash-cat-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px;
+}

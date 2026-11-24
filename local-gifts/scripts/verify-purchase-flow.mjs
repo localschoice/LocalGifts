@@ -1,0 +1,262 @@
+// Universal Purchase Flow (client brief 23 Nov 2026, personalisation rules of 24 Nov 2026 #24): Gift page purchase options + Gift Service
+// disclosure; the popup ONLY for Zelf ontvangen + a Surprise for several people (example video, both reveal routes, skip); Cadeau versturen
+// goes straight to the two-screen editor (1/2 Opening, 2/2 Card); every other Zelf ontvangen goes straight to checkout. Tap-to-edit card
+// texts, preview without losing edits, payment page per journey, and the Reveal-only share page (no QR / code). NL + EN, phone and desktop.
+// Production build on :3100 (APP), stateful backend stub on :3001; every other host is aborted.   APP=http://localhost:3100 node scripts/verify-purchase-flow.mjs
+import http from 'node:http';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { engine, ctxOptions } from './lib/deviceEnv.mjs';
+
+const APP = process.env.APP || 'http://localhost:3100';
+const SHOTS = process.env.SHOTS || '/tmp/purchase-flow-shots';
+mkdirSync(SHOTS, { recursive: true });
+let pass = 0; let fail = 0; const fails = [];
+const ok = (c, m) => { if (c) pass += 1; else { fail += 1; fails.push(m); } };
+
+const V11 = JSON.parse(readFileSync(process.env.V11_JSON || new URL('../../../../CLient /Nov 13/LocalGifts_Gift_Reveal_V11_TEKSTEN_EN_PREVIEW/04_DATA/occasions_nl_en.json', import.meta.url), 'utf8'));
+const map = { overline: 'overline', headlineBlack: 'headline_black', headlineAccent: 'headline_accent', previewLabel: 'preview_label', previewText: 'preview_text' };
+const OCC = V11.occasions.map((o, i) => {
+  const copy = {}; for (const loc of ['nl', 'en']) { copy[loc] = { icon_alt: o.i18n[loc].name }; for (const [a, b] of Object.entries(map)) copy[loc][b] = o.i18n[loc][a]; }
+  return { key: o.key, value: o.key === 'occasion.general' ? 'Any occasion' : o.i18n.en.name, label_nl: o.i18n.nl.name, label_en: o.i18n.en.name, category_key: o.categoryKey, icon_asset: o.iconAsset.split('/').pop(), icon_accent: '#E92720', icon_background: '#FFF3F2', shortcut_rank: i < 7 && i > 0 ? i : null, is_default: o.key === 'occasion.general', copy };
+});
+const GIFT = { id: 'g-100', offer_conditions_nl: 'Voor 2 personen. Reserveren gewenst.', offer_conditions_en: 'For 2 people. Booking advised.', type: 'offer', status: 'published', availability_state: 'live', is_available: true, title_nl: 'Verrassing', title_en: 'Surprise', description_nl: 'Voor jou gekozen.', description_en: 'Chosen for you.', price_cents: 10000, value_cents: null, reference_value_cents: 10000, is_flexible_value: false, validity_days: 730, images: [], inclusions: ['Ontbijt voor twee'], location: { id: 'loc-1', name: 'Cafe Flow', city: { name: 'Haarlem' }, active: true } };
+// a Surprise for one person and a Choice Gift: Zelf ontvangen goes straight to checkout, no popup
+const SINGLE = { ...GIFT, id: 'g-200', offer_conditions_nl: 'Voor 1 persoon.', offer_conditions_en: 'For 1 person.' };
+const CHOICE = { ...GIFT, id: 'g-300', type: 'value', title_nl: 'Zelf kiezen', title_en: 'Your Choice', reference_value_cents: null, value_cents: 10000, offer_conditions_nl: null, offer_conditions_en: null };
+const GIFTS = { 'g-100': GIFT, 'g-200': SINGLE, 'g-300': CHOICE };
+const SHARE_TOKEN = 'Abcdefghijklmnopqrstuvwxyz012345';
+
+let intent = null; let creates = 0; const patches = [];
+const SERVICE = 199;
+const priced = (i) => { const video = i.video_message_url ? 99 : 0; return { ...i, service_fee_cents: SERVICE, video_fee_cents: video, amount_cents: 10000 + SERVICE + video, gift_amount_cents: 10000 }; };
+const api = http.createServer(async (req, res) => {
+  const cors = { 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+  const send = (code, json) => { res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(JSON.stringify(json)); };
+  const body = await new Promise((r) => { let d = ''; req.on('data', (c) => { d += c; }); req.on('end', () => { try { r(JSON.parse(d || '{}')); } catch { r({}); } }); });
+  const p = new URL(req.url, 'http://x').pathname;
+  const gm = p.match(/^\/api\/lg\/gifts\/(g-\d+)$/);
+  if (gm && GIFTS[gm[1]]) return send(200, GIFTS[gm[1]]);
+  if (p === '/api/lg/occasions') return send(200, { default_key: 'occasion.general', occasions: OCC, categories: [] });
+  if (p === '/api/lg/checkout/intent' && req.method === 'POST') {
+    creates += 1;
+    intent = priced({ intent_id: `int-${creates}`, status: 'open', gift_id: body.gift_id ?? 'g-100', is_gift: !!body.is_gift, delivery_mode: 'now', locale: body.locale ?? 'nl', recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: null, payment_fee_cents: 0 });
+    return send(201, intent);
+  }
+  const m = p.match(/^\/api\/lg\/checkout\/intent\/(int-\d+)$/);
+  if (m) {
+    if (!intent || intent.intent_id !== m[1]) return send(404, { error: 'not found' });
+    if (req.method === 'PATCH') {
+      patches.push(body);
+      const { gift_id: _g, ...rest } = body; // eslint-disable-line no-unused-vars
+      if (rest.personalisation_mode === 'none') Object.assign(rest, { card_enabled: false, personal_message: null, video_message_url: null }); // as the server enforces
+      intent = priced({ ...intent, ...rest });
+    }
+    return send(200, intent);
+  }
+  if (p === `/api/lg/reveal-share/${SHARE_TOKEN}`) {
+    return send(200, { status: 'ok', shared: true, sender_name: 'Clement', recipient_name: null, personal_message: 'Zondag ontbijten we samen!', video_message_url: null, card_enabled: true, card_copy: null, card_emoji: null, card_display_name: 'Mam en pap', occasion: 'Thank you', occasion_reveal: null, gift: { type: 'offer', title_nl: 'Ontbijt voor twee', title_en: 'Breakfast for two', value_cents: null, business_name: 'Cafe Flow', city: 'Haarlem' }, locale: 'nl' });
+  }
+  if (p.startsWith('/api/lg/reveal-share/')) return send(404, { error: 'not_found' });
+  if (p.startsWith('/api/lg/cms')) return send(200, {});
+  if (p === '/api/lg/give/taxonomy') return send(200, { categories: [], preferences: [], occasions: [] });
+  if (p === '/api/business/me') return send(401, {});
+  if (p === '/api/lg/website-phase') return send(200, { phase: 'LAUNCHED' });
+  return send(200, []);
+});
+await new Promise((r) => api.listen(3001, r));
+
+const L = {
+  nl: { self: 'Zelf ontvangen', send: 'Cadeau versturen', selfTitle: 'Ga je anderen verrassen of samen genieten?', skip: 'Gift Reveal overslaan', guided: 'Stap voor stap personaliseren', editor: 'Zelf personaliseren', red: 'Maak een persoonlijke Gift Reveal', watch: 'Bekijk voorbeeld', next: 'Doorgaan', openNext: 'Volgende', openTitle: 'Personaliseer jouw Gift Reveal', cardTitle: 'Maak het persoonlijk', occTitle: 'Kies de gelegenheid', tab1: '1/2 Opening', tab2: '2/2 Kaart', front: 'Voorkant van de kaart', service: 'Gift Service', total: 'Totaal te betalen', selfFooter: 'Jij beheert de Gift. Anderen zien alleen de Gift Reveal.', none: 'Zonder Gift Reveal' },
+  en: { self: 'Receive it yourself', send: 'Send as a gift', selfTitle: 'Are you surprising someone or enjoying something together?', skip: 'Skip Gift Reveal', guided: 'Personalize step by step', editor: 'Personalize yourself', red: 'Create a personal Gift Reveal', watch: 'View example', next: 'Continue', openNext: 'Next', openTitle: 'Personalise your Gift Reveal', cardTitle: 'Make it personal', occTitle: 'Choose the occasion', tab1: '1/2 Opening', tab2: '2/2 Card', front: 'Front of the card', service: 'Gift Service', total: 'Total to pay', selfFooter: 'You manage the Gift. Others only see the Gift Reveal.', none: 'Without Gift Reveal' },
+};
+
+const browser = await engine.launch();
+async function newPage(locale, width) {
+  const ctx = await browser.newContext(ctxOptions(width, 860));
+  await ctx.addInitScript((l) => { localStorage.setItem('lg_locale', l); sessionStorage.setItem('lg-intro-seen', '1'); localStorage.setItem('lg-onboarding-seen', '1'); }, locale);
+  await ctx.route('**/*', (r) => (new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort()));
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  return { ctx, page, errs };
+}
+// brand red as the browser reports it: rgb(...) or Tailwind 4's lab(L a b) with a strong positive a (red axis)
+const isRed = (c) => { const rgb = c.match(/rgb\((\d+), (\d+), (\d+)/); if (rgb) return +rgb[1] > 150 && +rgb[2] < 80 && +rgb[3] < 80; const lab = c.match(/lab\(([\d.]+) ([\d.-]+) ([\d.-]+)/); return !!lab && +lab[2] > 40; };
+const text = async (page, sel) => (await page.locator(sel).innerText().catch(() => '')).replace(/\s+/g, ' ');
+const barOf = (width) => (width < 1024 ? '[data-testid=gift-cta]' : '[data-testid=gift-cta-desktop]');
+
+const LOCALES = (process.env.LOCALES || 'nl,en').split(',');
+const WIDTHS = (process.env.WIDTHS || '390,1280').split(',').map(Number);
+for (const locale of LOCALES) {
+  const T = L[locale];
+  for (const width of WIDTHS) {
+    const tag = `${locale} ${width}px`;
+    const bar = barOf(width);
+    // ── Gift page + popup (multi-person Surprise, Zelf ontvangen) ─────────────────────────────────────────────
+    {
+      const { ctx, page, errs } = await newPage(locale, width);
+      await page.goto(`${APP}/gift/g-100`, { waitUntil: 'networkidle' });
+      await page.locator(`${bar} [data-testid=gift-cta-self]`).waitFor({ timeout: 20000 });
+      ok((await text(page, `${bar} [data-testid=gift-cta-self]`)).includes(T.self), `${tag} left button "${T.self}"`);
+      ok((await text(page, `${bar} [data-testid=gift-cta-give]`)).includes(T.send), `${tag} right button "${T.send}"`);
+      ok((await text(page, `${bar} [data-testid=gift-cta-self-hint]`)).length > 20 && (await text(page, `${bar} [data-testid=gift-cta-give-hint]`)).length > 20, `${tag} ownership explanation under both buttons`);
+      const st = await text(page, `${bar} [data-testid=gift-service-total]`);
+      ok(st.includes(T.service) && /1[,.]99/.test(st) && /101[,.]99/.test(st) && st.includes(T.total), `${tag} Gift Service €1,99 + total €101,99 before checkout: ${st}`);
+      await page.locator(`${bar} [data-testid=gift-cta-self]`).click();
+      const pop = page.getByTestId('pf-popup');
+      await pop.waitFor();
+      ok((await text(page, '[data-testid=pf-popup-title]')) === T.selfTitle, `${tag} popup title "${T.selfTitle}"`);
+      ok(await page.locator('[data-testid^=pf-tab-]').count() === 0, `${tag} popup has no purchase-mode tabs`);
+      ok((await text(page, '[data-testid=pf-choose-none]')).includes(T.skip), `${tag} skip "${T.skip}"`);
+      ok((await text(page, '[data-testid=pf-popup-footer]')).includes(T.selfFooter), `${tag} footer`);
+      const red = await text(page, '[data-testid=pf-red-block]');
+      ok(red.includes(T.red) && red.includes(T.guided) && red.includes(T.editor), `${tag} red block with both personalisation options`);
+      ok(!red.includes(T.skip), `${tag} skip option is outside the red block`);
+      ok(await page.locator('[data-testid=pf-popup] [aria-pressed=true], [data-testid=pf-popup] [aria-checked=true]').count() === 0, `${tag} no option is preselected`);
+      if (width < 1024) {
+        const fits = await pop.evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
+        ok(fits, `${tag} popup needs no internal scroll`);
+      }
+      await page.getByTestId('pf-example-watch').click();
+      await page.getByTestId('pf-example-video').waitFor();
+      const vsrc = await page.getByTestId('pf-example-player').getAttribute('src').catch(() => null);
+      ok(vsrc === '/reveal/gift-reveal-example.mp4', `${tag} "${T.watch}" opens the MP4 fullscreen (${vsrc})`);
+      ok((await text(page, '[data-testid=pf-example-watch]')).includes(T.watch), `${tag} "${T.watch}" label`);
+      const head = await page.request.get(`${APP}/reveal/gift-reveal-example.mp4`);
+      ok(head.ok() && /video\/mp4/.test(head.headers()['content-type'] ?? ''), `${tag} example MP4 is served as video/mp4 (${head.status()})`);
+      await page.getByTestId('pf-example-close').click();
+      ok(await page.getByTestId('pf-example-video').count() === 0 && await pop.count() === 1, `${tag} closing the video returns to the same popup`);
+      if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/popup-self-nl.png` });
+      await page.getByTestId('pf-popup-close').click();
+      ok(await pop.count() === 0, `${tag} popup closes`);
+      ok(errs.length === 0, `${tag} gift page: no page errors ${errs.join(' | ')}`);
+      await ctx.close();
+    }
+
+    // ── no popup: a one-person Surprise and a Choice Gift go straight to checkout ─────────────────────────────
+    for (const gid of ['g-200', 'g-300']) {
+      const { ctx, page, errs } = await newPage(locale, width);
+      await page.goto(`${APP}/gift/${gid}`, { waitUntil: 'networkidle' });
+      await page.locator(`${bar} [data-testid=gift-cta-self]`).click({ timeout: 20000 });
+      await page.waitForURL(/\/checkout\//, { timeout: 20000 });
+      ok(await page.getByTestId('pf-popup').count() === 0 && page.url().includes('flow=none') && page.url().includes('/personalise/self'), `${tag} ${gid} Zelf ontvangen: no popup, straight to checkout (${page.url().replace(APP, '')})`);
+      await page.waitForURL(/\/payment/, { timeout: 20000 }).catch(() => {});
+      ok(page.url().includes('/payment'), `${tag} ${gid} reaches the payment page`);
+      ok(errs.length === 0, `${tag} ${gid}: no page errors ${errs.join(' | ')}`);
+      await ctx.close();
+    }
+
+    // ── the journeys: send (editor, no popup) + self multi-person (guided / editor / none from the popup) ─────
+    const journeys = [['send', 'editor'], ['self', 'guided'], ['self', 'editor'], ['self', 'none']];
+    for (const [kind, flow] of journeys) {
+      const jtag = `${tag} ${kind}+${flow}`;
+      intent = null; creates = 0; patches.length = 0;
+      const { ctx, page, errs } = await newPage(locale, width);
+      await page.goto(`${APP}/gift/g-100`, { waitUntil: 'networkidle' });
+      await page.locator(`${bar} [data-testid=gift-cta-${kind === 'self' ? 'self' : 'give'}]`).click({ timeout: 20000 });
+      if (kind === 'self') await page.getByTestId(`pf-choose-${flow}`).click();
+      await page.waitForURL(/\/checkout\/g-100\//, { timeout: 20000 });
+      ok(page.url().includes(`/personalise/${kind === 'self' ? 'self' : 'now'}`) && page.url().includes(`flow=${flow}`), `${jtag} lands on the checkout route with the choice (${page.url().replace(APP, '')})`);
+      if (kind === 'send') ok(await page.getByTestId('pf-popup').count() === 0, `${jtag} Cadeau versturen shows no popup`);
+
+      if (kind === 'send') {
+        await page.locator('#recipientName').waitFor({ timeout: 20000 });
+        await page.fill('#recipientName', 'Sanne');
+        await page.fill('#recipientEmail', 'sanne@example.invalid');
+        await page.fill('#recipientEmailConfirm', 'sanne@example.invalid');
+        await page.locator('[data-testid=checkout-continue]:visible').first().click();
+      } else {
+        ok(await page.locator('#recipientName').count() === 0, `${jtag} Self Receive never shows Delivery & recipient`);
+      }
+
+      if (flow !== 'none') {
+        const ed = page.getByTestId('card-editor');
+        await ed.waitFor({ timeout: 20000 });
+        ok((await ed.getAttribute('data-tab')) === 'opening', `${jtag} editor opens on 1/2 Opening`);
+        const h = await text(page, '[data-testid=editor-heading]');
+        ok(h.includes(T.openTitle), `${jtag} opening heading "${T.openTitle}" (${h})`);
+        ok((await text(page, '[data-testid=card-tab-opening]')).includes(T.tab1) && (await text(page, '[data-testid=card-tab-card]')).includes(T.tab2), `${jtag} tabs "${T.tab1}" / "${T.tab2}"`);
+        ok((await text(page, '#checkout-occasion')).includes(T.occTitle), `${jtag} "${T.occTitle}" inside the opening screen`);
+        ok(await page.locator('[data-testid=card-editor] #checkout-occasion').count() === 1, `${jtag} occasion picker sits inside the editor`);
+        ok(await page.getByTestId('giver-joins').count() === 1, `${jtag} "Ik doe mee" on the opening screen`);
+        const pressed = await page.locator('#checkout-occasion [aria-pressed=true], #checkout-occasion [aria-checked=true]').first().innerText().catch(() => '');
+        ok(/Universeel|Universal|Any/i.test(pressed), `${jtag} Universal preselected (${pressed.trim()})`);
+        const bedankt = page.locator('#checkout-occasion').getByRole('button', { name: locale === 'nl' ? /Bedankt/ : /Thank you/ }).first();
+        if (await bedankt.count()) await bedankt.click();
+        ok((await text(page, '[data-testid=card-editor]')).includes(T.front), `${jtag} "${T.front}"`);
+        ok((await text(page, '[data-testid=card-front-headline]')).length > 3, `${jtag} front auto-filled from the text library`);
+        const line2 = await page.getByTestId('card-front-line2').evaluate((el) => getComputedStyle(el).color).catch(() => '');
+        ok(line2 === '' || isRed(line2), `${jtag} front line 2 is red (${line2})`);
+        // tap a text on the card: its own field opens, cancel keeps it
+        await page.getByTestId('card-front-line1').click();
+        ok(await page.getByTestId('card-edit-line1').isVisible(), `${jtag} tapping the front headline opens its field`);
+        await page.getByTestId('card-edit-cancel').click();
+        ok(await page.getByTestId('card-skip').count() >= 1, `${jtag} "${T.skip}" on the opening screen`);
+        if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/editor-opening-${kind}-${flow}-nl.png`, fullPage: true });
+        ok((await text(page, '[data-testid=card-next]')).includes(T.openNext), `${jtag} opening CTA "${T.openNext}"`);
+        await page.getByTestId('card-next').click();
+        ok((await ed.getAttribute('data-tab')) === 'card', `${jtag} 2/2 Card`);
+        ok((await text(page, '[data-testid=editor-heading]')).includes(T.cardTitle), `${jtag} card heading "${T.cardTitle}"`);
+        ok(await page.locator('#checkout-video').count() === 1, `${jtag} video feature on the card screen`);
+        await page.getByTestId('card-back-message').click();
+        await page.getByTestId('card-edit-message').fill('Zondag ontbijten we samen!');
+        await page.getByTestId('card-edit-save').click();
+        const after = await text(page, '[data-testid=card-back-message]');
+        if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/editor-card-${kind}-${flow}-nl.png`, fullPage: true });
+        await page.getByTestId('card-view-full').click();
+        await page.getByTestId('reveal-preview-overlay').waitFor();
+        await page.getByTestId('reveal-preview-close').click();
+        ok((await text(page, '[data-testid=card-back-message]')) === after && after.includes('Zondag ontbijten'), `${jtag} closing the preview keeps every change`);
+        ok((await text(page, '[data-testid=card-editor] [data-testid=checkout-continue]')).includes(T.next), `${jtag} card CTA "${T.next}"`);
+        await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();
+      }
+
+      await page.waitForURL(/\/checkout\/g-100\/payment/, { timeout: 20000 }).catch(() => {});
+      ok(page.url().includes('/payment'), `${jtag} reaches the one checkout (${page.url().replace(APP, '')})`);
+      const last = patches.at(-1) ?? {};
+      ok(last.personalisation_mode === flow, `${jtag} choice saved on the order (${last.personalisation_mode})`);
+      ok(last.is_gift === (kind === 'send'), `${jtag} ownership: is_gift ${last.is_gift}`);
+      if (flow === 'none') ok(last.card_enabled === false && !last.personal_message && !last.video_message_url, `${jtag} without Gift Reveal: no card, message or video sent`);
+      else {
+        ok(last.card_enabled !== false && !!last.occasion, `${jtag} Gift Reveal kept with an occasion (${last.occasion})`);
+        ok(last.personal_message === 'Zondag ontbijten we samen!', `${jtag} the card message is in the order`);
+      }
+      await page.getByTestId('pay-review').waitFor({ timeout: 15000 }).catch(() => {});
+      const pay = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+      ok(pay.includes(T.service) && /1[,.]99/.test(pay) && /101[,.]99/.test(pay), `${jtag} payment shows Gift Service €1,99 and €101,99`);
+      ok(!/Cadeaukaart|Gift card\b/.test(pay), `${jtag} no old "Gift card" fee name`);
+      if (flow === 'none') ok(await page.getByTestId('pay-row-reveal-none').count() === 1 && pay.includes(T.none), `${jtag} payment says "${T.none}"`);
+      else ok(await page.getByTestId('pay-row-card').count() === 1, `${jtag} payment shows the personal card row`);
+      if (width < 1024) {
+        const n = { send: { editor: 3 }, self: { guided: 2, editor: 2, none: 1 } }[kind][flow];
+        const eyebrow = await text(page, '[data-testid=pay-eyebrow]');
+        ok(eyebrow.includes(`${n}`), `${jtag} payment step count ${n} (${eyebrow})`);
+      }
+      if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/pay-${kind}-${flow}-nl.png`, fullPage: true });
+      ok(errs.length === 0, `${jtag} no page errors ${errs.join(' | ')}`);
+      await ctx.close();
+    }
+  }
+}
+
+// ── Reveal-only share page ─────────────────────────────────────────────────────────────────────────────────
+for (const locale of LOCALES) {
+  const { ctx, page, errs } = await newPage(locale, 390);
+  await page.goto(`${APP}/reveal-share/${SHARE_TOKEN}`, { waitUntil: 'networkidle' });
+  await page.getByTestId('share-reveal').waitFor({ timeout: 20000 });
+  ok((await page.getByTestId('share-reveal').getAttribute('data-slide')) === '1', `${locale} share page opens the Reveal at slide 1`);
+  await page.waitForFunction(() => document.querySelector('[data-testid=share-reveal]')?.dataset.slide === '2', null, { timeout: 12000 }).catch(() => {});
+  ok((await page.getByTestId('share-reveal').getAttribute('data-slide')) === '2', `${locale} share page plays on to the card`);
+  const body = await page.locator('body').innerText();
+  ok(!/QR|Gift-code|gift code|LG-[A-Z0-9]{4}/i.test(body), `${locale} share page shows no QR / Gift code`);
+  ok(await page.locator('img[alt*="QR" i], canvas').count() === 0, `${locale} no QR image`);
+  ok(errs.length === 0, `${locale} share page: no page errors ${errs.join(' | ')}`);
+  await page.goto(`${APP}/reveal-share/not-a-token`, { waitUntil: 'networkidle' });
+  ok(await page.getByTestId('share-not-found').count() === 1, `${locale} invalid share link shows its own state`);
+  await ctx.close();
+}
+
+await browser.close();
+api.close();
+for (const f of fails) console.log(`FAIL  ${f}`);
+console.log(`\n${pass} passed, ${fail} failed  (screenshots: ${SHOTS})`);
+process.exit(fail ? 1 : 0);

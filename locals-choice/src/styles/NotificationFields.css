@@ -1,0 +1,81 @@
+/* ===================================================
+   NOTIFICATION FIELDS — shared, currently used by onboarding step 5
+   =================================================== */
+.nf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nf-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  font-family: var(--lc-font);
+  transition: border-color 0.15s;
+}
+
+.nf-card:hover {
+  border-color: var(--lc-dark-text-secondary);
+}
+
+.nf-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.nf-icon svg { color: currentColor; }
+
+.nf-icon--green  { background: var(--lc-icon-green-bg);  color: var(--lc-icon-green); }
+.nf-icon--blue   { background: var(--lc-icon-blue-bg);   color: var(--lc-icon-blue); }
+.nf-icon--purple { background: var(--lc-icon-purple-bg); color: var(--lc-icon-purple); }
+
+.nf-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nf-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--lc-dark-text-primary);
+}
+
+.nf-desc {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--lc-dark-text-secondary);
+}
+
+.nf-checkbox {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1.5px solid var(--lc-border-dark);
+  display: grid;
+  place-items: center;
+  color: var(--lc-black);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.nf-checkbox--checked {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+}

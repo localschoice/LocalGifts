@@ -1,0 +1,226 @@
+/* ===================================================
+   ONBOARDING FLOW — dark/gold, mobile-first
+   No Header/Footer/BottomNav chrome; sticky header + sticky CTA of its own.
+   =================================================== */
+.ob-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Sticky header (brand/lang/skip + progress) ───────── */
+.ob-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--lc-dark-bg);
+  border-bottom: 1px solid var(--lc-border-dark);
+  padding: 16px 16px 14px;
+}
+
+.ob-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ob-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ob-back-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  margin-right: 2px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ob-back-btn:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.ob-brand-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.ob-brand-text {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--lc-dark-text-primary);
+}
+
+.ob-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-lang-toggle {
+  flex-shrink: 0;
+}
+
+.ob-skip-btn {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--lc-dark-text-primary);
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.ob-skip-btn:hover {
+  border-color: var(--lc-gold-bright);
+}
+
+/* ── Progress bar ──────────────────────────────────────── */
+.ob-progress {
+  margin-top: 16px;
+}
+
+.ob-progress-track {
+  display: flex;
+  gap: 6px;
+}
+
+.ob-progress-seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(var(--lc-overlay-rgb), 0.12);
+}
+
+.ob-progress-seg--done {
+  background: var(--lc-gold-bright);
+}
+
+.ob-progress-label {
+  display: block;
+  margin-top: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--lc-gold-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* ── Scrollable content ────────────────────────────────── */
+.ob-content {
+  flex: 1;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 16px 32px;
+  box-sizing: border-box;
+}
+
+.ob-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 8px;
+}
+
+.ob-title-optional {
+  font-weight: 500;
+  color: var(--lc-dark-text-secondary);
+}
+
+.ob-subtitle {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 24px;
+}
+
+/* ── Sticky CTA footer ─────────────────────────────────── */
+.ob-sticky-cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: var(--lc-dark-bg);
+  border-top: 1px solid var(--lc-border-dark);
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.ob-cta-btn {
+  width: 100%;
+  background: var(--lc-gold-bright);
+  color: var(--lc-black);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.ob-cta-btn:hover {
+  opacity: 0.9;
+}
+
+.ob-cta-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ob-skip-link {
+  display: block;
+  margin: 12px auto 0;
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.ob-skip-link:hover {
+  color: var(--lc-dark-text-primary);
+}
+
+/* ===================================================
+   RESPONSIVE BREAKPOINTS
+   =================================================== */
+@media (min-width: 640px) {
+  .ob-sticky-head { padding: 20px 24px 16px; }
+  .ob-content { padding: 28px 24px 40px; }
+  .ob-title { font-size: 30px; }
+}
+
+@media (min-width: 1024px) {
+  .ob-content { max-width: 720px; padding: 40px 32px 48px; }
+  .ob-sticky-cta { max-width: 720px; padding: 16px 32px calc(16px + env(safe-area-inset-bottom, 0px)); }
+}

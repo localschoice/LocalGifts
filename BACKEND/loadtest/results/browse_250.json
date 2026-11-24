@@ -1,0 +1,56 @@
+{
+  "scenario": "browse",
+  "concurrency": 250,
+  "durationRequestedS": 25,
+  "wallSeconds": 31.566,
+  "endpoints": {
+    "discover": {
+      "requests": 744,
+      "errors": 0,
+      "errorRatePct": 0,
+      "avgMs": 3182,
+      "p50Ms": 2907.7,
+      "p90Ms": 4465,
+      "p95Ms": 5128,
+      "p99Ms": 7127.8,
+      "maxMs": 9843.1
+    },
+    "search": {
+      "requests": 744,
+      "errors": 0,
+      "errorRatePct": 0,
+      "avgMs": 2701.8,
+      "p50Ms": 2574.6,
+      "p90Ms": 3619.9,
+      "p95Ms": 3994.9,
+      "p99Ms": 4728.9,
+      "maxMs": 5898.2
+    },
+    "filter": {
+      "requests": 744,
+      "errors": 0,
+      "errorRatePct": 0,
+      "avgMs": 2318.5,
+      "p50Ms": 2290.2,
+      "p90Ms": 3017.9,
+      "p95Ms": 3258.1,
+      "p99Ms": 3716.4,
+      "maxMs": 4267.3
+    },
+    "places": {
+      "requests": 744,
+      "errors": 0,
+      "errorRatePct": 0,
+      "avgMs": 1491.1,
+      "p50Ms": 1439.7,
+      "p90Ms": 2044.3,
+      "p95Ms": 2331.6,
+      "p99Ms": 2737,
+      "maxMs": 3225.2
+    }
+  },
+  "totalRequests": 2976,
+  "totalErrors": 0,
+  "overallErrorRatePct": 0,
+  "throughputReqPerSec": 94.3
+}

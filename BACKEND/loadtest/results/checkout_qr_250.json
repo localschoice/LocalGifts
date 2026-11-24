@@ -1,0 +1,34 @@
+{
+  "scenario": "checkout_qr",
+  "concurrency": 250,
+  "durationRequestedS": 20,
+  "wallSeconds": 47.33,
+  "endpoints": {
+    "checkout_intent": {
+      "requests": 665,
+      "errors": 12,
+      "errorRatePct": 1.8,
+      "avgMs": 4411.9,
+      "p50Ms": 1764.3,
+      "p90Ms": 9770.7,
+      "p95Ms": 11242.5,
+      "p99Ms": 27380,
+      "maxMs": 30283.6
+    },
+    "qr_check": {
+      "requests": 665,
+      "errors": 42,
+      "errorRatePct": 6.32,
+      "avgMs": 5046.6,
+      "p50Ms": 3302.7,
+      "p90Ms": 10521.7,
+      "p95Ms": 19763.2,
+      "p99Ms": 22166.7,
+      "maxMs": 29297.1
+    }
+  },
+  "totalRequests": 1330,
+  "totalErrors": 54,
+  "overallErrorRatePct": 4.06,
+  "throughputReqPerSec": 28.1
+}

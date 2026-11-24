@@ -1,0 +1,302 @@
+/* ===================================================
+   VALIDATE PASS PAGE  — partner scan result
+   =================================================== */
+
+.lc-val-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  transition: background 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Full-page colour states — scannable from across the room */
+.lc-val-page--valid {
+  background: linear-gradient(160deg, #d4f5e2 0%, #e8f9ef 60%, #f0fdf5 100%);
+}
+
+.lc-val-page--invalid {
+  background: linear-gradient(160deg, #fde8e8 0%, #fef2f2 60%, #fff5f5 100%);
+}
+
+.lc-val-page--loading,
+.lc-val-page--neutral {
+  background: linear-gradient(160deg, #f5f0e8 0%, #faf7f2 60%, #fff 100%);
+}
+
+/* Background watermark text */
+.lc-val-page::before {
+  content: attr(data-status);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(120px, 22vw, 280px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  opacity: 0.04;
+  pointer-events: none;
+  white-space: nowrap;
+  color: currentColor;
+  user-select: none;
+}
+
+.lc-val-page--valid::before   { color: #00BE3C; }
+.lc-val-page--invalid::before { color: #EF4444; }
+
+/* ── Card ─────────────────────────────────────────── */
+
+.lc-val-card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 28px;
+  padding: 44px 32px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 8px 32px rgba(0, 0, 0, 0.10),
+    0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Icon ─────────────────────────────────────────── */
+
+.lc-val-icon-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+  flex-shrink: 0;
+}
+
+.lc-val-icon-wrap--valid {
+  background: rgba(0, 190, 60, 0.12);
+  box-shadow: 0 0 0 16px rgba(0, 190, 60, 0.06);
+  animation: lc-pulse-green 2s ease-in-out infinite;
+}
+
+.lc-val-icon-wrap--invalid {
+  background: rgba(239, 68, 68, 0.12);
+  box-shadow: 0 0 0 16px rgba(239, 68, 68, 0.06);
+}
+
+@keyframes lc-pulse-green {
+  0%, 100% { box-shadow: 0 0 0 16px rgba(0, 190, 60, 0.06); }
+  50%       { box-shadow: 0 0 0 24px rgba(0, 190, 60, 0.02); }
+}
+
+.lc-val-icon-svg {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+/* ── Spinner ─────────────────────────────────────── */
+
+.lc-val-spinner-wrap {
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.lc-val-spinner {
+  width: 52px;
+  height: 52px;
+  border: 4px solid #E9EAEB;
+  border-top-color: #C9A96A;
+  border-radius: 50%;
+  animation: lc-spin 0.75s linear infinite;
+}
+
+@keyframes lc-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Status pill ──────────────────────────────────── */
+
+.lc-val-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 100px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.lc-val-pill--valid {
+  background: rgba(0, 190, 60, 0.10);
+  color: #00943B;
+}
+
+.lc-val-pill--invalid {
+  background: rgba(239, 68, 68, 0.10);
+  color: #C53030;
+}
+
+.lc-val-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lc-val-pill--valid   .lc-val-pill-dot { background: #00BE3C; }
+.lc-val-pill--invalid .lc-val-pill-dot { background: #EF4444; }
+
+/* ── Title & message ─────────────────────────────── */
+
+.lc-val-title {
+  font-size: 34px;
+  font-weight: 700;
+  color: #0A0A0A;
+  line-height: 1.15;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+}
+
+.lc-val-message {
+  font-size: 15px;
+  font-weight: 400;
+  color: #535862;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+/* ── Detail rows ─────────────────────────────────── */
+
+.lc-val-details {
+  width: 100%;
+  border: 1px solid #F0F0F0;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.lc-val-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+}
+
+.lc-val-detail-row + .lc-val-detail-row {
+  border-top: 1px solid #F0F0F0;
+}
+
+.lc-val-detail-label {
+  font-size: 13px;
+  font-weight: 400;
+  color: #888;
+}
+
+.lc-val-detail-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0A0A0A;
+}
+
+/* ── Divider ──────────────────────────────────────── */
+
+.lc-val-divider {
+  width: 100%;
+  height: 1px;
+  background: #F4F4F4;
+  margin-bottom: 20px;
+}
+
+/* ── Footer brand ────────────────────────────────── */
+
+.lc-val-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.45;
+}
+
+.lc-val-footer-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  background: #0A0A0A;
+  border-radius: 6px;
+}
+
+.lc-val-footer-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0A0A0A;
+  letter-spacing: 0.05em;
+}
+
+/* ── Action slot (optional button below the card) ── */
+
+.lc-val-action {
+  margin-top: 20px;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  justify-content: center;
+}
+
+.lc-val-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #0A0A0A;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  justify-content: center;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+
+.lc-val-action-btn:hover { background: #222; }
+
+/* ── Mobile ──────────────────────────────────────── */
+
+@media (max-width: 480px) {
+  .lc-val-card {
+    padding: 36px 24px 28px;
+    border-radius: 24px;
+  }
+
+  .lc-val-title {
+    font-size: 28px;
+  }
+
+  .lc-val-icon-wrap {
+    width: 80px;
+    height: 80px;
+  }
+
+  .lc-val-icon-svg {
+    width: 40px;
+    height: 40px;
+  }
+}

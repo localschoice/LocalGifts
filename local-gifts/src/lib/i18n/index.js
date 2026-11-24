@@ -1,0 +1,37 @@
+/**
+ * TASK 32R, Part B — the static i18n dictionary this app actually uses.
+ *
+ * Replaces the TASK 33 `LocalizationProvider`'s CMS-fetch design,
+ * which blocked the entire customer app behind a network call and only
+ * ever showed real Dutch text where a human had manually populated a CMS
+ * row — see `src/providers/LocalizationProvider.jsx`'s own doc comment for
+ * the full reasoning. This is a plain, bundled-at-build-time dictionary —
+ * no network fetch required to render a single page, matching this
+ * project's own established preference for simple, dependency-light state
+ * (`discoverStore.js`'s Zustand+persist, `formatCustomer.js`'s plain
+ * helpers) over adding a new runtime dependency for something that should
+ * be static. `next-intl` was considered and rejected: it's built around
+ * routing-based locale segments (`/en/...`, `/nl/...`) or a request-scoped
+ * server config this app's existing flat route structure
+ * (`customerRoutes.js`, no locale segment anywhere in the URL space) isn't
+ * built around — adopting it would mean restructuring routes, not just
+ * adding translations. A hand-rolled dictionary + the existing
+ * `t(key, fallback)` call-site signature (already used at ~180 real call
+ * sites across 9 screens) needed zero call-site changes, only a corrected
+ * provider underneath.
+ */
+import en from './en';
+import nl from './nl';
+import w05 from './w05';
+import a4 from './a4';
+import occasions from './occasions';
+import giftflow from './giftflow';
+import purchase from './purchase';
+import brand from './brand';
+
+export const SUPPORTED_LOCALES = ['en', 'nl'];
+
+// Review #24 - Dutch is the first-visit default. (A signed-in account's saved language still wins.)
+export const DEFAULT_LOCALE = 'nl';
+
+export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...brand.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...brand.nl } };

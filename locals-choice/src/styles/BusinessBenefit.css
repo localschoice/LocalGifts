@@ -1,0 +1,616 @@
+/* ═══════════════════════════════════════════════════
+   BUSINESS BENEFIT PAGE — all classes prefixed bb-
+   ═══════════════════════════════════════════════════ */
+
+.bb-page {
+  font-family: 'General Sans', sans-serif;
+  background: #fff;
+}
+
+/* ── BADGE ───────────────────────────────────────── */
+.bb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bb-badge-icon {
+  width: 36px;
+  height: 36px;
+  background: #C9A96A;
+  border-radius: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bb-badge-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.bb-badge-pill {
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 90px;
+  border: 1px solid #C9A96A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bb-badge-pill span {
+  color: #B8924E;
+  font-size: 13px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 15.6px;
+}
+
+/* ── SECTION WRAPPER ─────────────────────────────── */
+.bb-section {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 80px 122px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 60px;
+}
+
+/* ── SECTION HEADER ──────────────────────────────── */
+.bb-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  max-width: 654px;
+  width: 100%;
+}
+
+.bb-header-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+}
+
+.bb-title {
+  color: #000;
+  font-size: 52px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 62.4px;
+  text-align: center;
+  margin: 0;
+}
+
+.bb-subtitle {
+  color: #000;
+  font-size: 16px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22.4px;
+  text-align: center;
+  margin: 0;
+  max-width: 620px;
+}
+
+/* ── BENEFITS GRID ───────────────────────────────── */
+.bb-grid {
+  display: grid;
+  grid-template-columns: 1fr 258px 1fr;
+  grid-template-rows: auto 258px auto;
+  gap: 14px;
+  width: 100%;
+  max-width: 1196px;
+}
+
+/* ── BENEFIT CARD ────────────────────────────────── */
+.bb-benefit-card {
+  border-radius: 20px;
+  border: 1px solid #E9EAEB;
+  padding: 30px 20px 60px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  overflow: hidden;
+}
+
+.bb-benefit-icon-wrap {
+  width: 60px;
+  height: 60px;
+  background: #E8D9B5;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bb-benefit-icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.bb-benefit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.bb-benefit-title {
+  color: #000;
+  font-size: 24px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.bb-benefit-desc {
+  color: #000;
+  font-size: 16px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22.4px;
+  margin: 0;
+}
+
+/* ── GRID DECORATIVE CELLS ───────────────────────── */
+.bb-grid-deco {
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bb-grid-deco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bb-grid-deco--top,
+.bb-grid-deco--bottom {
+  background: #FFFBF2;
+}
+
+.bb-grid-deco--left {
+  border-radius: 50px;
+  background: linear-gradient(270deg, #FFF9EA 0%, #fff 100%);
+}
+
+.bb-grid-deco--right {
+  border-radius: 50px;
+  background: linear-gradient(90deg, #FFF9EA 0%, #fff 100%);
+}
+
+.bb-grid-center {
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.bb-grid-center img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* ── BANNER OVERRIDE (spacing fix within this page) ─ */
+.bb-banner-wrap {
+  padding-top: 0;
+  padding-bottom: 80px;
+}
+
+/* ── FAQ SECTION ─────────────────────────────────── */
+.bb-faq-section {
+  display: flex;
+  gap: 100px;
+  padding: 80px 122px;
+  align-items: flex-start;
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bb-faq-left {
+  flex: 0 0 429px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bb-faq-title {
+  color: #000;
+  font-size: 52px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 62.4px;
+  margin: 24px 0 16px 0;
+}
+
+.bb-faq-desc {
+  color: #000;
+  font-size: 16px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22.4px;
+  margin: 0;
+}
+
+.bb-faq-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── FAQ ITEM ────────────────────────────────────── */
+.bb-faq-item {
+  width: 100%;
+  border-radius: 20px;
+  border: 1px solid #E9EAEB;
+  padding: 24px 28px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.bb-faq-item--open {
+  border-color: #C9A96A;
+}
+
+.bb-faq-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.bb-faq-question {
+  color: #000;
+  font-size: 18px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 25.2px;
+  margin: 0;
+  flex: 1;
+}
+
+.bb-faq-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bb-faq-icon img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.bb-faq-answer {
+  color: #535862;
+  font-size: 15px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+  margin: 16px 0 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #E9EAEB;
+}
+
+/* ── MOBILE LAYOUT (hidden on desktop/tablet) ────── */
+.bb-mobile {
+  display: none;
+  flex-direction: column;
+  padding: 0 16px 40px;
+  background: #fff;
+  min-height: 100vh;
+}
+
+.bb-mob-back {
+  margin-top: 20px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bb-mob-back img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.bb-mob-badge-wrap {
+  margin-top: 20px;
+}
+
+.bb-mob-title {
+  color: #000;
+  font-size: 24px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 28.8px;
+  margin: 24px 0 0;
+}
+
+.bb-mob-subtitle {
+  color: #535862;
+  font-size: 12px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 16.8px;
+  margin: 8px 0 0;
+}
+
+.bb-mob-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.bb-mobile .bb-benefit-card {
+  padding: 20px;
+  gap: 16px;
+}
+
+.bb-mobile .bb-benefit-text {
+  gap: 16px;
+}
+
+.bb-mobile .bb-benefit-title {
+  font-size: 16px;
+}
+
+.bb-mobile .bb-benefit-desc {
+  font-size: 12px;
+  line-height: 16.8px;
+}
+
+.bb-mob-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.bb-mob-banner-item {
+  width: 100%;
+  min-height: 70px;
+  background: #000;
+  border-radius: 12px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.bb-mob-banner-num {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--lc-dark-text-secondary);
+  font-size: 50px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bb-mob-banner-icon-wrap {
+  width: 75px;
+  height: 70px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.bb-mob-banner-icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.bb-mob-banner-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 16px;
+}
+
+.bb-mob-banner-title {
+  color: var(--lc-dark-text-primary);
+  font-size: 12px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 24px;
+  margin: 0;
+}
+
+.bb-mob-banner-desc {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE — Small desktop (≤1280px)
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 1280px) {
+  .bb-section {
+    padding: 80px 60px;
+  }
+
+  .bb-title {
+    font-size: 44px;
+    line-height: 54px;
+  }
+
+  .bb-faq-section {
+    padding: 80px 60px;
+    gap: 60px;
+  }
+
+  .bb-faq-title {
+    font-size: 44px;
+    line-height: 54px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE — iPad landscape (≤1023px)
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .bb-section {
+    padding: 60px 40px;
+    gap: 48px;
+  }
+
+  .bb-title {
+    font-size: 36px;
+    line-height: 46px;
+  }
+
+  /* Grid collapses center column */
+  .bb-grid {
+    grid-template-columns: 1fr 180px 1fr;
+    grid-template-rows: auto 180px auto;
+    gap: 12px;
+  }
+
+  .bb-benefit-card {
+    padding: 24px 16px 40px;
+    gap: 28px;
+  }
+
+  .bb-benefit-title {
+    font-size: 20px;
+  }
+
+  .bb-grid-center {
+    padding: 24px;
+  }
+
+  .bb-faq-section {
+    flex-direction: column;
+    padding: 60px 40px;
+    gap: 40px;
+  }
+
+  .bb-faq-left {
+    flex: none;
+    width: 100%;
+  }
+
+  .bb-faq-right {
+    width: 100%;
+    flex: none;
+  }
+
+  .bb-faq-title {
+    font-size: 36px;
+    line-height: 46px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE — iPad portrait (≤768px)
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .bb-section {
+    padding: 48px 24px;
+    gap: 40px;
+  }
+
+  .bb-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  /* Hide decorative middle column, show 2-col card grid */
+  .bb-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+    gap: 12px;
+  }
+
+  .bb-grid-deco,
+  .bb-grid-center {
+    display: none;
+  }
+
+  .bb-benefit-card {
+    padding: 20px 16px 32px;
+    gap: 20px;
+  }
+
+  .bb-faq-section {
+    padding: 48px 24px;
+    gap: 32px;
+  }
+
+  .bb-faq-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .bb-faq-item {
+    padding: 20px 18px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE — Mobile (≤480px)
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+  /* Hide global header, footer, bottom nav on this page */
+  body.bb-active .lc-header,
+  body.bb-active .lc-footer,
+  body.bb-active .lc-bottom-nav {
+    display: none !important;
+  }
+
+  /* Hide desktop/tablet sections */
+  .bb-section,
+  .bb-banner-wrap,
+  .bb-faq-section {
+    display: none !important;
+  }
+
+  /* Show mobile layout */
+  .bb-mobile {
+    display: flex;
+  }
+}

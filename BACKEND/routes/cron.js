@@ -1,0 +1,48 @@
+/**
+ * routes/cron.js
+ *
+ * Vercel serverless has no long-lived process, so the node-cron schedules in
+ * jobs/index.js (used by local dev via bin/www) can't run there. These
+ * routes are the serverless equivalent: each one runs a single job function
+ * once and is invoked on a schedule by Vercel Cron Jobs (see ../vercel.json).
+ * Gated by requireCronSecret — only Vercel's cron invoker (or a caller with
+ * CRON_SECRET) can hit them.
+ *
+ * Exception to "invoked by Vercel": lg-scheduled-delivery must run every 5 minutes, which Vercel's free plan
+ * does not allow (daily only). In production a Supabase pg_cron + pg_net job calls it with the same
+ * `Authorization: Bearer $CRON_SECRET` header (scripts/supabase-cron-scheduled-delivery.sql); the daily Vercel
+ * entry is kept as a harmless backup (each gift is claimed once).
+ */
+import { Router } from "express";
+import { requireCronSecret } from "../middleware/requireCronSecret.js";
+import { expirePendingClaims } from "../jobs/expireClaims.js";
+import { notifyExpiringPasses } from "../jobs/expiringPasses.js";
+import { notifyMatchingCustomers } from "../jobs/matchingNotifications.js";
+import { recomputeEngagement } from "../jobs/recomputeEngagement.js";
+import { deliverScheduledGifts } from "../jobs/lgScheduledDelivery.js";
+import { sendLgWeeklySummaries } from "../jobs/lgWeeklySummary.js";
+import { sendReviewInvites } from "../jobs/lgReviewInvites.js";
+
+const router = Router();
+
+function runJob(name, fn) {
+  return async (req, res) => {
+    try {
+      const result = await fn();
+      res.json({ status: "ok", job: name, result: result ?? null });
+    } catch (err) {
+      console.error(`[cron] ${name} error:`, err);
+      res.status(500).json({ status: "error", job: name, message: err.message });
+    }
+  };
+}
+
+router.get("/claim-expiry", requireCronSecret, runJob("claim-expiry", expirePendingClaims));
+router.get("/pass-expiry", requireCronSecret, runJob("pass-expiry", notifyExpiringPasses));
+router.get("/matching-notifications", requireCronSecret, runJob("matching-notifications", notifyMatchingCustomers));
+router.get("/engagement-recompute", requireCronSecret, runJob("engagement-recompute", recomputeEngagement));
+router.get("/lg-scheduled-delivery", requireCronSecret, runJob("lg-scheduled-delivery", deliverScheduledGifts));
+router.get("/lg-weekly-summary", requireCronSecret, runJob("lg-weekly-summary", sendLgWeeklySummaries));
+router.get("/lg-review-invites", requireCronSecret, runJob("lg-review-invites", sendReviewInvites));
+
+export default router;

@@ -1,0 +1,238 @@
+/* ── Address confirm/edit sheet ── same bottom-sheet language as
+   LocationDiscoveryFilters' area/city picker (see lc-home-picker-*). */
+.lc-addr-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  /* Same fix as LocationContextBar's .lc-ctx-overlay — 800 could render behind
+     BottomNav depending on ancestor stacking contexts; 3000 matches the app's own
+     convention for full-screen overlays that must always sit above it. Still above
+     the location/filters sheets it's opened from (both closed before this opens
+     anyway, see LocationContextBar.js's own effects). */
+  z-index: 3000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.lc-addr-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+@media (min-width: 561px) {
+  .lc-addr-overlay {
+    align-items: center;
+  }
+  .lc-addr-sheet {
+    border-radius: 20px;
+    max-height: 80vh;
+    padding: 16px 24px 24px;
+  }
+}
+
+.lc-addr-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(var(--lc-overlay-rgb), 0.2);
+  margin: 0 auto 14px;
+}
+
+.lc-addr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.lc-addr-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.lc-addr-close {
+  background: none;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+}
+
+.lc-addr-hint {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 10px 0 16px;
+}
+
+.lc-addr-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  padding: 20px 4px;
+}
+.lc-addr-status--error {
+  color: #e0574c;
+  align-items: flex-start;
+}
+
+.lc-addr-spinner {
+  animation: lc-addr-spin 0.8s linear infinite;
+}
+@keyframes lc-addr-spin {
+  to { transform: rotate(360deg); }
+}
+
+.lc-addr-inline-link {
+  background: none;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 0;
+  margin-left: 6px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.lc-addr-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.lc-addr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lc-addr-field span {
+  color: var(--lc-dark-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.lc-addr-field input {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  /* 16px, not 14 — iOS Safari auto-zooms the page on focus for any text input
+     under 16px, which is the "page zooms in when I tap the field" behavior. */
+  font-size: 16px;
+  padding: 11px 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+.lc-addr-field input:focus {
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-addr-warning {
+  color: #e0a83c;
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin: 6px 2px 4px;
+}
+
+.lc-addr-label-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lc-border-dark);
+}
+.lc-addr-label-heading {
+  color: var(--lc-dark-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.lc-addr-label-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lc-addr-label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 999px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.lc-addr-label-chip--active {
+  background: rgba(175, 145, 85, 0.16);
+  border-color: var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+.lc-addr-custom-label-input {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  /* 16px, not 14 — see .lc-addr-field input above for why. */
+  font-size: 16px;
+  padding: 11px 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+.lc-addr-custom-label-input:focus {
+  border-color: var(--lc-gold-bright);
+}
+.lc-addr-default-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lc-addr-confirm-btn {
+  width: 100%;
+  background: var(--lc-gold-bright);
+  border: none;
+  border-radius: 12px;
+  color: #1a1305;
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 14px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+.lc-addr-confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

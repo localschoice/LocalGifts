@@ -1,0 +1,100 @@
+/* ===================================================
+   CATEGORY FIELDS — shared by onboarding step 2
+   =================================================== */
+.cf {
+  display: flex;
+  flex-direction: column;
+}
+
+.cf-loading {
+  padding: 12px 2px;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.cf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: var(--lc-dark-surface-subtle);
+  border: 1.5px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  font-family: var(--lc-font);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.cf-card:hover {
+  border-color: var(--lc-dark-text-secondary);
+}
+
+.cf-card--checked {
+  border-color: var(--lc-gold-bright);
+  background: rgba(175, 145, 85, 0.08);
+}
+
+.cf-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.cf-icon svg { color: currentColor; }
+
+.cf-icon--green  { background: var(--lc-icon-green-bg);  color: var(--lc-icon-green); }
+.cf-icon--orange { background: var(--lc-icon-orange-bg); color: var(--lc-icon-orange); }
+.cf-icon--gold   { background: var(--lc-icon-gold-bg);   color: var(--lc-gold-bright); }
+.cf-icon--purple { background: var(--lc-icon-purple-bg); color: var(--lc-icon-purple); }
+.cf-icon--blue   { background: var(--lc-icon-blue-bg);   color: var(--lc-icon-blue); }
+
+.cf-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cf-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--lc-dark-text-primary);
+}
+
+.cf-desc {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--lc-dark-text-secondary);
+}
+
+.cf-checkbox {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1.5px solid var(--lc-border-dark);
+  display: grid;
+  place-items: center;
+  color: var(--lc-black);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cf-checkbox--checked {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+}
+

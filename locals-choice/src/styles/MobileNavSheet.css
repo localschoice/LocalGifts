@@ -1,0 +1,127 @@
+/* ===================================================
+   MOBILE NAV SHEET — full menu, opened from BottomNav's
+   "More" tab. Site-wide, dark/gold theme.
+   =================================================== */
+
+.lc-mob-nav-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 700;
+  display: flex;
+  align-items: flex-end;
+}
+
+.lc-mob-nav-sheet {
+  position: relative;
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--lc-dark-bg, #000);
+  border: 1px solid var(--lc-border-dark);
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+.lc-mob-nav-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(var(--lc-overlay-rgb), 0.2);
+  margin: 0 auto 14px;
+}
+
+.lc-mob-nav-sheet-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lc-dark-surface-subtle, rgba(var(--lc-overlay-rgb), 0.045));
+  border: none;
+  color: var(--lc-dark-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lc-mob-nav-sheet-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-mob-nav-sheet-links button {
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: var(--lc-font);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  padding: 13px 4px;
+  cursor: pointer;
+  border-radius: 10px;
+  width: 100%;
+}
+.lc-mob-nav-sheet-links button:active {
+  background: var(--lc-dark-surface-subtle, rgba(var(--lc-overlay-rgb), 0.045));
+}
+
+.lc-mob-nav-sheet-divider {
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  margin: 12px 0;
+}
+
+.lc-mob-nav-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lc-mob-nav-sheet-lang {
+  align-self: flex-start;
+  border-color: rgba(var(--lc-overlay-rgb), 0.15) !important;
+}
+.lc-mob-nav-sheet-lang .lc-lang-active {
+  background: var(--lc-gold-bright, #F4B41A);
+  color: #14110d;
+}
+.lc-mob-nav-sheet-lang .lc-lang-inactive {
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+}
+
+.lc-mob-nav-sheet-cta {
+  width: 100%;
+  height: 46px;
+  background: var(--lc-gold-bright, #F4B41A);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.lc-mob-nav-sheet-links-item {
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: var(--lc-font);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+  padding: 10px 4px;
+  cursor: pointer;
+  width: 100%;
+}
+.lc-mob-nav-sheet-links-item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

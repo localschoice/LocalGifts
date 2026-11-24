@@ -1,0 +1,34 @@
+-- 132_lg_checkout_intents_buyer_email_nullable.sql
+--
+-- TASK 25 (Personalise + Payment + Confirmation) — a second real gap found
+-- while scoping this task, alongside the routing-mismatch fix this same
+-- task's brief already called out.
+--
+-- Investigated, not assumed: the real mocks (005/006_Personalise_Send_Now/
+-- Later, 007_Personalise_Myself) never show a buyer-email input — the ONLY
+-- screen in the whole flow that shows one is 008_Payment ("Your email
+-- (receipt)"). But `createCheckoutIntent` (services/lg.checkout.service.js)
+-- required `buyer_email text NOT NULL` at CREATE time — and this task's own
+-- brief requires the CheckoutIntent to be created at Personalise-screen
+-- load, before that field is ever shown to a guest. A signed-in customer's
+-- session email covers this (TASK 22's own opportunistic
+-- buyer_email-defaulting note), but a GUEST has no value to supply yet at
+-- that point — the real backend contract and the real mocks' own UX
+-- sequencing were flatly incompatible for the guest case, not a frontend
+-- routing detail this task could work around on its own.
+--
+-- Fix: buyer_email becomes nullable at the CREATE step (and, per this same
+-- task's controller changes, becomes PATCH-able — the one exception to
+-- "buyer_email is fixed at creation" the API docs previously stated,
+-- because it previously had to be known before it ever could be). It is
+-- still hard-required at the real commit point — `payCheckoutIntent` now
+-- validates it right before creating the Mollie payment, the exact same
+-- "re-validate at commit" pattern this file's own scheduled_at-lapsed check
+-- already established (§7: "if it has become invalid, block payment
+-- completion"). A guest can never reach a real Mollie payment without a
+-- real buyer_email; a signed-in customer never notices the column changed.
+--
+-- Purely additive (DROP NOT NULL only) — no data migration needed, no
+-- existing row can violate a relaxed constraint.
+
+ALTER TABLE lg_checkout_intents ALTER COLUMN buyer_email DROP NOT NULL;

@@ -1,0 +1,63 @@
+/* ===================================================
+   PAYMENT FAILED PAGE — reuses ThankYou.css's card/pass-card/actions,
+   only the icon circle and retry-methods list are specific to this page.
+   =================================================== */
+
+.lc-pf-icon-circle {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: rgba(248, 113, 113, 0.12);
+  border: 2px solid #F87171;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.lc-pf-retry-label {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 12px;
+}
+
+.lc-pf-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.lc-pf-method-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+}
+
+.lc-pf-method-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.lc-pf-method-label {
+  flex: 1;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lc-pf-method-row svg {
+  color: var(--lc-dark-text-secondary);
+}

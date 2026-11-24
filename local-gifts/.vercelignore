@@ -1,0 +1,8 @@
+.env
+.env.local
+.env.*.local
+/scratch
+/undefined
+/*.png
+/scratch_ssr.html
+/.next-*/

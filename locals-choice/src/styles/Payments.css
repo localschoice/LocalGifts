@@ -1,0 +1,164 @@
+/* ===================================================
+   PAYMENTS PAGE — dark/gold, mobile-first
+   =================================================== */
+.pay-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.pay-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  /* Extra bottom padding clears the fixed BottomNav (shown up to 1024px) */
+  padding: 20px 16px 96px;
+}
+
+/* ── Header ────────────────────────────────────────── */
+.pay-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.pay-back {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.pay-back:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.pay-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.pay-empty {
+  color: var(--lc-dark-text-secondary);
+  font-size: 14px;
+  text-align: center;
+  margin: 40px 0;
+}
+
+/* ── Invoice list ──────────────────────────────────── */
+.pay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pay-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.pay-row-ico {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(244, 180, 26, 0.12);
+  color: var(--lc-gold-bright);
+}
+
+.pay-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pay-row-title {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.pay-row-sub {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+  margin-top: 3px;
+}
+
+.pay-row-status {
+  align-self: flex-start;
+  margin-top: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 11px;
+  border: 1px solid;
+}
+
+.pay-row-status--green {
+  background: var(--lc-icon-green-bg);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--lc-icon-green);
+}
+
+.pay-row-status--red {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #f87171;
+}
+
+.pay-row-status--neutral {
+  background: rgba(var(--lc-overlay-rgb), 0.05);
+  border-color: var(--lc-dark-text-secondary);
+  color: var(--lc-dark-text-secondary);
+}
+
+.pay-row-amount {
+  flex-shrink: 0;
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14.5px;
+  margin-left: auto;
+}
+
+/* ===================================================
+   RESPONSIVE BREAKPOINTS — tablet & desktop
+   =================================================== */
+
+@media (min-width: 640px) {
+  .pay-wrap { padding: 32px 24px 96px; }
+  .pay-title { font-size: 26px; }
+  .pay-row { padding: 16px 18px; }
+}
+
+@media (min-width: 768px) {
+  .pay-wrap { padding: 40px 32px 96px; }
+}
+
+@media (min-width: 1024px) {
+  .pay-wrap { max-width: 720px; padding: 48px 40px 96px; }
+}
+
+@media (min-width: 1280px) {
+  .pay-wrap { max-width: 760px; padding: 56px 0 72px; }
+}

@@ -1,0 +1,112 @@
+/**
+ * routes/lg.customer.js
+ *
+ * TASK 20 — customer-AUTHENTICATED LocalGifts routes: My Gifts, Given, and
+ * the received-gift claim action. Deliberately a separate file from
+ * routes/lg.js, not routes added there — routes/lg.js's own header comment
+ * states "No authentication anywhere in this file," and this project's
+ * established precedent for a distinct LG concern (routes/lg.scan.js, public
+ * scan-token-secured, mounted separately at /api/lg/scan) is to give it its
+ * own route file even while sharing the /api/lg prefix family, rather than
+ * growing one file to cover every kind of auth.
+ *
+ * Every route here requires requireCustomerAuth (router.use below) — no
+ * guest access, unlike everything in routes/lg.js.
+ *
+ * Routes:
+ *   GET   /api/lg/me/gifts                              → My Gifts (Active/Used tabs)
+ *   GET   /api/lg/me/gifts/:instanceId                   → single owned gift (Detail + Use, TASK 27)
+ *   GET   /api/lg/me/given                               → Given (sent gifts)
+ *   GET   /api/lg/me/given/:instanceId                   → single Given gift (Detail, TASK 28)
+ *   POST  /api/lg/me/gifts/:instanceId/resend            → resend/correct delivery (TASK 28, Idempotency-Key required)
+ *   PATCH /api/lg/me/gifts/:instanceId/schedule          → reschedule a still-scheduled delivery (TASK 28)
+ *   POST  /api/lg/me/gifts/:instanceId/cancel-schedule   → cancel a still-scheduled delivery (TASK 28)
+ *   POST  /api/lg/reveal/:secure_token/claim             → attach a received gift to this account (RCV-02)
+ *   PATCH /api/lg/me/profile                             → update own name/locale (TASK 31)
+ *   GET   /api/lg/me/settings                            → notification settings (TASK 31)
+ *   PATCH /api/lg/me/settings                             → update notification settings (TASK 31)
+ *   GET   /api/lg/me/preferences                          → location + interest preferences (UXUI pack §15)
+ *   PATCH /api/lg/me/preferences                          → update preferences (UXUI pack §15)
+ *   GET    /api/lg/me/calendar/dates                      → list personal dates (review-doc item 7)
+ *   POST   /api/lg/me/calendar/dates                      → create a personal date
+ *   PATCH  /api/lg/me/calendar/dates/:dateId               → update a personal date
+ *   DELETE /api/lg/me/calendar/dates/:dateId               → delete a personal date
+ *   GET    /api/lg/me/calendar/holiday-preferences         → every active holiday + this customer's enabled state
+ *   PUT    /api/lg/me/calendar/holiday-preferences/:holidayId → set one holiday's enabled state
+ *   GET    /api/lg/me/calendar/reminder-settings           → Settings → Gift reminders
+ *   PATCH  /api/lg/me/calendar/reminder-settings           → update Gift reminder settings
+ */
+
+import { Router } from 'express';
+import { requireCustomerAuth } from '../middleware/requireCustomerAuth.js';
+import { requireIdempotencyKey } from '../middleware/requireIdempotencyKey.js';
+import { IDEMPOTENT_COMMAND } from '../constants/idempotency.js';
+import {
+  getMyGifts, getMyGiftDetail, postGiftReaction, getGiven, getGivenDetail,
+  resendOrCorrectDelivery, rescheduleGift, cancelScheduledDelivery,
+  claimReceivedGift, patchProfile, getSettings, patchSettings,
+  getMyCards, getMyCardDetail, claimReceivedCard,
+  getPreferences, patchPreferences,
+  getOnboarding, startOnboardingHandler, saveOnboardingHandler, completeOnboardingHandler, skipOnboardingHandler,
+} from '../controllers/lg.customer.controller.js';
+import {
+  getPersonalDates, postPersonalDate, patchPersonalDate, removePersonalDate,
+  getPeople, postPerson, patchPerson, removePerson,
+  getHolidayPreferences, putHolidayPreference,
+  getGiftReminderSettings, patchGiftReminderSettings,
+} from '../controllers/giftCalendar.controller.js';
+
+import { requireLgCardEnabled } from '../middleware/requireLgCardEnabled.js';
+const router = Router();
+
+router.use(requireCustomerAuth);
+
+router.get('/me/gifts', getMyGifts);
+router.get('/me/gifts/:instanceId', getMyGiftDetail); // TASK 27, Part A
+router.post('/me/gifts/:instanceId/reaction', postGiftReaction); // Review #1 - recipient reaction
+router.get('/me/given', getGiven);
+router.get('/me/given/:instanceId', getGivenDetail); // TASK 28, Part A
+router.post('/me/gifts/:instanceId/resend', requireIdempotencyKey(IDEMPOTENT_COMMAND.CORRECT_DELIVERY), resendOrCorrectDelivery); // TASK 28, Part B/C
+router.patch('/me/gifts/:instanceId/schedule', rescheduleGift); // TASK 28, Part D — no Idempotency-Key, see controller's own doc comment
+router.post('/me/gifts/:instanceId/cancel-schedule', cancelScheduledDelivery); // TASK 28, Part E — no Idempotency-Key, see controller's own doc comment
+router.post('/reveal/:secure_token/claim', claimReceivedGift);
+
+// Review-doc item 6 ("LG Card") — "My Cards" + claim, same shape as the
+// gift routes directly above.
+router.get('/me/cards', requireLgCardEnabled, getMyCards);
+router.get('/me/cards/:cardId', requireLgCardEnabled, getMyCardDetail);
+router.post('/cards/:secure_token/claim', requireLgCardEnabled, claimReceivedCard);
+router.patch('/me/profile', patchProfile); // TASK 31, Part C/D — no Idempotency-Key, a plain profiles field write, same reasoning as Reschedule
+router.get('/me/settings', getSettings); // TASK 31, Part D
+router.patch('/me/settings', patchSettings); // TASK 31, Part D — no Idempotency-Key, same reasoning
+
+// UXUI pack §15 ("Profile") — Preferences (location + interests), direct
+// user request. Same "no Idempotency-Key" reasoning as Settings above —
+// a plain upsert, safe to retry.
+router.get('/me/preferences', getPreferences);
+router.patch('/me/preferences', patchPreferences);
+// Review #19 - consumer onboarding (status/step/selections stored in the database)
+router.get('/me/onboarding', getOnboarding);
+router.post('/me/onboarding/start', startOnboardingHandler);
+router.patch('/me/onboarding', saveOnboardingHandler);
+router.post('/me/onboarding/complete', completeOnboardingHandler);
+router.post('/me/onboarding/skip', skipOnboardingHandler);
+
+// Review-doc item 7 ("Gift Calendar") — personal dates require a real
+// account per direct user request; the list endpoint itself
+// (GET /api/lg/calendar) is public (routes/lg.js), these are not.
+// LocalGifts 1.0 section 9: people are created once and reused by every occasion and every year.
+router.get('/me/calendar/people', getPeople);
+router.post('/me/calendar/people', postPerson);
+router.patch('/me/calendar/people/:personId', patchPerson);
+router.delete('/me/calendar/people/:personId', removePerson);
+router.get('/me/calendar/dates', getPersonalDates);
+router.post('/me/calendar/dates', postPersonalDate);
+router.patch('/me/calendar/dates/:dateId', patchPersonalDate);
+router.delete('/me/calendar/dates/:dateId', removePersonalDate);
+router.get('/me/calendar/holiday-preferences', getHolidayPreferences);
+router.put('/me/calendar/holiday-preferences/:holidayId', putHolidayPreference);
+router.get('/me/calendar/reminder-settings', getGiftReminderSettings);
+router.patch('/me/calendar/reminder-settings', patchGiftReminderSettings);
+
+export default router;

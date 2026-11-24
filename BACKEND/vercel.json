@@ -1,0 +1,46 @@
+{
+  "regions": [
+    "sin1"
+  ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/claim-expiry",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/pass-expiry",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/matching-notifications",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/engagement-recompute",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/lg-scheduled-delivery",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/lg-weekly-summary",
+      "schedule": "0 8 * * 1"
+    },
+    {
+      "path": "/api/cron/lg-review-invites",
+      "schedule": "0 11 * * *"
+    }
+  ]
+}

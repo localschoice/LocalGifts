@@ -1,0 +1,11 @@
+.env
+.env.*
+*.png
+_regress.sh
+test_occasion.js
+check-partner-email.js
+send-test-email.js
+_tmp*
+supabase/.temp/
+tmp/
+*.log

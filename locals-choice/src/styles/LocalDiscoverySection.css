@@ -1,0 +1,284 @@
+/* ── "Wat wil je lokaal doen?" action cards (mobile) ── */
+.lc-home-actions-section {
+  background: var(--lc-dark-bg);
+  padding: 4px 20px 30px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lc-home-actions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.lc-home-actions-title {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.lc-home-actions-viewall {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--lc-font);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lc-home-actions-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lc-home-actions-row::-webkit-scrollbar {
+  display: none;
+}
+
+.lc-home-action-card {
+  flex: 0 0 134px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 18px;
+  padding: 16px 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Category has a live image_url from GET /api/categories — used as the card's
+   background photo, with a dark scrim so the icon/title/desc (all styled for a
+   plain dark surface) stay legible over whatever the photo looks like. */
+.lc-home-action-card--has-image {
+  background-color: var(--lc-dark-surface-subtle);
+  background-image:
+    linear-gradient(180deg, rgba(20, 17, 13, 0.55) 0%, rgba(20, 17, 13, 0.88) 100%),
+    var(--lc-action-card-bg-image, none);
+  background-size: cover;
+  background-position: center;
+}
+/* Inline style sets the actual photo URL as a second background-image layer,
+   stacked under the scrim gradient above via CSS background-image list order —
+   set through a custom property instead of overriding background-image outright
+   so this rule's own scrim gradient doesn't get clobbered by the inline style. */
+
+.lc-home-action-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid currentColor;
+  flex-shrink: 0;
+}
+.lc-home-action-icon svg { color: currentColor; }
+
+/* Solid (not translucent) circle background — these icons now sit on top of the
+   card's own background photo, so a translucent tint would let the photo bleed
+   through the circle instead of reading as a clean badge. */
+.lc-home-action-icon--green  { background: var(--lc-icon-green-bg-solid);  color: var(--lc-icon-green); }
+.lc-home-action-icon--orange { background: var(--lc-icon-orange-bg-solid); color: var(--lc-icon-orange); }
+.lc-home-action-icon--gold   { background: var(--lc-icon-gold-bg-solid);   color: var(--lc-gold-bright); }
+.lc-home-action-icon--purple { background: var(--lc-icon-purple-bg-solid); color: var(--lc-icon-purple); }
+.lc-home-action-icon--blue   { background: var(--lc-icon-blue-bg-solid);   color: var(--lc-icon-blue); }
+
+.lc-home-action-title {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 14.5px;
+  font-weight: 600;
+  margin: 0;
+}
+
+@media (min-width: 561px) {
+  /* Flex (not grid) so cards always fill the row's full width edge-to-edge —
+     a fixed grid column count (e.g. 5) leaves a dead gap on the right whenever
+     the live category count from GET /api/categories doesn't divide evenly
+     into it (currently 4 active categories). flex-grow lets every card,
+     including a partial last row, stretch to take up any leftover space
+     instead of that space sitting empty. */
+  .lc-home-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    overflow: visible;
+  }
+  .lc-home-action-card {
+    flex: 1 1 190px;
+    width: auto;
+    height: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  .lc-home-actions-section {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 4px 32px 30px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lc-home-actions-section {
+    max-width: 1200px;
+    padding: 4px 32px 30px;
+  }
+  .lc-home-action-icon {
+    width: 52px;
+    height: 52px;
+  }
+  .lc-home-action-title {
+    font-size: 15.5px;
+  }
+}
+
+/* Selected-state checkmark badge, shared by action cards and dine cards */
+.lc-home-action-card,
+.lc-home-dine-card {
+  position: relative;
+}
+
+.lc-home-action-card--selected,
+.lc-home-dine-card--selected {
+  border-color: var(--lc-gold-bright);
+  box-shadow: 0 0 0 1px var(--lc-gold-bright);
+}
+
+.lc-home-select-check {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Discover flow: conditional fulfilment ("context choice") block, nested inside
+   .lc-home-actions-section — only rendered for categories that need it ── */
+.lc-home-fulfilment-block {
+  margin-top: 20px;
+}
+
+.lc-home-dine-subtitle {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: -8px 0 16px;
+}
+.lc-home-dine-subtitle--top {
+  margin: 0 0 14px;
+}
+
+.lc-home-dine-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.lc-home-dine-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px 10px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.lc-home-dine-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lc-gold-bright);
+}
+
+@media (min-width: 1024px) {
+  .lc-home-dine-icon {
+    width: 68px;
+    height: 68px;
+  }
+}
+
+.lc-home-dine-title {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.lc-home-dine-desc {
+  color: var(--lc-dark-text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.lc-home-dine-continue-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  border-radius: 14px;
+  padding: 15px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.lc-home-dine-continue-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (min-width: 561px) {
+  .lc-home-dine-card {
+    padding: 22px 14px;
+  }
+}
+
+@media (min-width: 768px) {
+  .lc-home-dine-continue-btn {
+    width: auto;
+    padding: 15px 32px;
+    margin-left: auto;
+    margin-right: 0;
+  }
+}

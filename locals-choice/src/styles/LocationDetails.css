@@ -1,0 +1,1680 @@
+/* ===================================================
+   LOCATION DETAILS PAGE — dark/gold theme, mobile-first.
+   Base rules below apply at every width; @media (min-width: ...)
+   blocks near the end only adjust layout (max-width, columns,
+   font-size) for tablet/desktop — colors are never re-declared
+   per breakpoint (same convention as Home.css / Locations.css).
+   =================================================== */
+
+.lc-ld-page {
+  background: var(--lc-dark-bg);
+}
+
+.lc-ld-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* Hide the site chrome on this page below desktop — it reads as a
+   focused, full-bleed detail view up to tablet width. */
+@media (max-width: 1023px) {
+  body.ld-mob-fullscreen .lc-header,
+  body.ld-mob-fullscreen .lc-footer,
+  body.ld-mob-fullscreen .lc-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* ===================================================
+   HERO — image + identity + CTA row
+   =================================================== */
+.lc-ld-hero-media {
+  position: relative;
+}
+
+.lc-ld-hero-img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-ld-hero-img--blurred {
+  filter: blur(22px) saturate(0.75);
+  transform: scale(1.08);
+  transition: filter 0.4s ease, transform 0.4s ease;
+}
+
+.lc-ld-hero-mystery-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--lc-dark-text-primary);
+  text-align: center;
+  padding: 16px;
+}
+
+.lc-ld-hero-mystery-lock {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(var(--lc-overlay-rgb), 0.18);
+  color: var(--lc-dark-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-ld-hero-mystery-overlay span:last-child {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.lc-ld-hero-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  z-index: 10;
+}
+
+.lc-ld-hero-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lc-ld-hero-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.4);
+  border: none;
+  cursor: pointer;
+}
+
+.lc-ld-hero-nav-btn--active {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.lc-ld-hero-nav-icon-img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.lc-ld-hero-nav-btn img:not(.lc-ld-hero-nav-icon-img) {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.lc-ld-hero-counter {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--lc-dark-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.lc-ld-hero-info {
+  padding: 20px 16px 24px;
+}
+
+.lc-ld-hero-name {
+  font-family: var(--lc-font);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.25;
+  margin: 0 0 4px;
+}
+
+.lc-ld-hero-name--blurred {
+  filter: blur(7px);
+  user-select: none;
+}
+
+.lc-ld-hero-meta-line {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 12px;
+}
+
+.lc-ld-hero-stats-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.lc-ld-hero-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-ld-hero-stat svg {
+  color: var(--lc-dark-text-secondary);
+  flex-shrink: 0;
+}
+
+.lc-ld-hero-stat--open {
+  color: var(--lc-icon-green);
+}
+
+.lc-ld-hero-stat--open svg {
+  color: var(--lc-icon-green);
+}
+
+.lc-ld-hero-stat--action {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--lc-gold-bright);
+}
+
+.lc-ld-hero-stat--action svg {
+  color: var(--lc-gold-bright);
+}
+
+.lc-ld-location-error {
+  margin: -8px 0 14px;
+  font-size: 12px;
+  color: #f87171;
+}
+
+.lc-ld-hero-region-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  margin-bottom: 8px;
+}
+
+.lc-ld-hero-region-highlight {
+  color: var(--lc-gold-bright);
+  font-weight: 600;
+}
+
+.lc-ld-hero-tagline {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+
+.lc-ld-hero-cta-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.lc-ld-hero-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--lc-border-dark);
+  background: var(--lc-dark-surface-subtle);
+  color: var(--lc-dark-text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lc-ld-hero-cta svg {
+  color: var(--lc-gold-bright);
+}
+
+.lc-ld-hero-cta span {
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.lc-ld-hero-login-btn {
+  width: 100%;
+  padding: 14px 0;
+  border-radius: 12px;
+  border: none;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===================================================
+   TAB NAVIGATION
+   =================================================== */
+.lc-ld-tabs {
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.lc-ld-tabs-scroll {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lc-ld-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.lc-ld-tab {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lc-dark-text-secondary);
+  font-family: var(--lc-font);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+
+.lc-ld-tab:hover {
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-ld-tab--active {
+  color: var(--lc-gold-bright);
+  border-bottom-color: var(--lc-gold-bright);
+  font-weight: 600;
+}
+
+.lc-ld-tab-content {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.lc-ld-tab-pane {
+  animation: lc-tab-in 0.2s ease;
+}
+
+@keyframes lc-tab-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ===================================================
+   BENEFITS TAB — type cards, deal cards, pass prompt
+   =================================================== */
+.lc-ld-benefits-avail {
+  padding: 20px 16px;
+}
+
+.lc-ld-benefits-section-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-ld-benefits-avail-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.lc-ld-benefits-avail-help {
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-ld-benefit-type-cards {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.lc-ld-benefit-type-card {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--lc-dark-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-ld-benefit-type-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lc-ld-benefit-type-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lc-ld-benefit-type-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-ld-benefit-type-desc {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.lc-ld-benefit-type-card--green {
+  border-color: var(--lc-icon-green);
+}
+.lc-ld-benefit-type-card--green .lc-ld-benefit-type-icon { background: var(--lc-icon-green-bg); color: var(--lc-icon-green); }
+.lc-ld-benefit-type-card--green .lc-ld-benefit-type-label { color: var(--lc-icon-green); }
+
+.lc-ld-benefit-type-card--blue {
+  border-color: var(--lc-icon-blue);
+}
+.lc-ld-benefit-type-card--blue .lc-ld-benefit-type-icon { background: var(--lc-icon-blue-bg); color: var(--lc-icon-blue); }
+.lc-ld-benefit-type-card--blue .lc-ld-benefit-type-label { color: var(--lc-icon-blue); }
+
+.lc-ld-benefit-type-card--purple {
+  border-color: var(--lc-icon-purple);
+}
+.lc-ld-benefit-type-card--purple .lc-ld-benefit-type-icon { background: var(--lc-icon-purple-bg); color: var(--lc-icon-purple); }
+.lc-ld-benefit-type-card--purple .lc-ld-benefit-type-label { color: var(--lc-icon-purple); }
+
+/* ── Deal cards ("Benefits vandaag") ─────────────── */
+.lc-ld-deals-section {
+  padding: 4px 16px 20px;
+}
+
+.lc-ld-deals-header--mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.lc-ld-deals-header--mini .lc-ld-deals-title {
+  font-size: 18px;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-ld-deals-count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-ld-deals {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.lc-ld-mini-deal-card {
+  display: flex;
+  gap: 12px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 10px;
+}
+
+.lc-ld-mini-deal-img-wrap {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lc-ld-mini-deal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-ld-mini-deal-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--lc-dark-text-primary);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.lc-ld-mini-deal-badge--green  { background: var(--lc-icon-green); }
+.lc-ld-mini-deal-badge--blue   { background: var(--lc-icon-blue); }
+.lc-ld-mini-deal-badge--purple { background: var(--lc-icon-purple); }
+
+.lc-ld-mini-deal-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+}
+
+.lc-ld-mini-deal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lc-ld-mini-deal-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.lc-ld-mini-deal-tier-dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.lc-ld-mini-deal-tier-dot {
+  height: 5px;
+  width: 5px;
+  border-radius: 3px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(var(--lc-overlay-rgb), 0.25);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.lc-ld-mini-deal-tier-dot--active {
+  width: 14px;
+  background: var(--lc-gold-bright);
+}
+
+.lc-ld-mini-deal-subtitle {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-ld-mini-deal-tier-text {
+  color: var(--lc-gold-bright);
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.lc-ld-mini-deal-tier-text--in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lc-ld-mini-deal-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.lc-ld-mini-deal-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+  min-width: 0;
+}
+
+.lc-ld-mini-deal-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  background: var(--lc-gold-bright);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: var(--lc-font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lc-ld-mini-deal-cta:disabled {
+  background: rgba(var(--lc-overlay-rgb), 0.12);
+  color: var(--lc-dark-text-secondary);
+  cursor: not-allowed;
+}
+
+/* ── Membership pass prompt ───────────────────────── */
+.lc-ld-pass-prompt-section {
+  padding: 0 16px 24px;
+}
+
+.lc-ld-pass-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--lc-dark-surface-subtle);
+}
+
+.lc-ld-pass-prompt-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+  flex-shrink: 0;
+}
+
+.lc-ld-pass-prompt-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-ld-pass-prompt-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-ld-pass-prompt-desc {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  margin: 2px 0 0;
+  line-height: 1.35;
+}
+
+.lc-ld-pass-prompt-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+  border-radius: 9999px;
+  padding: 8px 14px;
+  font-family: var(--lc-font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ── No deals / empty states ───────────────────────── */
+.lc-ld-no-deals {
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 20px;
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--lc-dark-text-secondary);
+  font-size: 14px;
+  margin: 0 16px 24px;
+}
+
+/* ── Full-page error state (e.g. location not found / disabled) ── */
+.lc-ld-error-state {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.lc-ld-error-state p {
+  color: var(--lc-dark-text-secondary);
+  font-size: 16px;
+  margin: 0;
+}
+
+.lc-ld-error-state button {
+  margin-top: 16px;
+  cursor: pointer;
+  color: var(--lc-gold-bright);
+  background: none;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ===================================================
+   MENU TAB
+   =================================================== */
+.lc-ld-menu-section {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lc-ld-menu-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-ld-menu-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-ld-menu-subtitle {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+}
+
+.lc-ld-menu-images-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.lc-ld-menu-img-wrap {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  cursor: zoom-in;
+  padding: 0;
+}
+
+.lc-ld-menu-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.lc-ld-menu-img-wrap:hover .lc-ld-menu-img {
+  transform: scale(1.04);
+}
+
+.lc-ld-menu-img-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 12px;
+  transition: background 0.25s ease;
+}
+
+.lc-ld-menu-img-wrap:hover .lc-ld-menu-img-overlay {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.lc-ld-menu-img-zoom {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #14110d;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.lc-ld-menu-img-wrap:hover .lc-ld-menu-img-zoom {
+  opacity: 1;
+}
+
+.lc-ld-menu-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lc-ld-menu-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--lc-font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+}
+
+.lc-ld-menu-link-btn--pdf {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  border: none;
+}
+
+.lc-ld-menu-link-btn--pdf:hover {
+  opacity: 0.85;
+}
+
+.lc-ld-menu-link-btn--link {
+  background: transparent;
+  color: var(--lc-gold-bright);
+  border: 1px solid var(--lc-gold-bright);
+}
+
+.lc-ld-menu-link-btn--link:hover {
+  opacity: 0.85;
+}
+
+.lc-ld-menu-link-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ===================================================
+   MENU — offer catalog (category pills + item list + cart bar)
+   =================================================== */
+
+.lc-ld-menu-cat-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.lc-ld-menu-cat-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.lc-ld-menu-cat-pill {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  color: var(--lc-dark-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--lc-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.lc-ld-menu-cat-pill--active {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-ld-menu-items {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-ld-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border: none;
+  border-bottom: 1px solid var(--lc-border-dark);
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--lc-font);
+}
+
+.lc-ld-menu-item:last-child {
+  border-bottom: none;
+}
+
+.lc-ld-menu-item-img-wrap {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--lc-dark-surface-subtle);
+}
+
+.lc-ld-menu-item-img,
+.lc-ld-menu-item-img-wrap .lc-benefit-img-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-ld-menu-item-add {
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lc-ld-menu-item-add-badge {
+  border: 2px solid var(--lc-dark-bg, #000);
+}
+
+.lc-ld-menu-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-ld-menu-item-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-ld-menu-item-desc {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.lc-ld-menu-item-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lc-gold-bright);
+  margin: 0;
+}
+
+.lc-ld-menu-cart-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  background: var(--lc-dark-bg, #000);
+  border-top: 1px solid var(--lc-border-dark);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lc-ld-menu-cart-icon-wrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+.lc-ld-menu-cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.lc-ld-menu-cart-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-ld-menu-cart-count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-ld-menu-cart-total {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-ld-menu-cart-cta {
+  padding: 12px 24px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: var(--lc-font);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ===================================================
+   GALLERY TAB
+   =================================================== */
+.lc-ld-images-section {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lc-ld-images-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.lc-ld-images-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-ld-images-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.lc-ld-cafe-img {
+  width: 100%;
+  height: 130px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--lc-border-dark);
+}
+
+/* ===================================================
+   INFO TAB — why selected + contact/about
+   =================================================== */
+.lc-ld-why-section,
+.lc-ld-contact-section {
+  padding: 0 16px;
+}
+
+.lc-ld-why-section {
+  margin-bottom: 24px;
+}
+
+.lc-ld-why-title,
+.lc-ld-contact-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 12px;
+}
+
+.lc-ld-why-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-ld-why-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.lc-ld-why-item:first-child {
+  border-top: 1px solid var(--lc-border-dark);
+}
+
+.lc-ld-why-icon-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lc-ld-why-item-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.4;
+}
+
+.lc-ld-about-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.4;
+  margin: 0 0 6px;
+}
+
+.lc-ld-loc-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.lc-ld-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.lc-ld-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lc-ld-contact-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lc-ld-contact-text {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.4;
+}
+
+.lc-ld-contact-text--link {
+  text-decoration: underline;
+}
+
+.lc-ld-contact-action {
+  margin-left: auto;
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.lc-ld-contact-open-badge {
+  margin-left: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lc-ld-about-block {
+  padding-top: 16px;
+  border-top: 1px solid var(--lc-border-dark);
+}
+
+.lc-ld-hours-week {
+  padding-left: 42px; /* aligns under the "Open today" row's text, past its icon box */
+}
+
+.lc-ld-hours-week-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: var(--lc-font);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lc-gold-bright);
+  cursor: pointer;
+}
+
+.lc-ld-hours-week-chevron {
+  transition: transform 0.15s ease;
+}
+
+.lc-ld-hours-week-chevron--open {
+  transform: rotate(180deg);
+}
+
+.lc-ld-hours-week-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+  border-top: 1px solid var(--lc-border-dark);
+}
+
+.lc-ld-hours-week-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--lc-border-dark);
+  font-size: 12px;
+}
+
+.lc-ld-hours-week-row--today .lc-ld-hours-week-day,
+.lc-ld-hours-week-row--today .lc-ld-hours-week-time {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+}
+
+.lc-ld-hours-week-day {
+  color: var(--lc-dark-text-secondary);
+  font-weight: 500;
+}
+
+.lc-ld-hours-week-time {
+  color: var(--lc-dark-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A row whose date falls on a saved special date (closure/adjusted hours) — the
+   date-specific override, so it's called out distinctly from the recurring schedule. */
+.lc-ld-hours-week-row--special .lc-ld-hours-week-time {
+  color: var(--lc-gold-bright);
+  font-weight: 600;
+}
+
+.lc-ld-hours-week-special-tag {
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: rgba(var(--lc-gold-rgb, 212, 175, 55), 0.15);
+  color: var(--lc-gold-bright);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lc-ld-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 42px;
+}
+
+.lc-ld-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--lc-border-dark);
+  background: var(--lc-dark-surface-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  text-decoration: none;
+}
+
+.lc-ld-social-link-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+/* ===================================================
+   ROUTE TAB
+   =================================================== */
+.lc-ld-map-section {
+  padding: 0 16px;
+}
+
+.lc-ld-map-wrap {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--lc-border-dark);
+}
+
+/* ===================================================
+   MENU IMAGE MODAL (fullscreen viewer — already dark)
+   =================================================== */
+.lc-menu-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.lc-menu-modal {
+  position: relative;
+  max-width: 900px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-menu-modal-img {
+  max-width: 100%;
+  max-height: 85vh;
+  border-radius: 16px;
+  object-fit: contain;
+  display: block;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.lc-menu-modal-close {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(var(--lc-overlay-rgb), 0.12);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  z-index: 1001;
+}
+
+.lc-menu-modal-close:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.22);
+}
+
+.lc-menu-modal-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(var(--lc-overlay-rgb), 0.12);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  z-index: 1001;
+  flex-shrink: 0;
+}
+
+.lc-menu-modal-nav:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.25);
+}
+
+.lc-menu-modal-nav--prev { left: -64px; }
+.lc-menu-modal-nav--next { right: -64px; }
+
+.lc-menu-modal-dots {
+  position: absolute;
+  bottom: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.lc-menu-modal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.lc-menu-modal-dot--active {
+  background: var(--lc-gold-bright);
+  transform: scale(1.3);
+}
+
+/* ===================================================
+   LOADING SKELETONS
+   =================================================== */
+@keyframes lc-shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+
+.lc-ld-skeleton-hero,
+.lc-ld-skeleton-panel {
+  border-radius: 24px;
+  background: linear-gradient(90deg, var(--lc-dark-surface) 25%, var(--lc-dark-surface-subtle) 50%, var(--lc-dark-surface) 75%);
+  background-size: 600px 100%;
+  animation: lc-shimmer 1.4s infinite linear;
+}
+
+.lc-ld-skeleton-hero {
+  height: 260px;
+  margin-bottom: 24px;
+}
+
+.lc-ld-skeleton-panel {
+  height: 240px;
+}
+
+/* ===================================================
+   TABLET — 768px+ (layout only, no color changes)
+   =================================================== */
+@media (min-width: 768px) {
+  .lc-ld-inner {
+    max-width: 900px;
+  }
+
+  /* Hero stays the same stacked layout as mobile — just a taller image */
+  .lc-ld-hero {
+    padding: 24px 24px 0;
+  }
+
+  .lc-ld-hero-media {
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .lc-ld-hero-img {
+    height: 340px;
+  }
+
+  .lc-ld-hero-name {
+    font-size: 30px;
+  }
+
+  /* Plenty of empty space beside the text at this width — put the
+     4 CTAs in a 2x2 grid to the right instead of a row underneath. */
+  .lc-ld-hero-info {
+    padding: 20px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .lc-ld-hero-info-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .lc-ld-hero-cta-row,
+  .lc-ld-hero-login-btn {
+    flex-shrink: 0;
+    width: 280px;
+  }
+
+  .lc-ld-hero-cta-row {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: none;
+  }
+
+  .lc-ld-hero-cta {
+    padding: 14px 8px;
+  }
+
+  .lc-ld-tabs,
+  .lc-ld-benefits-avail,
+  .lc-ld-deals-section,
+  .lc-ld-pass-prompt-section,
+  .lc-ld-menu-section,
+  .lc-ld-images-section,
+  .lc-ld-why-section,
+  .lc-ld-contact-section,
+  .lc-ld-map-section {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .lc-ld-no-deals {
+    margin-left: 24px;
+    margin-right: 24px;
+  }
+
+  .lc-ld-benefit-type-desc {
+    font-size: 12px;
+  }
+
+  .lc-ld-deals {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .lc-ld-mini-deal-card {
+    flex: 0 0 calc(50% - 6px);
+  }
+
+  .lc-ld-menu-images-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lc-ld-images-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .lc-ld-menu-links {
+    flex-direction: row;
+  }
+
+  .lc-ld-menu-link-btn {
+    width: auto;
+  }
+
+  .lc-ld-contact-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+
+  .lc-ld-hours-week,
+  .lc-ld-social-row {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===================================================
+   DESKTOP — 1024px+ (layout only, no color changes)
+   =================================================== */
+@media (min-width: 1024px) {
+  .lc-ld-inner {
+    max-width: 1200px;
+  }
+
+  .lc-ld-hero {
+    padding: 32px 32px 0;
+  }
+
+  .lc-ld-hero-img {
+    height: 420px;
+  }
+
+  .lc-ld-hero-name {
+    font-size: 34px;
+  }
+
+  .lc-ld-hero-info {
+    gap: 40px;
+  }
+
+  .lc-ld-hero-cta-row,
+  .lc-ld-hero-login-btn {
+    width: 320px;
+  }
+
+  .lc-ld-hero-cta {
+    padding: 16px 8px;
+  }
+
+  .lc-ld-tabs,
+  .lc-ld-benefits-avail,
+  .lc-ld-deals-section,
+  .lc-ld-pass-prompt-section,
+  .lc-ld-menu-section,
+  .lc-ld-images-section,
+  .lc-ld-why-section,
+  .lc-ld-contact-section,
+  .lc-ld-map-section {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .lc-ld-no-deals {
+    margin-left: 32px;
+    margin-right: 32px;
+  }
+
+  .lc-ld-mini-deal-card {
+    flex: 0 0 calc(33.333% - 8px);
+  }
+
+  .lc-ld-menu-images-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .lc-ld-images-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

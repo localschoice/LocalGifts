@@ -1,0 +1,1148 @@
+/* ── COMING SOON PAGE ────────────────────────────────────────────────────── */
+/* This page is always light-themed (ComingSoon.js forces --lc-* tokens to
+   light on mount and hides the app's theme toggle), regardless of what the
+   rest of the app is set to. Local --cs-* aliases just point at the shared
+   --lc-* tokens. */
+
+.cs-page {
+  --cs-bg: var(--lc-dark-bg, #0a0a0a);
+  --cs-surface: var(--lc-dark-surface, #1a1a1a);
+  --cs-border: var(--lc-border-dark, #2a2a2a);
+  --cs-text-primary: var(--lc-dark-text-primary, #ffffff);
+  --cs-text-secondary: var(--lc-dark-text-secondary, #a3a3a3);
+  --cs-gold: var(--lc-gold-bright, #af9155);
+
+  min-height: 100vh;
+  background: var(--cs-bg);
+  color: var(--cs-text-primary);
+  font-family: var(--lc-font, 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  overflow-x: hidden;
+}
+
+/* Every in-page section jump target gets breathing room above it so its
+   title never lands underneath the sticky app header. */
+.cs-page {
+  scroll-padding-top: 88px;
+}
+
+.cs-page section[id] {
+  scroll-margin-top: 88px;
+}
+
+/* ── HERO ── */
+
+.cs-hero {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 24px 32px;
+}
+
+.cs-hero-inner {
+  display: flex;
+  justify-content: center;
+}
+
+.cs-hero-copy {
+  max-width: 640px;
+  text-align: center;
+}
+
+.cs-hero-badge {
+  align-items: center;
+}
+
+
+.cs-hero-ctas {
+  justify-content: center;
+}
+
+.cs-hero-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 20px;
+}
+
+.cs-hero-badge-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cs-gold);
+}
+
+.cs-hero-badge-area {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cs-gold);
+}
+
+.cs-hero-title {
+  font-size: 52px;
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 20px;
+  color: var(--cs-text-primary);
+  text-wrap: balance;
+}
+
+.cs-hero-subtitle {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--cs-text-secondary);
+  margin: 0 auto 32px;
+  max-width: 560px;
+}
+
+.cs-hero-ctas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cs-hero-secondary-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-hero-secondary-tagline {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--cs-text-secondary);
+}
+
+.cs-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--cs-gold);
+  color: #0a0a0a;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.cs-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.cs-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--cs-gold);
+  border: 1px solid var(--cs-gold);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.cs-btn-secondary:hover {
+  background: var(--cs-gold);
+  color: #0a0a0a;
+}
+
+/* ── MYSTERY CARDS (horizontally scrollable carousel) ── */
+
+.cs-mystery {
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-mystery-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 0 40px;
+}
+
+.cs-mystery-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 24px 12px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* 5 cards fit without scrolling from ~1180px up — center them there instead
+   of leaving them pinned to the left like an unfinished carousel. */
+@media (min-width: 1180px) {
+  .cs-mystery-track {
+    justify-content: center;
+    overflow-x: visible;
+  }
+}
+
+.cs-mystery-card {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+  height: 300px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--cs-surface);
+  border: 1px solid var(--cs-border);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+.cs-mystery-card-media {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cs-mystery-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(8px) saturate(0.85) brightness(0.55);
+  transform: scale(1.15);
+}
+
+.cs-mystery-card-lock {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: rgba(10, 10, 10, 0.55);
+  color: #fff;
+}
+
+.cs-mystery-card-body {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 16px 18px;
+  text-align: left;
+}
+
+.cs-mystery-card-tagline {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--cs-text-secondary);
+}
+
+.cs-mystery-card-meta {
+  font-size: 13px;
+  color: var(--cs-text-secondary);
+}
+
+.cs-mystery-card-status {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--cs-text-secondary);
+}
+
+/* ── THREE PROMISES ── */
+
+.cs-promises {
+  border-top: 1px solid var(--cs-border);
+  position: relative;
+  overflow: hidden;
+}
+
+.cs-promises::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  right: 6%;
+  width: 120px;
+  height: 60px;
+  background-image: radial-gradient(var(--cs-border) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.cs-promises-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.cs-promises-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 32px;
+  color: var(--cs-text-primary);
+}
+
+.cs-promises-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cs-promise-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 4px 24px;
+  border-left: 1px solid var(--cs-border);
+}
+
+.cs-promise-card:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+.cs-promise-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cs-gold);
+  background: rgba(175, 145, 85, 0.12);
+  color: var(--cs-gold);
+}
+
+.cs-promise-card-body {
+  min-width: 0;
+}
+
+.cs-promise-card-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--cs-text-primary);
+}
+
+.cs-promise-card-desc {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--cs-text-secondary);
+  margin: 0;
+}
+
+/* ── FIRST SELECTION (revealed-soon rows + 30-day stats, one section) ── */
+
+.cs-first-selection {
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-first-selection-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.cs-first-selection-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--cs-text-primary);
+}
+
+.cs-first-selection-copy {
+  font-size: 14px;
+  color: var(--cs-text-secondary);
+  margin: 0 0 32px;
+}
+
+.cs-revealed-row-lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(var(--lc-overlay-rgb, 255, 255, 255), 0.06);
+  color: var(--cs-text-primary);
+}
+
+.cs-revealed-row-lock--gold {
+  background: rgba(175, 145, 85, 0.14);
+  border: 1.5px solid var(--cs-gold);
+  color: var(--cs-gold);
+}
+
+.cs-revealed-row-body {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cs-revealed-row-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  color: var(--cs-text-primary);
+}
+
+.cs-revealed-row-meta {
+  font-size: 13px;
+  color: var(--cs-text-secondary);
+}
+
+.cs-revealed-row-statuses {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cs-revealed-row-statuses--stacked {
+  align-items: flex-start;
+  margin-top: 4px;
+}
+
+.cs-revealed-row-status {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--lc-overlay-rgb, 255, 255, 255), 0.25);
+  color: var(--cs-text-primary);
+  white-space: nowrap;
+}
+
+.cs-revealed-row-status--gold {
+  border-color: var(--cs-gold);
+  color: var(--cs-gold);
+}
+
+.cs-revealed-row-status--muted {
+  border-color: transparent;
+  background: rgba(var(--lc-overlay-rgb, 255, 255, 255), 0.04);
+  color: var(--cs-text-secondary);
+  font-weight: 500;
+}
+
+/* ── 30-day stats (nested inside First Selection) ── */
+
+.cs-selection-update-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cs-gold);
+  margin-bottom: 20px;
+}
+
+/* Combined showcase — revealed-soon cards + 30-day stats in a single
+   horizontally scrollable track, so scrolling right reveals the next item. */
+.cs-showcase-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 4px 16px;
+  margin-bottom: 24px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.cs-showcase-card {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--cs-surface);
+  border: 1px solid var(--cs-border);
+}
+
+.cs-showcase-stat {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--cs-surface);
+  border: 1px solid var(--cs-border);
+  justify-content: center;
+}
+
+.cs-selection-stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--cs-gold);
+}
+
+.cs-selection-stat-label {
+  font-size: 13px;
+  color: var(--cs-text-secondary);
+}
+
+.cs-help-shape-wrap {
+  padding-top: 32px;
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-help-shape-img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 18px;
+  margin-bottom: 24px;
+}
+
+.cs-help-shape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cs-help-shape-subtitle {
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cs-text-secondary);
+  margin: 0;
+}
+
+.cs-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--cs-gold);
+  border: 1px solid var(--cs-gold);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.cs-pill-btn:hover {
+  background: var(--cs-gold);
+  color: #0a0a0a;
+}
+
+/* ── EARLY ACCESS ── */
+
+.cs-early-access {
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-early-access-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.cs-early-access-title {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--cs-text-primary);
+}
+
+.cs-early-access-copy {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--cs-text-secondary);
+  margin: 0 0 28px;
+}
+
+.cs-early-access-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.cs-early-access-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  padding: 13px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--cs-border);
+  background: var(--cs-surface);
+}
+
+.cs-early-access-field-icon {
+  color: var(--cs-text-secondary);
+  flex-shrink: 0;
+}
+
+.cs-early-access-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--cs-text-primary);
+  font-family: inherit;
+}
+
+.cs-early-access-input::placeholder {
+  color: var(--cs-text-secondary);
+}
+
+.cs-early-access-success {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(175, 145, 85, 0.12);
+  border: 1px solid var(--cs-gold);
+  color: var(--cs-gold);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cs-early-access-disclaimer {
+  font-size: 12px;
+  color: var(--cs-text-secondary);
+  margin: 20px 0 0;
+}
+
+/* ── FOR BUSINESSES ── */
+
+.cs-business {
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-business-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.cs-section-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cs-gold);
+  margin-bottom: 10px;
+}
+
+.cs-business-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: var(--cs-text-primary);
+}
+
+.cs-business-intro {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--cs-text-secondary);
+  margin: 0 0 40px;
+  max-width: 640px;
+}
+
+/* Business items scroll horizontally one card at a time rather than sitting
+   in a static grid — matches the mystery-cards / showcase carousels above. */
+.cs-business-grid {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 4px 12px;
+  margin-bottom: 32px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.cs-business-item {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 20px 16px;
+  border-radius: 16px;
+  background: var(--cs-surface);
+  border: 1px solid var(--cs-border);
+}
+
+.cs-business-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cs-gold);
+  color: var(--cs-gold);
+  margin-bottom: 6px;
+}
+
+.cs-business-item-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--cs-text-primary);
+}
+
+.cs-business-item-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cs-text-secondary);
+  margin: 0;
+}
+
+.cs-business-cta {
+  display: block;
+  margin-left: auto;
+  min-width: 240px;
+  background: transparent;
+  color: var(--cs-gold);
+  border: 1px solid var(--cs-gold);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 16px 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.cs-business-cta:hover {
+  background: var(--cs-gold);
+  color: #0a0a0a;
+}
+
+/* ── OUR JOURNEY ── */
+
+.cs-journey {
+  position: relative;
+  border-top: 1px solid var(--cs-border);
+  overflow: hidden;
+}
+
+.cs-journey-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+}
+
+.cs-journey-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--cs-text-primary);
+}
+
+.cs-journey-subtitle {
+  font-size: 14px;
+  color: var(--cs-text-secondary);
+  margin: 0 0 28px;
+}
+
+.cs-journey-next-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cs-text-secondary);
+  margin: 0 0 12px;
+}
+
+.cs-journey-featured {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: transparent;
+  border: 1px solid var(--cs-gold);
+  border-radius: 18px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+}
+
+.cs-journey-featured-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cs-gold);
+  background: rgba(175, 145, 85, 0.14);
+  color: var(--cs-gold);
+}
+
+.cs-journey-featured-body {
+  position: relative;
+  z-index: 1;
+}
+
+.cs-journey-featured-badge {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cs-gold);
+  margin-bottom: 4px;
+}
+
+.cs-journey-featured-area {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 2px;
+  color: var(--cs-text-primary);
+}
+
+.cs-journey-featured-tagline {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cs-text-secondary);
+  margin: 0;
+  max-width: 460px;
+}
+
+.cs-journey-roadmap-btn {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--cs-gold);
+  color: #0a0a0a;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.cs-journey-roadmap-btn:hover {
+  filter: brightness(1.08);
+}
+
+.cs-journey-map {
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 380px;
+  height: 460px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cs-journey-map-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--cs-gold) 1.5px, transparent 2px);
+  background-size: 11px 11px;
+  opacity: 0.45;
+  clip-path: polygon(
+    38% 0%, 68% 4%, 82% 16%, 76% 30%, 94% 40%, 88% 54%,
+    74% 50%, 70% 68%, 58% 100%, 42% 92%, 24% 76%,
+    12% 56%, 18% 30%, 28% 12%
+  );
+}
+
+.cs-journey-map-pin {
+  position: absolute;
+  top: 44%;
+  left: 32%;
+  color: var(--cs-gold);
+  fill: var(--cs-gold);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+}
+
+/* Compact expansion route — plain list, not large "Coming Soon" tiles.
+   Names are never truncated so a place name can't get cut off. */
+.cs-journey-compact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cs-journey-compact-item {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--cs-border);
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cs-text-primary);
+  white-space: normal;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+button.cs-journey-compact-item:hover {
+  border-color: var(--cs-gold);
+  color: var(--cs-gold);
+}
+
+.cs-journey-compact-item--muted {
+  color: var(--cs-text-secondary);
+  cursor: default;
+}
+
+/* ── WHAT WE STAND FOR ── */
+
+.cs-stand-for {
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-stand-for-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 56px 24px;
+}
+
+.cs-stand-for-title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 20px;
+  color: var(--cs-text-primary);
+}
+
+.cs-stand-for-copy {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--cs-text-secondary);
+  margin: 0 0 18px;
+}
+
+.cs-stand-for-copy strong {
+  color: var(--cs-text-primary);
+  font-weight: 700;
+}
+
+.cs-stand-for-statement {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cs-text-primary);
+  margin: 0 0 6px;
+}
+
+.cs-stand-for-statement + .cs-business-cta {
+  margin-top: 28px;
+  margin-left: 0;
+}
+
+/* ── FOOTER (page-local — Coming Soon is a standalone marketing page) ── */
+
+.cs-footer {
+  border-top: 1px solid var(--cs-border);
+}
+
+.cs-footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.cs-footer-brand {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cs-text-primary);
+  margin-bottom: 8px;
+}
+
+.cs-footer-tagline {
+  font-size: 13px;
+  color: var(--cs-text-secondary);
+  margin: 0 0 24px;
+}
+
+.cs-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-bottom: 24px;
+}
+
+.cs-footer-nav button,
+.cs-footer-nav a,
+.cs-footer-nav .cs-footer-nav-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cs-text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.cs-footer-nav button:hover,
+.cs-footer-nav a:hover,
+.cs-footer-nav .cs-footer-nav-link:hover {
+  color: var(--cs-gold);
+}
+
+.cs-footer-copyright {
+  font-size: 12px;
+  color: var(--cs-text-secondary);
+  margin: 0;
+}
+
+/* ── RESPONSIVE ── */
+
+@media (max-width: 960px) {
+  .cs-hero-title {
+    font-size: 36px;
+    line-height: 1.15;
+  }
+
+  .cs-promises-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-promise-card {
+    border-left: none;
+    border-top: 1px solid var(--cs-border);
+    padding: 20px 0 0;
+  }
+
+  .cs-promise-card:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .cs-help-shape {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cs-journey-featured {
+    flex-wrap: wrap;
+  }
+
+  .cs-journey-roadmap-btn {
+    margin-left: 68px;
+  }
+
+  .cs-journey-map {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .cs-business-cta {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .cs-journey-roadmap-btn {
+    margin-left: 0;
+    width: 100%;
+    text-align: center;
+  }
+
+  .cs-early-access-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* flex-basis is main-axis sized — once the form above switches to a column
+     direction the field's 280px basis would apply to height, not width. */
+  .cs-early-access-field {
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .cs-hero {
+    padding: 32px 18px;
+  }
+
+  .cs-promises-inner {
+    padding: 32px 18px;
+  }
+
+  .cs-hero-title {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+
+  .cs-hero-badge-label {
+    letter-spacing: 0.08em;
+  }
+
+  .cs-mystery-card {
+    width: 175px;
+    height: 280px;
+  }
+
+  .cs-mystery-track {
+    padding: 4px 18px 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .cs-hero-title {
+    font-size: 24px;
+  }
+}

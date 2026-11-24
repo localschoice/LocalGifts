@@ -1,0 +1,578 @@
+/* ===================================================
+   VENDOR CLAIMS PAGE — dark/gold theme, matches the rest of the app.
+   Standalone page (no header/footer) — vendor's private claims dashboard.
+   =================================================== */
+
+.lc-vc-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  width: 100%;
+  font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.lc-vc-inner {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Brand bar ────────────────────────────────────── */
+
+.lc-vc-brand-bar {
+  display: flex;
+  align-items: center;
+  padding: 28px 0 0;
+  gap: 10px;
+}
+
+.lc-vc-logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--lc-gold-bright);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lc-vc-logo-mark img {
+  width: 22px;
+  height: 22px;
+  filter: brightness(0);
+  object-fit: contain;
+}
+
+.lc-vc-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.lc-vc-brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.lc-vc-brand-sub {
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+  letter-spacing: 0.02em;
+}
+
+/* ── Header ───────────────────────────────────────── */
+
+.lc-vc-header {
+  padding: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-vc-title {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.lc-vc-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--lc-icon-green-bg);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lc-icon-green);
+  letter-spacing: 0.05em;
+  width: fit-content;
+}
+
+.lc-vc-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lc-icon-green);
+  animation: lc-vc-live-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes lc-vc-live-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+
+/* ── Location tabs ────────────────────────────────── */
+
+.lc-vc-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lc-vc-tab {
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-dark-text-secondary);
+  background: var(--lc-dark-surface-subtle);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+
+.lc-vc-tab:hover {
+  border-color: var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+
+.lc-vc-tab--active {
+  background: var(--lc-gold-bright);
+  border-color: transparent;
+  color: #14110d;
+}
+
+.lc-vc-tab--active:hover {
+  color: #14110d;
+  border-color: transparent;
+}
+
+.lc-vc-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 5px;
+  margin-left: 6px;
+  background: rgba(248, 113, 113, 0.18);
+  color: #F87171;
+  line-height: 1;
+}
+
+.lc-vc-tab--active .lc-vc-tab-badge {
+  background: rgba(20, 17, 13, 0.18);
+  color: #14110d;
+}
+
+/* ── Location name chip on "All" tab ─────────────── */
+
+.lc-vc-claim-location {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lc-gold-bright);
+  background: var(--lc-icon-gold-bg);
+  border: 1px solid rgba(244, 180, 26, 0.3);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Sections ─────────────────────────────────────── */
+
+.lc-vc-section {
+  background: var(--lc-dark-surface-subtle);
+  border-radius: 20px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--lc-border-dark);
+}
+
+.lc-vc-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-vc-section-label-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+.lc-vc-section-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lc-vc-section-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 2px;
+}
+
+.lc-vc-section-label-row .lc-vc-section-label-group {
+  padding-bottom: 0;
+}
+
+/* ── Pending claim cards ──────────────────────────── */
+
+.lc-vc-claim-card {
+  background: var(--lc-icon-gold-bg);
+  border: 1px solid rgba(244, 180, 26, 0.25);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.lc-vc-claim-card--clickable,
+.lc-vc-resolved-row--clickable {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.lc-vc-claim-card--clickable:hover,
+.lc-vc-resolved-row--clickable:hover {
+  opacity: 0.85;
+}
+
+.lc-vc-claim-card--clickable:focus-visible,
+.lc-vc-resolved-row--clickable:focus-visible {
+  outline: 2px solid var(--lc-gold-bright);
+  outline-offset: 2px;
+}
+
+.lc-vc-claim-img-wrap {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lc-vc-claim-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-vc-claim-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-vc-claim-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lc-vc-claim-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.lc-vc-claim-type {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lc-vc-claim-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  flex-wrap: wrap;
+}
+
+.lc-vc-claim-meta-inline {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-vc-claim-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+
+.lc-vc-btn {
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 9px 22px;
+  transition: opacity 0.15s, transform 0.1s;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+
+.lc-vc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lc-vc-btn--accept {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.lc-vc-btn--accept:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.lc-vc-btn--reject {
+  background: rgba(248, 113, 113, 0.1);
+  color: #F87171;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+.lc-vc-btn--reject:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.18);
+}
+
+/* ── Resolved rows ────────────────────────────────── */
+
+.lc-vc-resolved-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--lc-border-dark);
+  flex-wrap: wrap;
+}
+
+.lc-vc-resolved-img-wrap {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lc-vc-resolved-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-vc-resolved-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.lc-vc-resolved-time {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  margin-left: auto;
+}
+
+/* ── Status badges ────────────────────────────────── */
+
+.lc-vc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+}
+
+.lc-vc-badge--pending {
+  background: rgba(251, 146, 60, 0.14);
+  color: #FB923C;
+  border: 1px solid rgba(251, 146, 60, 0.3);
+}
+
+.lc-vc-badge--accepted {
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+
+.lc-vc-badge--rejected {
+  background: rgba(248, 113, 113, 0.1);
+  color: #F87171;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+/* ── Date input ───────────────────────────────────── */
+
+.lc-vc-date-input {
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  background: var(--lc-dark-bg);
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+  color-scheme: dark;
+}
+
+.lc-vc-date-input:focus {
+  border-color: var(--lc-gold-bright);
+}
+
+/* ── Inline action error banner (e.g. accept/reject conflict) ───── */
+
+.lc-vc-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #F87171;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lc-vc-error-banner button {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+/* ── Back link ────────────────────────────────────── */
+
+.lc-vc-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 0;
+  margin-bottom: 8px;
+}
+
+.lc-vc-back-link:hover {
+  color: var(--lc-dark-text-primary);
+}
+
+/* ── Empty / error states ─────────────────────────── */
+
+.lc-vc-empty {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.lc-vc-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.lc-vc-empty h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.lc-vc-empty p {
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+}
+
+.lc-vc-empty-text {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  margin: 4px 0 0;
+}
+
+/* ── Skeleton ─────────────────────────────────────── */
+
+.lc-vc-skeleton {
+  background: linear-gradient(90deg, var(--lc-dark-surface) 25%, var(--lc-dark-surface-subtle) 50%, var(--lc-dark-surface) 75%);
+  background-size: 200% 100%;
+  animation: lc-vc-shimmer 1.4s infinite;
+  border-radius: 14px;
+}
+
+@keyframes lc-vc-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Mobile ──────────────────────────────────────── */
+
+@media (max-width: 480px) {
+  .lc-vc-inner {
+    padding: 0 16px 100px;
+  }
+
+  .lc-vc-section {
+    padding: 18px 16px;
+  }
+
+  .lc-vc-claim-card {
+    padding: 14px 14px;
+  }
+
+  .lc-vc-title {
+    font-size: 26px;
+  }
+}

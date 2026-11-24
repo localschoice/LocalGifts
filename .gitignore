@@ -1,0 +1,24 @@
+node_modules/
+.env*
+.DS_Store
+
+# Supabase CLI local state — .temp/pooler-url contains a plaintext DB
+# connection string (password included). Never commit this directory.
+supabase/.temp/
+
+# Build caches (any app)
+.next/
+.next-*/
+.vercel/
+
+# Kept locally, not in the repository (client documents, stray test output)
+/to-delete/
+/LG - UXUI user-Side.pdf
+/BACKEND/undefined/
+/.tmp-*.png
+**/supabase/.temp/
+**/undefined/
+
+# Internal notes and documentation stay local
+*.md
+/docs/

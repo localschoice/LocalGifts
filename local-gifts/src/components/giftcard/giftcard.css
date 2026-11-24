@@ -1,0 +1,24 @@
+/* A1 greeting cards: web fonts for the cards only (the rest of the app stays on the system stack, Review #13). EB Garamond + Inter are what the client's
+   filled examples show; files are self-hosted, the browser only downloads a face once a card uses it. */
+@font-face { font-family: 'LG Greeting Serif'; src: url('/fonts/card/eb-garamond-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'LG Greeting Serif'; src: url('/fonts/card/eb-garamond-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'LG Greeting Serif'; src: url('/fonts/card/eb-garamond-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'LG Greeting Sans'; src: url('/fonts/card/inter-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'LG Greeting Sans'; src: url('/fonts/card/inter-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+
+.gc-serif { font-family: 'LG Greeting Serif', Georgia, 'Times New Roman', serif; }
+.gc-sans { font-family: 'LG Greeting Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+/* The inside spread: two pages side by side, or one at a time (with tabs) when there is too little room to read them. */
+.gc-spread { container-type: inline-size; }
+.gc-pages { display: grid; grid-template-columns: 1fr 1fr; }
+.gc-page { position: relative; aspect-ratio: 3 / 4; overflow: hidden; container-type: inline-size; }
+.gc-page-art { position: absolute; top: 0; left: 0; width: 200%; max-width: none; height: 100%; object-fit: cover; }
+.gc-page[data-side='right'] .gc-page-art { left: -100%; }
+.gc-panel { position: absolute; display: flex; flex-direction: column; padding: 5cqw 5.5cqw; border-radius: 2.4cqw; }
+
+@container (min-width: 560px) { .gc-page-tabs { display: none; } }
+@container (max-width: 559.98px) {
+  .gc-pages { grid-template-columns: 1fr; }
+  .gc-page[data-active='false'] { display: none; }
+}

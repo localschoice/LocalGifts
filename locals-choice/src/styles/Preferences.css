@@ -1,0 +1,163 @@
+/* Settings > Preferences — sections wrapping the shared onboarding field
+   components, plus the sticky save bar (reuses .set-* layout from Settings.css). */
+.pref-loading {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  padding: 8px 0;
+}
+
+.pref-section {
+  margin-top: 28px;
+}
+
+.pref-section:first-of-type {
+  margin-top: 8px;
+}
+
+.pref-section-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 12px;
+}
+
+.pref-subsection {
+  margin-top: 16px;
+}
+
+.pref-subsection-label {
+  display: block;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lc-gold-bright);
+  margin-bottom: 10px;
+}
+
+.pref-section-hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--lc-dark-text-secondary);
+  margin: -6px 0 14px;
+}
+
+/* ── Dietary & allergens — per-tag apply mode ── */
+.pref-dietary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pref-dietary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.pref-dietary-row-label {
+  font-family: var(--lc-font);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.pref-dietary-row-select {
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 8px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 12.5px;
+  padding: 7px 10px;
+  max-width: 55%;
+}
+
+/* ── Distance slider ── */
+.pref-distance-slider {
+  width: 100%;
+  accent-color: var(--lc-gold-bright);
+}
+
+.pref-distance-value {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--lc-font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-gold-bright);
+}
+
+/* ── Choice chips — fulfilment / table reservation preference ── */
+.pref-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pref-choice-chip {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 100px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.pref-choice-chip--active {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.pref-sticky-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--lc-dark-bg);
+  border-top: 1px solid var(--lc-border-dark);
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  margin: 24px -16px 0;
+}
+
+.pref-save-btn {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  display: block;
+  background: var(--lc-gold-bright);
+  color: var(--lc-black);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.pref-save-btn:hover {
+  opacity: 0.9;
+}
+
+.pref-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (min-width: 640px) {
+  .pref-sticky-save { margin: 24px -24px 0; }
+}
+
+@media (min-width: 768px) {
+  .pref-sticky-save { margin: 24px -32px 0; }
+}

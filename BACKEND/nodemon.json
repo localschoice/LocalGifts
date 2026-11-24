@@ -1,0 +1,6 @@
+{
+  "watch": ["bin", "routes", "controllers", "services", "middleware", "models", "config", "lib", "jobs", "constants", "app.js"],
+  "ext": "js,json",
+  "ignore": ["node_modules", "public"],
+  "delay": 200
+}

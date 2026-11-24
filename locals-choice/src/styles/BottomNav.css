@@ -1,0 +1,77 @@
+/* ===================================================
+   BOTTOM NAVIGATION BAR — site-wide mobile nav, dark/gold theme.
+   Shown at the same breakpoint the header switches to its
+   minimal mobile bar (≤1024px), so there's never a range where
+   neither the desktop nav nor this bar is available.
+   =================================================== */
+
+.lc-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .lc-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 500;
+    background: var(--lc-dark-bg, #000);
+    border-top: 1px solid var(--lc-border-dark);
+    padding: 6px 0 calc(14px + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+    justify-content: space-around;
+    /* iOS Safari can leave a fixed-position element lagging a few pixels
+       above the true bottom edge while the page is scrolling (it doesn't
+       always keep bottom:0 elements on their own compositing layer during
+       the address-bar show/hide animation) — forcing one here keeps it
+       pinned smoothly. No visible effect on Chrome/other browsers. */
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+  }
+
+  .lc-bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px 0 4px;
+    font-family: var(--lc-font, inherit);
+    color: var(--lc-dark-text-secondary, #9ea1a5);
+    transition: color 0.2s;
+  }
+
+  .lc-bottom-nav-item--active {
+    color: var(--lc-gold-bright, #F4B41A);
+  }
+
+  .lc-bottom-nav-label {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: inherit;
+  }
+
+  .lc-bottom-nav-item--active .lc-bottom-nav-label {
+    font-weight: 600;
+  }
+
+  .lc-bottom-nav-icon {
+    display: block;
+    color: inherit;
+  }
+
+  /* While a text field is focused, iOS Safari scrolls the layout viewport to
+     bring it above the keyboard — since this bar is fixed to that viewport, it
+     gets dragged up into the middle of the screen along with it. Hiding it for
+     the duration of that focus avoids the jump entirely. Set on <body> by
+     App.js's focusin/focusout listener. */
+  body.lc-keyboard-open .lc-bottom-nav {
+    display: none;
+  }
+}

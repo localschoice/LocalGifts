@@ -1,0 +1,610 @@
+.lc-header {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--lc-dark-bg, #000);
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.lc-header-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 90px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Logo + nav as one left-hand group — .lc-header-inner's space-between then
+   only splits this group from .lc-header-actions, so the two read as one
+   cluster on each side instead of three items spread apart with a dead gap
+   between the nav and the location pill. */
+.lc-header-left {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  min-width: 0;
+}
+
+/* Logo image */
+.lc-header-logo {
+  /* The logo PNG has a white stripe/mark meant to sit on a dark surface — always
+     give it its own dark backdrop (not just in light theme) so it's never
+     invisible, and so there's no flip/glitch when the theme toggles. */
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lc-black);
+  border-radius: 50%;
+  padding: 6px;
+}
+
+.lc-header-logo img {
+  height: 48px;
+  width: auto;
+  display: block;
+}
+
+/* Nav links */
+.lc-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.lc-header-nav a {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--lc-dark-text-primary);
+  line-height: 19.2px;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+.lc-header-nav a:hover {
+  opacity: 0.65;
+}
+
+/* ── "More" nav dropdown ──────────────────────────── */
+.lc-nav-dropdown-wrap {
+  position: relative;
+}
+
+/* Invisible bridge so the pointer can travel from the trigger down
+   into the dropdown without the gap registering a mouseleave. */
+.lc-nav-dropdown-wrap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 12px;
+}
+
+.lc-nav-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--lc-dark-text-primary);
+  line-height: 19.2px;
+  white-space: nowrap;
+  font-family: var(--lc-font, 'General Sans', sans-serif);
+  padding: 0;
+  transition: opacity 0.2s;
+}
+
+.lc-nav-dropdown-trigger:hover {
+  opacity: 0.65;
+}
+
+.lc-nav-more-chevron {
+  width: 10px;
+  height: auto;
+  transition: transform 0.25s ease;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.lc-nav-more-chevron--open {
+  transform: rotate(180deg);
+}
+
+.lc-nav-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  background: var(--lc-dark-surface, #1C1C1E);
+  border-radius: 16px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 200;
+  min-width: 180px;
+  border: 1px solid var(--lc-border-dark);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+}
+
+.lc-nav-dropdown--open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.lc-nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font, 'General Sans', sans-serif);
+  text-align: left;
+  transition: background 0.15s;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.lc-nav-dropdown-item:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.06);
+}
+
+/* Module A — shared location pill, grouped inside .lc-header-actions alongside
+   the language/theme/cart/CTA/profile controls rather than sitting in its own
+   space-between slot. Constrained width so it never crowds out the rest of
+   that group; the pill's own text ellipsizes past that (see .lc-ctx-pill-value).
+   Hidden ≤1024px — the mobile bar shows its own compact icon-only version
+   instead (.lc-ctx-pill--compact, inside .lc-header-mob-actions). */
+.lc-header-location-slot {
+  flex: 0 1 220px;
+  min-width: 0;
+  display: flex;
+}
+.lc-header-location-slot .lc-ctx-pill {
+  width: 100%;
+}
+
+/* Right actions */
+.lc-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Language toggle – single compact gold circle showing the CURRENT language;
+   clicking switches to the other one. Replaces the old two-box EN/NL pill,
+   which took up roughly twice the width for the same one bit of state. */
+.lc-lang-toggle-compact {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--lc-gold-bright, #F4B41A);
+  font-family: var(--lc-font);
+  font-size: 13px;
+  font-weight: 600;
+  color: #14110d;
+  line-height: 1;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.lc-lang-toggle-compact:hover {
+  opacity: 0.85;
+}
+
+/* Buy Your Pass – solid gold pill */
+.lc-header-cta {
+  height: 38px;
+  padding: 0 28px;
+  border-radius: 110px;
+  border: none;
+  background: var(--lc-gold-bright, #F4B41A);
+  font-size: 16px;
+  font-weight: 600;
+  color: #14110d;
+  line-height: 26px;
+  white-space: nowrap;
+  font-family: var(--lc-font);
+  transition: opacity 0.2s;
+  cursor: pointer;
+}
+
+.lc-header-cta:hover {
+  opacity: 0.85;
+}
+
+/* Sign Up button (logged-out state) */
+.lc-header-signup-btn {
+  height: 38px;
+  padding: 0 28px;
+  border-radius: 110px;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  line-height: 26px;
+  white-space: nowrap;
+  font-family: var(--lc-font);
+  transition: background 0.2s, opacity 0.2s;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lc-header-signup-btn:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+/* Profile button + dropdown */
+.lc-header-profile {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Avatar itself — clicking it goes straight to the Dashboard */
+.lc-header-avatar-btn {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Chevron — toggles the small Dashboard/Logout dropdown */
+.lc-header-profile-btn {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 6px 2px;
+}
+
+.lc-header-avatar-wrap {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.lc-header-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.lc-header-chevron {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: var(--lc-icon-filter-primary-70);
+}
+
+.lc-header-dropdown {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: 0;
+  background: var(--lc-dark-surface, #1C1C1E);
+  border-radius: 20px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 200;
+  min-width: 200px;
+  border: 1px solid var(--lc-border-dark);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+}
+
+.lc-header-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 8px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  text-align: left;
+  transition: background 0.15s;
+  width: 100%;
+}
+
+.lc-header-dropdown-item:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.06);
+  border-radius: 12px;
+}
+
+.lc-header-dropdown-item--activity {
+  position: relative;
+}
+
+.lc-header-dropdown-item-badge {
+  position: static;
+  margin-left: auto;
+}
+
+.lc-header-drop-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: var(--lc-icon-filter-primary-70);
+}
+
+/* ── Logged-in avatar initial ────────────────────── */
+
+.lc-header-avatar-initial {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright, #F4B41A);
+  color: #14110d;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--lc-font);
+}
+
+/* ── Dropdown greeting ───────────────────────────── */
+
+.lc-header-dropdown-greeting {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px 8px;
+}
+
+.lc-header-dropdown-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.3;
+}
+
+.lc-header-dropdown-email {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.lc-header-dropdown-divider {
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  margin: 4px 6px;
+}
+
+/* Mobile bar — hidden by default, shown only on ≤1024px */
+.lc-header-mob {
+  display: none;
+}
+
+/* ===== RESPONSIVE ===== */
+
+/* Small desktop */
+@media (max-width: 1280px) {
+  .lc-header-inner {
+    padding: 0 60px;
+  }
+  .lc-header-left {
+    gap: 32px;
+  }
+  .lc-header-nav {
+    gap: 24px;
+  }
+}
+
+/* Tablet landscape */
+@media (max-width: 1023px) {
+  .lc-header-inner {
+    padding: 0 40px;
+    height: 72px;
+  }
+  .lc-header-nav {
+    gap: 16px;
+  }
+  .lc-header-nav a {
+    font-size: 14px;
+  }
+  .lc-header-cta {
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .lc-header-logo img {
+    height: 65px;
+  }
+}
+
+/* Tablet portrait */
+@media (max-width: 768px) {
+  .lc-header-inner {
+    padding: 0 24px;
+    height: 64px;
+  }
+  .lc-header-nav {
+    gap: 12px;
+  }
+  .lc-header-nav a {
+    font-size: 13px;
+  }
+  .lc-header-cta {
+    padding: 0 14px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .lc-header-logo img {
+    height: 65px;
+  }
+}
+
+/* Hide header on pages that manage their own mobile nav */
+@media (max-width: 768px) {
+  .lc-header--hide-mob {
+    display: none;
+  }
+}
+
+/* Mobile / tablet (≤1024px) — nav list gets too long for a single row past this point */
+@media (max-width: 1024px) {
+
+  .lc-header-inner {
+    padding: 0 16px;
+    height: 60px;
+  }
+
+  /* Hide all desktop elements */
+  .lc-header-left    { display: none; }
+  .lc-header-cta     { display: none; }
+  .lc-header-actions { display: none; }
+  .lc-header-location-slot { display: none; }
+
+  /* Show mobile bar */
+  .lc-header-mob {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  /* ── Mobile bar layout (all pages) ── */
+  .lc-header-mob-home-layout {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 10px 0;
+  }
+
+  .lc-header-mob-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .lc-header-mob-logo-img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    filter: var(--lc-icon-filter-gold-bright);
+  }
+
+  .lc-header-mob-brand-text {
+    display: flex;
+    flex-direction: column;
+    color: var(--lc-dark-text-primary);
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.1;
+    letter-spacing: 0.05em;
+  }
+
+  .lc-header-mob-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lc-header-mob-bell,
+  .lc-header-mob-cart-btn {
+    position: relative;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lc-header-mob-profile {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--lc-gold-bright);
+    overflow: hidden;
+    padding: 2px;
+    background: transparent;
+    cursor: pointer;
+  }
+  
+  .lc-header-mob-profile img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .lc-header-mob-profile-initial {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--lc-gold-bright);
+    color: #14110d;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: var(--lc-font);
+  }
+
+  .lc-header-mob-login-btn {
+    padding: 8px 14px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--lc-gold-bright);
+    background: transparent;
+    color: var(--lc-dark-text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .lc-header-mob-menu-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--lc-dark-text-primary);
+  }
+}

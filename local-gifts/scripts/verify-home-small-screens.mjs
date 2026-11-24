@@ -1,0 +1,42 @@
+// Home on small screens: hero buttons, equal category tiles, left padding of the Featured Gifts row.
+import { chromium } from 'playwright';
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); };
+const b = await chromium.launch();
+for (const w of [320, 360, 390, 430]) {
+  const ctx = await b.newContext({ viewport: { width: w, height: 800 } });
+  await ctx.addInitScript(() => localStorage.setItem('lg_locale', 'en'));
+  const p = await ctx.newPage(); p.setDefaultTimeout(90000);
+  await p.goto('http://localhost:3000/home', { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await p.locator('[data-testid=home-how]').waitFor();
+  await p.waitForTimeout(1500);
+  const btns = p.locator('section').first().locator('button');
+  const b1 = await btns.nth(0).boundingBox(), b2 = await btns.nth(1).boundingBox();
+  const hero = await p.locator('section').first().boundingBox();
+  ok(Math.abs(b1.width - b2.width) < 1 && b1.x >= hero.x + 8, `${w}px: both hero buttons same width (${Math.round(b1.width)}px) and inside the card`);
+  const overflow = await btns.evaluateAll((els) => els.some((el) => el.scrollWidth > el.clientWidth + 1));
+  ok(!overflow, `${w}px: button text and arrow fit inside the buttons`);
+  await p.locator('text=Browse by category').first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await p.waitForTimeout(1200);
+  const tiles = p.locator('main button:has(span:text-matches("Deliciously local|Memories worth sharing|From everyday|Care, craft"))');
+  const n = await tiles.count();
+  const boxes = [];
+  for (let i = 0; i < n; i++) boxes.push(await tiles.nth(i).boundingBox());
+  ok(n === 4 && new Set(boxes.map((x) => Math.round(x.height))).size === 1, `${w}px: 4 category tiles, all the same height (${boxes.map((x) => Math.round(x.height)).join('/')})`);
+  const arrows = [];
+  for (let i = 0; i < n; i++) arrows.push(await tiles.nth(i).locator('span.rounded-full').last().boundingBox().then((a, ) => Math.round(a.y + a.height - boxes[i].y - boxes[i].height)));
+  ok(new Set(arrows).size === 1, `${w}px: arrows sit at the same spot in every tile (${arrows.join('/')})`);
+  await p.locator('text=Featured Gifts').first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await p.waitForTimeout(1500);
+  const header = await p.locator('h2:has-text("Featured Gifts")').first().boundingBox();
+  const firstCard = await p.locator('section:has(h2:text("Featured Gifts")) .snap-start').first().boundingBox().catch(() => null);
+  if (firstCard) ok(Math.abs(firstCard.x - header.x) <= 1, `${w}px: first Popular Gift lines up with its heading (card x ${Math.round(firstCard.x)}, heading x ${Math.round(header.x)})`);
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w}px: no horizontal scroll`);
+  if (w === 360) await p.screenshot({ path: process.env.SHOTS + '/home-small-cards.png' });
+  await p.locator('section').first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await p.waitForTimeout(500);
+  if (w === 360) await p.screenshot({ path: process.env.SHOTS + '/home-small-hero.png' });
+  await ctx.close();
+}
+await b.close();
+console.log(`${pass} pass, ${fail} fail`);

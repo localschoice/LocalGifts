@@ -1,0 +1,241 @@
+/* ===================================================
+   DELETE ACCOUNT MODAL — bottom sheet, near-black theme.
+   Mirrors ContactModal.css's shell so the two share one look.
+   =================================================== */
+
+.lc-dam-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 3100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.lc-dam-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--lc-dark-surface);
+  border: 1px solid rgba(var(--lc-overlay-rgb), 0.06);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  animation: lc-dam-slide-up 0.25s ease;
+}
+
+@keyframes lc-dam-slide-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* Sticky header — stays visible while the fields scroll underneath. */
+.lc-dam-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  background: var(--lc-dark-surface);
+  padding: 12px 20px 14px;
+}
+
+.lc-dam-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(var(--lc-overlay-rgb), 0.16);
+  margin: 4px auto 16px;
+}
+
+.lc-dam-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  text-align: center;
+}
+
+.lc-dam-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.lc-dam-body {
+  padding: 6px 20px;
+}
+
+/* Sticky footer — the actions stay visible while the fields scroll underneath. */
+.lc-dam-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  background: var(--lc-dark-surface);
+  padding: 12px 20px 20px;
+}
+
+.lc-dam-notice {
+  margin: 4px 0 8px;
+  font-size: 13.5px;
+  color: #f0b429;
+  background: rgba(244, 180, 26, 0.08);
+  border: 1px solid rgba(244, 180, 26, 0.25);
+  border-radius: 10px;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+.lc-dam-field {
+  margin-bottom: 16px;
+}
+
+.lc-dam-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin-bottom: 8px;
+}
+
+/* ── Reason suggestions ────────────────────────────── */
+.lc-dam-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lc-dam-reason {
+  background: rgba(var(--lc-overlay-rgb), 0.04);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 999px;
+  color: var(--lc-dark-text-secondary);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.lc-dam-reason--active {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #f87171;
+}
+
+.lc-dam-input,
+.lc-dam-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(var(--lc-overlay-rgb), 0.03);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  color: var(--lc-dark-text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 12px 14px;
+}
+
+.lc-dam-textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.lc-dam-input::placeholder,
+.lc-dam-textarea::placeholder {
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-dam-input--error {
+  border-color: #f87171;
+}
+
+.lc-dam-field-error {
+  display: block;
+  color: #f87171;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.lc-dam-api-error {
+  color: #f87171;
+  font-size: 13px;
+  text-align: center;
+  margin: 0 0 4px;
+}
+
+.lc-dam-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.lc-dam-btn {
+  flex: 1;
+  padding: 14px 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+
+.lc-dam-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lc-dam-btn--ghost {
+  background: rgba(var(--lc-overlay-rgb), 0.04);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-dam-btn--danger {
+  background: #EF4444;
+  color: #fff;
+}
+
+.lc-dam-btn--primary {
+  width: 100%;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.lc-dam-success {
+  text-align: center;
+  padding: 28px 20px 24px;
+}
+
+.lc-dam-success-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lc-icon-green-bg);
+  border: 2px solid var(--lc-icon-green);
+  color: var(--lc-icon-green);
+}
+
+.lc-dam-success-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-dam-success-sub {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.5;
+}

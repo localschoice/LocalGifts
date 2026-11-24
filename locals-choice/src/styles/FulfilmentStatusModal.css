@@ -1,0 +1,60 @@
+.lc-fsm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 3100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.lc-fsm-sheet {
+  width: 100%;
+  max-width: 360px;
+  background: var(--lc-dark-surface, #1C1C1E);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.lc-fsm-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-fsm-desc {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.5;
+}
+
+.lc-fsm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.lc-fsm-btn {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lc-fsm-btn--ghost {
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-fsm-btn--primary {
+  background: var(--lc-gold-bright);
+  border: none;
+  color: #14110d;
+}

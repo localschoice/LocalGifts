@@ -1,0 +1,398 @@
+/* ═══════════════════════════════════════════════════
+   COMMUNITY PAGE — dark/gold theme, all classes prefixed cm-.
+   Own dedicated namespace (not shared with About.js's wlc-* classes)
+   to avoid the two pages' dark-redesign CSS colliding on class name.
+   Same header/footer/bottom-nav as every other page.
+   ═══════════════════════════════════════════════════ */
+
+.cm-page {
+  font-family: var(--lc-font);
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+}
+
+/* ── Back button ─────────────────────────────────── */
+.cm-mob-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 16px 16px 0 16px;
+  cursor: pointer;
+  width: 56px;
+}
+
+.cm-mob-back img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ── Badge ───────────────────────────────────────── */
+.cm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.cm-badge-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--lc-gold-bright);
+  border-radius: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cm-badge-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: brightness(0);
+}
+
+.cm-badge-pill {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 90px;
+  border: 1px solid var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cm-badge-pill span {
+  color: var(--lc-gold-bright);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Small gold pill used inline within a card (not the page-level hero badge) */
+.cm-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #14110d;
+  background: var(--lc-gold-bright);
+  border-radius: 999px;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.cm-subgroup-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--lc-gold-bright);
+  margin: 20px 0 10px;
+}
+
+/* ── Page wrapper / hero text ─────────────────────── */
+.cm-mob-page {
+  padding: 16px 20px 48px;
+}
+
+.cm-mob-title {
+  color: var(--lc-dark-text-primary);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 10px;
+}
+
+.cm-mob-subtitle {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+
+/* ── Buttons ───────────────────────────────────────── */
+.cm-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 14px 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.cm-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 14px 0;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--lc-dark-text-primary);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+/* ── Detail cards (Regional growth / Local initiatives) ── */
+.cm-mob-card {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px 16px;
+  margin-top: 20px;
+}
+
+.cm-mob-card-title {
+  color: var(--lc-dark-text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 10px;
+}
+
+.cm-mob-card-copy {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.cm-mob-cta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.cm-mob-card-cta {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* ── Regional growth panel (Now live / Behind the scenes) ── */
+.cm-areas-panel {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cm-areas-live-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+.cm-areas-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lc-icon-green);
+  flex-shrink: 0;
+}
+
+.cm-areas-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cm-areas-live-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.cm-areas-divider {
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.cm-areas-behind-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+.cm-areas-behind-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(var(--lc-overlay-rgb), 0.1);
+  color: var(--lc-dark-text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.cm-areas-behind-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cm-areas-behind-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(var(--lc-overlay-rgb), 0.04);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+
+.cm-areas-behind-tag-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lc-dark-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ── "What this means" checklist ── */
+.cm-mob-check-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-mob-check-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-dark-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cm-mob-check-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ═══════════════════════════════════════════════════
+   TABLET/DESKTOP TIERS — wider container, bigger type, and the
+   regional-growth panel + CTAs go row-based instead of stacked.
+   ═══════════════════════════════════════════════════ */
+@media (min-width: 768px) {
+  .cm-mob-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 32px 64px;
+  }
+
+  .cm-mob-title {
+    font-size: 36px;
+  }
+
+  .cm-mob-subtitle {
+    font-size: 15px;
+    max-width: 560px;
+  }
+
+  .cm-btn-gold {
+    width: auto;
+    padding: 14px 28px;
+  }
+
+  .cm-mob-card {
+    padding: 28px 32px;
+  }
+
+  .cm-mob-card-title {
+    font-size: 22px;
+  }
+
+  .cm-mob-card-copy {
+    font-size: 14.5px;
+  }
+
+  .cm-areas-panel {
+    flex-direction: row;
+    gap: 32px;
+  }
+
+  .cm-areas-live {
+    flex: 0 0 220px;
+  }
+
+  .cm-areas-divider {
+    width: 1px;
+    height: auto;
+    align-self: stretch;
+  }
+
+  .cm-areas-behind {
+    flex: 1;
+  }
+
+  .cm-mob-cta-row {
+    flex-direction: row;
+  }
+
+  .cm-mob-cta-row .cm-btn-gold,
+  .cm-mob-cta-row .cm-btn-ghost {
+    width: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .cm-mob-card-cta {
+    width: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cm-mob-page {
+    max-width: 980px;
+    padding: 40px 40px 80px;
+  }
+
+  .cm-mob-title {
+    font-size: 44px;
+  }
+}

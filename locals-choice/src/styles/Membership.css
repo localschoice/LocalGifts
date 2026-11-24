@@ -1,0 +1,498 @@
+/* ===================================================
+   MEMBERSHIP / CHECKOUT PAGE — dark/gold, mobile-first
+   =================================================== */
+
+.lc-mem-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.lc-mem-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  /* Extra bottom padding clears the fixed BottomNav (shown up to 1024px) */
+  padding: 20px 16px 96px;
+}
+
+/* ── Header ────────────────────────────────────────── */
+.lc-mem-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+
+.lc-mem-back-btn {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.lc-mem-back-btn:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.lc-mem-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-mem-subtitle {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+
+/* ── Shared card ───────────────────────────────────── */
+.lc-mem-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px;
+  margin-top: 14px;
+}
+
+.lc-mem-card-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 16px;
+}
+
+/* ── Order summary card ───────────────────────────── */
+.lc-mem-pass-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lc-mem-pass-name {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-mem-popular-badge {
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+
+.lc-mem-pass-tagline {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.lc-mem-pass-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.lc-mem-pass-price {
+  font-family: var(--lc-font);
+  font-weight: 800;
+  font-size: 24px;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-mem-pass-validity {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+}
+
+.lc-mem-pass-divider {
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  margin: 16px 0;
+}
+
+.lc-mem-change-btn {
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 12px 0;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.lc-mem-change-btn:hover {
+  border-color: var(--lc-gold-bright);
+}
+
+/* ── Annual billing option card ───────────────────── */
+.lc-mem-billing-options {
+  display: flex;
+  gap: 10px;
+}
+
+.lc-mem-billing-option {
+  flex: 1;
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-mem-billing-option:hover {
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-mem-billing-option--selected {
+  border-color: var(--lc-gold-bright);
+  background: rgba(var(--lc-overlay-rgb), 0.04);
+}
+
+.lc-mem-billing-option-label {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-mem-billing-option-desc {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+
+.lc-mem-billing-note {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+
+/* ── Pricing card ──────────────────────────────────── */
+.lc-mem-pricing {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-mem-pricing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lc-mem-pricing-label {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+}
+
+.lc-mem-pricing-value {
+  color: var(--lc-dark-text-primary);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.lc-mem-pricing-value--struck {
+  text-decoration: line-through;
+  color: var(--lc-dark-text-secondary);
+  font-weight: 500;
+}
+
+.lc-mem-pricing-divider {
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  margin: 14px 0;
+}
+
+.lc-mem-pricing-total-row .lc-mem-pricing-label {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.lc-mem-total-amount {
+  font-family: var(--lc-font);
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-mem-total-amount--discounted {
+  color: var(--lc-gold-bright);
+}
+
+/* ── Discount row ──────────────────────────────────── */
+.lc-mem-discount-row {
+  margin-top: 12px;
+  animation: lc-slide-in 0.3s ease-out both;
+}
+
+@keyframes lc-slide-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.lc-mem-discount-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--lc-icon-green-bg);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  border-radius: 999px;
+  padding: 3px 10px 3px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lc-icon-green);
+}
+
+.lc-mem-discount-badge svg {
+  flex-shrink: 0;
+}
+
+.lc-mem-discount-amount {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--lc-icon-green);
+}
+
+/* ── Form fields ───────────────────────────────────── */
+.lc-mem-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lc-mem-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lc-mem-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-mem-input {
+  width: 100%;
+  height: 46px;
+  box-sizing: border-box;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.lc-mem-input::placeholder {
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-mem-input:focus {
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-mem-input--error {
+  border-color: #EF4444;
+}
+
+.lc-mem-input--valid {
+  border-color: var(--lc-icon-green);
+}
+
+.lc-mem-field-error {
+  font-size: 12px;
+  color: #EF4444;
+  margin-top: 2px;
+}
+
+/* ── Referral code wrapper ─────────────────────────── */
+.lc-mem-code-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lc-mem-code-wrap .lc-mem-input {
+  padding-right: 40px;
+}
+
+.lc-mem-code-indicator {
+  position: absolute;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.lc-mem-code-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--lc-border-dark);
+  border-top-color: var(--lc-gold-bright);
+  border-radius: 50%;
+  display: inline-block;
+  animation: lc-code-spin 0.7s linear infinite;
+}
+
+@keyframes lc-code-spin {
+  to { transform: rotate(360deg); }
+}
+
+.lc-mem-code-check {
+  color: var(--lc-icon-green);
+}
+
+.lc-mem-code-cross {
+  color: #EF4444;
+}
+
+/* ── Payment note ──────────────────────────────────── */
+.lc-mem-payment-note {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ── Terms & Conditions ────────────────────────────── */
+.lc-mem-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.lc-mem-terms-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.lc-mem-terms-checkbox {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--lc-gold-bright);
+  cursor: pointer;
+}
+
+.lc-mem-terms-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--lc-gold-bright);
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ── API error ─────────────────────────────────────── */
+.lc-mem-api-error {
+  font-size: 13.5px;
+  color: #EF4444;
+  text-align: center;
+  margin: 14px 0 0;
+}
+
+.lc-mem-status {
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  text-align: center;
+  padding: 32px 0;
+}
+
+.lc-mem-status--error {
+  color: #EF4444;
+}
+
+/* ── Pay button ────────────────────────────────────── */
+.lc-mem-pay-btn {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 18px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 15px 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.lc-mem-pay-btn:hover {
+  opacity: 0.92;
+}
+
+.lc-mem-pay-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===================================================
+   RESPONSIVE BREAKPOINTS — tablet & desktop
+   =================================================== */
+
+@media (min-width: 640px) {
+  .lc-mem-inner { padding: 32px 24px 96px; }
+  .lc-mem-title { font-size: 24px; }
+  .lc-mem-card { padding: 22px; }
+}
+
+@media (min-width: 768px) {
+  .lc-mem-inner { padding: 40px 32px 96px; }
+}
+
+@media (min-width: 1024px) {
+  .lc-mem-inner { max-width: 720px; padding: 48px 40px 96px; }
+}
+
+@media (min-width: 1280px) {
+  .lc-mem-inner { max-width: 760px; padding: 56px 0 72px; }
+}

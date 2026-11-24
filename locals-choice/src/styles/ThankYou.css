@@ -1,0 +1,225 @@
+/* ===================================================
+   THANK YOU / PAYMENT SUCCESS PAGE — dark/gold theme.
+   =================================================== */
+
+.lc-ty-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.lc-ty-card {
+  background: var(--lc-dark-bg);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 420px;
+  padding: 60px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+
+/* Close button — hidden on desktop */
+.lc-ty-close-btn {
+  display: none;
+}
+
+/* Check circle + confetti */
+.lc-ty-check-wrap {
+  position: relative;
+  margin-bottom: 24px;
+}
+
+.lc-ty-confetti {
+  position: absolute;
+  inset: -64px;
+  pointer-events: none;
+}
+
+.lc-ty-confetti span {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.lc-ty-check-circle {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: var(--lc-icon-green-bg);
+  border: 2px solid var(--lc-icon-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Titles */
+.lc-ty-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.lc-ty-subtitle {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.5;
+  margin-bottom: 28px;
+}
+
+/* Pass summary card */
+.lc-ty-pass-card {
+  width: 100%;
+  background: var(--lc-dark-surface-subtle);
+  border-radius: 14px;
+  border: 1px solid var(--lc-border-dark);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.lc-ty-pass-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.lc-ty-pass-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lc-ty-pass-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-ty-pass-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-ty-pass-id {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.lc-ty-pass-id strong {
+  color: var(--lc-dark-text-primary);
+  font-weight: 600;
+}
+
+.lc-ty-pass-price {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  flex-shrink: 0;
+}
+
+/* Actions */
+.lc-ty-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.lc-ty-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+}
+
+.lc-ty-btn--primary {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.lc-ty-btn--secondary {
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+  font-weight: 600;
+}
+
+/* ── Mobile (≤480px) — bottom sheet style ── */
+@media (max-width: 480px) {
+  .lc-ty-page {
+    background: rgba(0, 0, 0, 0.6);
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  .lc-ty-card {
+    background: var(--lc-dark-bg);
+    border: none;
+    border-radius: 0;
+    max-width: 100%;
+    width: 100%;
+    min-height: 100vh;
+    padding: 28px 20px 40px;
+  }
+
+  /* Close button — top right */
+  .lc-ty-close-btn {
+    display: flex;
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 32px;
+    height: 32px;
+    background: rgba(var(--lc-overlay-rgb), 0.08);
+    border: none;
+    border-radius: 50%;
+    font-size: 15px;
+    color: var(--lc-dark-text-primary);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+  }
+
+  .lc-ty-check-circle {
+    width: 80px;
+    height: 80px;
+  }
+
+  .lc-ty-check-wrap {
+    margin-bottom: 20px;
+  }
+
+  .lc-ty-title {
+    font-size: 21px;
+  }
+}

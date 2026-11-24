@@ -1,0 +1,418 @@
+/* ===================================================
+   AUTH MODAL — bottom sheet, dark/gold theme.
+   Mirrors ContactModal.css's shell so the two share one look.
+   =================================================== */
+
+.lc-auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lc-auth-modal {
+  background: var(--lc-dark-bg, #000);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  animation: lc-auth-slide-up 0.25s ease;
+}
+
+@keyframes lc-auth-slide-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* ── Close ───────────────────────────────────────── */
+
+.lc-auth-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--lc-dark-surface-subtle, rgba(var(--lc-overlay-rgb), 0.045));
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  z-index: 2;
+}
+
+.lc-auth-close:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.12);
+}
+
+/* ── Sticky header (title, tabs) ───────────────────── */
+
+.lc-auth-header {
+  flex-shrink: 0;
+  padding: 14px 24px 0;
+  background: var(--lc-dark-bg, #000);
+}
+
+.lc-auth-handle {
+  display: none;
+}
+
+/* Logo is only used on the standalone reset/verify/oauth pages now —
+   the modal header drops it to save vertical space for the fields. */
+.lc-auth-logo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.lc-auth-logo {
+  width: 36px;
+  height: 36px;
+  background: var(--lc-gold-bright, #F4B41A);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.lc-auth-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: brightness(0);
+  transform: translateY(2px);
+}
+
+/* ── Heading ─────────────────────────────────────── */
+
+.lc-auth-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  text-align: center;
+  margin-bottom: 3px;
+}
+
+.lc-auth-subtitle {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+  text-align: center;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+/* ── Tab switcher ────────────────────────────────── */
+
+.lc-auth-tabs {
+  display: flex;
+  width: 100%;
+  background: var(--lc-dark-surface-subtle, rgba(var(--lc-overlay-rgb), 0.045));
+  border-radius: 110px;
+  padding: 4px;
+  margin-bottom: 0;
+  gap: 4px;
+}
+
+.lc-auth-tab {
+  flex: 1;
+  height: 34px;
+  border: none;
+  border-radius: 110px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  background: transparent;
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+  transition: background 0.2s, color 0.2s;
+}
+
+.lc-auth-tab--active {
+  background: var(--lc-gold-bright, #F4B41A);
+  color: #14110d;
+}
+
+/* ── Scrollable body (form fields) ────────────────── */
+
+.lc-auth-form {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lc-auth-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 24px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--lc-overlay-rgb), 0.16) transparent;
+}
+.lc-auth-body::-webkit-scrollbar { width: 5px; }
+.lc-auth-body::-webkit-scrollbar-track { background: transparent; }
+.lc-auth-body::-webkit-scrollbar-thumb { background: rgba(var(--lc-overlay-rgb), 0.16); border-radius: 99px; }
+
+.lc-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lc-auth-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-auth-input {
+  width: 100%;
+  height: 44px;
+  background: var(--lc-dark-surface, #000);
+  border: 1px solid rgba(var(--lc-overlay-rgb), 0.14);
+  border-radius: 12px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--lc-dark-text-primary, #fff);
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+/* Chrome/Safari auto-suggest email & password fields with a light
+   background as soon as it recognizes the field type — override it
+   so the input stays on-theme even before anything is autofilled. */
+.lc-auth-input:-webkit-autofill,
+.lc-auth-input:-webkit-autofill:hover,
+.lc-auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--lc-dark-text-primary, #fff);
+  -webkit-box-shadow: 0 0 0 1000px var(--lc-dark-surface, #000) inset;
+  box-shadow: 0 0 0 1000px var(--lc-dark-surface, #000) inset;
+  caret-color: var(--lc-dark-text-primary, #fff);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.lc-auth-input::placeholder {
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+}
+
+.lc-auth-input:focus {
+  border-color: var(--lc-gold-bright, #F4B41A);
+}
+
+.lc-auth-input--error {
+  border-color: #f87171;
+}
+
+.lc-auth-field-error {
+  font-size: 12px;
+  color: #f87171;
+}
+
+.lc-auth-api-error {
+  font-size: 13px;
+  color: #f87171;
+  text-align: center;
+  margin: 0;
+}
+
+/* ── Sticky footer — primary CTA only; everything else
+   (Google, switch-tab links) scrolls with the fields so the
+   sheet doesn't lose most of its height to fixed chrome. ── */
+
+.lc-auth-footer {
+  flex-shrink: 0;
+  padding: 10px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--lc-dark-bg, #000);
+  border-top: 1px solid var(--lc-border-dark);
+}
+
+.lc-auth-submit {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: none;
+  background: var(--lc-gold-bright, #F4B41A);
+  color: #14110d;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.2s;
+}
+
+.lc-auth-submit:hover {
+  opacity: 0.9;
+}
+
+.lc-auth-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Switch tab link ─────────────────────────────── */
+
+.lc-auth-switch {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+  text-align: center;
+  margin: 0;
+}
+
+.lc-auth-switch--right {
+  text-align: right;
+}
+
+.lc-auth-switch-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lc-gold-bright, #F4B41A);
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: underline;
+}
+
+/* ── Google OAuth ────────────────────────────────── */
+
+.lc-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--lc-dark-text-secondary, #9ea1a5);
+  font-size: 12px;
+}
+
+.lc-auth-divider::before,
+.lc-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.1);
+}
+
+.lc-auth-google-btn {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(var(--lc-overlay-rgb), 0.14);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  color: #000;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.2s;
+}
+
+.lc-auth-google-btn:hover {
+  opacity: 0.9;
+}
+
+/* ── Success message ─────────────────────────────── */
+
+.lc-auth-success-msg {
+  font-size: 14px;
+  color: #34D399;
+  background: var(--lc-icon-green-bg, rgba(52, 211, 153, 0.12));
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Mobile: bottom sheet, 80vh, sticky header/CTA ── */
+
+@media (max-width: 640px) {
+  .lc-auth-overlay { align-items: flex-end; padding: 0; }
+  .lc-auth-modal {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+  }
+  .lc-auth-handle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(var(--lc-overlay-rgb), 0.2);
+    margin: 4px auto 14px;
+  }
+  .lc-auth-header { padding: 10px 20px 0; }
+  .lc-auth-subtitle { margin-bottom: 10px; }
+  .lc-auth-body { padding: 12px 20px 4px; gap: 12px; }
+  .lc-auth-footer { padding: 8px 20px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .lc-auth-close { top: 10px; right: 10px; }
+  .lc-auth-title { font-size: 18px; }
+
+  /* Icon-only Google button — the full "Continue with Google" bar
+     was eating a full row on a sheet that's already tight on space. */
+  .lc-auth-google-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0 auto;
+    border: none;
+    background: transparent;
+  }
+  .lc-auth-google-btn-text {
+    display: none;
+  }
+}
+
+
+/* ── Reset Password / Email Verified / OAuth pages ── */
+
+.lc-reset-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: var(--lc-dark-bg, #000);
+}
+
+.lc-reset-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: none;
+  padding: 48px 40px 40px;
+  animation: none;
+}
+
+.lc-reset-card .lc-auth-logo-wrap {
+  display: flex;
+  justify-content: center;
+}

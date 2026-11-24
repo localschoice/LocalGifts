@@ -1,0 +1,34 @@
+-- ============================================================
+-- Migration: 129_gift_reviews_comment
+-- TASK 19 — Review Shape Resolution (spec §14/§20.5 vs. the live 4-rating
+-- requirement, confirmed as a real conflict in docs/LG_USER_GAP_ANALYSIS.md
+-- open question #1, resolved there and re-confirmed in this task's own brief).
+--
+-- Adds the one column genuinely missing from `gift_reviews`
+-- (117_localgifts_core.sql): the spec's optional ≤250-char free-text
+-- comment. `API_DOCS_LG.md` §7 already documented a `comment` field on the
+-- request/response — this closes that real docs/code mismatch by making the
+-- documented field actually exist, using the name the doc already committed to.
+--
+-- No change to the four existing rating columns (price_quality_rating/
+-- category_quality_rating/service_rating/overall_rating) or to
+-- would_recommend — they stay exactly as-is, still read by
+-- services/business.lg.reviews.service.js, services/admin.lg.service.js,
+-- local-gifts's merchant Reviews page, and admin/'s LG table + instance
+-- detail sheet (all confirmed via git grep during this task — none of them
+-- write to gift_reviews, only the customer review-submission path does, so
+-- this is safe by construction). The customer-facing validation change that
+-- stops REQUIRING three of those four columns lives in application code
+-- (controllers/lg.review.controller.js), not here — this migration is
+-- purely additive.
+--
+-- Length constraint style: this schema's own precedent for a bounded string
+-- is a CHECK(char_length(...)) constraint on a plain `text` column
+-- (097_customer_addresses.sql:27,59 — country_code), not `varchar(n)` —
+-- confirmed via grep, no varchar(n) column exists anywhere in this schema's
+-- migrations. Followed here for consistency rather than introducing a new
+-- convention for one column.
+-- ============================================================
+
+ALTER TABLE gift_reviews
+  ADD COLUMN IF NOT EXISTS comment text CHECK (comment IS NULL OR char_length(comment) <= 250);

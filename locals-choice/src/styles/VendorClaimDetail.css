@@ -1,0 +1,802 @@
+/* ===================================================
+   VENDOR CLAIM DETAIL PAGE — dark/gold theme, follows the app's --lc-* tokens
+   so it automatically adapts to light/dark mode (see ThemeContext.js).
+   Standalone page (no header/footer) — vendor's private claim view.
+   =================================================== */
+
+.vcd-page {
+  min-height: 100vh;
+  background: var(--lc-dark-bg);
+  font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ── Navbar ───────────────────────────────────────── */
+
+.vcd-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: var(--lc-dark-surface);
+  border-bottom: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+}
+
+.vcd-navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.vcd-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.vcd-brand--clickable {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.vcd-brand--clickable:hover {
+  opacity: 0.85;
+}
+
+.vcd-brand svg {
+  color: var(--lc-gold-bright);
+}
+
+.vcd-location-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(var(--lc-overlay-rgb), 0.06);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.vcd-location-dropdown {
+  position: relative;
+}
+
+.vcd-location-pill--button {
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.vcd-location-pill--button:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.1);
+}
+
+.vcd-location-pill--button svg {
+  color: var(--lc-dark-text-secondary);
+  transition: transform 0.15s;
+}
+
+.vcd-location-pill--button svg.vcd-chevron--open {
+  transform: rotate(180deg);
+}
+
+.vcd-location-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  background: var(--lc-dark-surface);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vcd-location-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.vcd-location-option:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.vcd-location-option--active {
+  color: var(--lc-gold-bright);
+}
+
+.vcd-location-option svg {
+  color: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+/* ── Body ─────────────────────────────────────────── */
+
+.vcd-body {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 24px 60px;
+}
+
+.vcd-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 16px;
+}
+
+.vcd-back-link:hover {
+  color: var(--lc-dark-text-primary);
+}
+
+.vcd-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.vcd-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vcd-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--lc-dark-text-primary);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.vcd-expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vcd-expiry--expired {
+  background: var(--lc-icon-coral-bg);
+  color: #F87171;
+}
+
+.vcd-claim-id-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-claim-id-value {
+  background: var(--lc-dark-surface);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  font-size: 12px;
+}
+
+/* ── Grid layout ──────────────────────────────────── */
+
+.vcd-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .vcd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vcd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vcd-card {
+  background: var(--lc-dark-surface);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+
+.vcd-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 12px;
+}
+
+/* ── Member card ──────────────────────────────────── */
+
+.vcd-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.vcd-member-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vcd-member-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lc-dark-surface-subtle);
+  flex-shrink: 0;
+}
+
+.vcd-member-avatar--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-member-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 6px;
+}
+
+.vcd-pass-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lc-icon-green);
+}
+
+.vcd-pass-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--lc-icon-gold-bg);
+  border: 1px solid rgba(175, 145, 85, 0.25);
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+
+.vcd-pass-box-icon {
+  color: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+.vcd-pass-box-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+.vcd-pass-box-sub {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Benefit card ─────────────────────────────────── */
+
+.vcd-benefit-row {
+  display: flex;
+  gap: 16px;
+}
+
+.vcd-benefit-img-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--lc-dark-surface-subtle);
+}
+
+.vcd-benefit-img,
+.vcd-benefit-img-wrap .lc-benefit-img-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-benefit-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.vcd-benefit-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+
+.vcd-benefit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.vcd-benefit-desc {
+  font-size: 13.5px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 14px;
+  line-height: 1.4;
+}
+
+.vcd-benefit-details-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .vcd-benefit-details-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.vcd-benefit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vcd-benefit-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+  font-weight: 600;
+}
+
+.vcd-benefit-detail-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.3;
+}
+
+/* ── Claim details panel ──────────────────────────── */
+
+.vcd-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.vcd-detail-row:last-child {
+  border-bottom: none;
+}
+
+.vcd-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-detail-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+.vcd-status-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.vcd-status-pill--pending {
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+}
+
+.vcd-status-pill--accepted {
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+}
+
+.vcd-status-pill--rejected {
+  background: var(--lc-icon-coral-bg);
+  color: #F87171;
+}
+
+/* ── Vendor input ─────────────────────────────────── */
+
+.vcd-input-label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+  margin-bottom: 8px;
+}
+
+.vcd-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--lc-dark-text-primary);
+  background: var(--lc-dark-surface-subtle);
+}
+
+.vcd-input::placeholder {
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-input:focus {
+  outline: none;
+  border-color: var(--lc-gold-bright);
+}
+
+/* ── Footer note + actions ────────────────────────── */
+
+.vcd-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.vcd-footer-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-actions {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-width: 280px;
+}
+
+.vcd-action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px solid transparent;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+.vcd-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vcd-action-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.vcd-action-btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+}
+
+.vcd-action-btn-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vcd-action-btn-sub {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.vcd-action-btn--reject {
+  background: var(--lc-icon-coral-bg);
+  color: #F87171;
+  border-color: rgba(248, 113, 113, 0.3);
+}
+
+.vcd-action-btn--accept {
+  background: var(--lc-gold-bright);
+  color: #14110D;
+}
+
+/* ── Resolved banner ──────────────────────────────── */
+
+.vcd-resolved-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 20px;
+}
+
+.vcd-resolved-banner--accepted {
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+}
+
+.vcd-resolved-banner--rejected {
+  background: var(--lc-icon-coral-bg);
+  color: #F87171;
+}
+
+.vcd-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--lc-icon-coral-bg);
+  color: #F87171;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.vcd-error-banner button {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.vcd-loading,
+.vcd-not-found {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.vcd-detail-grid {
+  display: contents;
+}
+
+/* ===================================================
+   SMALL SCREENS ONLY — compact single-column card layout
+   =================================================== */
+
+@media (max-width: 560px) {
+  .vcd-body {
+    padding: 16px 14px 40px;
+  }
+
+  .vcd-navbar {
+    padding: 12px 16px;
+  }
+
+  /* Brand stays left, location dropdown pushed to the far right */
+  .vcd-navbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Dropdown now opens from the right edge of the screen, not the left */
+  .vcd-location-menu {
+    left: auto;
+    right: 0;
+  }
+
+  .vcd-card {
+    padding: 16px;
+  }
+
+  /* Header: title left, expiry pill right, claim ID hidden */
+  .vcd-claim-id-group {
+    display: none;
+  }
+
+  .vcd-header-row {
+    margin-bottom: 16px;
+  }
+
+  .vcd-header-left {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .vcd-title {
+    font-size: 18px;
+  }
+
+  .vcd-expiry {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Member card: plain right-aligned pass info, no boxed pill */
+  .vcd-pass-box {
+    background: none;
+    border: none;
+    padding: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+    text-align: right;
+    margin-left: auto;
+  }
+
+  .vcd-pass-box-icon {
+    display: none;
+  }
+
+  .vcd-pass-box-title,
+  .vcd-pass-box-sub {
+    text-align: right;
+  }
+
+  /* Benefit card: drop the image to save space, description/details take full width */
+  .vcd-benefit-img-wrap {
+    display: none;
+  }
+
+  /* Benefit details: single-column icon/label + value rows instead of a 4-col grid */
+  .vcd-benefit-details-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .vcd-benefit-detail {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .vcd-benefit-detail-label {
+    flex-shrink: 0;
+  }
+
+  .vcd-benefit-detail-value {
+    text-align: right;
+  }
+
+  /* Claim details: compact 2-column grid, label stacked above value */
+  .vcd-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 10px;
+  }
+
+  .vcd-detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  /* Footer: buttons only, note hidden, stacked centered content, no chevron */
+  .vcd-footer-note {
+    display: none;
+  }
+
+  .vcd-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .vcd-action-btn {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 16px 10px;
+    gap: 4px;
+  }
+
+  .vcd-action-btn > svg {
+    display: none;
+  }
+
+  .vcd-action-btn-text {
+    align-items: center;
+    text-align: center;
+  }
+
+  .vcd-action-btn--accept {
+    background: var(--lc-icon-green-bg);
+    color: var(--lc-icon-green);
+    border-color: rgba(52, 211, 153, 0.35);
+  }
+}

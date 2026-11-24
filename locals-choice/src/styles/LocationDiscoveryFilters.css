@@ -1,0 +1,352 @@
+.lc-home-search-section {
+  background: var(--lc-dark-bg);
+  padding: 0 20px 30px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lc-home-search-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lc-home-location-error {
+  color: #e0574c;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0;
+  padding: 0 2px;
+}
+
+/* ── Step 1a: search bar + "Use my current location" ── */
+.lc-disc1-search-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.lc-disc1-search-field {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-disc1-search-icon {
+  flex-shrink: 0;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 0 14px;
+}
+
+.lc-disc1-search-input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  /* 16px, not 14 — iOS Safari auto-zooms the page on focus for any text input
+     under 16px, which is the "page zooms in when I tap the field" behavior. */
+  font-size: 16px;
+  padding: 14px 10px;
+}
+.lc-disc1-search-input::placeholder {
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-disc1-search-nearest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  border-left: 1px solid var(--lc-border-dark);
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 14px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lc-disc1-search-nearest:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.lc-disc1-search-nearest--active {
+  color: var(--lc-dark-text-primary);
+}
+
+@media (max-width: 480px) {
+  .lc-disc1-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lc-disc1-search-nearest {
+    border-left: none;
+    border-top: 1px solid var(--lc-border-dark);
+    justify-content: center;
+  }
+}
+
+/* ── Step 1b: "or choose manually" divider ── */
+.lc-disc1-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+.lc-disc1-divider::before,
+.lc-disc1-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--lc-border-dark);
+}
+
+/* ── Step 1c: Area / City dropdowns ── */
+.lc-home-search-filters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.lc-home-filter-btn {
+  display: flex;
+  align-items: center;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  gap: 10px;
+  min-height: 58px; /* ensures both buttons are exactly the same height */
+}
+
+.lc-home-filter-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.lc-home-filter-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-home-filter-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: 2px;
+}
+
+.lc-home-filter-label {
+  color: var(--lc-dark-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.lc-home-filter-value {
+  color: var(--lc-dark-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lc-home-filter-chevron {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Step 1d: info hint ── */
+.lc-disc1-info-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin: 0;
+}
+.lc-disc1-info-hint svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+@media (min-width: 768px) {
+  .lc-home-search-section {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 32px 30px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lc-home-search-section {
+    max-width: 1200px;
+    padding: 0 32px 30px;
+  }
+}
+
+/* ── Area / city picker sheet ── */
+.lc-home-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 700;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.lc-home-picker-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+@media (min-width: 561px) {
+  .lc-home-picker-overlay {
+    align-items: center;
+  }
+  .lc-home-picker-sheet {
+    border-radius: 20px;
+    max-height: 60vh;
+    padding: 12px 20px 24px;
+  }
+}
+
+.lc-home-picker-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(var(--lc-overlay-rgb), 0.2);
+  margin: 0 auto 14px;
+}
+
+.lc-home-picker-title {
+  color: var(--lc-dark-text-secondary);
+  font-family: var(--lc-font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 8px;
+  padding: 0 4px;
+}
+
+.lc-home-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-home-picker-item {
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: var(--lc-font);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  padding: 13px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  width: 100%;
+}
+.lc-home-picker-item:active {
+  background: var(--lc-dark-surface-subtle);
+}
+.lc-home-picker-item--active {
+  color: var(--lc-gold-bright);
+  font-weight: 700;
+}
+
+/* City list only: name + distance ("nearest to you") on one row */
+.lc-home-picker-item--city {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lc-home-picker-item-distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lc-gold-bright);
+  white-space: nowrap;
+  background: rgba(175, 145, 85, 0.14);
+  border: 1px solid rgba(175, 145, 85, 0.3);
+  border-radius: 999px;
+  padding: 3px 10px 3px 8px;
+}
+.lc-home-picker-item-distance::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+/* Area picker only: horizontally scrollable row of chips instead of a vertical list */
+.lc-home-picker-list--area {
+  flex-direction: row;
+  overflow-x: auto;
+  gap: 10px;
+  padding: 2px 4px 10px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.lc-home-picker-list--area .lc-home-picker-item {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+  text-align: center;
+  background: var(--lc-dark-surface-subtle);
+}
+
+.lc-home-picker-item--coming-soon {
+  opacity: 0.85;
+  cursor: pointer;
+}
+.lc-home-picker-item--coming-soon:active {
+  background: var(--lc-dark-surface-subtle);
+}
+
+.lc-home-picker-coming-soon-badge {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--lc-dark-text-secondary);
+}

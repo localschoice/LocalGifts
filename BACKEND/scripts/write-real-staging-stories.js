@@ -1,0 +1,76 @@
+/**
+ * scripts/write-real-staging-stories.js
+ *
+ * Replaces the "[TEST #n]" placeholder text of the 12 staging stories (numbers 900001-900012) with real, well-written NL + EN stories,
+ * so the flow reads like the finished product while the client has not delivered texts. They stay staging stories (is_test = true): the
+ * backend only serves them where WRAPPED_ALLOW_TEST_STORIES=true, never on production. The 45 official stories are NOT touched (Draft).
+ * Any other test story (admin-created experiments) is moved back to draft so it is never offered.
+ *
+ * Usage (from BACKEND/):  node scripts/write-real-staging-stories.js
+ */
+import 'dotenv/config';
+import supabaseAdmin from '../config/supabaseAdmin.js';
+
+const S = {
+  900001: { title: 'Birthday – Funny #1',
+    nl: { hook: 'Gefeliciteerd! Je bent weer een jaartje wijzer. En een stukje ouder, maar daar praten we niet over.', story: 'Ik heb lang nagedacht over wat ik je zou geven. Sokken? Te voorspelbaar. Een mok? Je hebt er al zeventien. Toen bedacht ik dat jij een mens bent die het goede leven verdient, met een tafel, iets lekkers en iemand die je het gunt.', twist: 'Dus heb ik het opgelost zoals een volwassene dat doet: ik heb iets uitgezocht waar je echt blij van wordt. Je hoeft er alleen maar voor te komen opdagen.', reveal_lead: 'Hier is wat ik voor je heb geregeld:', together: 'Ik zou het fijn vinden als je iemand meeneemt. Eten smaakt namelijk beter met een tafelgenoot.' },
+    en: { hook: 'Happy birthday! One more year wiser. And a little older, but we do not talk about that.', story: 'I thought long and hard about what to give you. Socks? Too predictable. A mug? You already own seventeen. Then it hit me: you are someone who deserves the good life, with a table, something delicious and someone who is glad to give it to you.', twist: 'So I solved it the way a grown-up would: I picked something that will genuinely make you happy. All you have to do is show up.', reveal_lead: 'Here is what I arranged for you:', together: 'I would love for you to bring someone along. Everything tastes better with a companion.' } },
+  900002: { title: 'Birthday – Funny #2',
+    nl: { hook: 'Opgelet: dit bericht bevat een verjaardagscadeau. Lees verder op eigen risico.', story: 'Vandaag mag je alles vragen: de beste stoel, het laatste stukje taart, de afstandsbediening. Het is jouw dag en iedereen die dat tegenspreekt, heeft het mis. Ik heb me er tot in detail op voorbereid.', twist: 'Mijn voorbereiding bestond uit één ding: iets vinden dat past bij iemand die zo goed is als jij. Het is gelukt, al zeg ik het zelf.', reveal_lead: 'Dit staat er voor je klaar:' },
+    en: { hook: 'Warning: this message contains a birthday gift. Read on at your own risk.', story: 'Today you may ask for anything: the best seat, the last slice of cake, the remote control. It is your day and anyone who disagrees is wrong. I prepared for this in great detail.', twist: 'My preparation came down to one thing: finding something that suits someone as good as you. It worked, if I say so myself.', reveal_lead: 'This is waiting for you:' } },
+  900003: { title: 'Birthday – Cheeky #1',
+    nl: { hook: 'Eén jaar ouder en nog steeds even brutaal. Gefeliciteerd, je hebt het verdiend.', story: 'Laten we eerlijk zijn: jij maakt van elke kamer een betere plek en van elke fout een goed verhaal. Dat verdient meer dan een kaartje met een gedichtje dat ik van internet heb geplukt.', twist: 'Dus kreeg ik een ingeving die helemaal niet zo spontaan was als ik doe voorkomen. Ik heb iets uitgezocht dat bij jou past. Zeg maar niet dat ik het niet probeer.', reveal_lead: 'Kijk maar wat ik voor je gevonden heb:', together: 'Neem iemand mee waar je mee kunt lachen. Of iemand die de rekening niet kan lezen, dat maakt mij niet uit.' },
+    en: { hook: 'One year older and still just as cheeky. Happy birthday, you have earned it.', story: 'Let us be honest: you make every room better and every mistake a good story. That deserves more than a card with a poem I copied from the internet.', twist: 'So I came up with something that was not nearly as spontaneous as I am making it sound. I picked something that suits you. Do not say I am not trying.', reveal_lead: 'Take a look at what I found for you:', together: 'Bring someone you can laugh with. Or someone who cannot read the bill, I do not mind either way.' } },
+  900004: { title: 'Birthday – Dry #1',
+    nl: { hook: 'Gefeliciteerd. Er is taart, er zijn mensen en jij bent de reden. Dat is alles wat ik erover ga zeggen.', story: 'Ik ben geen man van grote woorden. Ik geef liever iets dat zijn werk zelf doet. Iets dat zegt: ik heb aan je gedacht, en dat was niet alleen omdat mijn agenda erom vroeg.', twist: 'Het is geen groot gebaar. Het is een goed gebaar. Dat is beter.', reveal_lead: 'Zoiets, dus:' },
+    en: { hook: 'Congratulations. There is cake, there are people and you are the reason. That is all I have to say about it.', story: 'I am not one for big words. I prefer giving something that does the talking. Something that says: I thought of you, and not only because my calendar reminded me.', twist: 'It is not a grand gesture. It is a good gesture. That is better.', reveal_lead: 'Something like this, then:' } },
+  900005: { title: 'Birthday – Celebratory #1',
+    nl: { hook: 'Hoera, het is feest! Vandaag draait alles om jou en dat is precies zoals het hoort.', story: 'Slingers omhoog, glazen vol, muziek aan. Een verjaardag is het moment om te vieren wie je bent en wat je allemaal al hebt neergezet. Ik wilde daar iets aan toevoegen dat je nog lang bijblijft.', twist: 'Daarom krijg je geen spullen die in een kast verdwijnen, maar iets om echt van te genieten. Een moment om te onthouden.', reveal_lead: 'Proost! Dit is jouw cadeau:', together: 'Een feest wordt mooier als je het deelt. Neem iemand mee die dit moment net zo mooi maakt als jij.' },
+    en: { hook: 'Hooray, it is party time! Today is all about you and that is exactly how it should be.', story: 'Streamers up, glasses full, music on. A birthday is the moment to celebrate who you are and everything you have already built. I wanted to add something that stays with you for a long time.', twist: 'That is why you are not getting stuff that disappears into a cupboard, but something to truly enjoy. A moment to remember.', reveal_lead: 'Cheers! This is your gift:', together: 'A celebration is better when shared. Bring someone who makes this moment as special as you do.' } },
+  900006: { title: 'Birthday / Anniversary – Mysterious #1',
+    nl: { hook: 'Er ligt iets voor je klaar. Ik zeg nog niet wat, maar ik denk dat je het gaat waarderen.', story: 'Sommige dingen vertel je niet meteen. Je laat ze rustig dichterbij komen. Een uitnodiging, een tip, een blik. Ik heb iets uitgekozen dat past bij een moment als dit, en ik heb het goed verborgen gehouden.', twist: 'Nu is het bijna zover. Nog één stap en je weet het.', reveal_lead: 'Dit is het geheim:' },
+    en: { hook: 'Something is waiting for you. I am not saying what yet, but I think you will appreciate it.', story: 'Some things are not told straight away. You let them come closer quietly. An invitation, a hint, a look. I picked something that suits a moment like this, and I kept it well hidden.', twist: 'Now it is almost time. One more step and you will know.', reveal_lead: 'This is the secret:' } },
+  900007: { title: 'I love you – Romantic #1',
+    nl: { hook: 'Er zijn dagen dat ik me realiseer hoeveel jij voor me betekent. Vandaag is er zo een.', story: 'Het zit hem in kleine dingen: hoe je lacht, hoe je naast me zit, hoe alles rustiger wordt als jij er bent. Ik wilde je iets geven dat laat zien wat ik niet altijd in woorden krijg.', twist: 'Dit is geen cadeau om te laten zien. Het is er om samen een avond te hebben die we niet snel vergeten.', reveal_lead: 'Voor jou, met alles wat ik heb:', together: 'Dit is voor ons samen. Ik kan niet wachten om het met je te beleven.' },
+    en: { hook: 'There are days I realise how much you mean to me. Today is one of them.', story: 'It is in the small things: how you laugh, how you sit next to me, how everything calms down when you are around. I wanted to give you something that shows what I cannot always put into words.', twist: 'This is not a gift to show off. It is there so we can have an evening together that we will not forget soon.', reveal_lead: 'For you, with everything I have:', together: 'This one is for the two of us. I cannot wait to enjoy it with you.' } },
+  900008: { title: 'I love you – Sweet #1',
+    nl: { hook: 'Gewoon even om te zeggen dat ik van je hou. Meer is het niet, maar het is wel alles.', story: 'Jij maakt gewone dagen een beetje mooier. Een berichtje, een knuffel, een grapje op het juiste moment. Daar wilde ik iets liefs voor teruggeven, omdat jij dat verdient.', twist: 'Het is niet groot en het hoeft ook niet. Het is gemaakt om je een warm gevoel te geven.', reveal_lead: 'Dit heb ik voor je uitgezocht:', together: 'Ik hoop dat je het samen met iemand kunt doen die dicht bij je staat. Dat maakt het nog fijner.' },
+    en: { hook: 'Just to say that I love you. That is all, but it is also everything.', story: 'You make ordinary days a little bit lovelier. A message, a hug, a joke at just the right moment. I wanted to give something sweet back, because you deserve it.', twist: 'It is not big and it does not have to be. It is made to give you a warm feeling.', reveal_lead: 'This is what I picked out for you:', together: 'I hope you can enjoy it with someone close to you. That makes it even nicer.' } },
+  900009: { title: 'Get well soon – Encouraging #1',
+    nl: { hook: 'Het gaat een stuk beter worden. Echt waar. Ik denk aan je.', story: 'Herstellen kost tijd en soms voelt dat traag. Maar jij bent sterker dan je denkt, en elke dag brengt je een stapje dichter bij hoe je je weer voelt. Je hoeft niets te bewijzen. Rust is genoeg.', twist: 'En als je er klaar voor bent, wacht er iets fijns op je. Geen haast, het blijft gewoon voor je klaarstaan.', reveal_lead: 'Voor als je weer opkrabbelt:' },
+    en: { hook: 'It is going to get better. Really. I am thinking of you.', story: 'Recovering takes time and sometimes it feels slow. But you are stronger than you think, and every day brings you a step closer to feeling like yourself again. You have nothing to prove. Rest is enough.', twist: 'And when you are ready, something nice is waiting for you. No rush, it will stay right where it is.', reveal_lead: 'For when you are back on your feet:' } },
+  900010: { title: 'Get well soon – Sweet #1',
+    nl: { hook: 'Beterschap! Ik hoop dat je je snel weer beter voelt. Neem gerust de tijd.', story: 'Ik zou graag bij je langskomen met soep en een stapel goede verhalen, maar ik laat het nu even bij dit berichtje. Zie het als een zachte deken in woordvorm.', twist: 'Als je er weer klaar voor bent, is er iets om naar uit te kijken. Iets om jezelf mee te verwennen.', reveal_lead: 'Een klein lichtpuntje voor jou:' },
+    en: { hook: 'Get well soon! I hope you feel better again very soon. Take all the time you need.', story: 'I would love to come by with soup and a pile of good stories, but for now I will leave it at this message. Think of it as a soft blanket in words.', twist: 'When you are ready again, there is something to look forward to. Something to treat yourself with.', reveal_lead: 'A little ray of light for you:' } },
+  900011: { title: 'Just because – Funny #1',
+    nl: { hook: 'Geen verjaardag, geen feestdag, geen reden. Behalve dat jij bestaat.', story: 'Mensen denken dat je een aanleiding nodig hebt om iemand iets te geven. Onzin. Een goede reden is soms gewoon dat iemand het waard is. Jij bijvoorbeeld. Vooral op dinsdagen.', twist: 'Dus hier is een cadeau zonder ingewikkeld verhaal erachter. Je hoeft er niets voor te doen en je hoeft er ook niets over te zeggen.', reveal_lead: 'Gewoon omdat het kan:', together: 'Neem iemand mee, dan hebben jullie een reden om iets te vieren. Een vrij leuke reden.' },
+    en: { hook: 'No birthday, no holiday, no reason. Except that you exist.', story: 'People think you need an occasion to give someone something. Nonsense. Sometimes a good reason is simply that someone is worth it. You, for example. Especially on Tuesdays.', twist: 'So here is a gift with no complicated story behind it. You do not have to do anything for it and you do not have to say anything about it either.', reveal_lead: 'Just because we can:', together: 'Bring someone along and you will both have a reason to celebrate. A pretty good one.' } },
+  900012: { title: 'Just because – Stylish #1',
+    nl: { hook: 'Soms is het mooiste cadeau er een zonder reden.', story: 'Geen aanleiding, geen verplichting. Alleen een moment, goed gekozen. Het zijn de kleine, verzorgde dingen die een gewone dag laten schitteren. Ik heb iets gezocht met smaak, voor iemand met smaak.', twist: 'Het past bij jou, en dat is precies de bedoeling.', reveal_lead: 'Met aandacht gekozen:' },
+    en: { hook: 'Sometimes the finest gift is one given for no reason at all.', story: 'No occasion, no obligation. Just a moment, well chosen. It is the small, refined things that make an ordinary day shine. I looked for something with taste, for someone with taste.', twist: 'It suits you, and that is exactly the point.', reveal_lead: 'Chosen with care:' } },
+};
+
+const now = new Date().toISOString();
+let updated = 0;
+for (const [num, def] of Object.entries(S)) {
+  const { data: tpl } = await supabaseAdmin.from('wrapped_story_templates').select('id').eq('story_number', Number(num)).maybeSingle();
+  if (!tpl) { console.log(`story ${num} missing, skipped`); continue; }
+  await supabaseAdmin.from('wrapped_story_templates').update({ internal_title: def.title }).eq('id', tpl.id);
+  for (const locale of ['nl', 'en']) {
+    const d = def[locale];
+    const { data: cur, error: curErr } = await supabaseAdmin.from('wrapped_story_contents').select('content_version').eq('story_id', tpl.id).eq('locale', locale).single();
+    if (curErr) throw curErr;
+    const v = (cur.content_version ?? 1) + 1;
+    const row = { hook: d.hook, story: d.story, twist: d.twist, reveal_lead: d.reveal_lead, together_text: d.together ?? null };
+    const { error } = await supabaseAdmin.from('wrapped_story_contents').update({ ...row, content_version: v, status: 'active', approved_at: now, activated_at: now }).eq('story_id', tpl.id).eq('locale', locale);
+    if (error) throw error;
+    const { error: vErr } = await supabaseAdmin.from('wrapped_story_content_versions').insert({ story_id: tpl.id, locale, content_version: v, ...row, status: 'active', event: 'edited', note: 'Staging story: real text replacing the placeholder' });
+    if (vErr) throw vErr;
+    updated++;
+  }
+}
+// any other test story (admin experiments) goes back to draft so it is never offered
+const { data: others } = await supabaseAdmin.from('wrapped_story_templates').select('id, story_number').eq('is_test', true).not('story_number', 'in', `(${Object.keys(S).join(',')})`);
+for (const o of others ?? []) await supabaseAdmin.from('wrapped_story_contents').update({ status: 'draft' }).eq('story_id', o.id);
+console.log(`updated ${updated} language versions; ${(others ?? []).length} other test stories set to draft`);
+process.exit(0);

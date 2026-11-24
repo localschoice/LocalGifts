@@ -1,0 +1,1331 @@
+/* ═══════════════════════════════════════════════════
+   HOW IT WORKS PAGE — all classes prefixed hiw-
+   ═══════════════════════════════════════════════════ */
+
+.hiw-page {
+  font-family: 'General Sans', sans-serif;
+  background: #fff;
+}
+
+/* ── BADGE ──────────────────────────────────────────── */
+.hiw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hiw-badge-icon {
+  width: 36px;
+  height: 36px;
+  background: #C9A96A;
+  border-radius: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hiw-badge-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.hiw-badge-pill {
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 90px;
+  border: 1px solid #C9A96A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hiw-badge-pill span {
+  color: #B8924E;
+  font-size: 13px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 15.6px;
+}
+
+/* ── PROCESS SECTION ─────────────────────────────────── */
+.hiw-process-section {
+  padding: 80px 123px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 56px;
+}
+
+.hiw-process-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  max-width: 654px;
+  width: 100%;
+}
+
+.hiw-title-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+}
+
+.hiw-main-title {
+  color: #000;
+  font-size: 52px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 62.4px;
+  text-align: center;
+  margin: 0;
+}
+
+.hiw-main-subtitle {
+  color: #000;
+  font-size: 16px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22.4px;
+  text-align: center;
+  margin: 0;
+}
+
+/* ── STEP CARDS GRID ─────────────────────────────────── */
+.hiw-steps-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  width: 100%;
+  max-width: 1195px;
+}
+
+.hiw-step-card {
+  flex: 1;
+  min-height: 379px;
+  border-radius: 20px;
+  border: 1px solid #E9EAEB;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 30px 20px 24px 20px;
+  background: #fff;
+}
+
+.hiw-step-top {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+.hiw-step-title {
+  color: #000;
+  font-size: 22px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.hiw-step-desc {
+  color: #000;
+  font-size: 16px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22.4px;
+  margin: 0;
+}
+
+.hiw-step-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 32px;
+}
+
+.hiw-step-num {
+  color: #C9A96A;
+  font-size: 70px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  display: block;
+}
+
+.hiw-step-arrow {
+  width: 41px;
+  height: 41px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hiw-step-arrow img {
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+  filter: invert(65%) sepia(40%) saturate(500%) hue-rotate(5deg) brightness(95%);
+}
+
+/* ── FAQ SECTION ─────────────────────────────────────── */
+.hiw-faq-section {
+  display: flex;
+  gap: 100px;
+  padding: 80px 123px;
+  align-items: flex-start;
+}
+
+.hiw-faq-left {
+  flex: 0 0 429px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hiw-faq-title {
+  color: #000;
+  font-size: 52px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 500;
+  line-height: 62.4px;
+  margin: 24px 0 16px 0;
+}
+
+.hiw-faq-desc {
+  color: #000;
+  font-size: 16px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22.4px;
+  margin: 0;
+}
+
+.hiw-faq-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── FAQ ITEM ─────────────────────────────────────────── */
+.hiw-faq-item {
+  width: 100%;
+  border-radius: 20px;
+  border: 1px solid #E9EAEB;
+  padding: 24px 28px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.hiw-faq-item--open {
+  border-color: #C9A96A;
+}
+
+.hiw-faq-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.hiw-faq-question {
+  color: #000;
+  font-size: 18px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 25.2px;
+  margin: 0;
+  flex: 1;
+}
+
+.hiw-faq-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hiw-faq-icon img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.hiw-faq-answer {
+  color: #535862;
+  font-size: 15px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+  margin: 16px 0 0 0;
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE — iPad (768px – 1024px)
+   ═══════════════════════════════════════════════════ */
+/* ── Small desktop (≤1280px) ── */
+@media (max-width: 1280px) {
+  .hiw-process-section {
+    padding: 80px 60px;
+  }
+
+  .hiw-faq-section {
+    padding: 80px 60px;
+    gap: 60px;
+  }
+
+  .hiw-main-title {
+    font-size: 44px;
+    line-height: 54px;
+  }
+
+  .hiw-faq-title {
+    font-size: 44px;
+    line-height: 54px;
+  }
+}
+
+/* ── Tablet landscape (≤1023px) — matches Home.css breakpoint ── */
+@media (max-width: 1023px) {
+  .hiw-process-section {
+    padding: 60px 40px;
+    gap: 48px;
+  }
+
+  .hiw-process-header {
+    max-width: 100%;
+  }
+
+  .hiw-main-title {
+    font-size: 36px;
+    line-height: 46px;
+  }
+
+  .hiw-steps-grid {
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  .hiw-step-card {
+    min-height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+    padding: 28px 24px;
+  }
+
+  .hiw-step-top {
+    flex: 1;
+    gap: 16px;
+  }
+
+  .hiw-step-footer {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 0;
+    min-width: 80px;
+    align-self: stretch;
+  }
+
+  .hiw-step-num {
+    font-size: 56px;
+  }
+
+  /* FAQ stacks to single column — same as Home.css at 1023px */
+  .hiw-faq-section {
+    flex-direction: column;
+    padding: 60px 40px;
+    gap: 40px;
+  }
+
+  .hiw-faq-left {
+    flex: none;
+    width: 100%;
+  }
+
+  .hiw-faq-right {
+    width: 100%;
+    flex: none;
+  }
+
+  .hiw-faq-title {
+    font-size: 36px;
+    line-height: 46px;
+  }
+}
+
+/* ── Tablet portrait (≤768px) ── */
+@media (max-width: 768px) {
+  .hiw-process-section {
+    padding: 48px 24px;
+    gap: 40px;
+  }
+
+  .hiw-main-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .hiw-step-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hiw-step-footer {
+    flex-direction: row;
+    align-items: flex-end;
+    min-width: unset;
+    width: 100%;
+    margin-top: 24px;
+    align-self: unset;
+  }
+
+  .hiw-faq-section {
+    padding: 48px 24px;
+    gap: 32px;
+  }
+
+  .hiw-faq-right {
+    width: 100%;
+    flex: none;
+  }
+
+  .hiw-faq-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+
+/* ── Mobile back button (hidden on tablet+) ── */
+.hiw-mob-back {
+  display: none;
+}
+
+/* ── Mobile-only redesign (hidden on tablet+) ── */
+.hiw-mob-page {
+  display: none;
+}
+
+/* ── Dark/gold redesign — applies at every width, retiring the old light desktop layout below ── */
+.hiw-page {
+    background: var(--lc-dark-bg);
+    min-height: 100vh;
+  }
+
+  .hiw-mob-page {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  /* Back button */
+  .hiw-mob-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 16px 16px 0 16px;
+    cursor: pointer;
+    width: 56px;
+  }
+
+  .hiw-mob-back img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* The desktop sections (hero/flow/final-cta/faq) are replaced entirely by
+     the mobile redesign below — same content, dark card styling. */
+  .hiw-process-section,
+  .hiw-flow-section,
+  .hiw-final-cta-section,
+  .hiw-faq-section {
+    display: none;
+  }
+
+  .hiw-mob-page {
+    display: block;
+    padding: 20px 16px 48px;
+  }
+
+  .hiw-mob-title {
+    color: var(--lc-dark-text-primary);
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    margin: 0 0 28px;
+  }
+
+  /* Quick timeline overview */
+  .hiw-mob-timeline-list {
+    list-style: none;
+    margin: 0 0 28px;
+    padding: 0;
+  }
+
+  .hiw-mob-timeline-item {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    padding-bottom: 24px;
+  }
+
+  .hiw-mob-timeline-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .hiw-mob-timeline-icon {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--lc-gold-bright);
+    background: var(--lc-icon-gold-bg);
+    color: var(--lc-gold-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hiw-mob-timeline-item:not(:last-child) .hiw-mob-timeline-icon::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 24px;
+    border-left: 2px dashed rgba(244, 180, 26, 0.4);
+  }
+
+  .hiw-mob-timeline-text {
+    padding-top: 6px;
+  }
+
+  .hiw-mob-timeline-step-title {
+    color: var(--lc-dark-text-primary);
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 2px;
+  }
+
+  .hiw-mob-timeline-step-desc {
+    color: var(--lc-dark-text-secondary);
+    font-size: 12.5px;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  /* Detail cards */
+  .hiw-mob-card {
+    background: var(--lc-dark-surface-subtle);
+    border: 1px solid var(--lc-border-dark);
+    border-radius: 16px;
+    padding: 18px 16px;
+    margin-bottom: 14px;
+  }
+
+  .hiw-mob-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .hiw-mob-card-num {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--lc-gold-bright);
+    color: #14110d;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hiw-mob-card-title {
+    color: var(--lc-dark-text-primary);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .hiw-mob-card-copy {
+    color: var(--lc-dark-text-secondary);
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 8px 0 0;
+  }
+
+  .hiw-mob-check-list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hiw-mob-check-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--lc-dark-text-primary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .hiw-mob-subgroup-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--lc-gold-bright);
+    margin: 18px 0 10px;
+  }
+
+  .hiw-mob-type-list,
+  .hiw-mob-duration-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hiw-mob-type-card,
+  .hiw-mob-duration-card {
+    background: rgba(var(--lc-overlay-rgb), 0.03);
+    border: 1px solid var(--lc-border-dark);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .hiw-mob-type-card p,
+  .hiw-mob-duration-body {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--lc-dark-text-secondary);
+    line-height: 1.5;
+  }
+
+  .hiw-mob-type-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #14110d;
+    background: var(--lc-gold-bright);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .hiw-mob-duration-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--lc-dark-text-primary);
+    margin: 0;
+  }
+
+  .hiw-mob-card-cta {
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .hiw-mob-cta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .hiw-mob-btn-primary,
+  .hiw-mob-btn-ghost {
+    width: 100%;
+    padding: 13px 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .hiw-mob-btn-primary {
+    background: var(--lc-gold-bright);
+    color: #14110d;
+    border: none;
+  }
+
+  .hiw-mob-btn-ghost {
+    background: transparent;
+    color: var(--lc-dark-text-primary);
+    border: 1px solid var(--lc-border-dark);
+  }
+
+  /* Use-Benefit action rows */
+  .hiw-mob-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  .hiw-mob-action-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .hiw-mob-action-icon {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--lc-icon-gold-bg);
+    color: var(--lc-gold-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hiw-mob-action-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--lc-dark-text-primary);
+  }
+
+  .hiw-mob-action-title span {
+    font-weight: 500;
+    color: var(--lc-gold-bright);
+  }
+
+  .hiw-mob-action-body {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--lc-dark-text-secondary);
+    line-height: 1.5;
+  }
+
+  .hiw-mob-warning-note {
+    margin: 16px 0 0;
+    font-size: 12.5px;
+    color: var(--lc-dark-text-secondary);
+    line-height: 1.5;
+  }
+
+  .hiw-mob-warning-note strong {
+    color: var(--lc-dark-text-primary);
+  }
+
+  /* Final CTA */
+  .hiw-mob-final-cta {
+    background: var(--lc-dark-surface-subtle);
+    border: 1px solid var(--lc-border-dark);
+    border-radius: 16px;
+    padding: 24px 18px;
+    text-align: center;
+  }
+
+  .hiw-mob-final-cta-title {
+    color: var(--lc-dark-text-primary);
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+
+  .hiw-mob-final-cta-copy {
+    color: var(--lc-dark-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 18px;
+  }
+
+  .hiw-mob-final-cta .hiw-mob-btn-primary {
+    margin-bottom: 10px;
+  }
+
+/* ═══════════════════════════════════════════════════
+   HERO — bullet lines + CTAs
+   ═══════════════════════════════════════════════════ */
+.hiw-hero-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 620px;
+}
+
+.hiw-hero-lines li {
+  font-size: 15px;
+  font-weight: 500;
+  color: #000;
+  padding-left: 20px;
+  position: relative;
+  line-height: 1.5;
+}
+
+.hiw-hero-lines li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #C9A96A;
+}
+
+.hiw-hero-ctas {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.hiw-btn-primary {
+  height: 50px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: #0A0A0A;
+  color: #fff;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'General Sans', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.hiw-btn-primary:hover {
+  opacity: 0.88;
+  transform: translateY(-2px);
+}
+
+.hiw-btn-ghost {
+  height: 50px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: transparent;
+  color: #0A0A0A;
+  border: 1px solid rgba(10, 10, 10, 0.3);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'General Sans', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.hiw-btn-ghost:hover {
+  border-color: #b5862a;
+  color: #b5862a;
+  transform: translateY(-2px);
+}
+
+.hiw-btn-ghost--dark {
+  color: var(--lc-dark-text-primary);
+  border-color: var(--lc-dark-text-secondary);
+}
+
+.hiw-btn-ghost--dark:hover {
+  border-color: #C9A96A;
+  color: #C9A96A;
+}
+
+/* ═══════════════════════════════════════════════════
+   FLOW SECTIONS (Discover / Choose pass / Use Benefit)
+   ═══════════════════════════════════════════════════ */
+.hiw-flow-section {
+  padding: 72px 123px;
+  background: #fff;
+}
+
+.hiw-flow-section--alt {
+  background: #FAF7F0;
+}
+
+.hiw-flow-inner {
+  max-width: 1195px;
+  margin: 0 auto;
+}
+
+.hiw-flow-title {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 600;
+  color: #000;
+  letter-spacing: -0.02em;
+  margin: 20px 0 16px;
+}
+
+.hiw-flow-copy {
+  font-size: 16px;
+  color: #535862;
+  line-height: 1.7;
+  margin: 0;
+  max-width: 720px;
+}
+
+.hiw-subgroup-label {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #B8924E;
+  margin: 32px 0 14px;
+}
+
+.hiw-point-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hiw-point-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #171210;
+}
+
+.hiw-flow-cta-wrap {
+  display: flex;
+  margin-top: 32px;
+}
+
+/* Benefit type cards */
+.hiw-types-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.hiw-type-card {
+  background: #fff;
+  border: 1px solid #E9EAEB;
+  border-radius: 20px;
+  padding: 28px 24px;
+}
+
+.hiw-type-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #171210;
+  background: #F5EDD8;
+  border-radius: 999px;
+  padding: 6px 14px;
+  margin-bottom: 12px;
+}
+
+.hiw-type-card p {
+  margin: 0;
+  font-size: 14px;
+  color: #535862;
+  line-height: 1.55;
+}
+
+/* Pass duration cards */
+.hiw-duration-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.hiw-duration-card {
+  background: #fff;
+  border: 1px solid #E9EAEB;
+  border-radius: 20px;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.hiw-duration-label {
+  font-size: 22px;
+  font-weight: 700;
+  color: #000;
+  margin: 0 0 8px;
+}
+
+.hiw-duration-body {
+  font-size: 14px;
+  color: #535862;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Use-Benefit action cards */
+.hiw-action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.hiw-action-card {
+  background: #fff;
+  border: 1px solid #E9EAEB;
+  border-radius: 20px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hiw-action-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #F5EDD8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.hiw-action-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #000;
+}
+
+.hiw-action-sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #B8924E;
+}
+
+.hiw-action-body {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #535862;
+  line-height: 1.6;
+}
+
+.hiw-warning-note {
+  margin: 28px 0 0;
+  font-size: 14px;
+  color: #535862;
+  line-height: 1.6;
+}
+
+.hiw-warning-note strong {
+  color: #171210;
+}
+
+/* Final CTA */
+.hiw-final-cta-section {
+  background: #171210;
+  border-radius: 32px;
+  max-width: 1440px;
+  margin: 0 10px 40px;
+  padding: 80px 122px;
+  text-align: center;
+}
+
+.hiw-final-cta-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.hiw-final-cta-title {
+  font-size: clamp(24px, 3.5vw, 42px);
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.hiw-final-cta-copy {
+  font-size: 16px;
+  color: #bfb8ad;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.hiw-final-cta-ctas {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+@media (max-width: 1280px) {
+  .hiw-flow-section {
+    padding: 64px 60px;
+  }
+
+  .hiw-final-cta-section {
+    padding: 64px 60px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .hiw-flow-section {
+    padding: 56px 40px;
+  }
+
+  .hiw-types-grid,
+  .hiw-duration-grid,
+  .hiw-action-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .hiw-flow-section {
+    padding: 48px 24px;
+  }
+
+  .hiw-final-cta-section {
+    padding: 56px 24px;
+    margin: 0 16px 28px;
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hiw-flow-section {
+    padding: 40px 16px;
+  }
+
+  .hiw-flow-title {
+    font-size: 24px;
+  }
+
+  .hiw-final-cta-section {
+    padding: 40px 20px;
+    margin: 0 12px 20px;
+    border-radius: 20px;
+  }
+
+  .hiw-hero-ctas {
+    justify-content: flex-start;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   DARK REDESIGN — tablet/desktop tiers. The mobile styles above are the
+   base; these widen the layout and change how things flow instead of
+   just scaling the same stack up.
+   ═══════════════════════════════════════════════════ */
+@media (min-width: 768px) {
+  .hiw-mob-page {
+    max-width: 760px;
+    padding: 40px 32px 64px;
+  }
+
+  .hiw-mob-title {
+    font-size: 34px;
+    margin-bottom: 36px;
+  }
+
+  /* Timeline becomes a horizontal strip instead of a vertical list */
+  .hiw-mob-timeline-list {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 40px;
+  }
+
+  .hiw-mob-timeline-item {
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-bottom: 0;
+    gap: 10px;
+  }
+
+  .hiw-mob-timeline-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: calc(50% + 30px);
+    right: calc(-50% + 30px);
+    height: 2px;
+    background-image: linear-gradient(to right, rgba(244, 180, 26, 0.4) 50%, transparent 50%);
+    background-size: 10px 2px;
+  }
+
+  .hiw-mob-timeline-item:not(:last-child) .hiw-mob-timeline-icon::after {
+    display: none;
+  }
+
+  .hiw-mob-timeline-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .hiw-mob-timeline-text {
+    padding-top: 0;
+  }
+
+  .hiw-mob-timeline-step-title {
+    font-size: 15px;
+  }
+
+  .hiw-mob-card {
+    padding: 28px 32px;
+    margin-bottom: 20px;
+  }
+
+  .hiw-mob-card-title {
+    font-size: 20px;
+  }
+
+  .hiw-mob-card-copy {
+    font-size: 14.5px;
+  }
+
+  .hiw-mob-card-num {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  /* Checklists run 2-up instead of a single stacked column */
+  .hiw-mob-check-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 20px;
+  }
+
+  .hiw-mob-check-list li {
+    font-size: 14px;
+  }
+
+  /* Benefit types / durations / actions become 3-column grids, matching
+     how the desktop version originally laid these out. */
+  .hiw-mob-type-list,
+  .hiw-mob-duration-list {
+    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .hiw-mob-action-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .hiw-mob-action-row {
+    flex-direction: column;
+    align-items: flex-start;
+    background: rgba(var(--lc-overlay-rgb), 0.03);
+    border: 1px solid var(--lc-border-dark);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .hiw-mob-action-icon {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
+  }
+
+  .hiw-mob-cta-row {
+    flex-direction: row;
+  }
+
+  .hiw-mob-final-cta {
+    padding: 40px 48px;
+  }
+
+  .hiw-mob-final-cta-title {
+    font-size: 24px;
+  }
+
+  .hiw-mob-final-cta .hiw-mob-btn-primary,
+  .hiw-mob-final-cta .hiw-mob-btn-ghost {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .hiw-mob-final-cta .hiw-mob-btn-primary {
+    margin-bottom: 0;
+    margin-right: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hiw-mob-page {
+    max-width: 980px;
+    padding: 56px 40px 80px;
+  }
+
+  .hiw-mob-title {
+    font-size: 42px;
+  }
+
+  .hiw-mob-card-title {
+    font-size: 22px;
+  }
+
+  /* Hero card splits into copy (left) and CTAs/checklist (right) */
+  .hiw-mob-card:first-of-type {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  .hiw-mob-card:first-of-type .hiw-mob-card-title,
+  .hiw-mob-card:first-of-type .hiw-mob-card-copy {
+    grid-column: 1;
+  }
+
+  .hiw-mob-card:first-of-type .hiw-mob-check-list,
+  .hiw-mob-card:first-of-type .hiw-mob-cta-row {
+    grid-column: 2;
+  }
+
+  .hiw-mob-card:first-of-type .hiw-mob-check-list {
+    grid-template-columns: 1fr;
+  }
+
+  .hiw-mob-card:first-of-type .hiw-mob-cta-row {
+    flex-direction: column;
+  }
+}

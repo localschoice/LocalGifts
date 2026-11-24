@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* ── Brand tokens + shadcn token overrides ────────────────── */
+:root {
+  /* Gold accent */
+  --gold:          #C9A96A;
+  --gold-hover:    #B8924E;
+  --gold-light:    #E8D9B5;
+
+  /* Surfaces */
+  --bg:            #FAF8F3;
+  --surface:       #FFFFFF;
+  --surface-muted: #F3EFE6;
+
+  /* Text */
+  --foreground-hex: #0A0A0A;
+  --charcoal:       #1C1C1C;
+  --muted-fg:       #6B6459;
+
+  /* CTA sections */
+  --black:         #0A0A0A;
+
+  /* Semantic */
+  --success:       #22C55E;
+
+  /* Radius */
+  --radius:        0.625rem;
+  --radius-card:   0.75rem;
+  --radius-lg:     1rem;
+
+  /* ── shadcn required tokens — mapped to client palette ── */
+  --background:             oklch(0.988 0.008 80);   /* #FAF8F3 */
+  --foreground:             oklch(0.1 0 0);           /* #0A0A0A */
+  --card:                   oklch(1 0 0);             /* #FFFFFF */
+  --card-foreground:        oklch(0.1 0 0);
+  --popover:                oklch(1 0 0);
+  --popover-foreground:     oklch(0.1 0 0);
+  --primary:                oklch(0.72 0.09 68);      /* #C9A96A gold */
+  --primary-foreground:     oklch(0.1 0 0);           /* dark text on gold */
+  --secondary:              oklch(0.955 0.012 80);    /* #F3EFE6 surface-muted */
+  --secondary-foreground:   oklch(0.15 0 0);
+  --muted:                  oklch(0.955 0.012 80);
+  --muted-foreground:       oklch(0.45 0.02 60);      /* #6B6459 */
+  --accent:                 oklch(0.88 0.055 72);     /* #E8D9B5 gold-light */
+  --accent-foreground:      oklch(0.1 0 0);
+  --destructive:            oklch(0.577 0.245 27.325);
+  --border:                 oklch(0.9 0.015 75);      /* #E2D9C8 */
+  --input:                  oklch(0.9 0.015 75);
+  --ring:                   oklch(0.72 0.09 68);      /* gold focus ring */
+  --chart-1:                oklch(0.72 0.09 68);
+  --chart-2:                oklch(0.65 0.07 68);
+  --chart-3:                oklch(0.55 0.05 68);
+  --chart-4:                oklch(0.45 0.04 68);
+  --chart-5:                oklch(0.35 0.03 68);
+  --sidebar:                oklch(0.985 0.005 80);
+  --sidebar-foreground:     oklch(0.1 0 0);
+  --sidebar-primary:        oklch(0.72 0.09 68);
+  --sidebar-primary-foreground: oklch(0.1 0 0);
+  --sidebar-accent:         oklch(0.88 0.055 72);
+  --sidebar-accent-foreground: oklch(0.1 0 0);
+  --sidebar-border:         oklch(0.9 0.015 75);
+  --sidebar-ring:           oklch(0.72 0.09 68);
+}
+
+/* ── Tailwind theme bridge ────────────────────────────────── */
+@theme inline {
+  /* Brand utilities */
+  --color-gold:          var(--gold);
+  --color-gold-hover:    var(--gold-hover);
+  --color-gold-light:    var(--gold-light);
+  --color-black:         var(--black);
+  --color-success:       var(--success);
+  --color-charcoal:      var(--charcoal);
+  --color-muted-fg:      var(--muted-fg);
+  --color-surface:       var(--surface);
+  --color-surface-muted: var(--surface-muted);
+
+  /* shadcn utilities */
+  --color-background:               var(--background);
+  --color-foreground:               var(--foreground);
+  --color-card:                     var(--card);
+  --color-card-foreground:          var(--card-foreground);
+  --color-popover:                  var(--popover);
+  --color-popover-foreground:       var(--popover-foreground);
+  --color-primary:                  var(--primary);
+  --color-primary-foreground:       var(--primary-foreground);
+  --color-secondary:                var(--secondary);
+  --color-secondary-foreground:     var(--secondary-foreground);
+  --color-muted:                    var(--muted);
+  --color-muted-foreground:         var(--muted-foreground);
+  --color-accent:                   var(--accent);
+  --color-accent-foreground:        var(--accent-foreground);
+  --color-destructive:              var(--destructive);
+  --color-border:                   var(--border);
+  --color-input:                    var(--input);
+  --color-ring:                     var(--ring);
+  --color-chart-1:                  var(--chart-1);
+  --color-chart-2:                  var(--chart-2);
+  --color-chart-3:                  var(--chart-3);
+  --color-chart-4:                  var(--chart-4);
+  --color-chart-5:                  var(--chart-5);
+  --color-sidebar:                  var(--sidebar);
+  --color-sidebar-foreground:       var(--sidebar-foreground);
+  --color-sidebar-primary:          var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent:           var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border:           var(--sidebar-border);
+  --color-sidebar-ring:             var(--sidebar-ring);
+
+  /* Radius */
+  --radius-sm:   var(--radius);
+  --radius-card: var(--radius-card);
+  --radius-lg:   var(--radius-lg);
+  --radius-md:   calc(var(--radius) * 0.8);
+  --radius-xl:   calc(var(--radius) * 1.4);
+  --radius-2xl:  calc(var(--radius) * 1.8);
+  --radius-3xl:  calc(var(--radius) * 2.2);
+  --radius-4xl:  calc(var(--radius) * 2.6);
+
+  /* Fonts */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ── Review #13 - global typography ───────────────────────────
+   One native system font stack everywhere (no web fonts are downloaded), and one weight scale:
+   600 headings + amounts, 500 navigation + buttons, 400 body + secondary text. The Tailwind weight
+   tokens are remapped so every existing font-bold / font-extrabold / font-black collapses to 600
+   and font-light to 400 - nothing in the app can render outside the 400/500/600 scale. */
+@theme {
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+}
+
+
+/* ── Base styles ──────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4, h5, h6 { font-weight: 600; line-height: 1.25; }
+  /* Review #13 - map widgets (Leaflet) ship their own fonts; keep them on the same stack and weight scale. */
+  .leaflet-container, .leaflet-container *, .leaflet-bar a, .leaflet-control-zoom-in, .leaflet-control-zoom-out { font-family: var(--font-sans) !important; }
+  .leaflet-control-zoom-in, .leaflet-control-zoom-out { font-weight: 600 !important; }
+  strong, b { font-weight: 600; }
+  button, [role="button"], [role="tab"], nav a, a[role="menuitem"] { font-weight: 500; }
+  html {
+    @apply font-sans;
+  }
+}

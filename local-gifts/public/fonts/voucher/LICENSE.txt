@@ -1,0 +1,5 @@
+Fonts in this folder are used only on the LocalGifts Gift cards. All are SIL Open Font License 1.1 (https://openfontlicense.org):
+- Playfair Display, Copyright The Playfair Display Project Authors
+- Lato, Copyright (c) 2010-2011 tyPoland Lukasz Dziedzic
+- Source Serif 4, Copyright Adobe
+Files taken from the @fontsource packages, latin subset.

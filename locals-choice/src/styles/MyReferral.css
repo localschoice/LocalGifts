@@ -1,0 +1,230 @@
+/* ===================================================
+   MY REFERRAL PAGE — dark/gold, mobile-first
+   =================================================== */
+.myref-page {
+  background: var(--lc-dark-bg) !important;
+}
+
+.myref-page .lc-pd-inner {
+  padding-top: 16px;
+}
+
+/* Legacy (not yet redesigned) sections read dark text on a light
+   page — re-tint them so they're legible on the new black bg. */
+.myref-page .lc-pd-empty h2 { color: var(--lc-dark-text-primary); }
+.myref-page .lc-pd-empty p  { color: var(--lc-dark-text-secondary); }
+.myref-page .lc-pd-title    { color: var(--lc-dark-text-primary); }
+.myref-page .lc-pd-subtitle { color: var(--lc-dark-text-secondary); }
+
+/* ── Page header ───────────────────────────────────── */
+.myref-page-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 4px;
+}
+
+.myref-back {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.myref-back:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+}
+
+.myref-page-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+/* ── Invite card wrapper ───────────────────────────── */
+.myref-invite {
+  margin-top: 8px;
+}
+
+/* ── Jouw credits ──────────────────────────────────── */
+.myref-credits {
+  margin-top: 8px;
+}
+
+.myref-credits-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 14px;
+}
+
+.myref-credits-card {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.myref-credits-amount {
+  font-family: var(--lc-font);
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: var(--lc-dark-text-primary);
+}
+
+.myref-credits-sub {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.myref-credits-row {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lc-border-dark);
+  background: transparent;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  font-family: var(--lc-font);
+}
+
+.myref-credits-row-ico {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(244, 180, 26, 0.12);
+  color: var(--lc-gold-bright);
+}
+
+.myref-credits-row-label {
+  flex: 1;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.myref-credits-row svg:last-child {
+  color: var(--lc-dark-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ── Uitnodigingen ─────────────────────────────────── */
+.myref-invites {
+  margin-top: 8px;
+}
+
+.myref-invites-title {
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 14px;
+}
+
+.myref-invites-note {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  margin: 0;
+}
+
+.myref-invites-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.myref-invites-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+}
+
+.myref-invites-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--lc-dark-surface);
+  border: 1px solid var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.myref-invites-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.myref-invites-name {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.myref-invites-meta {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.myref-invites-amount {
+  flex-shrink: 0;
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+@media (min-width: 640px) {
+  .myref-page-title { font-size: 26px; }
+  .myref-credits-title { font-size: 22px; }
+  .myref-credits-card { padding: 24px; }
+  .myref-invites-title { font-size: 22px; }
+}

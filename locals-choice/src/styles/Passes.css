@@ -1,0 +1,384 @@
+/* ===================================================
+   PASSES PAGE STYLES
+   =================================================== */
+
+.lc-passes-page {
+  background: #fff;
+}
+
+/* ── PASSES SECTION ──────────────────────────────── */
+
+.lc-pp-passes-section {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 80px 122px 60px;
+}
+
+.lc-pp-passes-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.lc-pp-passes-title {
+  font-size: 52px;
+  font-weight: 500;
+  color: #000;
+  line-height: 1.2;
+  margin-top: 24px;
+  margin-bottom: 16px;
+  max-width: 640px;
+}
+
+.lc-pp-passes-subtitle {
+  font-size: 16px;
+  font-weight: 400;
+  color: #535862;
+  line-height: 22.4px;
+  max-width: 600px;
+}
+
+/* ── FEATURES BANNER ─────────────────────────────── */
+
+.lc-pp-banner-section {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 122px 80px;
+}
+
+.lc-pp-banner-card {
+  background: #000;
+  border-radius: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 48px 60px;
+  gap: 40px;
+  overflow: hidden;
+  position: relative;
+}
+
+.lc-pp-banner-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+}
+
+.lc-pp-banner-num {
+  font-size: 80px;
+  font-weight: 500;
+  color: rgba(243, 243, 243, 0.10);
+  line-height: 1;
+  margin-bottom: -30px;
+  font-family: inherit;
+}
+
+.lc-pp-banner-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  margin-bottom: 16px;
+  filter: var(--lc-icon-filter-primary);
+}
+
+.lc-pp-banner-title {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  line-height: 24px;
+  margin-bottom: 8px;
+}
+
+.lc-pp-banner-desc {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+  line-height: 24px;
+  max-width: 260px;
+}
+
+/* ===================================================
+   RESPONSIVE
+   =================================================== */
+
+/* Small desktop — 1280px */
+@media (max-width: 1280px) {
+  .lc-pp-passes-section {
+    padding: 60px 60px 48px;
+  }
+
+  .lc-pp-banner-section {
+    padding: 0 60px 60px;
+  }
+
+  .lc-pp-passes-title {
+    font-size: 44px;
+  }
+
+  .lc-pp-banner-card {
+    padding: 40px 48px;
+    gap: 32px;
+  }
+
+  .lc-pp-banner-num {
+    font-size: 68px;
+  }
+}
+
+/* Tablet landscape — 1023px */
+@media (max-width: 1023px) {
+  .lc-pp-passes-section {
+    padding: 48px 40px 40px;
+  }
+
+  .lc-pp-banner-section {
+    padding: 0 40px 48px;
+  }
+
+  .lc-pp-passes-header {
+    margin-bottom: 36px;
+  }
+
+  .lc-pp-passes-title {
+    font-size: 34px;
+    margin-top: 20px;
+    margin-bottom: 12px;
+  }
+
+  .lc-pp-passes-subtitle {
+    font-size: 15px;
+  }
+
+  .lc-pp-banner-card {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 36px 36px;
+    gap: 24px;
+  }
+
+  .lc-pp-banner-num {
+    font-size: 56px;
+    margin-bottom: -24px;
+  }
+
+  .lc-pp-banner-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 12px;
+  }
+
+  .lc-pp-banner-title {
+    font-size: 17px;
+  }
+
+  .lc-pp-banner-desc {
+    font-size: 14px;
+    max-width: 100%;
+  }
+}
+
+/* Tablet portrait — 768px */
+@media (max-width: 768px) {
+  .lc-pp-passes-section {
+    padding: 40px 24px 32px;
+  }
+
+  .lc-pp-banner-section {
+    padding: 0 24px 40px;
+  }
+
+  .lc-pp-passes-header {
+    margin-bottom: 28px;
+  }
+
+  .lc-pp-passes-title {
+    font-size: 26px;
+    margin-top: 16px;
+    margin-bottom: 10px;
+  }
+
+  .lc-pp-passes-subtitle {
+    font-size: 14px;
+  }
+
+  .lc-pp-banner-card {
+    grid-template-columns: 1fr;
+    padding: 32px 28px;
+    gap: 28px;
+    border-radius: 16px;
+  }
+
+  .lc-pp-banner-item {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .lc-pp-banner-num {
+    font-size: 48px;
+    margin-bottom: 0;
+    width: 100%;
+  }
+
+  .lc-pp-banner-icon {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 0;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .lc-pp-banner-title {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+
+  .lc-pp-banner-desc {
+    font-size: 14px;
+    max-width: 100%;
+  }
+}
+
+/* ── Mobile (≤480px) ── */
+@media (max-width: 480px) {
+
+  /* ── Passes section ── */
+  .lc-pp-passes-section {
+    padding: 20px 16px 32px;
+  }
+
+  .lc-pp-passes-header {
+    align-items: flex-start;
+    text-align: left;
+    margin-bottom: 24px;
+  }
+
+  .lc-pp-passes-header .lc-section-badge {
+    display: none;
+  }
+
+  .lc-pp-passes-title {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 26.4px;
+    margin-top: 0;
+    margin-bottom: 8px;
+  }
+
+  .lc-pp-passes-subtitle {
+    font-size: 12px;
+    line-height: 14.4px;
+    text-align: left;
+  }
+
+  /* Override Home.css horizontal scroll → vertical single column */
+  .lc-pp-passes-section .lc-passes-grid {
+    flex-direction: column;
+    overflow-x: visible;
+    padding: 0;
+    gap: 16px;
+    scroll-snap-type: none;
+  }
+
+  .lc-pp-passes-section .lc-pass-card {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  /* Pass card text sizes matching Locations screen */
+  .lc-pp-passes-section .lc-pass-name {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .lc-pp-passes-section .lc-pass-validity {
+    font-size: 16px;
+    line-height: 22.4px;
+  }
+
+  .lc-pp-passes-section .lc-pass-cta {
+    font-size: 16px;
+    height: 48px;
+  }
+
+  .lc-pp-passes-section .lc-pass-includes-label {
+    font-size: 14px;
+    line-height: 22.4px;
+  }
+
+  .lc-pp-passes-section .lc-pass-features li {
+    font-size: 14px;
+    line-height: 22.4px;
+  }
+
+  /* ── Banner section ── */
+  .lc-pp-banner-section {
+    padding: 0 16px 100px;
+  }
+
+  .lc-pp-banner-card {
+    grid-template-columns: 1fr;
+    background: transparent;
+    padding: 0;
+    gap: 12px;
+    border-radius: 0;
+  }
+
+  .lc-pp-banner-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    background: #000;
+    border-radius: 16px;
+    padding: 20px 20px 24px 88px;
+    gap: 0px;
+    flex-wrap: nowrap;
+  }
+
+  /* Large faded number watermark on the left */
+  .lc-pp-banner-num {
+    display: block;
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 64px;
+    font-weight: 500;
+    color: rgba(243, 243, 243, 0.12);
+    line-height: 1;
+    margin-bottom: 0;
+  }
+
+  /* Icon overlays the number */
+  .lc-pp-banner-icon {
+    position: absolute;
+    left: 10px;
+    top: 70%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    margin-bottom: 0;
+    margin-top: 0;
+    z-index: 1;
+  }
+
+  .lc-pp-banner-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .lc-pp-banner-desc {
+    font-size: 14px;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .lc-passes-page .lc-faq-section {
+    display: none;
+  }
+}

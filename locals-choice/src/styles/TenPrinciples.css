@@ -1,0 +1,254 @@
+/* ── THE 10 PRINCIPLES OF LOCALS CHOICE ─────────────────────────────────── */
+/* Same dark/gold design language as ComingSoon.css and the rest of the app's
+   redesigned pages (ForPartners, etc.) — driven by the shared --lc-* tokens
+   so it follows the app-wide light/dark theme toggle. */
+
+.tp-page {
+  --tp-bg: var(--lc-dark-bg, #0a0a0a);
+  --tp-surface: var(--lc-dark-surface, #1a1a1a);
+  --tp-border: var(--lc-border-dark, #2a2a2a);
+  --tp-text-primary: var(--lc-dark-text-primary, #ffffff);
+  --tp-text-secondary: var(--lc-dark-text-secondary, #a3a3a3);
+  --tp-gold: var(--lc-gold-bright, #af9155);
+
+  min-height: 100vh;
+  background: var(--tp-bg);
+  color: var(--tp-text-primary);
+  font-family: var(--lc-font, 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  overflow-x: hidden;
+}
+
+/* ── HERO / INTRO ── */
+
+.tp-hero {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 64px 24px 48px;
+}
+
+.tp-badge {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tp-gold);
+  margin-bottom: 16px;
+}
+
+.tp-title {
+  text-align: center;
+  font-size: 38px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 32px;
+  color: var(--tp-text-primary);
+  text-wrap: balance;
+}
+
+.tp-intro {
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--tp-text-secondary);
+  margin: 0 0 18px;
+}
+
+.tp-intro:last-child {
+  margin-bottom: 0;
+}
+
+.tp-intro strong {
+  color: var(--tp-text-primary);
+  font-weight: 700;
+}
+
+/* ── GROUPS (For you / For the business / For both) ── */
+
+.tp-group {
+  border-top: 1px solid var(--tp-border);
+}
+
+.tp-group-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.tp-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tp-gold);
+  margin: 0 0 28px;
+}
+
+.tp-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 40px;
+}
+
+.tp-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.tp-item-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--tp-gold);
+  background: rgba(175, 145, 85, 0.12);
+  color: var(--tp-gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tp-item-body {
+  min-width: 0;
+}
+
+.tp-item-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 6px;
+  color: var(--tp-text-primary);
+}
+
+.tp-item-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--tp-text-secondary);
+  margin: 0;
+}
+
+/* ── CLOSING ── */
+
+.tp-closing {
+  border-top: 1px solid var(--tp-border);
+}
+
+.tp-closing-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+  text-align: center;
+}
+
+.tp-closing-title {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 16px;
+  color: var(--tp-text-primary);
+  text-wrap: balance;
+}
+
+.tp-closing-copy {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--tp-text-secondary);
+  margin: 0 0 32px;
+}
+
+.tp-closing-ctas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--tp-gold);
+  color: #0a0a0a;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.tp-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.tp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--tp-gold);
+  border: 1px solid var(--tp-gold);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.tp-btn-secondary:hover {
+  background: var(--tp-gold);
+  color: #0a0a0a;
+}
+
+/* ── RESPONSIVE ── */
+
+@media (max-width: 720px) {
+  .tp-title {
+    font-size: 30px;
+  }
+
+  .tp-items {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tp-hero {
+    padding: 48px 18px 40px;
+  }
+
+  .tp-group-inner {
+    padding: 40px 18px;
+  }
+
+  .tp-title {
+    font-size: 26px;
+  }
+
+  .tp-closing-inner {
+    padding: 48px 18px 56px;
+  }
+
+  .tp-closing-title {
+    font-size: 22px;
+  }
+
+  .tp-closing-ctas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tp-btn-primary,
+  .tp-btn-secondary {
+    justify-content: center;
+  }
+}

@@ -1,0 +1,372 @@
+/* ===================================================
+   BENEFIT DETAILS PAGE — dark/gold theme, mobile-first.
+   Hero media (image + nav) reuses .lc-ld-hero-media/-img/-nav/-nav-btn
+   from LocationDetails.css so both detail pages share one look.
+   =================================================== */
+
+.lc-bd-page {
+  background: var(--lc-dark-bg);
+}
+
+/* Hero image height — shorter than LocationDetails' on small screens since this
+   page has a lot more content below the fold (cards for conditions, map, etc.). */
+.lc-bd-page .lc-ld-hero-img {
+  height: 170px;
+}
+
+@media (min-width: 768px) {
+  .lc-bd-page .lc-ld-hero-img {
+    height: 340px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lc-bd-page .lc-ld-hero-img {
+    height: 420px;
+  }
+}
+
+.lc-bd-hero-body {
+  padding: 20px 16px 0;
+}
+
+.lc-bd-title {
+  font-family: var(--lc-font);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.25;
+  margin: 0 0 12px;
+}
+
+.lc-bd-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lc-bd-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--lc-dark-text-primary);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.lc-bd-badge--green  { background: var(--lc-icon-green); }
+.lc-bd-badge--blue    { background: var(--lc-icon-blue); }
+.lc-bd-badge--purple  { background: var(--lc-icon-purple); }
+
+.lc-bd-location-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.lc-bd-location-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  color: #cfd1d4;
+}
+
+.lc-bd-location-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-bd-location-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lc-bd-location-meta {
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lc-bd-location-rating {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+  white-space: nowrap;
+}
+
+.lc-bd-divider {
+  height: 1px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  margin: 20px 0;
+}
+
+.lc-bd-validity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lc-bd-validity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-bd-validity-time {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-bd-validity-sub {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-bd-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 24px;
+  padding: 15px 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lc-bd-cta-caption {
+  margin: 10px 0 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Detail cards (What you get / conditions / where to use / how to use) ── */
+
+.lc-bd-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 24px;
+}
+
+.lc-bd-card {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.lc-bd-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.lc-bd-card-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+}
+
+.lc-bd-card-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lc-bd-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-bd-card-body {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--lc-dark-text-secondary);
+  padding-left: 40px;
+}
+
+.lc-bd-condition-list,
+.lc-bd-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.lc-bd-steps-list {
+  list-style: decimal;
+  padding-left: 18px;
+}
+
+.lc-bd-condition-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.lc-bd-condition-list li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.lc-bd-steps-warning {
+  margin-top: 8px;
+  color: var(--lc-gold-bright);
+  font-weight: 600;
+}
+
+.lc-bd-map-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lc-bd-map-thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lc-bd-map-thumb .leaflet-container {
+  pointer-events: none;
+}
+
+.lc-bd-map-thumb-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+}
+
+.lc-bd-map-address {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-bd-map-name {
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin-bottom: 2px;
+}
+
+.lc-bd-map-region {
+  margin-top: 4px;
+  color: var(--lc-gold-bright);
+}
+
+.lc-bd-faq-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--lc-dark-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lc-bd-faq-row span {
+  flex: 1;
+  text-align: left;
+}
+
+.lc-bd-faq-row svg:first-child {
+  color: var(--lc-gold-bright);
+}
+
+@media (min-width: 768px) {
+  .lc-bd-hero-body {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 24px 0;
+  }
+
+  .lc-bd-title {
+    font-size: 30px;
+  }
+
+  .lc-bd-sections {
+    gap: 12px;
+    padding-bottom: 32px;
+  }
+
+  .lc-bd-card,
+  .lc-bd-faq-row {
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  .lc-bd-card-header {
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .lc-bd-card-title,
+  .lc-bd-faq-row {
+    font-size: 15px;
+  }
+
+  .lc-bd-card-body {
+    font-size: 13.5px;
+    line-height: 1.5;
+    padding-left: 42px;
+  }
+
+  .lc-bd-condition-list,
+  .lc-bd-steps-list {
+    gap: 8px;
+  }
+
+  .lc-bd-steps-warning {
+    margin-top: 10px;
+  }
+
+  .lc-bd-map-card {
+    gap: 12px;
+  }
+
+  .lc-bd-map-thumb {
+    width: 84px;
+    height: 84px;
+  }
+}

@@ -1,0 +1,190 @@
+/**
+ * services/lg.review.service.js
+ *
+ * Data layer for the post-redemption review flow (brief §9). The invite row
+ * is created by services/lg.scan.service.js the moment a gift is fully
+ * redeemed; its email follows after REVIEW_INVITE_DELAY_HOURS, sent by
+ * jobs/lgReviewInvites.js. Entirely separate from redemption; never blocks
+ * or complicates it.
+ *
+ * TASK 19 — Review Shape Resolution: the customer-facing submission shape
+ * now matches spec §14/§20.5 exactly (one 1-5 rating + Yes/No + optional
+ * ≤250-char comment) instead of requiring all four legacy rating columns,
+ * and resubmission is now rejected instead of silently overwriting (fixes
+ * the REV-03 conflict docs/LG_USER_GAP_ANALYSIS.md's open question #1
+ * confirmed). See controllers/lg.review.controller.js for the validation
+ * layer this pairs with.
+ */
+
+import { nanoid } from 'nanoid';
+import supabaseAdmin from '../config/supabaseAdmin.js';
+import { GIFT_INSTANCE_STATUS, REVIEW_INVITE_DELAY_HOURS, REVIEW_INVITE_MAX_AGE_DAYS } from '../constants/localgifts.js';
+
+/**
+ * Who holds this Gift, and so who may hear about its use: the recipient, or the buyer of a Gift for themselves. A Gift the buyer shared as a
+ * link has no recipient address until the holder saves it to an account; until then this is null, never the buyer, who did not use it.
+ */
+export async function resolveGiftHolderEmail(instance) {
+  if (!instance.is_gift) return instance.buyer_email ?? null;
+  if (instance.recipient_email) return instance.recipient_email;
+  if (!instance.recipient_profile_id) return null;
+  const { data } = await supabaseAdmin.from('profiles').select('email').eq('id', instance.recipient_profile_id).maybeSingle();
+  return data?.email ?? null;
+}
+
+/**
+ * Creates the review row for a fully redeemed Gift, with `invite_sent_at` empty: the job sends the email later. The in-app "leave a review"
+ * link works from this moment on. The UNIQUE gift_instance_id keeps it at one per Gift. Fire-and-forget: never surfaces to staff.
+ */
+export async function queueReviewInvite(instance) {
+  const { error } = await supabaseAdmin.from('gift_reviews').insert({
+    gift_instance_id: instance.id,
+    location_id: instance.location_id,
+    review_token: nanoid(24),
+  });
+  if (error) console.error('[lg.review] queueReviewInvite error (silent):', error.message);
+}
+
+/** Invites past the delay and not yet sent, for a Gift that is still redeemed. Rows older than the maximum age are left alone. */
+export async function getDueReviewInvites() {
+  const now = Date.now();
+  const { data, error } = await supabaseAdmin
+    .from('gift_reviews')
+    .select(`
+      id, review_token, created_at,
+      gift_instance:gift_instances(
+        id, status, refund_lock, is_gift, buyer_email, buyer_name, recipient_email, recipient_name, recipient_profile_id,
+        location:locations(name), payment:payments!gift_instances_payment_id_fkey(locale)
+      )
+    `)
+    .is('invite_sent_at', null)
+    .is('submitted_at', null)
+    .lte('created_at', new Date(now - REVIEW_INVITE_DELAY_HOURS * 60 * 60 * 1000).toISOString())
+    .gte('created_at', new Date(now - REVIEW_INVITE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString());
+  if (error) throw error;
+  return (data ?? []).filter((row) => row.gift_instance?.status === GIFT_INSTANCE_STATUS.REDEEMED && !row.gift_instance.refund_lock);
+}
+
+/** Atomic: of overlapping runs exactly one owns the send. Also stops if the holder reviewed in-app in the meantime. */
+export async function claimReviewInvite(reviewId) {
+  const { data, error } = await supabaseAdmin
+    .from('gift_reviews')
+    .update({ invite_sent_at: new Date().toISOString() })
+    .eq('id', reviewId)
+    .is('invite_sent_at', null)
+    .is('submitted_at', null)
+    .select('id')
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+/** Gives the claim back after a failed send, so the next sweep tries again. */
+export async function releaseReviewInvite(reviewId) {
+  const { error } = await supabaseAdmin.from('gift_reviews').update({ invite_sent_at: null }).eq('id', reviewId);
+  if (error) throw error;
+}
+
+/**
+ * Fetches review-form context by its public review_token — gift category
+ * (drives the category-specific rating label on the frontend), image, and
+ * location name. Returns null for an unknown token.
+ *
+ * TASK 30 (Part A) — a real, confirmed gap: this used to select neither
+ * `gifts.image_url` (mock 036's header card shows the gift's real photo,
+ * same field Gift Detail/My Gift Detail already select — no new column)
+ * nor anything recording *when* the gift was used ("Used 25 Aug 2026").
+ * `gift_instance_id` added to the select so the controller can look that up
+ * via `lg.customer.service.js:getLatestRedemptionAt` — reusing the exact
+ * same lookup two other screens already rely on for this, not a third
+ * version of it.
+ */
+export async function getReviewContext(token) {
+  const { data, error } = await supabaseAdmin
+    .from('gift_reviews')
+    .select(`
+      id,
+      gift_instance_id,
+      submitted_at,
+      price_quality_rating,
+      category_quality_rating,
+      service_rating,
+      overall_rating,
+      would_recommend,
+      comment,
+      location:locations(name),
+      gift_instance:gift_instances(type, value_cents, gift:gifts(title_nl, title_en, category, image_url))
+    `)
+    .eq('review_token', token)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Submits a review for a redeemed gift.
+ *
+ * REV-03 fix: no longer "idempotent-safe by silent overwrite" — a review
+ * invite may be submitted exactly once. `submitted_at IS NOT NULL` is
+ * checked explicitly (a clear, distinguishable outcome the controller turns
+ * into 409) AND re-checked in the UPDATE's own WHERE clause (`.is('submitted_at', null)`)
+ * to close the race between the read and the write — two concurrent submits
+ * for the same token can't both "win," same pattern
+ * services/lg.checkout.service.js:updateCheckoutIntent uses for its own
+ * open/not-open race (TASK 18). The `gift_instance_id` UNIQUE constraint on
+ * `gift_reviews` is a second, DB-level backstop for "one review per
+ * IssuedGift" — this guard is about a clear application-level signal on a
+ * *second attempt against the same row*, not a replacement for that constraint.
+ *
+ * Customer-facing shape (spec §14/§20.5): only `overall_rating` (the
+ * existing "headline" rating column every real consumer already reads —
+ * services/business.lg.reviews.service.js:55-63's merchant aggregate
+ * averages this one column, not all four) and `would_recommend` are
+ * required. `price_quality_rating`/`category_quality_rating`/`service_rating`
+ * are accepted if a caller sends them (harmless — the columns still exist
+ * and are still read by merchant/admin surfaces) but are no longer required
+ * by the customer-facing validation layer (see the controller). `comment`
+ * (new, 129_gift_reviews_comment.sql) is optional, ≤250 chars — enforced at
+ * both the controller (fail-fast 400) and the DB CHECK constraint.
+ *
+ * @returns {Promise<'not_found'|'already_submitted'|{ id: string }>}
+ */
+export async function submitReview(token, {
+  price_quality_rating = null,
+  category_quality_rating = null,
+  service_rating = null,
+  overall_rating,
+  would_recommend,
+  comment = null,
+}) {
+  const { data: current, error: fetchErr } = await supabaseAdmin
+    .from('gift_reviews')
+    .select('id, submitted_at')
+    .eq('review_token', token)
+    .maybeSingle();
+
+  if (fetchErr) throw fetchErr;
+  if (!current) return 'not_found';
+  if (current.submitted_at) return 'already_submitted';
+
+  const { data, error } = await supabaseAdmin
+    .from('gift_reviews')
+    .update({
+      price_quality_rating,
+      category_quality_rating,
+      service_rating,
+      overall_rating,
+      would_recommend,
+      comment,
+      submitted_at: new Date().toISOString(),
+    })
+    .eq('review_token', token)
+    .is('submitted_at', null) // race guard — see doc comment above
+    .select('id')
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return 'already_submitted'; // lost the race between the SELECT above and this UPDATE
+  return data;
+}

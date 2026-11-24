@@ -1,0 +1,449 @@
+/* ===================================================
+   CART PAGE — dark/gold theme, mobile-first.
+   =================================================== */
+
+.lc-cart-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  padding-bottom: 32px;
+  /* New block-formatting context so the first child's top margin can't collapse
+     through this element and show the page background above it — most visible
+     on desktop where .lc-cart-header (the previous sibling) is display:none. */
+  display: flow-root;
+}
+
+.lc-cart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+/* Desktop already has the site-wide Header with its own nav/back affordances —
+   this bar is only meaningful on the mobile, chrome-less view of the page. */
+@media (min-width: 1025px) {
+  .lc-cart-header {
+    display: none;
+  }
+}
+
+.lc-cart-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lc-cart-back {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: none;
+  border: none;
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lc-cart-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-cart-edit {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--lc-font);
+}
+
+.lc-cart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 70vh;
+  padding: 60px 24px;
+  text-align: center;
+}
+
+.lc-cart-empty p {
+  color: var(--lc-dark-text-secondary);
+  font-size: 14px;
+  margin: 0;
+}
+
+.lc-cart-empty-cta {
+  padding: 12px 28px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: var(--lc-font);
+  cursor: pointer;
+}
+
+.lc-cart-items-card,
+.lc-cart-benefit-card,
+.lc-cart-totals-card {
+  margin: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--lc-border-dark);
+  background: var(--lc-dark-surface, transparent);
+}
+
+.lc-cart-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.lc-cart-item--last {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.lc-cart-item-img-wrap {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--lc-dark-surface-subtle);
+}
+
+.lc-cart-item-img,
+.lc-cart-item-img-wrap .lc-benefit-img-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-cart-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-cart-item-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-cart-item-summary {
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+}
+
+.lc-cart-item-warning {
+  font-size: 12px;
+  color: #e15c5c;
+  margin: 0;
+}
+
+.lc-cart-item-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 9999px;
+  padding: 6px 12px;
+  width: fit-content;
+  margin-top: 4px;
+}
+
+.lc-cart-item-qty button {
+  background: none;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.lc-cart-item-qty button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.lc-cart-item-qty span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  min-width: 10px;
+  text-align: center;
+}
+
+.lc-cart-item-right {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.lc-cart-item-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  white-space: nowrap;
+}
+
+.lc-cart-item-remove {
+  background: none;
+  border: none;
+  color: #e15c5c;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.lc-cart-benefit-card {
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-cart-benefit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.lc-cart-benefit-title-main {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-cart-benefit-max {
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-cart-benefit-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  background: transparent;
+  padding: 14px 16px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--lc-font);
+}
+
+.lc-cart-benefit-option + .lc-cart-benefit-option {
+  margin-top: 10px;
+}
+
+.lc-cart-benefit-option--selected {
+  border-color: var(--lc-gold-bright);
+  background: var(--lc-icon-gold-bg);
+}
+
+.lc-cart-benefit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lc-cart-benefit-option-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--lc-gold-bright);
+}
+
+.lc-cart-benefit-option-title--muted {
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-cart-benefit-sub {
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-cart-benefit-radio {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--lc-border-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-cart-benefit-option--selected .lc-cart-benefit-radio {
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-cart-benefit-radio-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--lc-gold-bright);
+}
+
+.lc-cart-totals-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+  padding: 6px 0;
+}
+
+.lc-cart-totals-row--discount {
+  color: var(--lc-icon-green);
+}
+
+.lc-cart-totals-value--free {
+  color: var(--lc-icon-green);
+  font-weight: 700;
+}
+
+.lc-cart-totals-divider {
+  height: 1px;
+  background: var(--lc-border-dark);
+  margin: 8px 0;
+}
+
+.lc-cart-totals-row--total {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.lc-cart-totals-row--total span:last-child {
+  color: var(--lc-gold-bright);
+}
+
+.lc-cart-disclaimer {
+  margin: 0 16px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-cart-fulfilment-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: calc(100% - 32px);
+  margin: 0 16px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  color: var(--lc-dark-text-primary);
+  font-size: 13px;
+  font-family: var(--lc-font);
+  cursor: pointer;
+  text-align: left;
+}
+
+.lc-cart-fulfilment-summary-edit {
+  color: var(--lc-gold-bright);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.lc-cart-footer {
+  padding: 0 16px;
+}
+
+.lc-cart-checkout-btn {
+  display: block;
+  width: 100%;
+  padding: 16px 0;
+  border: none;
+  border-radius: 9999px;
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--lc-font);
+}
+
+.lc-cart-checkout-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Visually disabled but still a real button — a genuinely disabled element
+   wouldn't fire onClick, and the click is what surfaces the "why" modal. */
+.lc-cart-checkout-btn--closed {
+  opacity: 0.45;
+}
+
+/* Location status tag — shown when fulfilment_status says checkout isn't
+   possible right now (closed) or is slower than usual (busy). Sits above the
+   items list / order summary so it's seen before the customer reaches the
+   checkout button. */
+.lc-cart-status-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.lc-cart-status-tag--closed {
+  background: rgba(225, 92, 92, 0.14);
+  color: #e15c5c;
+  border: 1px solid rgba(225, 92, 92, 0.3);
+}
+
+.lc-cart-status-tag--busy {
+  background: rgba(230, 168, 55, 0.14);
+  color: #e6a837;
+  border: 1px solid rgba(230, 168, 55, 0.3);
+}
+
+.lc-cart-status-tag-dot {
+  width: 7px;
+  height: 7px;
+  min-width: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}

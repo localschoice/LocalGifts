@@ -1,0 +1,940 @@
+/* ── AREA: HAARLEM & COAST PAGE ──────────────────────────────────────────── */
+/* Local --ahc-* aliases point at the app-wide --lc-* tokens, so this page follows
+   the same light/dark theme toggle as the rest of the app. */
+
+.ahc-page {
+  --ahc-bg: var(--lc-dark-bg, #0a0a0a);
+  --ahc-surface: var(--lc-dark-surface, #1a1a1a);
+  --ahc-border: var(--lc-border-dark, #2a2a2a);
+  --ahc-text-primary: var(--lc-dark-text-primary, #ffffff);
+  --ahc-text-secondary: var(--lc-dark-text-secondary, #a3a3a3);
+  --ahc-gold: var(--lc-gold-bright, #af9155);
+  --ahc-status-review: #d98a4a;
+
+  background: var(--ahc-bg);
+  color: var(--ahc-text-primary);
+  font-family: var(--lc-font, 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+}
+
+/* ── HERO ── */
+
+.ahc-hero {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.ahc-hero-banner {
+  position: relative;
+  min-height: 560px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ahc-bg);
+  display: flex;
+  align-items: center;
+}
+
+.ahc-hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 480px;
+  padding: 0 24px;
+}
+
+.ahc-hero-badge {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ahc-gold);
+  margin-bottom: 16px;
+}
+
+.ahc-hero-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 40px;
+  line-height: 1.18;
+  font-weight: 700;
+  margin: 0 0 16px;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-hero-subtitle {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ahc-text-secondary);
+  margin: 0 0 24px;
+  max-width: 420px;
+}
+
+.ahc-hero-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ahc-hero-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--ahc-surface);
+  border: 1px solid var(--ahc-border);
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 14px;
+  color: var(--ahc-text-primary);
+  font-family: inherit;
+}
+
+.ahc-hero-input::placeholder {
+  color: var(--ahc-text-secondary);
+}
+
+.ahc-hero-input:focus {
+  outline: none;
+  border-color: var(--ahc-gold);
+}
+
+.ahc-hero-submit {
+  flex: 0 0 auto;
+  background: var(--ahc-gold);
+  color: #0a0a0a;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 22px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.2s ease;
+}
+
+.ahc-hero-submit:hover {
+  filter: brightness(1.08);
+}
+
+.ahc-hero-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ahc-text-secondary);
+  margin: 0 0 20px;
+}
+
+.ahc-hero-privacy svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--ahc-gold);
+}
+
+.ahc-hero-business-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: var(--ahc-gold);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ── HERO BANNER IMAGE ── */
+/* The photo fills the whole banner, fading into the page background from the
+   left edge up to ~70% so it reads as a right-side backdrop behind the copy
+   rather than a boxed image in its own column. */
+
+.ahc-hero-banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  z-index: 0;
+}
+
+.ahc-hero-banner-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    var(--ahc-bg) 0%,
+    var(--ahc-bg) 42%,
+    rgba(10, 10, 10, 0.75) 55%,
+    rgba(10, 10, 10, 0.25) 70%,
+    transparent 85%
+  );
+}
+
+/* ── SEAL BADGE ── */
+
+.ahc-seal {
+  position: absolute;
+  z-index: 2;
+  top: 24px;
+  right: 24px;
+  width: 128px;
+  height: 128px;
+}
+
+.ahc-seal-ring-outer {
+  fill: rgba(10, 8, 5, 0.55);
+  stroke: var(--ahc-gold);
+  stroke-width: 1.5;
+}
+
+.ahc-seal-ring-inner {
+  fill: none;
+  stroke: rgba(175, 145, 85, 0.5);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.ahc-seal-arc-text {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  fill: var(--ahc-gold);
+}
+
+.ahc-seal-center {
+  font-size: 30px;
+  font-weight: 700;
+  fill: var(--ahc-gold);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* ── MYSTERY CARDS ROW ── */
+
+.ahc-mystery-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.ahc-mystery-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ahc-mystery-card {
+  position: relative;
+  width: 100%;
+  height: 230px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--ahc-border);
+}
+
+.ahc-mystery-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(6px) saturate(0.85) brightness(0.55);
+  transform: scale(1.12);
+}
+
+.ahc-mystery-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+.ahc-mystery-card-content {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.ahc-mystery-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ahc-gold);
+  background: rgba(10, 10, 10, 0.5);
+  color: var(--ahc-gold);
+  margin-bottom: 4px;
+}
+
+.ahc-mystery-card--review .ahc-mystery-card-icon {
+  border-color: var(--ahc-status-review, #d98a4a);
+  color: var(--ahc-status-review, #d98a4a);
+}
+
+.ahc-mystery-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  color: #fff;
+}
+
+.ahc-mystery-card-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ahc-gold);
+}
+
+.ahc-mystery-card-status {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ahc-gold);
+  color: var(--ahc-gold);
+  margin-top: 2px;
+}
+
+.ahc-mystery-card--review .ahc-mystery-card-status {
+  border-color: var(--ahc-status-review, #d98a4a);
+  color: var(--ahc-status-review, #d98a4a);
+}
+
+.ahc-mystery-caption {
+  font-size: 13px;
+  color: var(--ahc-text-secondary);
+}
+
+/* ── VALUES ("What Locals Choice stands for") ── */
+
+.ahc-values {
+  border-top: 1px solid var(--ahc-border);
+}
+
+.ahc-values-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.ahc-values-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ahc-gold);
+  margin-bottom: 28px;
+}
+
+.ahc-values-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 28px;
+}
+
+.ahc-values-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 28px;
+  border-left: 1px solid var(--ahc-border);
+}
+
+.ahc-values-item:first-child {
+  border-left: none;
+}
+
+.ahc-values-icon {
+  display: inline-flex;
+  color: var(--ahc-gold);
+  margin-bottom: 4px;
+}
+
+.ahc-values-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-values-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ahc-text-secondary);
+  margin: 0;
+  max-width: 260px;
+}
+
+.ahc-values-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--ahc-gold);
+  border: 1px solid var(--ahc-gold);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ahc-values-cta:hover {
+  background: var(--ahc-gold);
+  color: #0a0a0a;
+}
+
+/* ── SELECTION UPDATE ── */
+
+.ahc-su-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+}
+
+.ahc-su-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 32px;
+  background: transparent;
+  border: 1px solid var(--ahc-gold);
+  border-radius: 20px;
+  padding: 32px;
+}
+
+.ahc-su-eyebrow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 20px;
+}
+
+.ahc-su-eyebrow span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #e5a94a;
+}
+
+.ahc-su-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ahc-su-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 0 12px;
+  border-left: 1px solid var(--ahc-border);
+}
+
+.ahc-su-stat:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+.ahc-su-stat-icon {
+  display: inline-flex;
+  color: var(--ahc-gold);
+  margin-bottom: 4px;
+}
+
+.ahc-su-stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-su-stat-label {
+  font-size: 12px;
+  color: var(--ahc-text-secondary);
+}
+
+.ahc-su-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid var(--ahc-border);
+  padding-left: 32px;
+}
+
+.ahc-su-copy {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ahc-text-secondary);
+  margin: 0 0 16px;
+}
+
+.ahc-su-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+  background: var(--ahc-gold);
+  color: #0a0a0a;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: filter 0.2s ease;
+}
+
+.ahc-su-cta:hover {
+  filter: brightness(1.08);
+}
+
+.ahc-su-disclaimer {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ahc-text-secondary);
+  margin: 0;
+}
+
+/* ── FOR BUSINESSES (area page) ── */
+
+.ahc-business {
+  border-top: 1px solid var(--ahc-border);
+}
+
+.ahc-business-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.ahc-business-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.ahc-business-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ahc-gold);
+  background: rgba(175, 145, 85, 0.1);
+  color: var(--ahc-gold);
+}
+
+.ahc-business-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ahc-gold);
+  margin-bottom: 6px;
+}
+
+.ahc-business-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-business-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.ahc-business-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ahc-business-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ahc-gold);
+  color: var(--ahc-gold);
+  margin-top: 2px;
+}
+
+.ahc-business-item-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-business-item-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ahc-text-secondary);
+  margin: 0;
+}
+
+.ahc-business-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ahc-gold);
+  color: #0a0a0a;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 15px 24px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.3;
+  transition: filter 0.2s ease;
+}
+
+.ahc-business-cta:hover {
+  filter: brightness(1.08);
+}
+
+/* ── JOURNEY / ROADMAP STRIP ── */
+
+.ahc-journey {
+  border-top: 1px solid var(--ahc-border);
+}
+
+.ahc-journey-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.ahc-journey-strip {
+  display: flex;
+  align-items: stretch;
+  background: transparent;
+  border: 1px solid var(--ahc-gold);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.ahc-journey-featured {
+  position: relative;
+  flex: 0 0 340px;
+  min-width: 0;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 1px solid var(--ahc-border);
+  overflow: hidden;
+}
+
+.ahc-journey-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5a94a;
+  margin-bottom: 6px;
+}
+
+.ahc-journey-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ahc-gold);
+  margin-bottom: 6px;
+}
+
+.ahc-journey-area {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-journey-tagline {
+  font-size: 13px;
+  color: var(--ahc-text-secondary);
+  margin: 0 0 14px;
+}
+
+.ahc-journey-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  background: transparent;
+  border: 1px solid var(--ahc-gold);
+  color: var(--ahc-gold);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ahc-journey-cta:hover {
+  background: var(--ahc-gold);
+  color: #0a0a0a;
+}
+
+.ahc-journey-illustration {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  width: 170px;
+  height: 108px;
+  stroke: var(--ahc-gold);
+  stroke-width: 2;
+  fill: none;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.ahc-journey-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px 12px;
+  border-right: 1px solid var(--ahc-border);
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+  transition: background 0.2s ease;
+}
+
+.ahc-journey-chip:last-child {
+  border-right: none;
+}
+
+.ahc-journey-chip:hover {
+  background: rgba(var(--lc-overlay-rgb, 255, 255, 255), 0.04);
+}
+
+.ahc-journey-chip-icon {
+  color: var(--ahc-gold);
+  margin-bottom: 2px;
+}
+
+.ahc-journey-chip-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ahc-text-primary);
+}
+
+.ahc-journey-chip-status {
+  font-size: 12px;
+  color: var(--ahc-text-secondary);
+}
+
+/* ── RESPONSIVE ── */
+
+@media (max-width: 900px) {
+  .ahc-hero-banner {
+    min-height: 460px;
+  }
+
+  .ahc-hero-copy {
+    max-width: none;
+    padding: 0 20px;
+  }
+
+  .ahc-hero-banner-fade {
+    background: linear-gradient(
+      90deg,
+      var(--ahc-bg) 0%,
+      var(--ahc-bg) 55%,
+      rgba(10, 10, 10, 0.8) 68%,
+      rgba(10, 10, 10, 0.35) 82%,
+      transparent 96%
+    );
+  }
+
+  .ahc-hero-title {
+    font-size: 34px;
+  }
+
+  .ahc-mystery-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ahc-mystery-row > .ahc-mystery-item:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ahc-mystery-row > .ahc-mystery-item:last-child .ahc-mystery-card {
+    max-width: 320px;
+    margin: 0 auto;
+  }
+
+  .ahc-values-grid {
+    grid-template-columns: 1fr;
+    row-gap: 28px;
+  }
+
+  .ahc-values-item {
+    border-left: none;
+    border-top: 1px solid var(--ahc-border);
+    padding: 24px 16px 0;
+  }
+
+  .ahc-values-item:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .ahc-values-desc {
+    max-width: none;
+  }
+
+  .ahc-su-card {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .ahc-su-right {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--ahc-border);
+    padding-top: 24px;
+  }
+
+  .ahc-business-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ahc-business-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ahc-journey-strip {
+    flex-direction: column;
+  }
+
+  .ahc-journey-featured {
+    flex-basis: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--ahc-border);
+  }
+
+  .ahc-journey-illustration {
+    display: none;
+  }
+
+  .ahc-journey-chip {
+    border-right: none;
+    border-bottom: 1px solid var(--ahc-border);
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 16px 20px;
+  }
+
+  .ahc-journey-chip:last-child {
+    border-bottom: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .ahc-hero {
+    padding: 40px 18px;
+  }
+
+  .ahc-hero-banner {
+    min-height: 400px;
+  }
+
+  .ahc-hero-copy {
+    padding: 0 16px;
+  }
+
+  .ahc-hero-banner-fade {
+    background: linear-gradient(
+      90deg,
+      var(--ahc-bg) 0%,
+      var(--ahc-bg) 68%,
+      rgba(10, 10, 10, 0.85) 80%,
+      rgba(10, 10, 10, 0.4) 90%,
+      transparent 100%
+    );
+  }
+
+  .ahc-hero-title {
+    font-size: 28px;
+  }
+
+  .ahc-hero-form {
+    flex-direction: column;
+  }
+
+  .ahc-hero-submit {
+    width: 100%;
+  }
+
+  .ahc-seal {
+    width: 96px;
+    height: 96px;
+  }
+
+  .ahc-mystery-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ahc-mystery-row > .ahc-mystery-item:last-child .ahc-mystery-card {
+    max-width: none;
+  }
+
+  .ahc-su-card {
+    padding: 24px 20px;
+  }
+
+  .ahc-su-stats {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 20px;
+  }
+
+  .ahc-su-stat:nth-child(odd) {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .ahc-su-stat:nth-child(even) {
+    border-left: 1px solid var(--ahc-border);
+  }
+}

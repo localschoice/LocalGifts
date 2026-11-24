@@ -1,0 +1,613 @@
+/* ── Unified Area/Place/Nearby/Delivery context bar ─────────────── */
+
+.lc-ctx-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  padding: 9px 12px;
+  min-height: var(--lc-min-target);
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.lc-ctx-pill-icon {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.lc-ctx-pill-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.lc-ctx-pill-label {
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.lc-ctx-pill-value {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.lc-ctx-pill-value-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+.lc-ctx-pill-value-row .lc-ctx-pill-value {
+  color: inherit;
+}
+
+.lc-ctx-pill-chevron {
+  flex-shrink: 0;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* Compact icon-only trigger — Module A's mobile header pill. Same sheet as the
+   full pill, just no room for "<Area> · <selection>" text. Matches the other
+   round icon buttons in the mobile header row (theme toggle/cart/bell) —
+   same 38px circle, transparent fill, subtle border — instead of the full
+   pill's larger rounded-square card surface. */
+.lc-ctx-pill--compact {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 50%;
+}
+
+/* ── Header row — location pill + Filters icon + Discover button, one row, per
+   mockup image 1. Used on Home (LocalDiscoverySection) and Discover/results
+   (Locations.js), sticky in both (brief §1). The pill is the only flexible
+   member (flex:1 + min-width:0, so its text ellipsizes) — Filters/Discover stay
+   fixed-size and never get pushed off narrow screens. ── */
+.lc-ctx-header-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  z-index: 20;
+  background: var(--lc-dark-bg);
+  padding: 8px 0;
+  box-sizing: border-box;
+}
+
+/* Sticky right under the mobile header (64px, see Header.css's ≤768px tier) — not
+   applied above that width, where the app's header behaves differently. */
+@media (max-width: 768px) {
+  .lc-ctx-header-row {
+    position: sticky;
+    top: 64px;
+  }
+}
+.lc-ctx-header-row .lc-ctx-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+/* Same surface tokens as .lc-ctx-pill — both flip white<->dark automatically via
+   [data-theme] (see global.css), so this stays a light card in light mode and a
+   dark one in dark mode, never hardcoded to one or the other. */
+.lc-ctx-filter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  min-height: 40px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+}
+
+.lc-ctx-discover-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--lc-gold-bright);
+  border: none;
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-black);
+  font-family: var(--lc-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Narrow phones — trim the Discover button to an icon-only chevron so the pill
+   keeps enough room to show "<Area> · <selection>" without truncating. */
+@media (max-width: 360px) {
+  .lc-ctx-discover-btn span {
+    display: none;
+  }
+  .lc-ctx-discover-btn {
+    padding: 0 10px;
+  }
+}
+
+/* ── Picker sheet ── */
+
+.lc-ctx-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  /* BottomNav is only z-index 500, but this component can render nested inside
+     ancestors that establish their own stacking context (transform/opacity/etc.),
+     which caps a lower z-index below BottomNav regardless of the numeric value here.
+     3000 matches the app's own convention for "must always sit above BottomNav"
+     full-screen overlays (see AuthModal/ContactModal/Home.css's hero modals). */
+  z-index: 3000;
+  display: flex;
+  align-items: flex-end;
+}
+
+.lc-ctx-sheet {
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: var(--lc-dark-bg);
+  border-radius: var(--lc-radius-sheet) var(--lc-radius-sheet) 0 0;
+  box-sizing: border-box;
+}
+
+/* Handle + tabs stay pinned to the top of the sheet while the list below scrolls
+   (e.g. a long city list) — sticky within .lc-ctx-sheet's own scroll box, not the
+   page, with its own background so scrolled content doesn't show through. */
+.lc-ctx-sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--lc-dark-bg);
+  padding: 10px 20px 12px;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.lc-ctx-sheet-body {
+  padding: 16px 20px 24px;
+}
+
+/* BottomNav (site-wide, ≤1024px) is fixed to the true viewport bottom on every page
+   this component appears on — the sheet itself is also anchored flush to inset:0's
+   bottom (see .lc-ctx-overlay), so without this the last row/button ends up sitting
+   underneath BottomNav's own opaque strip, unreachable, regardless of z-index.
+   Reserves BottomNav's real height (~70px content + its own safe-area padding) as
+   extra scrollable space so every row can scroll clear of it. */
+@media (max-width: 1024px) {
+  .lc-ctx-sheet-body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ── Sheet nav (chooser/location/area-list/place-list/delivery screens) ── */
+
+.lc-ctx-sheet-header--nav {
+  padding-bottom: 10px;
+}
+
+.lc-ctx-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lc-space-1);
+}
+
+.lc-ctx-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lc-min-target);
+  height: var(--lc-min-target);
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+}
+
+.lc-ctx-nav-spacer {
+  width: var(--lc-min-target);
+  flex-shrink: 0;
+}
+
+.lc-ctx-nav-title {
+  flex: 1;
+  text-align: center;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ── Chooser screen (Location vs Delivery) ── */
+
+.lc-ctx-chooser-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-2);
+  min-height: 64px;
+  padding: var(--lc-space-2) var(--lc-space-2);
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-card);
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.lc-ctx-chooser-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-ctx-chooser-item-title {
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lc-ctx-chooser-item-desc {
+  font-family: var(--lc-font);
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Location screen (Area/Place expandable rows) ── */
+
+.lc-ctx-location-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-space-2);
+}
+
+.lc-ctx-nearby-link {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-1);
+  background: none;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 0;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.lc-ctx-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-2);
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+.lc-ctx-divider::before,
+.lc-ctx-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--lc-border-dark);
+}
+
+.lc-ctx-expand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--lc-field-height);
+  padding: var(--lc-space-2);
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+}
+
+.lc-ctx-expand-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-ctx-expand-row-label {
+  font-family: var(--lc-font);
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+}
+
+.lc-ctx-expand-row-value {
+  font-family: var(--lc-font);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lc-ctx-apply-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--lc-min-target);
+  margin-top: var(--lc-space-1);
+  background: var(--lc-gold-bright);
+  border: none;
+  border-radius: var(--lc-radius-field);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lc-ctx-handle {
+  width: 40px;
+  height: 4px;
+  background: var(--lc-border-dark);
+  border-radius: 2px;
+  margin: 0 auto 16px;
+}
+
+.lc-ctx-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.lc-ctx-tab {
+  min-height: var(--lc-min-target);
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-dark-text-secondary);
+  font-family: var(--lc-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lc-ctx-tab--active {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.lc-ctx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-ctx-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--lc-min-target);
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lc-ctx-list-item:focus-visible,
+.lc-ctx-tab:focus-visible,
+.lc-ctx-pill:focus-visible {
+  outline: 2px solid var(--lc-gold-bright);
+  outline-offset: 2px;
+}
+
+.lc-ctx-list-item span {
+  flex: 1;
+}
+
+.lc-ctx-list-item--active {
+  background: var(--lc-dark-surface-subtle);
+}
+
+.lc-ctx-list-item--coming-soon {
+  opacity: 0.6;
+}
+
+.lc-ctx-coming-soon-badge {
+  flex: 0 0 auto !important;
+  font-size: 11px;
+  background: var(--lc-border-dark);
+  color: var(--lc-dark-text-secondary);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.lc-ctx-list-item-distance {
+  flex: 0 0 auto !important;
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Nearby tab ── */
+
+.lc-ctx-nearby,
+.lc-ctx-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lc-ctx-nearby-hint {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lc-ctx-nearby-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--lc-min-target);
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.lc-ctx-nearby-btn--active {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.lc-ctx-spinner {
+  animation: lc-ctx-spin 0.9s linear infinite;
+}
+@keyframes lc-ctx-spin {
+  to { transform: rotate(360deg); }
+}
+
+.lc-ctx-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lc-error-contract);
+  font-size: 13px;
+  margin: 0;
+}
+
+/* ── Delivery tab ── */
+
+.lc-ctx-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-ctx-saved-heading {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 2px;
+}
+
+.lc-ctx-saved-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--lc-min-target);
+  padding: 8px 10px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lc-ctx-delivery-new-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--lc-min-target);
+  background: var(--lc-gold-bright);
+  border: none;
+  border-radius: var(--lc-radius-field);
+  color: #14110d;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.lc-ctx-delivery-active-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  padding: 14px;
+}
+
+.lc-ctx-delivery-active-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-ctx-delivery-active-label {
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+}
+
+.lc-ctx-delivery-active-address {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-ctx-delivery-change-btn,
+.lc-ctx-delivery-off-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--lc-min-target);
+  background: none;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: var(--lc-radius-field);
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lc-ctx-delivery-off-btn {
+  color: var(--lc-error-contract);
+}

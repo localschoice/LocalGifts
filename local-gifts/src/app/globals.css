@@ -1,0 +1,296 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ── Review #13 - global typography ───────────────────────────
+   One native system font stack everywhere (no web fonts are downloaded), and one weight scale:
+   600 headings + amounts, 500 navigation + buttons, 400 body + secondary text. The Tailwind weight
+   tokens are remapped so every existing font-bold / font-extrabold / font-black collapses to 600
+   and font-light to 400 - nothing in the app can render outside the 400/500/600 scale. */
+@theme {
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+}
+
+/* The same stack as real CSS variables, for the few inline styles that read var(--font-serif) etc. */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-playfair: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Brand tokens (mockup-derived — see doc comment below). Every page,
+     current and future, should read colors from these, not literal
+     hex/Tailwind-palette classes, so the whole app re-themes from one
+     place. */
+  --color-navy: var(--navy);
+  --color-navy-foreground: var(--navy-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Brand theme — derived from the client's LocalGifts Business mockup
+ * (Gifts/Sales/Redeem/More screens, Create Gift wizard, shared states).
+ * Every value below is a CSS custom property so the whole app themes from
+ * one place — components must reference `bg-primary`, `text-navy`,
+ * `bg-success`, etc. (Tailwind utilities generated from these via the
+ * `@theme inline` block above), never a literal hex or Tailwind palette
+ * class like `text-red-600`.
+ *
+ *   --primary   → the exact brand red, #D30014 (client-specified — buttons,
+ *                 active tab, accents), converted to oklch(0.5451 0.2224
+ *                 27.32) for consistency with the rest of this
+ *                 shadcn-generated file; also drives --ring/--sidebar-*
+ *                 and the --accent soft-tint pair so every red in the app
+ *                 traces back to this one value
+ *   --navy      → the mockup's dark navy (logo "LOCAL", headings,
+ *                 inactive tab icons/labels) — judgment call, not a given
+ *                 hex like --primary
+ *   --success   → "Active"/"Paid" status pills (green) — judgment call
+ *   --warning   → "Pending" status pills (amber) — judgment call
+ *   (draft/ended/muted pills reuse --muted, already shadcn-standard gray)
+ */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.15 0.02 265); /* near-black with a faint navy cast, not pure gray */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0.02 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0.02 265);
+
+  /* Brand red — primary action color throughout the mockup */
+  --primary: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --primary-foreground: oklch(0.985 0 0);
+
+  /* Dark navy — logo, headings, inactive nav */
+  --navy: oklch(0.22 0.06 265);
+  --navy-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.22 0.06 265);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.96 0.03 27.32); /* soft tint of #D30014 — the mockup's "Create" icon circle background */
+  --accent-foreground: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --destructive: oklch(0.577 0.245 27.325);
+
+  /* Status pills — Active/Paid (success) and Pending (warning) */
+  --success: oklch(0.52 0.15 145); /* used directly as pill TEXT color too (bg-success/15 text-success) */
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.58 0.17 65); /* mid-tone, not pastel — used directly as pill TEXT color (bg-warning/25 text-warning), needs real contrast on a light tint */
+  --warning-foreground: oklch(0.2 0.02 70);
+
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.5rem; /* subtle corner rounding — the mockup's buttons/cards curve very little, not pill-shaped */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.15 0.02 265);
+  --sidebar-primary: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.22 0.06 265);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --primary-foreground: oklch(0.985 0 0);
+  --navy: oklch(0.85 0.03 265);
+  --navy-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.65 0.15 145);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.75 0.16 70);
+  --warning-foreground: oklch(0.145 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Review #13 - standard weights + line heights (utility classes still win where a component sets its own) */
+  body { font-weight: 400; line-height: 1.5; }
+  h1, h2, h3, h4, h5, h6 { font-weight: 600; line-height: 1.25; }
+  /* Review #13 - map widgets (Leaflet) ship their own fonts; keep them on the same stack and weight scale. */
+  .leaflet-container, .leaflet-container *, .leaflet-bar a, .leaflet-control-zoom-in, .leaflet-control-zoom-out { font-family: var(--font-sans) !important; }
+  .leaflet-control-zoom-in, .leaflet-control-zoom-out { font-weight: 600 !important; }
+  strong, b { font-weight: 600; }
+  button, [role="button"], [role="tab"], nav a, a[role="menuitem"] { font-weight: 500; }
+  html {
+    @apply font-sans;
+  }
+  /* Native <button> elements default to `cursor: default` in every
+     browser — only <a> gets `pointer` automatically. Tailwind v4's own
+     preflight doesn't correct this (confirmed — checked
+     node_modules/tailwindcss/preflight.css directly), so most of this
+     app's plain `<button>` elements (tabs, toggles, the location/category
+     Select triggers, etc.) never actually looked clickable on hover. One
+     rule here fixes it everywhere, current and future, instead of adding
+     `cursor-pointer` to every button individually. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* MarqueeText (src/components/shared/MarqueeText.jsx) — direct user
+   request: a long location label (the real reverse-geocoded address)
+   slides into view instead of being cut off with an ellipsis. Slide over
+   → pause → slide back → pause, not a one-way scrolling ticker — reads
+   more like a deliberate reveal than a stock ticker. `--marquee-distance`
+   is set inline per-instance (how far this specific text overflows its
+   container); duration is fixed so every instance moves at a readable,
+   consistent pace regardless of how long the text is. */
+@keyframes marquee-slide {
+  0%, 15% {
+    transform: translateX(0);
+  }
+  45%, 65% {
+    transform: translateX(var(--marquee-distance));
+  }
+  95%, 100% {
+    transform: translateX(0);
+  }
+}
+
+.animate-marquee-slide {
+  animation: marquee-slide 7s ease-in-out infinite;
+}
+
+/* OnboardingProgressTracker.jsx — direct user request: when a step is
+   clicked/advanced past, the new current step's own dot should visibly
+   "pop" (scale up, then settle back with a slight overshoot/bounce), not
+   just instantly appear in its new state. A one-shot animation (not
+   `infinite`) — remounting the dot (`key` includes the step's own status,
+   see that component's own comment) triggers it fresh exactly once per
+   real transition, not on every render. */
+@keyframes step-bounce-in {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  80% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-step-bounce-in {
+  animation: step-bounce-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Gift Wrapped story: a scroll area with no visible scrollbar (it still scrolls, snaps and responds to touch/wheel/keys) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Home's full-width hero (26 Oct review): on a wide screen the page's own thin scrollbar would leave a white strip down the right edge of the
+   photo, so it is hidden on that page only. Mouse wheel, touch and keyboard scrolling are unchanged. */
+@media (min-width: 1024px) {
+  main:has([data-testid="home-hero"]) {
+    scrollbar-width: none;
+  }
+  main:has([data-testid="home-hero"])::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -1,0 +1,135 @@
+/* ===================================================
+   ONBOARDING SUMMARY — unnumbered wrap-up screen after step 5
+   =================================================== */
+.obs-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.obs-wrap {
+  width: 100%;
+  max-width: 420px;
+}
+
+.obs-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.obs-back-btn:hover {
+  color: var(--lc-dark-text-primary);
+}
+
+.obs-eyebrow {
+  display: block;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lc-gold-bright);
+  margin-bottom: 12px;
+}
+
+.obs-card {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 4px 16px;
+  margin-bottom: 24px;
+}
+
+.obs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.obs-row:last-child {
+  border-bottom: none;
+}
+
+.obs-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.obs-row-ico {
+  color: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+.obs-row-label {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--lc-dark-text-primary);
+  white-space: nowrap;
+}
+
+.obs-row-value {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obs-cta-btn {
+  width: 100%;
+  background: var(--lc-gold-bright);
+  color: var(--lc-black);
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 15px;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.obs-cta-btn:hover {
+  opacity: 0.9;
+}
+
+.obs-account-link {
+  display: block;
+  margin: 14px auto 0;
+  font-family: var(--lc-font);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--lc-gold-bright);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.obs-hint {
+  margin: 18px 4px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--lc-dark-text-secondary);
+}

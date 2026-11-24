@@ -1,0 +1,570 @@
+/* ===================================================
+   PARTNER DASHBOARD — dark/gold theme, matches the rest of the app.
+   Structural layout (stat grid, cards, table) is unchanged — this
+   page's existing responsive behavior was already sound, it just
+   needed the color scheme brought in line with the rest of the app.
+   =================================================== */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+.lc-pd-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.lc-pd-inner {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 48px 40px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+/* ── Heading ─────────────────────────────────────── */
+
+.lc-pd-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.lc-pd-subtitle-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lc-pd-since-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.lc-pd-subtitle {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Shared card ─────────────────────────────────── */
+
+.lc-pd-card {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lc-pd-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lc-pd-card-icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-pd-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+}
+
+/* ── Stat cards ──────────────────────────────────── */
+
+.lc-pd-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.lc-pd-stats-grid > * { min-width: 0; }
+
+.lc-pd-stat-card {
+  background: var(--lc-dark-surface-subtle);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--lc-border-dark);
+  min-width: 0;
+}
+
+.lc-pd-stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.lc-pd-stat-card--accent {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-pd-stat-card--accent .lc-pd-stat-icon {
+  background: rgba(20, 17, 13, 0.12);
+  color: #14110d;
+}
+
+.lc-pd-stat-card--accent .lc-pd-stat-label,
+.lc-pd-stat-card--accent .lc-pd-stat-sub  { color: rgba(20, 17, 13, 0.65); }
+.lc-pd-stat-card--accent .lc-pd-stat-value { color: #14110d; }
+
+.lc-pd-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.lc-pd-stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lc-pd-stat-sub {
+  font-size: 11px;
+  color: var(--lc-dark-text-secondary);
+}
+
+
+/* ── Earnings by pass type ───────────────────────── */
+
+.lc-pd-earnings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lc-pd-earnings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lc-pd-earnings-type {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  width: 64px;
+  flex-shrink: 0;
+}
+
+.lc-pd-earnings-bar-wrap {
+  flex: 1;
+  height: 6px;
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.lc-pd-earnings-bar {
+  height: 100%;
+  background: var(--lc-gold-bright);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+  min-width: 3px;
+}
+
+.lc-pd-earnings-amount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  width: 56px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* ── Rewards by status ───────────────────────────── */
+
+.lc-pd-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.lc-pd-status-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(var(--lc-overlay-rgb), 0.03);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.lc-pd-status-tile-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-pd-status-tile-label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lc-pd-status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lc-pd-status-amount {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+}
+
+/* ── Referral link ───────────────────────────────── */
+
+.lc-pd-link-hint {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  margin: -8px 0 0;
+  line-height: 1.5;
+}
+
+.lc-pd-link-row {
+  display: flex;
+  align-items: center;
+  background: rgba(var(--lc-overlay-rgb), 0.04);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  padding: 6px 6px 6px 12px;
+  gap: 8px;
+}
+
+.lc-pd-link-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-pd-copy-btn {
+  background: var(--lc-gold-bright);
+  border-radius: 8px;
+  border: none;
+  color: #14110d;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--lc-font);
+  padding: 0 12px;
+  height: 30px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.lc-pd-copy-btn:hover { opacity: 0.85; }
+
+.lc-pd-copy-btn--ghost {
+  background: transparent;
+  border: 1px solid var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+
+.lc-pd-copy-btn--ghost:hover { background: var(--lc-icon-gold-bg); opacity: 1; }
+
+.lc-pd-link-text--url {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  font-weight: 400;
+}
+
+.lc-pd-link-row--secondary {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 2px;
+  margin-top: -4px;
+}
+
+.lc-pd-link-label {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Referral history — mobile cards ──────────────
+   A horizontally-scrolling table is a poor fit on a phone, so below
+   768px this stacked-card list shows instead of .lc-pd-table-wrap. */
+.lc-pd-ref-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-pd-ref-card {
+  background: rgba(var(--lc-overlay-rgb), 0.03);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.lc-pd-ref-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.lc-pd-ref-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Referrals table ─────────────────────────────── */
+
+.lc-pd-table-wrap {
+  display: none;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--lc-border-dark);
+  min-width: 0;
+}
+
+.lc-pd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 480px;
+}
+
+.lc-pd-table thead tr {
+  background: rgba(var(--lc-overlay-rgb), 0.03);
+  border-bottom: 1px solid var(--lc-border-dark);
+}
+
+.lc-pd-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lc-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+
+.lc-pd-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+}
+
+.lc-pd-table tbody tr:last-child td { border-bottom: none; }
+.lc-pd-table tbody tr:hover td     { background: rgba(var(--lc-overlay-rgb), 0.03); }
+
+.lc-pd-td-code   { font-family: monospace; font-size: 12px; color: var(--lc-dark-text-secondary); }
+.lc-pd-td-amount { font-weight: 600; }
+.lc-pd-td-date   { color: var(--lc-dark-text-secondary); white-space: nowrap; }
+
+.lc-pd-table-empty {
+  text-align: center;
+  color: var(--lc-dark-text-secondary);
+  padding: 32px 14px !important;
+}
+
+/* ── Pagination ──────────────────────────────────── */
+
+.lc-pd-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.lc-pd-page-btn {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lc-dark-text-primary);
+  cursor: pointer;
+  font-family: var(--lc-font);
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.lc-pd-page-btn:hover:not(:disabled) { border-color: var(--lc-gold-bright); color: var(--lc-gold-bright); }
+.lc-pd-page-btn:disabled             { opacity: 0.35; cursor: not-allowed; }
+
+.lc-pd-page-info {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Skeleton ────────────────────────────────────── */
+
+.lc-pd-skeleton {
+  background: linear-gradient(90deg, var(--lc-dark-surface) 25%, var(--lc-dark-surface-subtle) 50%, var(--lc-dark-surface) 75%);
+  background-size: 200% 100%;
+  animation: lc-pd-shimmer 1.4s infinite;
+  width: 100%;
+}
+
+@keyframes lc-pd-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Empty / error ───────────────────────────────── */
+
+.lc-pd-empty {
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.lc-pd-empty h2 { font-size: 24px; font-weight: 700; color: var(--lc-dark-text-primary); }
+.lc-pd-empty p  { font-size: 15px; color: var(--lc-dark-text-secondary); max-width: 360px; line-height: 1.6; }
+
+/* ── Locations / QR codes ────────────────────────── */
+
+.lc-pd-locations-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lc-pd-location-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 16px;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+}
+
+/* Stays white on purpose — QR scanners need a light background with dark
+   modules to reliably read the code, regardless of the page theme. */
+.lc-pd-location-qr {
+  flex-shrink: 0;
+  background: #fff;
+  padding: 8px;
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  line-height: 0;
+}
+
+.lc-pd-location-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-pd-location-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+}
+
+.lc-pd-location-city {
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0 0 8px;
+}
+
+.lc-pd-link-row--location {
+  margin-top: 4px;
+}
+
+.lc-pd-link-text--sm {
+  font-size: 11px;
+}
+
+/* ===================================================
+   RESPONSIVE
+   =================================================== */
+
+/* Table only makes sense once there's room to breathe — below that,
+   the stacked referral cards defined above are shown instead. */
+@media (min-width: 768px) {
+  .lc-pd-ref-cards { display: none; }
+  .lc-pd-table-wrap { display: block; }
+}
+
+@media (max-width: 768px) {
+  .lc-pd-inner      { padding: 32px 20px 100px; }
+  .lc-pd-title      { font-size: 26px; }
+  .lc-pd-stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+}
+
+@media (max-width: 480px) {
+  .lc-pd-stats-grid { grid-template-columns: 1fr; }
+  .lc-pd-stat-value { font-size: 22px; }
+  .lc-pd-status-grid { grid-template-columns: 1fr; }
+}

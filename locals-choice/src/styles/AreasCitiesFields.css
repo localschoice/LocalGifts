@@ -1,0 +1,181 @@
+/* ===================================================
+   AREAS / CITIES FIELDS — shared by onboarding step 1
+   and Settings > Preferences
+   =================================================== */
+.acf {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.acf-section-label {
+  display: block;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lc-gold-bright);
+  margin-bottom: 10px;
+}
+
+.acf-section-hint {
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+
+.acf-area-list,
+.acf-city-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 6px;
+}
+
+.acf-area-row,
+.acf-city-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 10px;
+  cursor: pointer;
+  font-family: var(--lc-font);
+  transition: background 0.15s;
+}
+
+.acf-area-row:hover,
+.acf-city-row:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.06);
+}
+
+.acf-checkbox {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--lc-border-dark);
+  display: grid;
+  place-items: center;
+  color: var(--lc-black);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.acf-checkbox--checked {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+}
+
+.acf-area-ico {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(175, 145, 85, 0.14);
+  color: var(--lc-gold-bright);
+}
+
+.acf-area-name,
+.acf-city-name {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--lc-dark-text-primary);
+}
+
+/* ── Greyed-out Areas — not live yet (see LIVE_AREA_SLUG) ── */
+.acf-area-row--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.acf-area-row--disabled:hover {
+  background: none;
+}
+
+.acf-coming-soon-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lc-dark-text-secondary);
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.acf-loading {
+  padding: 12px 10px;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Search ────────────────────────────────────────────── */
+.acf-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.acf-search-ico {
+  color: var(--lc-dark-text-secondary);
+  flex-shrink: 0;
+}
+
+.acf-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--lc-font);
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+}
+
+.acf-search input::placeholder {
+  color: var(--lc-dark-text-secondary);
+}
+
+/* ── Show more ─────────────────────────────────────────── */
+.acf-show-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.acf-show-more:hover {
+  color: var(--lc-dark-text-primary);
+}
+
+.acf-show-more-chevron {
+  transition: transform 0.15s;
+}
+
+.acf-show-more-chevron--open {
+  transform: rotate(180deg);
+}

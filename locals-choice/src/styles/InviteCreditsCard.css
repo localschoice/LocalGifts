@@ -1,0 +1,144 @@
+/* ===================================================
+   INVITE CREDITS CARD — dark/gold, reusable
+   =================================================== */
+.icc-card {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 18px;
+  font-family: var(--lc-font);
+}
+
+.icc-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.icc-ico {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(244, 180, 26, 0.12);
+  color: var(--lc-gold-bright);
+}
+
+.icc-ico svg { width: 18px; height: 18px; }
+
+.icc-line {
+  color: var(--lc-dark-text-primary);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.icc-label {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  margin: 18px 0 8px;
+}
+
+.icc-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--lc-dark-bg);
+  border: 1px dashed var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.icc-code-text {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+}
+
+.icc-copy {
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.icc-copy svg { width: 18px; height: 18px; }
+
+.icc-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.icc-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.icc-stat svg {
+  width: 16px;
+  height: 16px;
+  color: var(--lc-gold-bright);
+  flex-shrink: 0;
+}
+
+.icc-euro {
+  color: var(--lc-gold-bright);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.icc-btn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-family: var(--lc-font);
+  font-weight: 700;
+  font-size: 14.5px;
+  padding: 14px 0;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s, opacity 0.15s, border-color 0.15s;
+}
+
+.icc-btn--primary {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+}
+
+.icc-btn--primary:hover { opacity: 0.92; }
+
+.icc-btn--ghost {
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  color: var(--lc-dark-text-primary);
+}
+
+.icc-btn--ghost:hover {
+  border-color: var(--lc-gold-bright);
+}
+
+@media (min-width: 640px) {
+  .icc-card { padding: 24px; }
+}
+
+@media (min-width: 768px) {
+  .icc-code-text { font-size: 22px; }
+}

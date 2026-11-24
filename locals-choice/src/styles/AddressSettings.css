@@ -1,0 +1,198 @@
+.addr-set-section {
+  margin-bottom: 28px;
+}
+
+.addr-set-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.addr-set-section-title {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.addr-set-add-btn {
+  background: none;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 0 12px;
+}
+
+.addr-set-empty {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.addr-set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.addr-set-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.addr-set-card--active {
+  border-color: rgba(175, 145, 85, 0.4);
+}
+.addr-set-card svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.addr-set-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.addr-set-card-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.addr-set-default-badge,
+.addr-set-active-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.addr-set-default-badge {
+  color: var(--lc-gold-bright);
+  background: rgba(175, 145, 85, 0.16);
+  border: 1px solid rgba(175, 145, 85, 0.3);
+}
+.addr-set-active-badge {
+  color: #3fb27f;
+  background: rgba(63, 178, 127, 0.14);
+  border: 1px solid rgba(63, 178, 127, 0.3);
+}
+
+.addr-set-card-address {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.addr-set-card-meta {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+}
+
+.addr-set-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.addr-set-text-btn {
+  background: none;
+  border: none;
+  color: var(--lc-gold-bright);
+  font-family: var(--lc-font);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+.addr-set-text-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.addr-set-icon-btn {
+  background: none;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+}
+.addr-set-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.addr-set-switch-confirm {
+  width: 100%;
+  max-width: 360px;
+  background: var(--lc-dark-bg);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 16px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.addr-set-switch-confirm-title {
+  color: var(--lc-dark-text-primary);
+  font-family: var(--lc-font);
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.addr-set-switch-confirm-body {
+  color: var(--lc-dark-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 18px;
+}
+
+.addr-set-switch-confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addr-set-switch-btn {
+  width: 100%;
+  border-radius: 10px;
+  font-family: var(--lc-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 12px;
+  cursor: pointer;
+  border: 1px solid var(--lc-border-dark);
+  background: var(--lc-dark-surface-subtle);
+  color: var(--lc-dark-text-primary);
+}
+.addr-set-switch-btn--primary {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+  color: #1a1305;
+}
+.addr-set-switch-btn--ghost {
+  background: none;
+  border-color: transparent;
+  color: var(--lc-dark-text-secondary);
+}

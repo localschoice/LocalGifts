@@ -1,0 +1,362 @@
+/* ===================================================
+   CONTACT PAGE STYLES
+   =================================================== */
+
+.lc-contact-page {
+  background: #fff;
+  min-height: 100vh;
+}
+
+/* ── CONTACT SECTION ─────────────────────────────── */
+
+.lc-contact-section {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 80px 229px 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Header */
+
+.lc-contact-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 60px;
+  width: 100%;
+  max-width: 654px;
+}
+
+.lc-contact-header .lc-section-badge {
+  margin-bottom: 0;
+}
+
+.lc-contact-title {
+  font-size: 52px;
+  font-weight: 500;
+  color: #000;
+  line-height: 1.2;
+  text-align: center;
+  margin: 0;
+}
+
+.lc-contact-subtitle {
+  font-size: 16px;
+  font-weight: 400;
+  color: #000;
+  text-align: center;
+  line-height: 22.4px;
+  margin: 0;
+}
+
+/* Form */
+
+.lc-contact-form-wrap {
+  width: 100%;
+  max-width: 983px;
+  border: 1px solid #E9EAEB;
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+}
+
+.lc-contact-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 23px;
+}
+
+.lc-contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-contact-field--full {
+  width: 100%;
+}
+
+.lc-contact-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #000;
+  line-height: 1.4;
+}
+
+.lc-contact-input {
+  width: 100%;
+  height: 48px;
+  background: #fff;
+  border: 1px solid #E9EAEB;
+  border-radius: 12px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #000;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.lc-contact-input::placeholder {
+  color: #717680;
+}
+
+.lc-contact-input:focus {
+  border-color: #C9A96A;
+}
+
+.lc-contact-textarea {
+  width: 100%;
+  height: 200px;
+  background: #fff;
+  border: 1px solid #E9EAEB;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #000;
+  font-family: inherit;
+  outline: none;
+  resize: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.lc-contact-textarea:focus {
+  border-color: #C9A96A;
+}
+
+.lc-contact-submit {
+  width: 100%;
+  height: 48px;
+  border-radius: 110px;
+  border: none;
+  background: #C9A96A;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.10), 0px 1px 2px #CC907B inset;
+  transition: background 0.2s;
+}
+
+.lc-contact-submit:hover {
+  background: #b8933f;
+}
+
+.lc-contact-submit:disabled {
+  background: #d9c49a;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ── Validation & error states ───────────────────── */
+
+.lc-contact-input--error {
+  border-color: #e53935;
+}
+
+.lc-contact-field-error {
+  font-size: 12px;
+  color: #e53935;
+}
+
+.lc-contact-api-error {
+  font-size: 14px;
+  color: #e53935;
+  text-align: center;
+}
+
+/* ── Success state ────────────────────────────────── */
+
+.lc-contact-success {
+  width: 100%;
+  max-width: 983px;
+  border: 1px solid #E9EAEB;
+  border-radius: 20px;
+  padding: 60px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.lc-contact-success-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(0, 190, 60, 0.10);
+  color: #00BE3C;
+  font-size: 32px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.lc-contact-success-title {
+  font-size: 28px;
+  font-weight: 500;
+  color: #000;
+  margin: 0;
+}
+
+.lc-contact-success-sub {
+  font-size: 16px;
+  color: #535862;
+  line-height: 1.6;
+  max-width: 420px;
+  margin: 0;
+}
+
+/* ===================================================
+   RESPONSIVE
+   =================================================== */
+
+/* Small desktop */
+@media (max-width: 1280px) {
+  .lc-contact-section {
+    padding: 80px 120px 80px;
+  }
+}
+
+/* Tablet landscape */
+@media (max-width: 1023px) {
+  .lc-contact-section {
+    padding: 60px 40px 60px;
+  }
+
+  .lc-contact-title {
+    font-size: 40px;
+  }
+
+  .lc-contact-form-wrap {
+    padding: 32px;
+  }
+}
+
+/* Tablet portrait */
+@media (max-width: 768px) {
+  .lc-contact-section {
+    padding: 48px 24px 48px;
+  }
+
+  .lc-contact-title {
+    font-size: 32px;
+  }
+
+  .lc-contact-subtitle {
+    font-size: 14px;
+  }
+
+  .lc-contact-header {
+    margin-bottom: 40px;
+  }
+
+  .lc-contact-row {
+    grid-template-columns: 1fr;
+  }
+
+  .lc-contact-form-wrap {
+    padding: 24px 20px;
+  }
+}
+
+/* ── Mobile back button (hidden on tablet+) ── */
+.contact-mob-back {
+  display: none;
+}
+
+/* ── Mobile (≤480px) — matches Figma mobile design ── */
+@media (max-width: 480px) {
+  /* Hide global nav */
+  body.contact-mob-fullscreen .lc-header,
+  body.contact-mob-fullscreen .lc-footer,
+  body.contact-mob-fullscreen .lc-bottom-nav {
+    display: none !important;
+  }
+
+  /* Back button */
+  .contact-mob-back {
+    display: flex;
+    align-items: center;
+    background: none;
+    border: none;
+    padding: 16px 16px 0 16px;
+    cursor: pointer;
+    width: 56px;
+  }
+
+  .contact-mob-back img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Section */
+  .lc-contact-section {
+    padding: 16px 16px 32px 16px;
+    align-items: flex-start;
+  }
+
+  /* Header */
+  .lc-contact-header {
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .lc-contact-title {
+    font-size: 24px;
+    line-height: 28.8px;
+    text-align: left;
+  }
+
+  .lc-contact-subtitle {
+    font-size: 12px;
+    line-height: 16.8px;
+    color: #535862;
+    text-align: left;
+  }
+
+  /* Form: no outer card border on mobile */
+  .lc-contact-form-wrap {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 16px;
+  }
+
+  /* All rows stack to single column */
+  .lc-contact-row {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* Shorter textarea per Figma */
+  .lc-contact-textarea {
+    height: 112px;
+  }
+
+  /* CTA section — override MemberBenefits.css global hide at ≤480px */
+  .lc-contact-page .lc-loc-cta-section {
+    display: block !important;
+    padding: 0 16px 32px 16px;
+  }
+
+  .lc-contact-page .lc-loc-cta-card {
+    border-radius: 12px;
+    padding: 12px;
+  }
+}

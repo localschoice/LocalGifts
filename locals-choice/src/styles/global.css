@@ -1,0 +1,222 @@
+@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --lc-gold: #C4A468;
+  --lc-gold-dark: #8F7342;
+  --lc-black: #0A0A0A;
+  --lc-text-secondary: #535862;
+  --lc-border: #E9EAEB;
+  --lc-bg-hero: #E8D9B5;
+  --lc-orange: #FF7444;
+  --lc-font: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --lc-dark-bg: #0D0D0D;
+  --lc-dark-surface: #1A1A1A;
+  --lc-dark-surface-subtle: rgba(var(--lc-overlay-rgb), 0.045);
+  --lc-border-dark: #2A2A2A;
+
+  /* Mobile-first redesign tokens (hero, header, search — rolling out section by section) */
+  --lc-gold-bright: #AF9155;
+  --lc-dark-text-primary: #FFFFFF;
+  --lc-dark-text-secondary: #A3A3A3;
+
+  /* LOCALS CHOICE UI CONTRACT · NL/EN — semantic tokens for Discover/Filters/Location.
+     Brand Gold/On Gold/Border already close enough to --lc-gold-bright/--lc-black/
+     --lc-border to reuse as-is; these fill in what didn't already exist. Additive only
+     — existing tokens above are untouched so nothing else in the app is affected. */
+  --lc-dark-bronze: #765B22;
+  --lc-neutral: #5D626B;
+  --lc-success: #24965F;
+  --lc-error-contract: #D64545;
+
+  /* Contract's size & spacing scale — applied to Discover/Filters/Location components. */
+  --lc-min-target: 44px;
+  --lc-field-height: 48px;
+  --lc-chip-height: 44px;
+  --lc-radius-field: 12px;
+  --lc-radius-card: 16px;
+  --lc-radius-sheet: 24px;
+  --lc-space-1: 8px;
+  --lc-space-2: 12px;
+  --lc-space-3: 16px;
+  --lc-space-4: 24px;
+  --lc-icon-filter-gold-bright: brightness(0) saturate(100%) invert(60%) sepia(14%) saturate(1241%) hue-rotate(2deg) brightness(96%) contrast(85%);
+  /* Recolors black-source PNG icons (chevrons, logout, etc.) to match the primary text tone. */
+  --lc-icon-filter-primary: brightness(0) invert(1);
+  --lc-icon-filter-primary-70: brightness(0) invert(1) opacity(0.7);
+
+  /* Dark-theme icon accents (category/action cards) */
+  --lc-icon-green: #34D399;
+  --lc-icon-green-bg: rgba(52, 211, 153, 0.12);
+  --lc-icon-orange: #FB923C;
+  --lc-icon-orange-bg: rgba(251, 146, 60, 0.12);
+  --lc-icon-purple: #C084FC;
+  --lc-icon-purple-bg: rgba(192, 132, 252, 0.12);
+  --lc-icon-blue: #60A5FA;
+  --lc-icon-blue-bg: rgba(96, 165, 250, 0.12);
+  --lc-icon-gold-bg: rgba(175, 145, 85, 0.12);
+  --lc-icon-coral: #F2917A;
+  --lc-icon-coral-bg: rgba(242, 145, 122, 0.14);
+
+  /* Solid (fully opaque) versions of the tints above — for icon circles that now sit
+     on top of a category's background photo (lc-home-action-icon, dash-cat-tile-icon),
+     where the translucent *-bg tints let the photo show through instead of reading as
+     a solid badge. */
+  --lc-icon-green-bg-solid: color-mix(in srgb, var(--lc-icon-green) 20%, var(--lc-dark-bg));
+  --lc-icon-orange-bg-solid: color-mix(in srgb, var(--lc-icon-orange) 20%, var(--lc-dark-bg));
+  --lc-icon-purple-bg-solid: color-mix(in srgb, var(--lc-icon-purple) 20%, var(--lc-dark-bg));
+  --lc-icon-blue-bg-solid: color-mix(in srgb, var(--lc-icon-blue) 20%, var(--lc-dark-bg));
+  --lc-icon-gold-bg-solid: color-mix(in srgb, var(--lc-gold-bright) 20%, var(--lc-dark-bg));
+
+  /* Benefit card tag pills */
+  --lc-tag-green-bg: rgba(16, 87, 61, 0.9);
+  --lc-tag-purple-bg: rgba(107, 33, 168, 0.9);
+
+  /* Base RGB triplet for subtle "lighten on dark surface" overlays (hover states,
+     faint card tints, dividers). Used as rgba(var(--lc-overlay-rgb), alpha) so every
+     such overlay flips to a darkening tint in light mode without touching its alpha. */
+  --lc-overlay-rgb: 255, 255, 255;
+
+  /* Membership pass card background (MyPass.js / PassDetails.js) — a themed
+     gradient rather than the plain shell surface, so it gets its own token. */
+  --lc-pass-card-bg:
+    radial-gradient(120% 90% at 100% 0%, rgba(52, 131, 73, 0.18), transparent 60%),
+    linear-gradient(155deg, #121712, #0a0a0a);
+
+  color-scheme: dark;
+}
+
+/* Light theme — flips the dark-surface tokens that components opt into via var().
+   Components still styled with hardcoded colors (not yet migrated to these tokens)
+   won't respond to this yet; that migration is a separate, larger pass. */
+:root[data-theme="light"] {
+  --lc-dark-bg: #FFFFFF;
+  --lc-dark-surface: #F5F5F5;
+  --lc-dark-surface-subtle: rgba(0, 0, 0, 0.04);
+  --lc-dark-text-primary: #0A0A0A;
+  --lc-dark-text-secondary: #535862;
+  --lc-border-dark: #E9EAEB;
+  --lc-icon-filter-primary: brightness(0) invert(0);
+  --lc-icon-filter-primary-70: brightness(0) invert(0) opacity(0.7);
+  --lc-overlay-rgb: 0, 0, 0;
+  --lc-tag-green-bg: #16A34A;
+  --lc-pass-card-bg:
+    radial-gradient(120% 90% at 100% 0%, rgba(52, 131, 73, 0.08), transparent 60%),
+    linear-gradient(155deg, #ffffff, #f3f5f3);
+
+  color-scheme: light;
+}
+
+/* !important: this class is applied to a <div> in place of an <img> (e.g. .lc-ld-hero-img,
+   .lc-ld-mini-deal-img), which set display:block/object-fit — those must not win here. */
+.lc-benefit-img-fallback {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--lc-dark-surface);
+  color: var(--lc-dark-text-secondary);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* iOS Safari auto-zooms the whole page on focus for any text input/select/
+   textarea under 16px — this is a browser behavior, not something a page can
+   turn off, so the only fix is making sure nothing renders smaller than that
+   on a real device. Individual components should still set 16px themselves
+   (clearer at the point of use); this is the safety net for anything that
+   doesn't, so the zoom bug can't quietly come back from some other field. */
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    /* !important is deliberate: any component-level class beats a bare
+       element selector on specificity alone, which would make this rule a
+       no-op for every styled input in the app — exactly the fields this is
+       meant to protect. The intent here is absolute ("never below 16px on
+       mobile"), not a style to be overridden. */
+    font-size: 16px !important;
+  }
+}
+
+body {
+  font-family: var(--lc-font);
+  background: #fff;
+  color: #000;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--lc-font);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* Sun/moon theme toggle — sits beside the language pill in Header.js */
+.lc-theme-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  color: var(--lc-dark-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.lc-theme-toggle:hover {
+  border-color: var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+
+/* Cart icon — sits beside the theme toggle whenever a location is open */
+.lc-header-cart-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--lc-border-dark);
+  background: transparent;
+  color: var(--lc-dark-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.lc-header-cart-btn:hover {
+  border-color: var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+
+@media (max-width: 1024px) {
+  .lc-header-mob-theme-toggle {
+    width: 32px;
+    height: 32px;
+  }
+}

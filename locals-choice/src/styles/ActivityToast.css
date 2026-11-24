@@ -1,0 +1,101 @@
+.act-toast-wrap {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  right: auto;
+  bottom: 88px;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 420px;
+  pointer-events: none;
+}
+
+.act-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lc-dark-surface);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: act-toast-in 0.25s ease-out;
+}
+
+@keyframes act-toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.act-toast-ico {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid;
+}
+
+.act-toast-ico--orange { background: rgba(251, 146, 60, 0.12); border-color: rgba(251, 146, 60, 0.4); color: var(--lc-icon-orange); }
+.act-toast-ico--green  { background: var(--lc-icon-green-bg); border-color: rgba(52, 211, 153, 0.4); color: var(--lc-icon-green); }
+.act-toast-ico--purple { background: var(--lc-icon-purple-bg); border-color: rgba(192, 132, 252, 0.4); color: var(--lc-icon-purple); }
+.act-toast-ico--blue   { background: var(--lc-icon-blue-bg); border-color: rgba(96, 165, 250, 0.4); color: var(--lc-icon-blue); }
+.act-toast-ico--gold   { background: rgba(244, 180, 26, 0.12); border-color: rgba(244, 180, 26, 0.4); color: var(--lc-gold-bright); }
+.act-toast-ico--red    { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.4); color: #f87171; }
+.act-toast-ico--neutral{ background: rgba(var(--lc-overlay-rgb), 0.06); border-color: var(--lc-dark-text-secondary); color: var(--lc-dark-text-secondary); }
+
+.act-toast-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.act-toast-title {
+  color: var(--lc-dark-text-primary);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.act-toast-desc {
+  color: var(--lc-dark-text-secondary);
+  font-size: 12px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.act-toast-close {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: var(--lc-dark-text-secondary);
+  cursor: pointer;
+}
+
+.act-toast-close:hover {
+  background: rgba(var(--lc-overlay-rgb), 0.08);
+  color: var(--lc-dark-text-primary);
+}
+
+/* ── Desktop: bottom-right, doesn't need to clear a bottom nav bar ── */
+@media (min-width: 1024px) {
+  .act-toast-wrap {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    transform: none;
+  }
+}

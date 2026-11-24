@@ -1,0 +1,130 @@
+/* ===================================================
+   LOCATION FOLLOW FIELDS — onboarding step 4
+   =================================================== */
+.lff-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+
+.lff-search-ico {
+  color: var(--lc-dark-text-secondary);
+  flex-shrink: 0;
+}
+
+.lff-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--lc-font);
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+}
+
+.lff-search input::placeholder {
+  color: var(--lc-dark-text-secondary);
+}
+
+.lff-label {
+  display: block;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--lc-dark-text-secondary);
+  margin-bottom: 10px;
+}
+
+/* Scrollable rather than paginated behind a "view all" button */
+.lff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.lff-loading {
+  padding: 14px 4px;
+  font-size: 13px;
+  color: var(--lc-dark-text-secondary);
+}
+
+.lff-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--lc-dark-surface-subtle);
+  border: 1px solid var(--lc-border-dark);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.lff-row-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.lff-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lff-row-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--lc-dark-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lff-row-city {
+  font-size: 12px;
+  color: var(--lc-dark-text-secondary);
+  margin-top: 2px;
+}
+
+.lff-toggle {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--lc-border-dark);
+  background: transparent;
+  color: var(--lc-dark-text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.lff-toggle:hover {
+  border-color: var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+}
+
+.lff-toggle--on {
+  background: var(--lc-gold-bright);
+  border-color: var(--lc-gold-bright);
+  color: var(--lc-black);
+}
+
+.lff-hint {
+  margin: 14px 2px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--lc-dark-text-secondary);
+}

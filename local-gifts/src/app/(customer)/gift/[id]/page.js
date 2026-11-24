@@ -1,0 +1,745 @@
+'use client';
+
+/**
+ * gift.offer / gift.value (spec §3, screens 002/003; mocks
+ * 002_02_Gift_Detail_Offer.png / 003_03_Gift_Detail_Value.png) — TASK 23
+ * Part G. ONE route, both type variants rendered conditionally by the real
+ * `gift.type` — matches customerRoutes.js's own consolidation note.
+ *
+ * VALUE RULE (spec's own emphasis): this page never shows a
+ * partial-redemption toggle and never splits "credit value" / "selling
+ * price" into separate inputs — read-only display only, price_cents IS
+ * value_cents for a Value gift (spec §6: "selling price = credit value in
+ * 1.0"), shown once, not twice.
+ *
+ * Direct user UI feedback addressed here: sticky PageHeader (was a
+ * floating-over-image back button that scrolled out of reach); a real
+ * desktop layout (image | content two-column at lg:, was a fixed
+ * max-w-md mobile strip stranded in empty space on a wide screen); no
+ * emoji in the CTA; terms shown as an expandable row.
+ *
+ * UXUI pack visual pass (Gift Detail "Offer and Value variants" mock) —
+ * phone: logo header with red save/share icons, a badge pill + "1/n"
+ * counter on the photo, big title, "business · city", rating + distance, a
+ * plain description, then EITHER the pink "What's included" panel (Offer)
+ * OR the amount chips + "freely spendable" panel (flexible Value), a list
+ * of icon info rows, and a sticky bottom bar with the price on the left and
+ * "Give as a gift" on the right. The mock's bar has no "For myself" action,
+ * but that's a real second checkout path (spec §5), so it stays as a
+ * secondary button at the end of the content. Every string now goes through
+ * `t()` (this page was English-only before).
+ *
+ * Disclosed gaps vs. the mock: the business logo beside the title and a
+ * "reservation recommended" row — no such data exists on a Gift/location in
+ * this schema, so neither is shown rather than invented.
+ */
+import { SavedForBanner } from '@/components/favorites/SavedForBanner';
+import { PhotoViewer } from '@/components/shared/PhotoViewer';
+import { GiftAttributeGroups } from '@/components/shared/GiftAttributeGroups';
+import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
+import { useState } from 'react';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { ConditionList } from '@/components/shared/ConditionList';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Heart, Share2, Calendar, CheckCircle2, Store, Home, ChevronRight, ChevronLeft,
+  ChevronDown, ImageOff, Check, AlertCircle, Gift, CreditCard, ShieldCheck, Loader2,
+} from 'lucide-react';
+import { lgCustomerApi } from '@/services/customerApi';
+import { useDiscoverStore } from '@/stores/discoverStore';
+import { useFavoriteToggle } from '@/hooks/useFavorites';
+import { GiftDeliveryCheck } from '@/components/gift/GiftDeliveryCheck';
+import { useLocalization } from '@/providers/LocalizationProvider';
+import { PageHeader } from '@/components/customer/PageHeader';
+import { GiftCard } from '@/components/discover/GiftCard';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { formatEuro } from '@/lib/formatCustomer';
+import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
+import { validAmountsCents, resolveAmountCents } from '@/lib/giftAmounts';
+import { MIN_GIFT_VALIDITY_DAYS } from '@/lib/constants/gifts';
+import { useTrackOnce } from '@/lib/tracking';
+import { useGive3Store } from '@/stores/give3Store';
+import { GiveMatchWhy } from '@/components/give3/Give3ResultCard';
+import { PurchaseOptionsPopup } from '@/components/checkout/PurchaseOptionsPopup';
+import { GIFT_SERVICE_FEE_CENTS, isMultiPersonSurprise } from '@/lib/constants/purchaseFlow';
+
+function useGiftDetail(id, preview = false) {
+  const referencePoint = useDiscoverStore((s) => s.referencePoint);
+  return useQuery({
+    queryKey: ['gift-detail', id, referencePoint?.lat, referencePoint?.lng, preview],
+    queryFn: () =>
+      lgCustomerApi
+        // `preview` = the owning business looking at its own unpublished Gift (Review #16): the
+        // backend only honours it for a signed-in member of that business.
+        .giftDetail(id, { lat: referencePoint?.lat, lng: referencePoint?.lng, allow_unavailable: 1, ...(preview ? { preview: 1 } : {}) })
+        .then((res) => res.data),
+    enabled: !!id,
+  });
+}
+
+function useAlternativeGifts(enabled) {
+  return useQuery({
+    queryKey: ['alternative-gifts'],
+    queryFn: () => lgCustomerApi.gifts({ limit: 4 }).then((res) => res.data?.gifts || []),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * UXUI pack §5 — the mock's swipeable multi-photo gallery with a "1/8"
+ * counter (migration 172's new `gifts.images` array). Falls back to the
+ * existing single-image behavior (`resolveGiftImageUrl`, which also
+ * covers the Value-gift auto-picked voucher artwork) whenever a gift has
+ * 0-1 real images — the counter/nav controls only render once there's
+ * actually more than one photo to page through.
+ */
+function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels }) {
+  const [index, setIndex] = useState(0);
+  const [viewer, setViewer] = useState(false); // Addendum 16 Nov (3): tap a photo for the large viewer
+  // Review #3 — a fixed-amount Value Gift always leads with its premium
+  // rendered voucher card; any extra merchant photos follow it.
+  const photos = images?.length ? images : voucherGift ? [] : fallbackUrl ? [fallbackUrl] : [];
+  const gallery = voucherGift ? [null, ...photos] : photos;
+
+  if (!gallery.length) {
+    return (
+      <div className="flex h-full flex-col gap-2 items-center justify-center text-muted-foreground/50">
+        <ImageOff className="size-12" />
+      </div>
+    );
+  }
+
+  const hasMultiple = gallery.length > 1;
+  const current = gallery[Math.min(index, gallery.length - 1)];
+
+  return (
+    <>
+      {current === null ? (
+        <VoucherFill gift={voucherGift} businessName={voucherGift.location?.name} />
+      ) : (
+        <button type="button" onClick={() => setViewer(true)} aria-label={labels?.open ?? 'View photo'} className="absolute inset-0 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary" data-testid="gift-photo-open">
+          <Image src={current} alt={alt} fill sizes="(min-width: 1024px) 500px, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized priority />
+        </button>
+      )}
+      {viewer && photos.length > 0 && (
+        <PhotoViewer photos={photos} startIndex={Math.max(0, photos.indexOf(current))} alt={alt} onClose={() => setViewer(false)} labels={labels} />
+      )}
+      {hasMultiple && (
+        <>
+          <button
+            type="button"
+            onClick={() => setIndex((i) => (i - 1 + gallery.length) % gallery.length)}
+            aria-label="Previous photo"
+            className="absolute left-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIndex((i) => (i + 1) % gallery.length)}
+            aria-label="Next photo"
+            className="absolute right-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+          <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+            {index + 1}/{gallery.length}
+          </span>
+        </>
+      )}
+    </>
+  );
+}
+
+/** "Alle voorwaarden": closed by default; holds the validity, use and redemption rules, the business's own conditions and the
+ * Gift's verified features (13 Nov master §06: full restrictions stay in this one collapsed row). */
+function TermsRow({ title, lines, conditions, attributes, featuresLabel }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div data-testid="gift-terms">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <ShieldCheck className="size-5 shrink-0 text-navy" aria-hidden="true" />
+        <span className="flex-1 text-[15px] font-bold text-navy">{title}</span>
+        <ChevronDown className={`size-4 shrink-0 text-navy transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="space-y-3 pb-3 pl-8 text-[13px] leading-relaxed text-muted-foreground" data-testid="gift-terms-body">
+          <ul className="list-disc space-y-1 pl-4">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+          {conditions && <ConditionList text={conditions} />}
+          {attributes?.length > 0 && <GiftAttributeGroups groups={attributes} heading={featuresLabel} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// One place that decides whether a Gift can be bought right now. Pure (no hooks), so it can be
+// evaluated safely for a gift that hasn't loaded yet.
+function getAvailability(gift) {
+  if (!gift) return { isExpired: false, isSoldOut: false, isInactive: false, isUnavailable: false };
+  const isExpired = Boolean(gift.end_date && new Date(gift.end_date) < new Date());
+  const isSoldOut = Boolean(gift.quantity_limit != null && gift.quantity_sold >= gift.quantity_limit);
+  const isInactive = Boolean(gift.status !== undefined && gift.status !== 'published') || gift.location?.active === false;
+  return { isExpired, isSoldOut, isInactive, isUnavailable: gift.is_available === false || isExpired || isSoldOut || isInactive };
+}
+
+/**
+ * Universal Purchase Flow (client brief 23 Nov 2026, mock 01): the two purchase options side by side, each with its ownership explanation.
+ * Left "Zelf ontvangen" (white, red border) = the buyer keeps and manages the Gift; right "Cadeau versturen" (solid red) = the recipient
+ * owns it. Both open the ONE personalisation popup (PurchaseOptionsPopup) for that option. Both are unusable until a Value Gift has a valid
+ * amount; while the checkout opens both lock so a double tap never starts two checkouts.
+ */
+function CtaPair({ t, disabled, unavailableLabel, going, onGo, withHints = false, selfHref = null, giveHref = null }) {
+  if (unavailableLabel) {
+    return <Button disabled className="h-13 w-full rounded-2xl text-base font-bold opacity-50" data-testid="gift-cta-unavailable">{unavailableLabel}</Button>;
+  }
+  const locked = disabled || !!going;
+  const base = 'relative flex h-13 w-full min-w-0 items-center justify-center gap-2 rounded-2xl px-2 text-[15px] font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
+  const off = 'pointer-events-none border-transparent bg-muted text-muted-foreground';
+  const item = (kind, label, on, hint, strong, href) => (
+    <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        aria-disabled={locked}
+        onClick={(e) => { if (locked) { e.preventDefault(); return; } onGo(kind, e); }}
+        className={`${base} ${disabled ? off : on} ${going && going !== kind ? 'opacity-60' : ''}`}
+        data-testid={`gift-cta-${kind}`}
+        data-checkout-href={href ?? undefined}
+      >
+        {going === kind && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+        <span className="truncate">{label}</span>
+      </button>
+      {withHints && (
+        <p className="mt-1.5 px-1 text-center text-[11px] leading-snug text-navy/80" data-testid={`gift-cta-${kind}-hint`}>
+          {hint} <strong className="font-bold text-navy">{strong}</strong>
+        </p>
+      )}
+    </div>
+  );
+  return (
+    <div className="flex items-start gap-2.5" aria-busy={!!going}>
+      {item('self', t('pf.cta.self', 'Receive it yourself'), 'border-2 border-primary bg-background text-primary hover:bg-accent/50', t('pf.cta.self_hint', ''), t('pf.cta.self_hint_strong', ''), selfHref)}
+      {item('give', t('pf.cta.send', 'Send as a gift'), 'border-2 border-primary bg-primary text-primary-foreground shadow-md hover:bg-primary/90', t('pf.cta.send_hint', ''), t('pf.cta.send_hint_strong', ''), giveHref)}
+    </div>
+  );
+}
+
+/** The mandatory Gift Service disclosed before checkout (brief correction 01: "disclose €1.99 and show €101.99 payable before video"). */
+function ServiceTotal({ t, priceCents }) {
+  if (priceCents == null) return null;
+  return (
+    <div className="flex items-end justify-between gap-3 px-1" data-testid="gift-service-total">
+      <div className="min-w-0">
+        <p className="text-[13px] font-bold text-navy">{t('pf.service', 'Gift Service')} <span data-testid="gift-service-fee">{formatEuro(GIFT_SERVICE_FEE_CENTS)}</span></p>
+        <p className="text-[13px] text-navy/80">{t('pf.total_to_pay', 'Total to pay')}</p>
+      </div>
+      <p className="text-xl font-extrabold text-primary" data-testid="gift-total-to-pay">{formatEuro(priceCents + GIFT_SERVICE_FEE_CENTS)}</p>
+    </div>
+  );
+}
+
+export default function GiftDetailPage() {
+  // TASK 25 fix: this Next.js version made the `params` PROP a Promise —
+  // reading `params.id` directly (the old pattern every page.js in this
+  // app was built with) now warns/fails, per AGENTS.md's own "not the
+  // Next.js you know" notice. `useParams()` is the documented CLIENT
+  // COMPONENT hook (node_modules/next/dist/docs/.../use-params.md) — every
+  // page here is already `'use client'`, so this is the correct fix, not
+  // `React.use(params)` (which would still need the prop threaded through).
+  const { id } = useParams();
+  // #67: opened from a Give result -> the same verified explanation as on that card (never recalculated here).
+  const giveMatch = useGive3Store((s) => (s.selectedGiftId === id ? s.selectedMatch : null));
+  const router = useRouter();
+  const { t, locale } = useLocalization();
+  const searchParams = useSearchParams();
+  const wantsPreview = searchParams.get('preview') === '1';
+  const amountParam = searchParams.get('amount');
+  const { data: gift, isLoading, error } = useGiftDetail(id, wantsPreview);
+  const { isFavorited, toggle } = useFavoriteToggle('gift', id);
+  // UXUI pack §5/§6 — a flexible Value gift's customer-chosen tile; lives
+  // here (not inside the gallery component) since both the price display
+  // AND the two CTA buttons need it. `Touched` only gates the inline
+  // error message (never silently redirects without a selection).
+  // Review #38 - every Value Gift opens with an amount preselected: the one clicked/advertised on the card (?amount=,
+  // only honoured when valid for this Gift), else its default. `pickedAmountCents` is the customer's own change.
+  const [pickedAmountCents, setPickedAmountCents] = useState(null);
+  const [selectedAmountTouched, setSelectedAmountTouched] = useState(false);
+  const [deliveryPc4, setDeliveryPc4] = useState(null); // Home Delivery: the server-confirmed PC4 inside the delivery area
+  // 26 Oct review (item 6): "Who is this Gift for?" is chosen on the detail page; one "Choose this Gift" button then goes on to checkout.
+  // UI-C03 (16 Nov): two direct actions in the sticky bar; `going` locks both while the first tap navigates (no duplicate orders).
+  const [going, setGoing] = useState(null);
+  const [popupMode, setPopupMode] = useState(null); // 'self' | 'send' while the purchase popup is open
+
+  // Hooks must run on every render, so this sits above the loading/error/not-found early returns
+  // below (it used to be called after them, which crashed the page with "Rendered more hooks
+  // than during the previous render" the moment the Gift finished loading).
+  const availability = getAvailability(gift);
+  const { data: fallbackAlts } = useAlternativeGifts(
+    Boolean(availability.isUnavailable && (!gift?.equivalent_alternatives || gift.equivalent_alternatives.length === 0))
+  );
+  useTrackOnce('gift_detail_viewed', { gift_id: gift?.id, gift_type: gift?.type, value_cents: gift?.price_cents, location_id: gift?.location_id }, !!gift && !wantsPreview); // tracking option B (+ Meta ViewContent)
+
+  if (isLoading) {
+    return (
+      <div className="bg-background pb-24 lg:pb-12">
+        <PageHeader onBack={() => router.back()} />
+        <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[1fr_480px] lg:gap-12 lg:px-8 lg:py-8">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <Skeleton className="aspect-video w-full rounded-none lg:aspect-square lg:rounded-3xl" />
+          </div>
+          <div className="space-y-8 p-5 lg:p-0">
+            <div className="space-y-4 pb-2">
+              <Skeleton className="h-8 w-3/4 max-w-[300px]" />
+              <Skeleton className="h-5 w-1/3 max-w-[150px]" />
+            </div>
+            <div className="space-y-3">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+            </div>
+            <Skeleton className="h-24 rounded-2xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    if (error?.status === 404 || error?.response?.status === 404) {
+      return (
+        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 p-6 text-center">
+          <p className="text-sm font-medium">{t('gift.detail.not_found', 'Gift not found')}</p>
+          <p className="text-sm text-muted-foreground">{t('gift.detail.not_found_sub', 'It may no longer be available.')}</p>
+          <Link href="/discover" className="text-sm text-primary underline">{t('gift.detail.back_to_discover', 'Back to Discover')}</Link>
+        </div>
+      );
+    }
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center">
+        <ErrorState title={t('gift.detail.load_error', 'Could not load Gift details')} />
+        <Link href="/discover" className="mt-4 text-sm text-primary underline">{t('gift.detail.back_to_discover', 'Back to Discover')}</Link>
+      </div>
+    );
+  }
+
+  if (!gift) {
+    return null;
+  }
+
+  const isOffer = gift.type === 'offer';
+  const title = gift.title_en || gift.title_nl;
+  // Review #51 - the Gift's own description, in the shown language (falls back to the other language if only one was written).
+  const description = (locale === 'nl' ? (gift.description_nl || gift.description_en) : (gift.description_en || gift.description_nl))?.trim() || null;
+  const conditions = gift.offer_conditions_en || gift.offer_conditions_nl;
+  const displayImageUrl = resolveGiftImageUrl(gift);
+  const inclusions = Array.isArray(gift.inclusions) ? gift.inclusions : [];
+  const placeName = gift.location?.name;
+  const cityName = gift.location?.city?.name;
+
+  // W03: what a buyer really gets, computeGiftExpiry's rule: at least 24 months, whatever an older Gift still stores. `end_date` closes the
+  // sale of a Gift and says nothing about how long a bought one stays valid, so it no longer shows as a validity date.
+  const validDays = Math.max(gift.validity_days ?? 0, MIN_GIFT_VALIDITY_DAYS);
+
+  // UXUI pack §5/§6 — a flexible Value gift (migration 172) has no single
+  // charged amount until the customer picks one here; `gift.price_cents`
+  // is only ever the lowest tier, for the "From €X" catalog-style display.
+  const isFlexible = !isOffer && gift.is_flexible_value;
+  const amountOptions = validAmountsCents(gift);
+  const selectedAmountCents = isOffer ? null : (pickedAmountCents != null && amountOptions.includes(pickedAmountCents) ? pickedAmountCents : resolveAmountCents(gift, amountParam));
+  const setSelectedAmountCents = setPickedAmountCents;
+  // Direct project-owner redesign — a flexible gift's real PRICE (what the
+  // customer pays) is the tile's face value PLUS this per-tier markup
+  // ("write 5, €25 sells for €30" — the merchant's own wizard input);
+  // never baked into `price_cents`/`value_cents` server-side (those stay
+  // the pure lowest-tier CREDIT value) — added live here instead, same
+  // single source of truth resolveGiftChargeAmountCents (backend) uses.
+  const markupCents = gift.flexible_markup_cents ?? 0;
+  // Client decision 11 Nov: the selected amount determines the voucher artwork - a multi-amount Gift shows the card of the chosen amount
+  // (its colour and value), not the generic "Flexibel" card. The old Flexible Voucher without enabled amounts keeps its own card.
+  const voucherVisualGift = isFlexible && selectedAmountCents && gift.enabled_value_cents?.length
+    ? { ...gift, is_flexible_value: false, value_cents: selectedAmountCents }
+    : gift;
+  const showAmountError = selectedAmountTouched && isFlexible && !selectedAmountCents;
+  const homeDelivery = gift.type === 'offer' ? gift.home_delivery ?? null : null;
+  const checkoutParams = new URLSearchParams();
+  if (isFlexible && selectedAmountCents) checkoutParams.set('amount', String(selectedAmountCents));
+  if (homeDelivery && deliveryPc4) checkoutParams.set('pc4', deliveryPc4);
+  const checkoutQuery = checkoutParams.toString() ? `?${checkoutParams.toString()}` : '';
+
+  const { isExpired, isSoldOut, isUnavailable } = availability;
+
+  const rawAlternatives = (gift.equivalent_alternatives && gift.equivalent_alternatives.length > 0)
+    ? gift.equivalent_alternatives
+    : (fallbackAlts || []);
+  const alternatives = rawAlternatives.filter((g) => g.id !== gift.id);
+
+  const ctaDisabled = isUnavailable || (isFlexible && !selectedAmountCents) || (!!homeDelivery && !deliveryPc4);
+
+  // Review 16 Oct #38: a Value Voucher shows ALL the business's vouchers as amount buttons (10 / 25 / 50 / 100 credit). The button
+  // shows the CREDIT the recipient gets (`value_cents`); when the voucher is sold for less than its credit (EUR 50 credit for EUR 45)
+  // the price is the caption. Tapping another button opens that voucher, so price, checkout and My Gifts always follow the amount chosen.
+  const creditCents = !isOffer && !isFlexible ? (gift.value_cents ?? gift.price_cents) : null;
+  const voucherButtons = !isOffer && !isFlexible
+    ? (gift.sibling_vouchers?.length ? gift.sibling_vouchers : [{ id: gift.id, value_cents: creditCents, price_cents: gift.price_cents }])
+    : null;
+
+  // What the customer pays, for the bar / desktop pill.
+  const priceCents = isFlexible
+    ? (selectedAmountCents ? selectedAmountCents + markupCents : null)
+    : gift.price_cents;
+  const fromPriceCents = gift.price_cents + markupCents;
+  function handleCtaClick(e) {
+    if (isUnavailable) {
+      e.preventDefault();
+      return;
+    }
+    if (isFlexible && !selectedAmountCents) {
+      e.preventDefault();
+      setSelectedAmountTouched(true);
+    }
+  }
+
+  // ---- ONE MASTER 13 Nov 2026 §06 (A2): the approved compact hierarchy - badge over a compact hero, business · city, title +
+  // one line, price or amount selector, three fact tiles, "Dit krijg je" (Offer), "Hoe wil je deze Gift gebruiken?", closed
+  // "Alle voorwaarden", "Bekijk [business]", fixed red "Kies deze Gift". Every fact below is derived from this Gift's own data.
+  const creditSelected = isFlexible ? selectedAmountCents : creditCents;
+  const localTitle = (locale === 'nl' ? (gift.title_nl || gift.title_en) : (gift.title_en || gift.title_nl)) || title;
+  const heading = isOffer ? localTitle : t('gift.a2.value_title', 'Gift Credit');
+  const subline = isOffer ? description : t('gift.a2.value_desc', 'To spend anywhere in the shop.');
+  const noAmounts = isFlexible && amountOptions.length === 0;
+  const amountChips = !isOffer
+    ? (isFlexible
+      ? amountOptions.map((cents) => ({ key: cents, cents, selected: selectedAmountCents === cents, onSelect: () => {
+        setSelectedAmountCents(cents); setSelectedAmountTouched(false);
+        // keep the choice in the URL so back navigation and a refresh return to the same amount
+        router.replace(`/gift/${gift.id}?amount=${cents}${wantsPreview ? '&preview=1' : ''}`, { scroll: false });
+      } }))
+      : (voucherButtons ?? []).map((v) => ({ key: v.id, cents: v.value_cents, selected: v.id === gift.id, onSelect: () => { if (v.id !== gift.id) router.replace(`/gift/${v.id}`, { scroll: false }); } })))
+    : [];
+  const chipCents = amountChips.map((c) => c.cents).filter((c) => c != null);
+  const rangeLabel = chipCents.length > 1 ? `${formatEuro(Math.min(...chipCents))} – ${formatEuro(Math.max(...chipCents))}` : null;
+  // Validity: at least 24 calendar months (computeGiftExpiry). Shown as "2 jaar geldig", never as a day count.
+  const validMonths = Math.round(validDays / 30.44);
+  const period = validMonths % 12 === 0
+    ? t('gift.a2.period_years', '{n} years').replace('{n}', validMonths / 12)
+    : t('gift.a2.period_months', '{n} months').replace('{n}', validMonths);
+  // Answer 16 (19 Nov 2026): "Waar te gebruiken?" shows only what this business really offers (locations.service_location; nothing set =
+  // the usual redemption at the business).
+  // #34 / #40 (24 Nov 2026): the business now ticks per Gift which usage options apply (within its Business Preferences); when it has,
+  // exactly those are shown, pickup included (a usage option only, no ordering). A Gift without its own choice keeps the business setting.
+  const serviceLocation = Array.isArray(gift.location?.service_location) ? gift.location.service_location : [];
+  const giftUsage = Array.isArray(gift.usage_options) && gift.usage_options.length ? gift.usage_options : null;
+  const usageLabel = (k) => ({ on_site: t('pf.usage.on_site', 'In store'), pickup: t('pf.usage.pickup', 'Pickup'), delivery: t('pf.usage.delivery', 'Delivery'), at_home: t('pf.usage.at_home', 'At home') }[k] ?? k);
+  const usableAtHome = giftUsage ? giftUsage.includes('at_home') : serviceLocation.includes('at_home');
+  const usableAtBusiness = giftUsage ? giftUsage.includes('on_site') : !serviceLocation.length || serviceLocation.includes('at_business');
+  const whereLabel = giftUsage
+    ? (giftUsage.length <= 2 ? giftUsage.map(usageLabel).join(' · ') : `${usageLabel(giftUsage[0])} +${giftUsage.length - 1}`)
+    : usableAtBusiness && usableAtHome ? t('gift.a2.fact_store_or_home', 'In store or at home') : usableAtHome ? t('gift.a2.fact_at_home', 'At home') : t('gift.a2.fact_in_store', 'In store');
+  const quickFacts = [
+    isOffer ? { icon: CheckCircle2, label: t('gift.a2.fact_once', 'Use once') } : { icon: CheckCircle2, label: t('gift.a2.fact_parts', 'Spend in parts') },
+    { icon: usableAtHome && !usableAtBusiness ? Home : Store, label: whereLabel },
+    { icon: Calendar, label: t('gift.a2.fact_valid', 'Valid {period}').replace('{period}', period) },
+  ];
+  const whatYouGet = isOffer ? inclusions.filter(Boolean) : [];
+  const termLines = [
+    t('gift.a2.term_valid', 'Valid for {period} after purchase.').replace('{period}', period),
+    isOffer ? t('gift.a2.term_once', 'You use this Gift in one visit; it cannot be used in parts.') : t('gift.a2.term_parts', 'Use the credit in one go or in parts; the rest stays available.'),
+    giftUsage
+      ? t('pf.usage.term', 'Use this Gift: {list}. Always show your digital Gift.').replace('{list}', giftUsage.map(usageLabel).join(', ').toLowerCase())
+      : usableAtHome && !usableAtBusiness
+        ? t('gift.a2.term_at_home', '{place} comes to you: show your digital Gift.').replace('{place}', placeName ?? '')
+        : t('gift.a2.term_in_store', 'Redeem at {place}: show your digital Gift.').replace('{place}', placeName ?? ''),
+    t('gift.a2.term_costs', 'You see the final price and any service fees before you pay.'),
+  ];
+
+  // 23 Nov 2026 purchase flow: a purchase option opens the one popup; its choice (guided / editor / none) goes to the existing checkout route.
+  function checkoutHref(kind, flow) {
+    const q = new URLSearchParams(checkoutParams);
+    q.set('flow', flow);
+    return `/checkout/${gift.id}/personalise/${kind === 'self' ? 'self' : 'now'}?${q.toString()}`;
+  }
+  const TypeIcon = isOffer ? Gift : CreditCard;
+
+  const ctaLabel = isUnavailable
+    ? (isSoldOut ? t('gift.card.sold_out', 'Sold Out') : isExpired ? t('gift.card.expired', 'Expired') : t('gift.detail.unavailable_cta', 'Currently unavailable'))
+    : `${t('gift.a2.cta', 'Choose this Gift')}${!isOffer && creditSelected ? ` · ${formatEuro(creditSelected)}` : ''}`;
+  // only when the price differs from the credit (a €50 credit sold for €45) - otherwise the two buttons speak for themselves
+  const ctaSub = !isOffer && priceCents != null && creditSelected != null && priceCents !== creditSelected
+    ? t('gift.a2.you_pay', 'You pay {price}').replace('{price}', formatEuro(priceCents)) : null;
+  const ctaPair = (
+    <CtaPair
+      t={t}
+      disabled={ctaDisabled}
+      unavailableLabel={isUnavailable ? ctaLabel : null}
+      going={going}
+      withHints
+      // the checkout route each option leads to (the popup adds its choice as ?flow=): Gift, amount and delivery postcode
+      selfHref={ctaDisabled ? null : `/checkout/${gift.id}/personalise/self${checkoutQuery}`}
+      giveHref={ctaDisabled ? null : `/checkout/${gift.id}/personalise/now${checkoutQuery}`}
+      onGo={(kind, e) => {
+        handleCtaClick(e);
+        if (e.defaultPrevented) return;
+        // #24 (24 Nov 2026): Cadeau versturen opens the personalization directly; Zelf ontvangen asks first only for a Surprise Gift
+        // for several people (the one case where showing a Gift Reveal to others makes sense); every other self-purchase goes to checkout.
+        if (kind === 'give') { setGoing('give'); router.push(checkoutHref('give', 'editor')); return; }
+        if (isMultiPersonSurprise(gift)) { setPopupMode('self'); return; }
+        setGoing('self');
+        router.push(checkoutHref('self', 'none'));
+      }}
+    />
+  );
+  const serviceTotal = !isUnavailable ? <ServiceTotal t={t} priceCents={priceCents} /> : null;
+  const popup = (
+    <PurchaseOptionsPopup
+      open={!!popupMode}
+      mode="self"
+      busy={going}
+      onClose={() => setPopupMode(null)}
+      onChoose={(flow) => { setGoing(flow); router.push(checkoutHref('self', flow)); }}
+    />
+  );
+
+  return (
+    <div className="bg-background pb-60 lg:pb-12">
+      <PageHeader
+        onBack={() => router.back()}
+        right={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => toggle().catch(() => {})}
+              aria-pressed={isFavorited}
+              aria-label={isFavorited ? t('place.header.remove_favorite', 'Remove from favorites') : t('place.header.save_favorite', 'Save to favorites')}
+              className="flex size-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent active:scale-95"
+            >
+              <Heart className={`size-5 ${isFavorited ? 'fill-primary' : ''}`} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigator.share?.({ title: heading, url: window.location.href }).catch(() => {})}
+              aria-label={t('place.header.share', 'Share')}
+              className="flex size-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent active:scale-95"
+            >
+              <Share2 className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        }
+      >
+        <Link href="/home" aria-label="LocalGifts, Home" className="inline-flex">
+          <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={217} height={66} className="h-8 w-auto object-contain mix-blend-multiply" />
+        </Link>
+      </PageHeader>
+      {gift.is_preview && (
+        <div role="status" className="mx-auto w-full max-w-6xl bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900 lg:px-8">
+          {t('gift.detail.preview_banner', 'Preview — only your business can see this. It is not published yet.')}
+        </div>
+      )}
+
+      <main className="mx-auto w-full max-w-6xl lg:px-8 lg:py-8">
+        <SavedForBanner giftId={gift.id} className="mx-4 mb-3 lg:mx-0" />
+        <div className="lg:grid lg:grid-cols-[1fr_480px] lg:gap-12">
+        {isUnavailable && (
+          <div className="mx-4 mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-xs lg:col-span-2 lg:mx-0">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden="true" />
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-amber-950">
+                  {t('gift.detail.unavailable_title', 'This gift is currently unavailable')}
+                </h2>
+                <p className="text-xs leading-relaxed text-amber-800">
+                  {isExpired
+                    ? t('gift.detail.unavailable_expired', 'This gift expired on {date} and can no longer be purchased.').replace('{date}', new Date(gift.end_date).toLocaleDateString(locale === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))
+                    : isSoldOut
+                      ? t('gift.detail.unavailable_sold_out', 'This gift is currently sold out.')
+                      : gift.availability_state === 'not_redeemable'
+                        ? t('gift.detail.unavailable_not_redeemable', 'This gift can no longer be bought or used. If you have a problem with a gift you own, contact support@localgifts.nl.')
+                        : gift.availability_state === 'stopped_for_sale'
+                          ? t('gift.detail.unavailable_stopped', 'This gift is not for sale right now. Gifts that were already bought can still be used.')
+                          : t('gift.detail.unavailable_inactive', 'This gift is currently inactive or no longer listed.')}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 1. Compact hero with the small type badge (phone ~2.4:1; desktop keeps the square photo column). */}
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="group relative mx-4 mt-1 aspect-[12/5] overflow-hidden rounded-2xl bg-muted lg:mx-0 lg:mt-0 lg:aspect-square lg:rounded-3xl lg:border lg:border-border/50 lg:shadow-md" data-testid="gift-hero">
+            <GiftImageGallery images={gift.images} fallbackUrl={displayImageUrl} alt={heading} voucherGift={isVoucherGift(gift) ? voucherVisualGift : null} labels={{ open: t('gift.photo.open', 'View photo'), close: t('gift.photo.close', 'Close'), prev: t('gift.photo.prev', 'Previous photo'), next: t('gift.photo.next', 'Next photo') }} />
+            {/* A voucher prints the business name top-left, so its type badge sits top-right (12 Nov live review); photos keep top-left. */}
+            <div className={`absolute top-2.5 ${isVoucherGift(gift) ? 'right-2.5' : 'left-2.5'}`} data-testid="gift-type-badge">
+              <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-primary shadow-sm">
+                <TypeIcon className="size-3.5" aria-hidden="true" />
+                {isOffer ? t('gift.detail.badge_offer', 'Surprise') : t('gift.detail.badge_value', 'Choice')}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3 px-4 pt-3 lg:space-y-4 lg:p-0">
+          {/* 2-3. Business · city, title, one line */}
+          <div>
+            {placeName && (
+              <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground" data-testid="gift-merchant">
+                <Store className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <Link href={`/place/${gift.location?.id}`} className="font-bold text-navy transition-colors hover:text-primary">{placeName}</Link>
+                {cityName && <span>· {cityName}</span>}
+              </p>
+            )}
+            <div className="mt-1 flex items-start justify-between gap-4">
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-3xl" data-testid="gift-title">{heading}</h1>
+              <p className="hidden shrink-0 rounded-2xl bg-accent px-4 py-2 text-2xl font-black text-primary lg:block">
+                {isFlexible && !selectedAmountCents ? (noAmounts ? '' : <span className="text-xl">{`${t('gift.detail.from', 'From')} ${formatEuro(fromPriceCents)}`}</span>) : formatEuro(priceCents)}
+              </p>
+            </div>
+            {subline && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[14px] leading-snug text-navy/80" data-testid="gift-description">{subline}</p>}
+            {giveMatch && <div className="mt-3" data-testid="gift-give-match"><GiveMatchWhy match={giveMatch} locale={locale} t={t} /></div>}
+          </div>
+
+          {/* 4. Price (Offer) or amount selector (Value) */}
+          {isOffer && (
+            <section className="flex items-center justify-between gap-3 rounded-2xl bg-accent px-5 py-3.5" data-testid="gift-price-box">
+              <p className="text-[32px] font-extrabold leading-none text-navy">{formatEuro(priceCents)}</p>
+              <div className="text-right">
+                <p className="text-[15px] font-bold text-primary">{t('gift.detail.badge_offer', 'Surprise')}</p>
+                <p className="text-xs text-navy/70">{t('gift.a2.one_time', 'Single use')}</p>
+              </div>
+            </section>
+          )}
+          {noAmounts && (
+            <p role="status" className="flex items-start gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-navy" data-testid="gift-no-amounts">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              {t('gift.a2.no_amounts', "This Gift can't be bought right now: the business hasn't set any amounts yet.")}
+            </p>
+          )}
+          {!isOffer && amountChips.length === 1 && (
+            <section className="flex items-center justify-between gap-3 rounded-2xl bg-accent px-5 py-3.5" data-testid="voucher-amount-fixed">
+              <p className="text-[32px] font-extrabold leading-none text-navy" data-testid={`amount-${amountChips[0].cents}`}>{formatEuro(amountChips[0].cents)}</p>
+              <p className="text-right text-[15px] font-bold text-primary">{t('gift.detail.badge_value', 'Choice')}</p>
+            </section>
+          )}
+          {!isOffer && amountChips.length > 1 && (
+            <section data-testid="voucher-amounts">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-extrabold text-navy">{t('gift.a2.choose_amount', 'Choose an amount')}</h2>
+                {rangeLabel && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-navy" data-testid="amount-range">{rangeLabel}</span>}
+              </div>
+              <div role="radiogroup" aria-label={t('gift.a2.choose_amount', 'Choose an amount')} className="mt-2 grid grid-cols-4 gap-2">
+                {amountChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={chip.selected}
+                    onClick={chip.onSelect}
+                    className={`relative flex h-12 items-center justify-center rounded-xl border bg-background px-1 text-base font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      chip.selected ? 'border-2 border-primary text-primary' : 'border-border text-navy hover:bg-muted/40'
+                    }`}
+                  >
+                    {chip.selected && <Check className="absolute right-1 top-1 size-3 stroke-[3]" aria-hidden="true" />}
+                    <span data-testid={`amount-${chip.cents}`}>{formatEuro(chip.cents)}</span>
+                  </button>
+                ))}
+              </div>
+              {showAmountError && (
+                <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                  <AlertCircle className="size-3.5" aria-hidden="true" /> {t('gift.detail.choose_amount_error', 'Please choose an amount to continue.')}
+                </p>
+              )}
+            </section>
+          )}
+          {!isOffer && !noAmounts && (
+            <div className="flex items-start gap-3 rounded-2xl bg-accent px-4 py-3" data-testid="gift-free-spend">
+              <CreditCard className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <p className="text-[15px] font-bold leading-tight text-navy">{t('gift.a2.free_spend_title', 'Free to spend')}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-navy/75">{t('gift.a2.free_spend_sub', 'The credit can be used in one go or in parts.')}</p>
+              </div>
+            </div>
+          )}
+
+          {/* 5. Three fact tiles */}
+          <div className="grid grid-cols-3 gap-2" data-testid="gift-chips">
+            {quickFacts.map((f) => (
+              <div key={f.label} className="flex flex-col items-center justify-center gap-1 rounded-xl bg-muted/70 px-1.5 py-2.5 text-center" data-testid="gift-fact">
+                <f.icon className="size-5 text-primary" aria-hidden="true" />
+                <span className="text-[12px] font-bold leading-tight text-navy">{f.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* 6. Dit krijg je (Offer, only with real included items) */}
+          {whatYouGet.length > 0 && (
+            <section data-testid="gift-what-you-get">
+              <h2 className="text-lg font-extrabold text-navy">{t('gift.a2.what_you_get', 'What you get')}</h2>
+              <ul className="mt-0.5 space-y-0.5 text-[14px] leading-snug text-navy/80">
+                {whatYouGet.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </section>
+          )}
+
+          {/* Home Delivery (16 Nov 2026): recipient PC4 check; "Kies deze Gift" waits for an eligible area. */}
+          {homeDelivery && !isUnavailable && <GiftDeliveryCheck giftId={gift.id} delivery={homeDelivery} onResult={setDeliveryPc4} />}
+
+          {/* 8-9. Alle voorwaarden (closed) + Bekijk [business] */}
+          <div className="divide-y divide-border border-y border-border">
+            <TermsRow title={t('gift.a2.all_terms', 'All terms')} lines={termLines} conditions={conditions} attributes={gift.attributes} featuresLabel={t('gift.a2.features', 'Features')} />
+            {gift.location?.id && (
+              <Link href={`/place/${gift.location.id}`} className="group flex items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="gift-view-place">
+                <Store className="size-5 shrink-0 text-navy" aria-hidden="true" />
+                <span className="flex-1 text-[15px] font-bold text-navy">{t('gift.a2.view_place', 'View {name}').replace('{name}', placeName ?? '')}</span>
+                <ChevronRight className="size-4 shrink-0 text-navy transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+
+          {/* Desktop: the same two actions as the phone bar. */}
+          <div className="hidden space-y-3 pt-1 lg:block" data-testid="gift-cta-desktop">
+            {ctaPair}
+            {ctaSub && <p className="text-center text-xs text-muted-foreground">{ctaSub}</p>}
+            {serviceTotal && <div className="border-t border-border pt-3">{serviceTotal}</div>}
+          </div>
+        </div>
+
+        </div>
+
+        {/* Equivalent Alternatives Section */}
+        {isUnavailable && alternatives.length > 0 && (
+          <section className="mt-8 border-t border-border px-4 pt-8 lg:px-0">
+            <div className="mb-4 space-y-1">
+              <h2 className="text-xl font-extrabold text-navy">
+                {t('gift.detail.alternatives_title', 'Equivalent Alternatives')}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {t('gift.detail.alternatives_sub', 'Check out these active gifts you can buy right now')}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {alternatives.map((altGift) => (
+                <GiftCard key={altGift.id} gift={altGift} />
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* 10. Sticky bar (23 Nov 2026 purchase flow): "Zelf ontvangen" + "Cadeau versturen" with their ownership line, then the Gift Service
+          and the total to pay. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 lg:hidden" data-testid="gift-cta">
+        {ctaPair}
+        {ctaSub && <p className="mt-1 truncate text-center text-xs text-navy/80" data-testid="gift-cta-sub">{ctaSub}</p>}
+        {serviceTotal && <div className="mt-2 border-t border-border pt-2">{serviceTotal}</div>}
+      </div>
+      {popup}
+    </div>
+  );
+}

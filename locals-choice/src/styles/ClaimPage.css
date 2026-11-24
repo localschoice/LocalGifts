@@ -1,0 +1,472 @@
+/* ===================================================
+   CLAIM PAGE — dark/gold theme, matches the rest of the app.
+   Standalone page (no header/footer), reached via a venue's QR code.
+   =================================================== */
+
+.lc-claim-page {
+  background: var(--lc-dark-bg);
+  min-height: 100vh;
+  width: 100%;
+  font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ── Brand bar ────────────────────────────────────── */
+
+.lc-claim-brand {
+  display: flex;
+  justify-content: center;
+  padding: 28px 20px 0;
+}
+
+.lc-claim-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lc-claim-logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--lc-gold-bright);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lc-claim-logo-mark img {
+  width: 22px;
+  height: 22px;
+  filter: brightness(0);
+  object-fit: contain;
+}
+
+.lc-claim-logo-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  letter-spacing: -0.01em;
+}
+
+/* ── Inner container ──────────────────────────────── */
+
+.lc-claim-inner {
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Location header ─────────────────────────────── */
+
+.lc-claim-header {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+.lc-claim-location-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--lc-icon-gold-bg);
+  border: 1px solid var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.lc-claim-location-name {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 6px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.lc-claim-location-city {
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+}
+
+/* ── CTA card (login / get pass) ──────────────────── */
+
+.lc-claim-cta-card {
+  background: var(--lc-dark-surface-subtle);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  border: 1px solid var(--lc-border-dark);
+}
+
+.lc-claim-cta-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--lc-icon-gold-bg);
+  color: var(--lc-gold-bright);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lc-claim-cta-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.lc-claim-cta-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.lc-claim-cta-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  line-height: 1.55;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+
+.lc-claim-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 14px 24px;
+  transition: opacity 0.15s, transform 0.15s;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+
+.lc-claim-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.lc-claim-btn--primary {
+  background: var(--lc-gold-bright);
+  color: #14110d;
+  width: 100%;
+}
+
+.lc-claim-btn--primary:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* ── Hint / section label ────────────────────────── */
+
+.lc-claim-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── Deals list ───────────────────────────────────── */
+
+.lc-claim-deals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lc-claim-deal-card {
+  background: var(--lc-dark-surface-subtle);
+  border-radius: 18px;
+  padding: 16px;
+  text-align: left;
+  border: 1px solid var(--lc-border-dark);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  transition: border-color 0.18s, transform 0.15s;
+  width: 100%;
+}
+
+/* Deals don't always have their own image from the API yet — BenefitImage
+   falls back to a placeholder icon (dark theme default already fits here). */
+.lc-claim-deal-img-wrap {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lc-claim-deal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lc-claim-deal-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lc-claim-deal-card:hover:not(:disabled) {
+  border-color: var(--lc-gold-bright);
+}
+
+.lc-claim-deal-card:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Benefit requires an active pass this customer doesn't have yet — still tappable,
+   just routes to /passes instead of submitting a claim. */
+.lc-claim-deal-card--locked {
+  background: rgba(var(--lc-overlay-rgb), 0.02);
+}
+
+.lc-claim-deal-card--locked .lc-claim-deal-cta {
+  color: var(--lc-dark-text-secondary);
+}
+
+/* Benefit already has a pending/accepted claim on this pass for its current
+   usage window — not tappable at all until that window resets (or, for a
+   rejected claim, immediately — rejected/expired claims never reach this state). */
+.lc-claim-deal-card--used {
+  background: rgba(var(--lc-overlay-rgb), 0.02);
+}
+
+.lc-claim-deal-card--used .lc-claim-deal-cta {
+  color: #FB923C;
+}
+
+.lc-claim-deal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lc-claim-deal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.lc-claim-deal-type-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--lc-gold-bright);
+  background: var(--lc-icon-gold-bg);
+  border: 1px solid rgba(244, 180, 26, 0.3);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lc-claim-deal-benefit {
+  font-size: 13.5px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.lc-claim-deal-cta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lc-gold-bright);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Error banner ─────────────────────────────────── */
+
+.lc-claim-error-banner {
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #F87171;
+  line-height: 1.5;
+}
+
+.lc-claim-error-banner a {
+  color: #F87171;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* ── Error state (full page) ──────────────────────── */
+
+.lc-claim-error-state {
+  text-align: center;
+  padding: 48px 0;
+}
+
+.lc-claim-error-state h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.lc-claim-error-state p {
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+}
+
+/* ── Success state ────────────────────────────────── */
+
+.lc-claim-success-wrap {
+  background:
+    radial-gradient(120% 90% at 80% 0%, rgba(244, 180, 26, 0.16), transparent 55%),
+    var(--lc-dark-surface-subtle);
+  border-radius: 24px;
+  padding: 44px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  border: 1px solid var(--lc-border-dark);
+  position: relative;
+  overflow: hidden;
+}
+
+.lc-claim-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.lc-claim-success-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--lc-icon-gold-bg);
+  border: 1px solid var(--lc-gold-bright);
+  color: var(--lc-gold-bright);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lc-claim-success-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--lc-icon-green-bg);
+  color: var(--lc-icon-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  line-height: 1;
+  animation: lc-claim-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes lc-claim-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.25); }
+  50%       { box-shadow: 0 0 0 18px rgba(52, 211, 153, 0.00); }
+}
+
+.lc-claim-success h2 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--lc-dark-text-primary);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.lc-claim-success p {
+  font-size: 14px;
+  color: var(--lc-dark-text-secondary);
+  margin: 0;
+  line-height: 1.65;
+  max-width: 28ch;
+}
+
+.lc-claim-success strong {
+  color: var(--lc-gold-bright);
+  font-weight: 700;
+}
+
+/* ── Skeletons ────────────────────────────────────── */
+
+.lc-claim-skeleton {
+  background: linear-gradient(90deg, var(--lc-dark-surface) 25%, var(--lc-dark-surface-subtle) 50%, var(--lc-dark-surface) 75%);
+  background-size: 200% 100%;
+  animation: lc-claim-shimmer 1.4s infinite;
+  border-radius: 18px;
+}
+
+.lc-claim-skeleton--title {
+  height: 70px;
+  border-radius: 10px;
+}
+
+.lc-claim-skeleton--card {
+  height: 110px;
+}
+
+@keyframes lc-claim-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Mobile ──────────────────────────────────────── */
+
+@media (max-width: 480px) {
+  .lc-claim-inner {
+    padding: 24px 16px 80px;
+  }
+
+  .lc-claim-location-name {
+    font-size: 26px;
+  }
+
+  .lc-claim-success-wrap {
+    padding: 36px 20px 32px;
+  }
+
+  .lc-claim-success h2 {
+    font-size: 24px;
+  }
+}

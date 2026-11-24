@@ -1,0 +1,11 @@
+.lc-skeleton {
+  background: linear-gradient(90deg, var(--lc-dark-surface) 25%, var(--lc-dark-surface-subtle) 50%, var(--lc-dark-surface) 75%);
+  background-size: 200% 100%;
+  animation: lc-skeleton-shimmer 1.4s infinite;
+  display: block;
+}
+
+@keyframes lc-skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

@@ -1,0 +1,34 @@
+{
+  "scenario": "pages",
+  "concurrency": 50,
+  "durationRequestedS": 15,
+  "wallSeconds": 15.351,
+  "endpoints": {
+    "page_home": {
+      "requests": 3235,
+      "errors": 0,
+      "errorRatePct": 0,
+      "avgMs": 116,
+      "p50Ms": 82.1,
+      "p90Ms": 147.8,
+      "p95Ms": 235.1,
+      "p99Ms": 965.3,
+      "maxMs": 2823.6
+    },
+    "page_give": {
+      "requests": 3235,
+      "errors": 0,
+      "errorRatePct": 0,
+      "avgMs": 113.3,
+      "p50Ms": 82.1,
+      "p90Ms": 153.1,
+      "p95Ms": 249.7,
+      "p99Ms": 865,
+      "maxMs": 1659.7
+    }
+  },
+  "totalRequests": 6470,
+  "totalErrors": 0,
+  "overallErrorRatePct": 0,
+  "throughputReqPerSec": 421.5
+}
