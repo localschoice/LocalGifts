@@ -56,6 +56,7 @@ import { RevealShareLinkCard } from '@/components/shared/RevealShareLinkCard';
 import { lgCustomerApi } from '@/services/customerApi';
 import { formatDateTime } from '@/lib/formatCustomer';
 import { CheckoutGiftSummary, CheckoutGiftSummarySkeleton } from './CheckoutGiftSummary';
+import { giftTitle as localizedGiftTitle } from '@/lib/giftTitle';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocalization } from '@/providers/LocalizationProvider';
 
@@ -90,7 +91,7 @@ function ThankYouScreenInner() {
   // comment).
   const alreadyPaid = searchParams.get('already') === '1';
   const router = useRouter();
-  const { t } = useLocalization();
+  const { t, locale } = useLocalization();
 
   const { data: status, refetch } = useQuery({
     queryKey: ['checkout-status', paymentId],
@@ -267,7 +268,7 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
   const sendDate = isScheduled && status.scheduled_at ? formatDateTime(status.scheduled_at) : t('checkout.thankyou.right_after_payment', 'Right after payment');
 
   const cardLabel = status.card_style === 'wrapped' ? t('checkout.card.wrapped', 'Wrapped Giftcard') : t('checkout.card.classic', 'Classic Giftcard');
-  const giftTitle = gift ? (gift.title_en || gift.title_nl) : null;
+  const giftTitle = gift ? localizedGiftTitle(gift, locale) || null : null; // was always English first, also on the NL page
   const myGiftsHref = isGift ? '/given' : '/my-gifts';
   const secondary = 'flex h-14 w-full items-center justify-center rounded-2xl bg-muted text-base font-bold text-navy transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 

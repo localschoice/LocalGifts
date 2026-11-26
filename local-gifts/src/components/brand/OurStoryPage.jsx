@@ -29,7 +29,8 @@ export function OurStoryPage() {
     <BrandPage page="story">
       <BrandHero
         image="/brand-pages/01/01_Hero.webp"
-        imagePosition="30% center"
+        imagePosition="75% center"
+        imagePositionLg="center 35%"
         pill={t('brand.story.pill')}
         title={t('brand.story.hero_title')}
         body={t('brand.story.hero_body')}

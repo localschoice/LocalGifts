@@ -312,7 +312,7 @@ export async function getReveal(req, res) {
       return res.status(200).json({
         status: reveal.status,
         gift_id_public: exposableGiftIdPublic(reveal, false),
-        voucher: deadSource ? buildVoucherPayload(deadSource, { viewerIsHolder: false }) : null,
+        voucher: deadSource ? buildVoucherPayload(deadSource, { viewerIsHolder: false, viewerIsPurchaser: reveal.is_gift === false }) : null,
         type: reveal.type,
         gift: reveal.gift,
         location: reveal.location,
@@ -341,7 +341,9 @@ export async function getReveal(req, res) {
     const voucherSource = await getVoucherSource(reveal.id);
     const qrBuffer = viewerIsSender || !isVoucherUsable(voucherSource) ? null : await generateLgGiftQRBuffer(qrCredential(voucherSource));
     const qrCodeBase64 = qrBuffer ? `data:image/png;base64,${qrBuffer.toString('base64')}` : null;
-    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: !viewerIsSender, qrDataUrl: qrCodeBase64 });
+    // "Toon waarde op de cadeaubon": the Reveal of a gift is the recipient's, so it never carries a Surprise's value (not even when the
+    // sender opens it: it shows what the recipient gets). Only a Self Receive Gift's Reveal is the purchaser's own.
+    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: !viewerIsSender, viewerIsPurchaser: reveal.is_gift === false, qrDataUrl: qrCodeBase64 });
 
     const redeemedAt = reveal.status === GIFT_INSTANCE_STATUS.REDEEMED
       ? (await getLatestRedemptionAt([reveal.id])).get(reveal.id) ?? null

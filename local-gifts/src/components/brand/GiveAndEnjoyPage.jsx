@@ -35,7 +35,8 @@ export function GiveAndEnjoyPage() {
     <BrandPage page="give">
       <BrandHero
         image="/brand-pages/02/01_Hero.webp"
-        imagePosition="60% center"
+        imagePosition="85% center"
+        imagePositionLg="center 40%"
         pill={t('brand.give.pill')}
         title={t('brand.give.hero_title')}
         body={t('brand.give.hero_body')}

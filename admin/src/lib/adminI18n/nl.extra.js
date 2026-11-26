@@ -220,4 +220,5 @@ export const extra = {
   "Delivery issue": "Probleem met bezorging",
   "Delivery completed": "Bezorging afgerond",
   "Order placed": "Bestelling geplaatst",
+  "Show value on voucher (buyer only)": "Waarde op de cadeaubon (alleen koper)",
 };

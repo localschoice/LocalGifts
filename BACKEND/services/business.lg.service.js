@@ -29,6 +29,34 @@ const GIFT_FIELDS = `
   usage_options
 `;
 
+// Gift Page V2 (migration 240): the optional Menu & Prijzen reference. Read and written next to GIFT_FIELDS, but tolerated while the column
+// does not exist yet (giftQuery below retries without it), so this release can go out before the migration is applied.
+// Same for "Toon waarde op de cadeaubon" (migration 242, Surprise only).
+const MENU_REF_FIELD = 'menu_photo_id';
+export const SHOW_VALUE_FIELD = 'show_value_on_voucher';
+const OPTIONAL_GIFT_COLUMNS = [MENU_REF_FIELD, SHOW_VALUE_FIELD];
+export const isMissingGiftColumn = (error, column) => !!error
+  && new RegExp(column).test(error.message ?? '')
+  && (error.code === '42703' || error.code === 'PGRST204' || /does not exist|schema cache/i.test(error.message ?? ''));
+export const isMissingMenuRefColumn = (error) => isMissingGiftColumn(error, MENU_REF_FIELD);
+const missingOptionalColumn = (error, columns = OPTIONAL_GIFT_COLUMNS) => columns.find((c) => isMissingGiftColumn(error, c)) ?? null;
+
+/**
+ * Runs a gifts query with the optional columns, and once more without each one that does not exist yet (before migrations 240 / 242). A
+ * failed statement wrote nothing, so the retry is safe for inserts and updates too. `build(fields, patch)` returns the Supabase query.
+ */
+async function giftQuery(build, patch) {
+  let optional = [...OPTIONAL_GIFT_COLUMNS];
+  let row = patch;
+  for (;;) {
+    const result = await build([GIFT_FIELDS.trim(), ...optional].join(', '), row);
+    const missing = missingOptionalColumn(result.error, optional);
+    if (!missing) return result;
+    optional = optional.filter((c) => c !== missing);
+    if (row) { const { [missing]: _ignored, ...rest } = row; row = rest; }
+  }
+}
+
 // `category` is handled separately by resolveCategoryFields() below, never
 // passed through as-is — see its own doc comment for why.
 const EDITABLE_FIELDS = [
@@ -48,6 +76,10 @@ const EDITABLE_FIELDS = [
   'delivery_enabled', 'allergens_nl', 'allergens_en',
   // #34 / #40 (migration 237): "Waar te gebruiken?" per Gift, checked against the business's own preferences (applyUsageOptions).
   'usage_options',
+  // Gift Page V2 (migration 240): optional Menu & Prijzen reference, one of this location's own menu photos (applyMenuPhotoReference).
+  'menu_photo_id',
+  // Client request 26 Nov 2026 (migration 242): Surprise only, print the t.w.v. on the voucher (for the purchaser only, lg.voucher.service.js).
+  'show_value_on_voucher',
 ];
 
 function pickEditable(body) {
@@ -69,6 +101,9 @@ function pickEditable(body) {
     out.together_terms_en = null;
   }
   if (out.delivery_enabled !== undefined) out.delivery_enabled = out.delivery_enabled === true;
+  if (out.show_value_on_voucher !== undefined) out.show_value_on_voucher = out.show_value_on_voucher === true;
+  // A Choice (value) Gift prints its own amount; the switch exists for a Surprise only.
+  if (out.type === 'value') out.show_value_on_voucher = false;
   return out;
 }
 
@@ -113,6 +148,26 @@ export async function applyUsageOptions(fields, locationId, { isAdmin = false } 
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Gift Page V2 (client pack 25 Nov 2026): the optional menu reference must be one of the Store Page menu photos of the Gift's OWN location
+ * (location_menu_photos). Null / '' = no preference. Anything else is refused with 400 invalid_menu_photo. Mutates `fields`.
+ */
+export async function applyMenuPhotoReference(fields, locationId) {
+  if (fields[MENU_REF_FIELD] === undefined) return;
+  const raw = fields[MENU_REF_FIELD];
+  if (raw === null || raw === '') { fields[MENU_REF_FIELD] = null; return; }
+  const invalid = () => Object.assign(new Error('This menu photo does not belong to this business.'), { status: 400, code: 'invalid_menu_photo' });
+  if (typeof raw !== 'string' || !UUID_RE.test(raw)) throw invalid();
+  const { data, error } = await supabaseAdmin
+    .from('location_menu_photos')
+    .select('id')
+    .eq('id', raw)
+    .eq('location_id', locationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw invalid();
+}
 
 /**
  * "Can be used for" — a merchant no longer picks their location's own MAIN
@@ -241,11 +296,11 @@ export async function getLocationById(locationId) {
 }
 
 export async function listGifts(locationId) {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await giftQuery((fields) => supabaseAdmin
     .from('gifts')
-    .select(GIFT_FIELDS)
+    .select(fields)
     .eq('location_id', locationId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false }));
 
   if (error) throw error;
   return data ?? [];
@@ -295,12 +350,12 @@ export async function getLatestReviewRequestsForGifts(giftIds) {
 }
 
 export async function getGiftByIdAndLocation(giftId, locationId) {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await giftQuery((fields) => supabaseAdmin
     .from('gifts')
-    .select(GIFT_FIELDS)
+    .select(fields)
     .eq('id', giftId)
     .eq('location_id', locationId)
-    .maybeSingle();
+    .maybeSingle());
 
   if (error) throw error;
   return data;
@@ -421,14 +476,15 @@ export async function createGift(locationId, body) {
   const editable = pickEditable(body);
   applyDeliveryRules(editable, body);
   await applyUsageOptions(editable, locationId);
+  await applyMenuPhotoReference(editable, locationId);
   normalizeAmounts(editable);
   normalizeReferenceValue(editable, { type: editable.type, priceCents: editable.price_cents });
 
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await giftQuery((fields, row) => supabaseAdmin
     .from('gifts')
-    .insert({ location_id: locationId, status: GIFT_STATUS.DRAFT, ...editable, ...categoryFields })
-    .select(GIFT_FIELDS)
-    .single();
+    .insert(row)
+    .select(fields)
+    .single(), { location_id: locationId, status: GIFT_STATUS.DRAFT, ...editable, ...categoryFields });
 
   if (error) throw error;
   return data;
@@ -588,6 +644,7 @@ export async function updateGift(giftId, locationId, body, { isAdmin = false } =
   const updateData = { ...pickEditable(body), ...categoryFields };
   applyDeliveryRules(updateData, body, await getGiftByIdAndLocation(giftId, locationId).catch(() => null));
   await applyUsageOptions(updateData, locationId, { isAdmin });
+  await applyMenuPhotoReference(updateData, locationId);
   if (updateData.enabled_value_cents !== undefined || updateData.flexible_markup_cents !== undefined) {
     const { data: curAmounts, error: amtErr } = await supabaseAdmin.from('gifts').select('type, flexible_markup_cents, enabled_value_cents').eq('id', giftId).eq('location_id', locationId).maybeSingle();
     if (amtErr) throw amtErr;
@@ -630,12 +687,20 @@ export async function updateGift(giftId, locationId, body, { isAdmin = false } =
   let restPatch = updateData;
   let changeRequest = null;
   if (!isAdmin && onboardingStatus === 'live' && owner?.partner_id) {
-    const { data: currentGift, error: currentErr } = await supabaseAdmin
+    const readReviewed = (fields) => supabaseAdmin
       .from('gifts')
-      .select(`status, ${REVIEWED_GIFT_FIELDS.join(', ')}`)
+      .select(`status, ${fields.join(', ')}`)
       .eq('id', giftId)
       .eq('location_id', locationId)
       .maybeSingle();
+    let reviewed = REVIEWED_GIFT_FIELDS;
+    let { data: currentGift, error: currentErr } = await readReviewed(reviewed);
+    for (let missing = missingOptionalColumn(currentErr); missing; missing = missingOptionalColumn(currentErr)) {
+      // before migration 240 / 242: nothing to stage for that column (it could never be applied)
+      reviewed = reviewed.filter((f) => f !== missing);
+      delete updateData[missing];
+      ({ data: currentGift, error: currentErr } = await readReviewed(reviewed));
+    }
     if (currentErr) throw currentErr;
     if (currentGift?.status === GIFT_STATUS.PUBLISHED || currentGift?.status === GIFT_STATUS.PAUSED) {
       ({ restPatch, changeRequest } = await stageOrMergeGiftChange(giftId, owner.partner_id, updateData, currentGift, { baseRequestId: body.pending_change_id }));
@@ -656,13 +721,11 @@ export async function updateGift(giftId, locationId, body, { isAdmin = false } =
     return { ...gift, pending_change_request: changeRequest };
   }
 
-  const write = (patch) => supabaseAdmin
-    .from('gifts')
-    .update(patch)
-    .eq('id', giftId)
-    .eq('location_id', locationId)
-    .select(GIFT_FIELDS)
-    .single();
+  const write = (patch) => giftQuery((fields, p) => {
+    const scoped = (q) => q.eq('id', giftId).eq('location_id', locationId);
+    // only the menu reference was left and its column does not exist yet (before migration 240): nothing to write, read the Gift back
+    return (Object.keys(p).length ? scoped(supabaseAdmin.from('gifts').update(p)).select(fields) : scoped(supabaseAdmin.from('gifts').select(fields))).single();
+  }, patch);
   let { data, error } = await write(restPatch);
   if (error && /translation_checked/.test(error.message ?? '')) {
     // migration 232 not applied yet: save without the A5 reset
@@ -875,13 +938,13 @@ export async function setGiftStatus(giftId, locationId, targetStatus, actor) {
     return { error: 'This Offer cannot be published yet: LocalGifts has to verify its value (t.w.v.) first.' };
   }
 
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await giftQuery((fields) => supabaseAdmin
     .from('gifts')
     .update({ status: targetStatus })
     .eq('id', giftId)
     .eq('location_id', locationId)
-    .select(GIFT_FIELDS)
-    .single();
+    .select(fields)
+    .single());
 
   if (error) throw error;
 
@@ -913,11 +976,11 @@ export async function duplicateGift(giftId, locationId, actor) {
   // A verification belongs to one Gift and a copy can be edited, so the copy starts unverified.
   const { id, quantity_sold, status, created_at, updated_at, reference_value_verified_at, ...rest } = existing;
 
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await giftQuery((fields, row) => supabaseAdmin
     .from('gifts')
-    .insert({ ...rest, location_id: locationId, status: GIFT_STATUS.DRAFT, quantity_sold: 0 })
-    .select(GIFT_FIELDS)
-    .single();
+    .insert(row)
+    .select(fields)
+    .single(), { ...rest, location_id: locationId, status: GIFT_STATUS.DRAFT, quantity_sold: 0 });
 
   if (error) throw error;
 

@@ -22,14 +22,41 @@
  * inline links (BottomNav is `lg:hidden`), and the header is always shown.
  */
 import Link from 'next/link';
+import { placeLabel } from '@/lib/storeAddress';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useLayoutEffect, useRef } from 'react';
 import { Search, Heart, MapPin, ChevronDown, CalendarHeart } from 'lucide-react';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { LOGGED_IN_TABS, LOGGED_OUT_TABS } from './BottomNav';
 import { CustomerLanguageToggle } from '@/components/shared/CustomerLanguageToggle';
+
+/**
+ * #36: keeps the place name whole in the header pill. When it does not fit at the pill's own font size (a long name on a narrow phone)
+ * the font steps down 1px at a time, to 11px at most; only then is it truncated. Re-measured on resize and when the place changes.
+ */
+function useFitText(text) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const fit = () => {
+      el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth && size > 11) {
+        size -= 1;
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.closest('header') ?? el);
+    return () => ro.disconnect();
+  }, [text]);
+  return ref;
+}
 
 export function TopNav() {
   const pathname = usePathname();
@@ -46,11 +73,14 @@ export function TopNav() {
   const isHome = pathname === '/home';
   const referenceLabel = useDiscoverStore((s) => s.referencePoint?.label);
   const hideOnPhone = pathname.startsWith('/give/');
+  // #36: the place only ("Haarlem"); no place yet (loading or the lookup failed): a neutral "Locatie" instead of a bare "…".
+  const place = placeLabel(referenceLabel);
+  const placeRef = useFitText(place);
 
   return (
-    <header className={`sticky top-0 z-20 h-14 items-center justify-between gap-3 bg-background px-4 lg:gap-6 lg:flex lg:h-16 lg:border-b lg:border-border lg:px-8 ${hideOnPhone ? 'hidden' : 'flex'}`}>
+    <header className={`sticky top-0 z-20 h-14 items-center justify-between gap-1 bg-background px-3 max-[339px]:gap-0.5 min-[360px]:gap-2 min-[360px]:px-4 sm:gap-3 lg:gap-6 lg:flex lg:h-16 lg:border-b lg:border-border lg:px-8 ${hideOnPhone ? 'hidden' : 'flex'}`}>
       <Link href="/home" className="flex shrink-0 items-center gap-2" aria-label="LocalGifts, Home">
-        <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={217} height={66} priority className="h-9 w-auto object-contain lg:h-10 mix-blend-multiply" />
+        <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={217} height={66} priority className="h-7 w-auto object-contain max-[370px]:h-6 max-[340px]:h-5 min-[400px]:h-8 sm:h-9 lg:h-10 mix-blend-multiply" />
       </Link>
 
       {/* Desktop nav — same destinations as the phone BottomNav */}
@@ -72,14 +102,15 @@ export function TopNav() {
         })}
       </nav>
 
-      <div className="flex min-w-0 items-center justify-end gap-1">
-        <CustomerLanguageToggle className="mr-1 shrink-0" />
+      <div className="flex min-w-0 items-center justify-end gap-0.5 sm:gap-1">
+        {/* #36: on phones (below 640 px) the NL | EN buttons, the calendar and the pill padding give up a few px so the place name fits */}
+        <CustomerLanguageToggle className="shrink-0 max-sm:[&>button]:px-1.5 sm:mr-1" />
         {!pathname.startsWith('/calendar') && (
           <Link
             href={session ? '/calendar' : '/sign-in?next=/calendar&from=calendar'}
             aria-label={t('profile.nav.calendar', 'Gift Calendar')}
             data-testid="nav-calendar"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-9 sm:size-10"
           >
             <CalendarHeart className="size-5" aria-hidden="true" />
           </Link>
@@ -87,11 +118,11 @@ export function TopNav() {
         {isHome && (
           <Link
             href="/discover/location"
-            className="flex h-10 min-w-0 max-w-[11rem] shrink items-center gap-1.5 rounded-full border border-border bg-background px-3 text-sm font-semibold shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:px-3.5"
+            title={place || undefined} data-testid="nav-location-pill" className={`flex h-10 min-w-0 max-w-[12rem] shrink items-center gap-0.5 rounded-full border border-border bg-background px-1.5 text-sm font-semibold max-[339px]:px-1 shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-1 sm:px-2.5 sm:gap-1.5 sm:px-3 lg:max-w-[14rem] lg:px-3.5`}
           >
-            <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">{referenceLabel ?? '…'}</span>
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <MapPin className="size-3.5 shrink-0 text-primary sm:size-4" aria-hidden="true" />
+            <span ref={placeRef} className={`min-w-0 truncate ${place ? '' : 'font-medium text-muted-foreground'}`} data-testid="nav-location-label">{place || t('preferences.location', 'Location')}</span>
+            <ChevronDown className="size-3 shrink-0 text-muted-foreground sm:size-3.5 sm:size-4" aria-hidden="true" />
           </Link>
         )}
         {isGiveStart && (

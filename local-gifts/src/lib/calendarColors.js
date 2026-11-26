@@ -1,35 +1,30 @@
 /**
- * Review-doc item 7 ("Gift Calendar") — direct user request: when a date has
- * multiple events, give them different colors. Hash-based (not
- * `Math.random()`) so a given event keeps the SAME color across renders/
- * reloads — a truly random color would flicker to a new one on every
- * remount, which reads as a bug, not the "different colors" effect asked for.
+ * Gift Calendar colours (client brief 26 Nov 2026): one colour per kind of entry, the same in the month view, the date details and the list.
+ *   Personal occasion  red   #C52222
+ *   Annual occasion    gold  #D69B32   (holidays and the customer's own annual occasions)
+ *   Standalone Gift    blue  #3985C6 while unopened, green #38966C once opened
+ * Literal class names (not built at runtime) so Tailwind generates them.
  */
-// `ringStrong` is a separate literal entry (not derived via a runtime
-// string replace on `ring`) so Tailwind's JIT content scanner — which
-// greps source files for literal class-name text, not runtime values —
-// actually generates the CSS for it. A `color.ring.replace('/20', '/40')`
-// at a call site would silently produce a class that was never generated.
-const PALETTE = [
-  { dot: 'bg-rose-500', text: 'text-rose-600', bg: 'bg-rose-500/10', ring: 'ring-rose-500/20', ringStrong: 'ring-rose-500/40' },
-  { dot: 'bg-amber-500', text: 'text-amber-600', bg: 'bg-amber-500/10', ring: 'ring-amber-500/20', ringStrong: 'ring-amber-500/40' },
-  { dot: 'bg-emerald-500', text: 'text-emerald-600', bg: 'bg-emerald-500/10', ring: 'ring-emerald-500/20', ringStrong: 'ring-emerald-500/40' },
-  { dot: 'bg-sky-500', text: 'text-sky-600', bg: 'bg-sky-500/10', ring: 'ring-sky-500/20', ringStrong: 'ring-sky-500/40' },
-  { dot: 'bg-violet-500', text: 'text-violet-600', bg: 'bg-violet-500/10', ring: 'ring-violet-500/20', ringStrong: 'ring-violet-500/40' },
-  { dot: 'bg-fuchsia-500', text: 'text-fuchsia-600', bg: 'bg-fuchsia-500/10', ring: 'ring-fuchsia-500/20', ringStrong: 'ring-fuchsia-500/40' },
-  { dot: 'bg-orange-500', text: 'text-orange-600', bg: 'bg-orange-500/10', ring: 'ring-orange-500/20', ringStrong: 'ring-orange-500/40' },
-];
+export const CAL_HEX = { personal: '#C52222', annual: '#D69B32', unopened: '#3985C6', opened: '#38966C' };
 
-function hashString(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i += 1) {
-    h = (h * 31 + str.charCodeAt(i)) | 0;
-  }
-  return Math.abs(h);
+const KIND = {
+  personal: { dot: 'bg-[#C52222]', text: 'text-[#C52222]', bg: 'bg-[#C52222]/10', ring: 'ring-[#C52222]/20', ringStrong: 'ring-[#C52222]/40' },
+  annual: { dot: 'bg-[#D69B32]', text: 'text-[#A9741B]', bg: 'bg-[#D69B32]/15', ring: 'ring-[#D69B32]/25', ringStrong: 'ring-[#D69B32]/45' },
+  unopened: { dot: 'bg-[#3985C6]', text: 'text-[#2F6FA6]', bg: 'bg-[#3985C6]/10', ring: 'ring-[#3985C6]/20', ringStrong: 'ring-[#3985C6]/40' },
+  opened: { dot: 'bg-[#38966C]', text: 'text-[#2E7D59]', bg: 'bg-[#38966C]/10', ring: 'ring-[#38966C]/20', ringStrong: 'ring-[#38966C]/40' },
+};
+
+/** "annual" for a holiday or the customer's own annual occasion (scope from the API), else "personal". */
+export function momentKind(moment) {
+  return moment?.type === 'holiday' || moment?.scope === 'annual' ? 'annual' : 'personal';
 }
 
-/** @param {{type: string, id: string|number}} moment */
+/** @param {{type: string, scope?: string}} moment */
 export function colorForMoment(moment) {
-  const key = `${moment.type}:${moment.id}`;
-  return PALETTE[hashString(key) % PALETTE.length];
+  return KIND[momentKind(moment)];
+}
+
+/** A Gift's colour: green once opened, blue before. */
+export function colorForGift(gift) {
+  return gift?.opened ? KIND.opened : KIND.unopened;
 }

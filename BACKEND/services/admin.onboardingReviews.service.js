@@ -362,6 +362,11 @@ export async function getOnboardingReviewDetail(partnerId) {
   if (subErr) throw subErr;
   if (auditErr) throw auditErr;
   const gift = giftResult.data;
+  if (gift) {
+    // "Toon waarde op de cadeaubon" (migration 242): its own read, so this page works before the column exists (then: off)
+    const { data: flag, error: flagErr } = await supabaseAdmin.from('gifts').select('show_value_on_voucher').eq('id', gift.id).maybeSingle();
+    gift.show_value_on_voucher = !flagErr && flag?.show_value_on_voucher === true;
+  }
   const auditHistory = await resolveOnboardingAuditLabels(auditRows ?? []);
 
   // The paid invoice this activation is based on — real reference/amount/

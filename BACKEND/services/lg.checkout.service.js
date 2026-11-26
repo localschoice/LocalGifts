@@ -614,11 +614,13 @@ export async function getGiftTemplateById(giftId) {
   // Pre-launch 50-point check #17 fix — `location:locations(name)` added
   // so the webhook handler can pass the real Business name into the
   // buyer's own purchase-confirmation email without a second query.
-  const { data, error } = await supabaseAdmin
-    .from('gifts')
-    .select('id, location_id, type, title_nl, title_en, description_nl, description_en, offer_conditions_nl, offer_conditions_en, inclusions, image_url, images, price_cents, value_cents, reference_value_cents, reference_value_verified_at, validity_days, end_date, is_flexible_value, flexible_markup_cents, location:locations(name, address, images, card_slogan_nl, card_slogan_en, city:cities(name))')
-    .eq('id', giftId)
-    .maybeSingle();
+  const fields = 'id, location_id, type, title_nl, title_en, description_nl, description_en, offer_conditions_nl, offer_conditions_en, inclusions, image_url, images, price_cents, value_cents, reference_value_cents, reference_value_verified_at, validity_days, end_date, is_flexible_value, flexible_markup_cents, location:locations(name, address, images, card_slogan_nl, card_slogan_en, city:cities(name))';
+  const read = (select) => supabaseAdmin.from('gifts').select(select).eq('id', giftId).maybeSingle();
+  // "Toon waarde op de cadeaubon" (migration 242) goes into the terms snapshot; read without it while the column does not exist yet (= off).
+  let { data, error } = await read(`${fields}, show_value_on_voucher`);
+  if (error && /show_value_on_voucher/.test(error.message ?? '') && (error.code === '42703' || error.code === 'PGRST204' || /does not exist|schema cache/i.test(error.message ?? ''))) {
+    ({ data, error } = await read(fields));
+  }
 
   if (error) throw error;
   return data;

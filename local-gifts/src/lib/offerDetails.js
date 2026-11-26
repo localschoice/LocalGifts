@@ -31,7 +31,9 @@
  * sensible defaults rather than crashing.
  */
 
-const PREFIX_PATTERN = /^For (\d+) people?\.\s*(Reservation required\.)?\s*\n?\n?/i;
+// "For 1 person." as well as "For 2 people." (composeOfferConditions writes both; the old pattern only read "people", so a 1-person
+// Surprise lost its count and reservation on edit and got the line twice).
+const PREFIX_PATTERN = /^For (\d+) (?:people|person)\.\s*(Reservation required\.)?\s*\n?\n?/i;
 
 /**
  * @param {string} rawText - the merchant's own optional-terms text
@@ -63,4 +65,29 @@ export function parseOfferConditions(text) {
     reservationRequired: !!match[2],
     restText: value.slice(match[0].length).trim(),
   };
+}
+
+// Gift Page fix (25 Nov 2026): older Gifts (and Gifts written outside the Maker) carry no "For N people." line, but their saved terms can
+// still say a reservation is needed ("Reserveren verplicht.", "Reservation required at least 3 days ahead."). A sentence counts when it
+// mentions reserving / booking and does not say it is optional, recommended or not needed.
+const RESERVATION_WORD = /reserv|\bboek(en|ing)\b|\bbook(ing|ed)?\b/i;
+const NOT_REQUIRED = /\b(geen|niet|zonder|optioneel|aanbevolen|aangeraden|mogelijk|kan|no|not|without|optional|recommended|advised|possible|can)\b/i;
+export function termsRequireReservation(text) {
+  return String(text ?? '')
+    .split(/[.;!\n]+/)
+    .some((sentence) => RESERVATION_WORD.test(sentence) && !NOT_REQUIRED.test(sentence));
+}
+
+/**
+ * The Gift's reservation status from its saved conditions (NL + EN): 'required' when the Maker line says so or the saved terms require it;
+ * 'none' only when the Maker line is present and says No (the Maker always writes the line for a Surprise); otherwise null = unknown, show
+ * nothing. `fromPrefix` tells whether the requirement is only in the Maker line (the terms then need their own "Reservation required." line).
+ */
+export function reservationStatus(...texts) {
+  const parsed = texts.map((t) => parseOfferConditions(t));
+  const prefixPresent = parsed.some((p) => p.peopleCount != null);
+  const prefixRequired = parsed.some((p) => p.reservationRequired);
+  const termsRequired = parsed.some((p) => termsRequireReservation(p.restText));
+  if (prefixRequired || termsRequired) return { status: 'required', fromPrefix: prefixRequired && !termsRequired };
+  return { status: prefixPresent ? 'none' : null, fromPrefix: false };
 }

@@ -147,6 +147,30 @@ for (const locale of ['nl', 'en']) {
       await ctx.close();
     }
 
+    // ── checkout fixes 25 Nov: Cadeau versturen without Gift Reveal (send + flow none), also at 320 px ──
+    for (const w of width === 390 ? [320, 390] : [width]) {
+      const wtag = `${locale} ${w}px`;
+      const { ctx, page, st, errs } = await open({ width: w, locale });
+      await page.goto(`${APP}/checkout/g-100/personalise/now?flow=none`, { waitUntil: 'networkidle' });
+      await page.locator('#recipientName').waitFor({ timeout: 20000 });
+      await page.fill('#recipientName', 'Sanne'); await page.fill('#recipientEmail', 'sanne@example.invalid'); await page.fill('#recipientEmailConfirm', 'sanne@example.invalid');
+      await page.locator('[data-testid=checkout-continue]:visible').first().click();
+      await page.waitForURL(/\/payment/, { timeout: 20000 });
+      await page.getByTestId('pay-review').waitFor({ timeout: 15000 });
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(sw <= 0, `${wtag} send without Gift Reveal: pay page has no horizontal scroll (${sw} px)`);
+      const title = locale === 'nl' ? 'Ontbijt voor twee' : 'Breakfast for two';
+      ok((await text(page, '[data-testid=review-gift-card]')).includes(title), `${wtag} pay page gift title in the page language`);
+      if (w >= 1024) ok((await text(page, '[data-testid=gift-summary-card]')).includes(title), `${wtag} order summary title in the page language`);
+      ok(st.patches.at(-1)?.personalisation_mode === 'none', `${wtag} send without Gift Reveal saved as "none"`);
+      // back arrow: the previous real step of this journey is the Recipient step
+      await (w < 1024 ? page.locator(`header button[aria-label="${locale === 'nl' ? 'Terug' : 'Back'}"]`).first() : page.getByTestId('pay-back')).click();
+      await page.locator('#recipientName').waitFor({ timeout: 20000 }).catch(() => {});
+      ok(page.url().includes('/personalise/now') && (await page.inputValue('#recipientName').catch(() => '')) === 'Sanne', `${wtag} pay back arrow -> the filled Recipient step (${page.url().replace(APP, '')})`);
+      ok(errs.length === 0, `${wtag} send-no-reveal: no page errors ${errs.slice(0, 2).join(' | ')}`);
+      await ctx.close();
+    }
+
     // ── #34 / #40: Gift page shows exactly the ticked options ──
     {
       const { ctx, page, errs } = await open({ width, locale, usage: ['on_site', 'pickup'] });
@@ -181,12 +205,12 @@ for (const locale of ['nl', 'en']) {
       await page.getByTestId('usage-pickup').check();
       await page.getByTestId('usage-on_site').uncheck();
       await page.getByTestId('usage-pickup').uncheck();
-      await page.getByRole('button', { name: locale === 'nl' ? /Bekijk preview/ : /View preview/ }).click();
+      await page.getByRole('button', { name: locale === 'nl' ? /Bekijk preview|Bekijk je Gift/ : /View preview|Preview your Gift/ }).click();
       ok(await page.getByTestId('usage-error').isVisible() && page.url().includes('/rules'), `${tag} #34 at least one option is required`);
       await page.getByTestId('usage-pickup').check();
       await page.getByTestId('usage-at_home').check();
       if (locale === 'nl') await page.screenshot({ path: `${SHOTS}/maker-usage-${locale}.png`, fullPage: true });
-      await page.getByRole('button', { name: locale === 'nl' ? /Bekijk preview/ : /View preview/ }).click();
+      await page.getByRole('button', { name: locale === 'nl' ? /Bekijk preview|Bekijk je Gift/ : /View preview|Preview your Gift/ }).click();
       await page.waitForURL(/\/preview/, { timeout: 15000 }).catch(() => {});
       ok(page.url().includes('/preview'), `${tag} #34 step 2 continues to the preview`);
       // back to step 2: the choice is kept; "Concept opslaan" saves the Gift as it is (during onboarding step 3 saves it automatically)

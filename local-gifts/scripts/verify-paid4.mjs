@@ -217,11 +217,12 @@ for (const locale of ['nl', 'en']) {
 // ── answer 16: "Waar te gebruiken?" only what the business really offers; never pickup / reservations ──
 for (const locale of ['nl', 'en']) {
   const { ctx, page, errs } = await open({ locale });
-  const want = locale === 'nl' ? { none: 'In de zaak', store: 'In de zaak', home: 'Aan huis', both: 'In de zaak of aan huis' } : { none: 'In store', store: 'In store', home: 'At home', both: 'In store or at home' };
+  // Gift Page V2 (25 Nov 2026): the modes are listed in the "Waar te gebruiken" block's subtitle (no longer a fact tile)
+  const want = locale === 'nl' ? { none: 'In de zaak', store: 'In de zaak', home: 'Aan huis', both: 'In de zaak · Aan huis' } : { none: 'In store', store: 'In store', home: 'At home', both: 'In store · At home' };
   for (const [k, label] of Object.entries(want)) {
     await page.goto(`${APP}/gift/g-where-${k}`, { waitUntil: 'networkidle' });
     await page.getByTestId('gift-title').waitFor({ timeout: 20000 });
-    const facts = await page.getByTestId('gift-fact').allInnerTexts();
+    const facts = [await page.locator('[data-testid=gift-panel-where] [data-panel-sub]').innerText()];
     ok(facts.map((x) => x.trim()).includes(label), `${locale} where-to-use (${k}): "${label}" (${facts.join(' | ')})`);
     const body = await page.locator('main').innerText();
     ok(!/afhalen|pickup|reserveren|make a reservation/i.test(body), `${locale} (${k}): no pickup / reservation feature shown`);

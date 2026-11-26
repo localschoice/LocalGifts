@@ -12,8 +12,9 @@
  */
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { GIFT_STATUS } from '../constants/localgifts.js';
+import { getStoreFacts, getFindHereLabels } from './lg.public.service.js';
 
-const LOCATION_FIELDS = 'id, name, category, description_nl, description_en, address, images, website, coordinates, contact, opening_hours, features, suitable_for, city:cities(name)';
+const LOCATION_FIELDS = 'id, name, category, description_nl, description_en, address, images, website, coordinates, contact, opening_hours, features, suitable_for, city:cities(name), main_category:main_categories(name, name_nl, slug, is_active)';
 const GIFT_FIELDS = 'id, location_id, type, status, title_nl, title_en, price_cents, value_cents, is_flexible_value, flexible_markup_cents, image_url';
 
 function previewLocation(row) {
@@ -89,10 +90,17 @@ export async function getStorePreview(partnerId) {
   if (saved.length === 0) return { state: 'no_saved_gift' };
 
   const location = locations.find((l) => l.id === saved[0].location_id) ?? locations[0];
+  // Store Page refinement V2: the preview shows the same three "Wat je hier kunt vinden" rows as the public page
+  let findHere = [];
+  try {
+    const { data: fh } = await supabaseAdmin.from('locations').select('find_here_option_ids').eq('id', location.id).maybeSingle();
+    findHere = await getFindHereLabels(fh?.find_here_option_ids ?? []);
+  } catch { findHere = []; }
+  const storeFacts = await getStoreFacts(location.id, { findHere, mainCategory: location.main_category ?? null });
   return {
     state: 'preview',
     onboarding_status: partner.onboarding_status,
-    business: previewLocation(location),
+    business: { ...previewLocation(location), store_facts: storeFacts },
     gifts: saved.filter((g) => g.location_id === location.id).map(previewGift),
   };
 }

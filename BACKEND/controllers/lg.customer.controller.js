@@ -110,7 +110,8 @@ export async function getMyGiftDetail(req, res) {
     ]);
 
     const qrCodeBase64 = qrBuffer ? `data:image/png;base64,${qrBuffer.toString('base64')}` : null;
-    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: true, qrDataUrl: qrCodeBase64 });
+    // a Self Receive Gift's holder is its purchaser; a received gift's holder is the recipient, who never sees a Surprise's value
+    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: true, viewerIsPurchaser: instance.is_gift === false, qrDataUrl: qrCodeBase64 });
 
     return res.status(200).json({
       ...instance,
@@ -187,7 +188,7 @@ export async function getGivenDetail(req, res) {
     // share again); for every other method the recipient's link/token never reaches the sender (Review #21).
     const { secure_token: secureToken, ...rest } = instance;
     const shareToken = instance.delivery_mode === 'share' ? secureToken : null;
-    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: false });
+    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: false, viewerIsPurchaser: true }); // the buyer's own view
     // A3: the sender sees delivery order progress (status + time) but never the recipient's address or phone.
     const deliveryOrders = await getDeliveryJourney(instance.id, { includePrivate: false }).catch(() => []);
     return res.status(200).json({ ...rest, voucher, share_token: shareToken, role: GIFT_ROLE.GIVEN, redemptions, reaction, delivery_orders: deliveryOrders });

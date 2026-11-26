@@ -69,9 +69,35 @@ export function buildTermsSnapshot(gift, location, { valueCents, priceCents }) {
       value_cents: gift.type === 'value' ? (valueCents ?? null) : null,
       price_cents: priceCents ?? null,
       reference_value_cents: referenceValueCents,
+      // Client request 26 Nov 2026 (migration 242): the business's "Toon waarde op de cadeaubon", frozen at purchase. Surprise only.
+      show_value_on_voucher: gift.type === 'offer' && gift.show_value_on_voucher === true,
     },
     theme,
   };
+}
+
+/**
+ * Gift Page V2 (25 Nov 2026, platform-wide): the t.w.v. line only shows when the verified value is HIGHER than what the Gift sold for (equal
+ * = hidden). The stored value and the voucher colour are untouched; only the printed line is gated. The sale price comes from the terms
+ * snapshot; an instance without one (issued before snapshots) keeps its value as before.
+ */
+function shownReferenceCents(instance, { viewerIsPurchaser = false } = {}) {
+  if (!valueShownTo(instance, { viewerIsPurchaser })) return null;
+  const ref = instance.reference_value_cents ?? null;
+  if (ref == null) return null;
+  const price = instance.terms_snapshot?.amounts?.price_cents;
+  return Number.isInteger(price) && ref <= price ? null : ref;
+}
+
+/**
+ * Client request 26 Nov 2026 ("Toon waarde op de cadeaubon", migration 242): a Surprise voucher prints its t.w.v. only when the business
+ * switched this on for the Gift AND the viewer is the purchaser (the buyer's Given view, or the buyer's own Self Receive Gift). The
+ * recipient of a gift never gets it: not in the Reveal, not on their voucher, not on the terms page. The choice is read from the terms
+ * snapshot, so a later edit of the Gift never changes a sold voucher; an instance without it (sold before this release) counts as off.
+ * The voucher colour is not affected (instanceTheme reads the stored value).
+ */
+export function valueShownTo(instance, { viewerIsPurchaser = false } = {}) {
+  return viewerIsPurchaser === true && instance?.terms_snapshot?.amounts?.show_value_on_voucher === true;
 }
 
 /** Purchased facts for one instance: its snapshot, or the live rows for a Gift issued before snapshots existed. */
@@ -134,9 +160,10 @@ export function isVoucherUsable(instance) {
 
 /**
  * @param {object} instance - getVoucherSource shape
- * @param {{viewerIsHolder: boolean, qrDataUrl?: string|null}} opts - only the holder ever gets a code or QR, and only while usable
+ * @param {{viewerIsHolder: boolean, viewerIsPurchaser?: boolean, qrDataUrl?: string|null}} opts - only the holder ever gets a code or QR,
+ *   and only while usable; only the purchaser can ever get a Surprise's t.w.v. (valueShownTo)
  */
-export function buildVoucherPayload(instance, { viewerIsHolder, qrDataUrl = null }) {
+export function buildVoucherPayload(instance, { viewerIsHolder, viewerIsPurchaser = false, qrDataUrl = null }) {
   const facts = purchasedFacts(instance);
   const { status, reason } = instanceStatus(instance);
   const legacy = !instance.gift_code;
@@ -157,7 +184,7 @@ export function buildVoucherPayload(instance, { viewerIsHolder, qrDataUrl = null
     title_en: facts.title_en,
     original_cents: isValue ? (instance.value_cents ?? null) : null,
     remaining_cents: isValue ? (instance.balance_cents ?? null) : null,
-    reference_value_cents: isValue ? null : (instance.reference_value_cents ?? null),
+    reference_value_cents: isValue ? null : shownReferenceCents(instance, { viewerIsPurchaser }),
     issued_at: instance.delivered_at ?? instance.created_at ?? null,
     expires_at: instance.expires_at ?? null,
     // An older Gift's gift_id_public IS its redemption code, so a non-holder must not get it, not even as "the ID".
@@ -174,7 +201,7 @@ export function buildVoucherPayload(instance, { viewerIsHolder, qrDataUrl = null
 }
 
 const VOUCHER_SOURCE_FIELDS = `
-  id, type, status, gift_id_public, gift_code, redemption_token, voucher_theme, value_cents, balance_cents, reference_value_cents,
+  id, type, status, is_gift, gift_id_public, gift_code, redemption_token, voucher_theme, value_cents, balance_cents, reference_value_cents,
   terms_snapshot, terms_snapshot_version, terms_token, refund_lock, expires_at, delivered_at, created_at,
   gift:gifts(title_nl, title_en, description_nl, description_en, offer_conditions_nl, offer_conditions_en, inclusions, image_url, images, availability_state),
   location:locations(name, address, images, card_slogan_nl, card_slogan_en, availability_state, city:cities(name))
@@ -230,7 +257,9 @@ export async function getPurchasedTerms(termsToken) {
     },
     theme: instanceTheme(instance),
     original_cents: isValue ? (instance.value_cents ?? null) : null,
-    reference_value_cents: isValue ? null : (instance.reference_value_cents ?? null),
+    // The card's link has no viewer: anyone holding a gift's voucher (the recipient) can open it, so only a Self Receive Gift's purchaser
+    // (who is also the holder) can see the value here.
+    reference_value_cents: isValue ? null : shownReferenceCents(instance, { viewerIsPurchaser: instance.is_gift === false }),
     status,
     status_reason: reason,
     remaining_cents: isValue ? (instance.balance_cents ?? null) : null,

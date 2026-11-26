@@ -70,7 +70,7 @@ async function main() {
     await page.goto(`${BASE}${path}`);
     await page.waitForTimeout(1500); // let the business-check query resolve
     const bodyText = await page.locator('body').innerText();
-    const showsBlockScreen = bodyText.includes("You're signed in as a Localgifts business account");
+    const showsBlockScreen = /signed in as a LocalGifts business account|ingelogd als zaak op LocalGifts/.test(bodyText);
     const showsNormalShell = await page.locator('nav').count() > 0 && !showsBlockScreen;
     check(`${path}: shows the business-account block screen, not the normal customer shell`, showsBlockScreen, bodyText.slice(0, 200));
     check(`${path}: does NOT render the customer bottom nav`, !showsNormalShell);
@@ -79,7 +79,7 @@ async function main() {
   console.log('\n── Part B2: "Go to Business Dashboard" button actually navigates there ──');
   await page.goto(`${BASE}/discover`);
   await page.waitForTimeout(1500);
-  await page.getByRole('link', { name: /go to business dashboard/i }).click();
+  await page.getByRole('link', { name: /go to business dashboard|naar je zakelijke dashboard/i }).click();
   await page.waitForURL((url) => url.pathname.startsWith('/business'), { timeout: 10000 });
   check('Clicking "Go to Business Dashboard" from the block screen lands on /business', page.url().includes('/business'), page.url());
 

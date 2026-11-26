@@ -29,7 +29,8 @@ function initialGifts() {
     { ...baseGift, id: 'd2', status: 'draft', title_nl: 'Brunch compleet', title_en: 'Brunch compleet', price_cents: 4000, reference_value_cents: 5000, offer_conditions_nl: 'For 2 people.\n\nAlleen in het weekend' },
   ];
 }
-const REQUESTS = [
+// built per request: the deadlines are minutes from now, and the suite runs longer than that
+const REQUESTS = () => [
   { id: 'q-late', gift: { public_id: 'LG-AAA111', title_nl: 'Thuismenu', title_en: 'Home menu' }, status: 'requested', expires_at: iso(12), preferred_date: dayPlus(2), window_start: '17:00', window_end: '19:00', full_postcode: '1017 CJ', house_number: '1', phone: '0611111111', gift_instance_id: 'i1' },
   { id: 'q-soon', gift: { public_id: 'LG-BBB222', title_nl: 'Thuismenu', title_en: 'Home menu' }, status: 'requested', expires_at: iso(4), preferred_date: dayPlus(2), window_start: '19:00', window_end: '21:00', full_postcode: '1017 CJ', house_number: '2', phone: '0622222222', gift_instance_id: 'i2' },
   { id: 'q-conf', status: 'confirmed', expires_at: iso(-30), preferred_date: dayPlus(3), window_start: '17:00', window_end: '19:00', full_postcode: '1017 CJ', house_number: '3', phone: '0633333333', gift_instance_id: 'i3' },
@@ -72,7 +73,7 @@ async function open({ width, locale, empty = false, createDelayMs = 0, deliveryE
     }
     const pub = p.match(new RegExp(`^${L}/lg/gifts/([a-z0-9]+)/publish$`));
     if (pub) { const g = state.gifts.find((x) => x.id === pub[1]); if (g) g.review_request = { id: 'new', status: 'pending' }; await new Promise((r) => setTimeout(r, 300)); return json({ review_requested: true, gift: g }); }
-    if (p === `${L}/lg/delivery-requests`) return json({ requests: empty ? [] : REQUESTS, server_now: new Date().toISOString() });
+    if (p === `${L}/lg/delivery-requests`) return json({ requests: empty ? [] : REQUESTS(), server_now: new Date().toISOString() });
     if (p === `${L}/lg/delivery-settings`) return json({ available: true, settings: { location_id: 'loc-1', enabled: deliveryEnabled, pc4_areas: [], delivery_days: [], delivery_windows: [], min_notice_hours: 24 } });
     if (p === `${L}/lg/dashboard`) return json(empty ? { ...DASH, recent_sales: [], attention_required: { delivery_failed_count: 0 } } : DASH);
     if (p.startsWith(`${L}/lg/sales`)) return json({ sales: [], total: 0, page: 1, summary: {} });
@@ -89,8 +90,8 @@ const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollW
 const go = async (page, path) => { await page.goto(`${APP}${path}`, { waitUntil: 'domcontentloaded', timeout: 90000 }); await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(300); };
 
 const T = {
-  nl: { orders: 'Bestellingen', order: '1 bestelling vraagt actie', viewOrder: 'Bekijk bestelling', tabs: ['Home', 'Gifts', 'Scan', 'Verkopen', 'Meer'], urgent: 'Nu te doen', clear: 'Niets dringends', giftTabs: ['Actief', 'Concepten', 'In beoordeling'], save: 'Concept opslaan', cont: 'Verder bewerken', untitled: 'Naamloos concept', more: ['Menu & Prijzen', 'Zaakgegevens', 'Zaakvoorkeuren', 'Thuisbezorging', 'Meldingen', 'Account', 'Hulp'], manual: 'code' },
-  en: { orders: 'Orders', order: '1 order needs action', viewOrder: 'View order', tabs: ['Home', 'Gifts', 'Scan', 'Sales', 'More'], urgent: 'To do now', clear: 'Nothing urgent', giftTabs: ['Active', 'Drafts', 'In review'], save: 'Save draft', cont: 'Continue editing', untitled: 'Untitled draft', more: ['Menu & Prices', 'Business details', 'Business preferences', 'Home delivery', 'Notifications', 'Account', 'Help'], manual: 'code' },
+  nl: { orders: 'Bestellingen', order: '1 bestelling vraagt actie', viewOrder: 'Bekijk bestelling', tabs: ['Home', 'Gifts', 'Scan', 'Verkopen', 'Meer'], urgent: 'Nu te doen', clear: 'Niets dringends', giftTabs: ['Actief', 'Concepten', 'In beoordeling'], save: 'Concept opslaan', cont: 'Verder bewerken', untitled: 'Naamloos concept', more: ['Zaakgegevens', 'Fotogalerij beheren', 'Menu & Prijzen', 'Openingstijden', 'Zaakvoorkeuren', 'Thuisbezorging'], manual: 'code' },
+  en: { orders: 'Orders', order: '1 order needs action', viewOrder: 'View order', tabs: ['Home', 'Gifts', 'Scan', 'Sales', 'More'], urgent: 'To do now', clear: 'Nothing urgent', giftTabs: ['Active', 'Drafts', 'In review'], save: 'Save draft', cont: 'Continue editing', untitled: 'Untitled draft', more: ['Business details', 'Manage photo gallery', 'Menu & Prices', 'Opening hours', 'Business preferences', 'Home delivery'], manual: 'code' },
 };
 
 const WIDTHS = (process.env.WIDTHS || '375,390,430,1280').split(',').map(Number);
@@ -148,15 +149,16 @@ for (const width of WIDTHS) {
       await e.ctx.close();
     }
 
-    // ── Task 2: Meer destinations ──
+    // ── Task 2: Meer destinations (grouped since the 26 Nov Business Center refinement; verify-business-center.mjs covers the rest) ──
     {
       const { ctx, page, errs } = await open({ width, locale });
       await go(page, '/business/more');
-      await page.getByTestId('more-main').waitFor({ timeout: 15000 }).catch(() => {});
-      const main = (await page.getByTestId('more-main').locator('[data-testid=more-item]').allInnerTexts()).map((s) => s.trim());
-      ok(JSON.stringify(main) === JSON.stringify(L.more), `${tag} Meer lists ${main.join(' | ')}`);
-      const other = await page.getByTestId('more-other').locator('[data-testid=more-item]').count();
-      ok(other >= 7, `${tag} other existing destinations kept (${other})`);
+      await page.getByTestId('more-management').waitFor({ timeout: 15000 }).catch(() => {});
+      const main = (await page.getByTestId('more-management').locator('[data-testid=more-item]').allInnerTexts()).map((s) => s.trim());
+      ok(JSON.stringify(main) === JSON.stringify(L.more), `${tag} Zaakbeheer lists ${main.join(' | ')}`);
+      const other = await page.locator('[data-testid=more-item]').count();
+      ok(other >= 14, `${tag} all existing destinations kept (${other})`);
+      const ops = (await page.getByTestId('more-operations').locator('[data-testid=more-item]').allInnerTexts()).map((x) => x.trim());
       const hrefs = await page.locator('[data-testid=more-item]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
       await page.screenshot({ path: `${SHOTS}/more-${width}-${locale}.png`, fullPage: true });
       if (width === 375 || width === 1280) {
@@ -173,12 +175,12 @@ for (const width of WIDTHS) {
       await ctx.close();
       const d = await open({ width, locale, deliveryEnabled: true });
       await go(d.page, '/business/more');
-      await d.page.getByTestId('more-main').waitFor({ timeout: 15000 }).catch(() => {});
+      await d.page.getByTestId('more-operations').waitFor({ timeout: 15000 }).catch(() => {});
       await d.page.waitForTimeout(500);
-      const withOrders = (await d.page.getByTestId('more-main').locator('[data-testid=more-item]').allInnerTexts()).map((x) => x.trim());
-      const ordersHref = await d.page.getByTestId('more-main').locator('[data-testid=more-item]').first().getAttribute('href');
+      const withOrders = (await d.page.getByTestId('more-operations').locator('[data-testid=more-item]').allInnerTexts()).map((x) => x.trim());
+      const ordersHref = await d.page.getByTestId('more-operations').locator('[data-testid=more-item]').first().getAttribute('href');
       ok(withOrders[0] === L.orders && ordersHref === '/business/orders', `${tag} delivery on: "${L.orders}" first in Meer (${withOrders[0]} -> ${ordersHref})`);
-      ok(!main.includes(L.orders), `${tag} delivery off: no "${L.orders}" in Meer`);
+      ok(!ops.includes(L.orders), `${tag} delivery off: no "${L.orders}" in Meer`);
       await d.ctx.close();
     }
 

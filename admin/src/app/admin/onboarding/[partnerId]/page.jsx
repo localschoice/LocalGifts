@@ -910,6 +910,7 @@ export default function OnboardingReviewDetailPage() {
                 {gift.type === "value" && (
                   <Row label="Value" value={gift.value_cents != null ? `€${(gift.value_cents / 100).toFixed(2)}` : null} changed={giftChanged("value_cents")} />
                 )}
+                {gift.type === "offer" && <Row label="Show value on voucher (buyer only)" value={gift.show_value_on_voucher ? "Yes" : "No"} />}
                 <Row label="Validity (days)" value={gift.validity_days} changed={giftChanged("validity_days")} />
                 <Row label="End date" value={gift.end_date ? formatDateOnly(gift.end_date) : "—"} changed={giftChanged("end_date")} />
                 <Row label="Status" value={gift.status} />

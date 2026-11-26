@@ -104,7 +104,7 @@ export default function GiftChangesQueuePage() {
                   className="grid w-full grid-cols-[1.4fr_1fr_1fr_140px] items-center gap-3 px-5 py-3.5 text-left cursor-pointer hover:bg-surface-muted transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-charcoal">{r.gift?.title_en ?? r.gift?.title_nl ?? "Gift"}</p>
+                    <p className="truncate text-sm font-medium text-charcoal">{r.gift?.title_en || r.gift?.title_nl || "Gift"}</p>
                     <p className="truncate text-xs text-muted-fg">{r.gift?.location?.name ?? r.partner?.email}</p>
                   </div>
                   <span className="truncate text-xs text-muted-fg">{Object.keys(r.proposed_fields ?? {}).join(", ")}</span>

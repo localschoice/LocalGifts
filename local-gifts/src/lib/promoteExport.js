@@ -1,24 +1,17 @@
 /**
  * lib/promoteExport.js — Business Promote & Sales Pack.
  *
- * Rasterizes the ONE reusable PromoteTemplate (see that component's own
- * header comment) into a downloadable/shareable file. Two outputs only,
- * per the brief: a PNG (social post/story — download + native share) and
- * a PDF (the A5 print card — "print-ready PDF"). Both start from the same
- * `html-to-image` PNG capture of a full-resolution, off-screen instance of
- * the template — no server-side rendering, no separate generator per
- * format.
+ * Turns the promotional template into a downloadable / shareable file: a PNG
+ * (social post / story) or an A5 PDF (print card). Both are drawn by
+ * promoteRender.js, the same renderer the on-screen preview uses, so the file
+ * matches the preview 1:1. Rendering rejects (PromoteRenderError) when an
+ * asset is missing; no file is produced then.
  */
-import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
+import { renderPromote, canvasToBlob } from './promoteRender';
 
-/** Rasterizes a DOM node (a full-resolution PromoteTemplate instance) to a PNG data URL. */
-export async function captureTemplatePng(node, { pixelRatio = 2 } = {}) {
-  return toPng(node, { pixelRatio, cacheBust: true });
-}
-
-export async function dataUrlToBlob(dataUrl) {
-  return (await fetch(dataUrl)).blob();
+async function renderToCanvas(params) {
+  return renderPromote(document.createElement('canvas'), params);
 }
 
 export function downloadBlob(blob, filename) {
@@ -26,42 +19,41 @@ export function downloadBlob(blob, filename) {
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
+  link.rel = 'noopener';
+  document.body.appendChild(link); // Firefox needs it in the document
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Revoking right away cancels the download on iOS Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/**
- * A5 is a fixed real-world paper size (148mm × 210mm) — the PDF page is
- * always exactly that, regardless of the source image's own pixel
- * dimensions, so it's genuinely print-ready at 1:1 scale.
- */
-export async function exportA5Pdf(node, { filename = 'localgifts-print-card-a5.pdf' } = {}) {
-  const pngDataUrl = await captureTemplatePng(node);
-  const doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
-  doc.addImage(pngDataUrl, 'PNG', 0, 0, 148, 210);
+/** A5 print card: 148 × 210 mm page, the 1748 × 2480 px (300 dpi) render placed edge to edge. */
+export async function exportA5Pdf(params, { filename = 'localgifts-print-card-a5.pdf' } = {}) {
+  const canvas = await renderToCanvas({ ...params, format: 'a5' });
+  const doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait', compress: true });
+  doc.setProperties({ title: params.businessName || 'LocalGifts' });
+  // JPEG: opaque by definition (no transparency that a viewer could show as black).
+  doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 148, 210);
   const blob = doc.output('blob');
   downloadBlob(blob, filename);
   return blob;
 }
 
-export async function exportSocialPng(node, { filename } = {}) {
-  const pngDataUrl = await captureTemplatePng(node);
-  const blob = await dataUrlToBlob(pngDataUrl);
+export async function exportSocialPng(params, { filename } = {}) {
+  const blob = await canvasToBlob(await renderToCanvas(params));
   downloadBlob(blob, filename);
   return blob;
 }
 
-/** Native share (falls back silently if unsupported — same pattern this app already uses, see RevealScreen.jsx). */
-export async function shareTemplatePng(node, { filename, title, text }) {
-  const pngDataUrl = await captureTemplatePng(node);
-  const blob = await dataUrlToBlob(pngDataUrl);
+/** Native share (falls back to a download when files cannot be shared, e.g. desktop Chrome). */
+export async function shareTemplatePng(params, { filename, title, text }) {
+  const blob = await canvasToBlob(await renderToCanvas(params));
   const file = new File([blob], filename, { type: 'image/png' });
 
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title, text }).catch(() => {});
     return true;
   }
-  // No file-share support (e.g. desktop Chrome) — fall back to a plain download.
   downloadBlob(blob, filename);
   return false;
 }

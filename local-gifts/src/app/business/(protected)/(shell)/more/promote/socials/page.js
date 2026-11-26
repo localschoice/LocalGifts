@@ -6,15 +6,15 @@
  * routes (matches the brief's own "use one Socials page with 2 tabs").
  * Same PromoteTemplate as the print card, just a different `format`.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { Download, Share2 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useCurrentLocation } from '@/hooks/useLocations';
 import { usePromote } from '@/hooks/usePromote';
-import { PromoteTemplate } from '@/components/business/promote/PromoteTemplate';
-import { ExportableTemplate } from '@/components/business/promote/ExportableTemplate';
+import { PromoteTemplate, usePromoteParams } from '@/components/business/promote/PromoteTemplate';
 import { exportSocialPng, shareTemplatePng } from '@/lib/promoteExport';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
 
@@ -27,28 +27,33 @@ export default function SocialsPage() {
   const { locationId } = useCurrentLocation();
   const { data: promote, isLoading } = usePromote(locationId);
   const [format, setFormat] = useState('post');
-  const exportRef = useRef(null);
+  const params = usePromoteParams(format, promote);
   const [busy, setBusy] = useState(false);
+  const exportFailed = () => toast.error(t('promote.export.error', 'The file could not be created. Check your connection and try again.'));
 
   async function handleDownload() {
-    if (!exportRef.current) return;
+    if (!promote) return;
     setBusy(true);
     try {
-      await exportSocialPng(exportRef.current, { filename: `localgifts-${format}.png` });
+      await exportSocialPng(params, { filename: `localgifts-${format}.png` });
+    } catch {
+      exportFailed();
     } finally {
       setBusy(false);
     }
   }
 
   async function handleShare() {
-    if (!exportRef.current) return;
+    if (!promote) return;
     setBusy(true);
     try {
-      await shareTemplatePng(exportRef.current, {
+      await shareTemplatePng(params, {
         filename: `localgifts-${format}.png`,
         title: promote?.businessName,
         text: t('promote.socials.share_text', 'Give as a gift — scan and discover our Gifts'),
       });
+    } catch {
+      exportFailed();
     } finally {
       setBusy(false);
     }
@@ -98,10 +103,9 @@ export default function SocialsPage() {
                 transition={{ duration: 0.2 }}
                 className="mx-auto w-full max-w-xs overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5"
               >
-                <PromoteTemplate format={format} businessName={promote.businessName} qrCodeDataUrl={promote.qrCodeDataUrl} />
+                <PromoteTemplate params={params} />
               </motion.div>
             </AnimatePresence>
-            <ExportableTemplate ref={exportRef} format={format} businessName={promote.businessName} qrCodeDataUrl={promote.qrCodeDataUrl} />
 
             <div className="grid grid-cols-2 gap-2">
               <Button size="lg" className="gap-2" onClick={handleDownload} disabled={busy}>

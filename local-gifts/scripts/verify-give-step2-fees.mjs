@@ -1,11 +1,11 @@
-// Give 1.0 Step 2 (three accordions, live counts, Jouw selectie) and the payment-cost line (PC-01) in a real browser. Runs against a
+// Give 1.0 Step 2 (two accordions since "Met wie?" was removed 26 Nov 2026, live counts, Jouw selectie) and the payment-cost line (PC-01) in a real browser. Runs against a
 // production build on :3100 (`npx next start -p 3100`); the backend is a stub on :3001 started here and every other host is aborted:
 // nothing reaches the live system. The stub returns counts that depend on the request, so the check sees real request -> number flow.
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { engine, ctxOptions } from './lib/deviceEnv.mjs';
 
-const APP = 'http://localhost:3100';
+const APP = process.env.APP || 'http://localhost:3100';
 const SHOTS = process.env.SHOTS || '/tmp/give-step2-shots';
 mkdirSync(SHOTS, { recursive: true });
 let pass = 0; let fail = 0;
@@ -36,6 +36,7 @@ const TAX = {
   },
 };
 const countsRequests = [];
+const matchRequests = [];
 const keysOf = (dimList) => dimList.map((x) => x.key);
 const api = http.createServer((req, res) => {
   const cors = { 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'content-type,authorization,x-lg-locale,idempotency-key', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
@@ -47,16 +48,18 @@ const api = http.createServer((req, res) => {
   if (p === '/api/lg/give/counts3') {
     const q = Object.fromEntries(url.searchParams);
     countsRequests.push(q);
-    // request-dependent numbers: "for_two" doubles when who=for_two is active, so the page must reflect the latest answer
-    const who = { for_one: 4, for_two: q.who === 'for_two' ? 6 : 3, with_children: 0 };
+    // request-dependent numbers: "Diner" doubles when offers=dinner is active, so the page must reflect the latest answer.
+    // Real counts3 shape (controller getGive3Counts): no "who" key since "Met wie?" was removed (26 Nov 2026).
     const s2 = TAX.step2;
-    return send(200, { counts: {
-      who, offer: Object.fromEntries(keysOf(s2.offer_groups.flatMap((g) => g.offers)).map((k, i) => [k, i + 1])),
+    const offer = Object.fromEntries(keysOf(s2.offer_groups.flatMap((g) => g.offers)).map((k, i) => [k, i + 1]));
+    if (String(q.offers ?? '').split(',').includes('dinner')) offer.dinner = 6;
+    return send(200, { current_total: 3, counts: {
+      offer,
       cuisine: Object.fromEntries(keysOf(s2.cuisines).map((k, i) => [k, i])), diet: { vegan: 2 }, environment: { beach: 1 }, accessibility: { wheelchair: 2 },
       facility: { terrace: 5 }, service: { pickup: 1 }, gift_type: { value: 7, offer: 9 },
     } });
   }
-  if (p === '/api/lg/give/match3') return send(200, { overall_top3: [], explore_more: [], top3_by_category: [], total_matches: 0, empty_state_code: 'no_matches', empty_state_actions: [], echo: {}, versions: {} });
+  if (p === '/api/lg/give/match3') { matchRequests.push(Object.fromEntries(url.searchParams)); return send(200, { overall_top3: [], explore_more: [], top3_by_category: [], total_matches: 0, empty_state_code: 'no_matches', empty_state_actions: [], echo: {}, versions: {} }); }
   // checkout (PC-01)
   if (p === '/api/lg/gifts/g-1') return send(200, { id: 'g-1', type: 'offer', status: 'published', availability_state: 'live', title_nl: 'Lunch voor 2', title_en: 'Lunch for 2', price_cents: 5000, value_cents: null, images: [], inclusions: [], validity_days: 730, location: { id: 'l1', name: 'Soulfood', city: { name: 'Haarlem' } } });
   if (p === '/api/lg/checkout/intent/int-1') return send(200, { intent_id: 'int-1', status: 'open', gift_id: 'g-1', is_gift: false, delivery_mode: null, amount_cents: 5000, gift_amount_cents: 5000, service_fee_cents: 0, video_fee_cents: 0, payment_fee_cents: 0, buyer_email: 'qa@example.invalid', buyer_name: 'QA', locale: 'nl', card_style: null });
@@ -92,17 +95,10 @@ for (const locale of ['nl', 'en']) {
   await page.waitForTimeout(1200);
   await page.getByTestId('give1-more-toggle').click(); await page.waitForTimeout(300); // UI-C02: the three rows sit behind one optional row
   const rows = await page.locator('[data-testid^=give1-acc-] > button').allInnerTexts();
-  ok(rows.length === 3 && rows[0].includes(nl ? 'Met wie?' : 'Who with?') && rows[1].includes(nl ? 'Aanbod' : 'Offer') && rows[2].includes(nl ? 'Locatie & kenmerken' : 'Location & features'), `${locale}: three closed rows Met wie? / Aanbod / Locatie & kenmerken`);
-  ok(await page.locator('[id^=give1-acc-panel-]').count() === 0, `${locale}: all three collapsed by default`);
+  ok(rows.length === 2 && rows[0].includes(nl ? 'Aanbod' : 'Offer') && rows[1].includes(nl ? 'Locatie & kenmerken' : 'Location & features'), `${locale}: two closed rows Aanbod / Locatie & kenmerken (no Met wie?)`);
+  ok(await page.locator('[data-testid=give1-acc-who], [data-testid^=s2-who-]').count() === 0 && !(await text(page, '[data-testid=give1-specific]')).includes(nl ? 'Met wie' : 'Who with'), `${locale}: "${nl ? 'Met wie?' : 'Who with?'}" is gone, also from the optional row's subtitle`);
+  ok(await page.locator('[id^=give1-acc-panel-]').count() === 0, `${locale}: both collapsed by default`);
   ok(await page.locator('[data-testid=give1-preferences] [role=group] > *').count() === 8, `${locale}: 8 interest photos (4x2)`);
-
-  // Met wie? with counts
-  await page.locator('[data-testid=give1-acc-who] > button').click(); await page.waitForTimeout(600);
-  ok((await text(page, '[data-testid=s2-who-for_two]')).includes('(3)'), `${locale}: Voor twee shows its live count (3)`);
-  ok((await text(page, '[data-testid=s2-who-with_children]')).includes('(0)'), `${locale}: a confirmed zero shows (0)`);
-  await page.locator('[data-testid=s2-who-for_two]').click(); await page.waitForTimeout(1200);
-  ok(countsRequests.some((q) => q.who === 'for_two'), `${locale}: selecting sends who=for_two to the counts request`);
-  ok((await text(page, '[data-testid=s2-who-for_two]')).includes('(6)'), `${locale}: the count follows the latest answer (6)`);
 
   // Aanbod: Everything = all groups; cuisines under food with "All" first, no count on All; More cuisines
   await page.locator('[data-testid=give1-acc-offer] > button').click(); await page.waitForTimeout(600);
@@ -111,6 +107,11 @@ for (const locale of ['nl', 'en']) {
   // ONE MASTER 13 Nov §04: several groups = compact headings; cuisines live inside Eten & drinken and appear once it is opened
   ok(await page.locator('[data-testid=s2-cuisine-all]').count() === 0 && await page.locator('[data-testid^=s2-group-toggle-]').count() >= 2, `${locale}: several groups shown as compact headings, cuisines not dumped`);
   await page.locator('[data-testid=s2-group-toggle-A]').click(); await page.waitForTimeout(300);
+  ok((await text(page, '[data-testid=s2-offer-dinner]')).includes('(1)'), `${locale}: Diner shows its live count (1)`);
+  await page.locator('[data-testid=s2-offer-dinner]').click(); await page.waitForTimeout(1200);
+  ok(countsRequests.some((q) => q.offers === 'dinner'), `${locale}: selecting sends offers=dinner to the counts request`);
+  ok((await text(page, '[data-testid=s2-offer-dinner]')).includes('(6)'), `${locale}: the count follows the latest answer (6)`);
+  await page.locator('[data-testid=s2-offer-dinner]').click(); await page.waitForTimeout(600);
   ok(!(await text(page, '[data-testid=s2-cuisine-all]')).includes('('), `${locale}: no count on "${nl ? 'Alles' : 'All'}"`);
   ok((await page.locator('[data-testid=s2-cuisine-all]').getAttribute('aria-checked')) === 'true', `${locale}: cuisine "All" active first`);
   ok(await page.locator('[data-testid^=s2-cuisine-]:not([data-testid=s2-cuisine-all]):not([data-testid$=-count])').count() === 8, `${locale}: first 8 cuisines, then "More cuisines"`);
@@ -143,10 +144,41 @@ for (const locale of ['nl', 'en']) {
   await page.locator('[data-testid=s2-feat-accessibility-wheelchair]').click(); await page.waitForTimeout(600);
 
   const summary = await text(page, '[data-testid=give1-selection]');
-  ok(summary.includes(nl ? 'Voor twee' : 'For Two') && summary.includes(nl ? 'Rolstoeltoegankelijk' : 'Wheelchair Accessible') && summary.includes('Laat ze zelf kiezen'.slice(0, nl ? 5 : 0)), `${locale}: Jouw selectie = the real active filters (${summary.replace(/\n/g, ' ').slice(0, 120)})`);
+  ok(!summary.includes(nl ? 'Voor twee' : 'For Two') && summary.includes(nl ? 'Rolstoeltoegankelijk' : 'Wheelchair Accessible') && summary.includes('Laat ze zelf kiezen'.slice(0, nl ? 5 : 0)), `${locale}: Jouw selectie = the real active filters (${summary.replace(/\n/g, ' ').slice(0, 120)})`);
   ok(!/\(\d+\)/.test(await text(page, '[data-testid=give3-show-results]')), `${locale}: no count on the CTA`);
   await page.screenshot({ path: `${SHOTS}/${locale}-step2-place.png`, fullPage: true });
   ok(page.errors.length === 0, `${locale}: no page errors (${page.errors.slice(0, 2).join(' | ')})`);
+  await page.context().close();
+}
+
+// "Met wie?" removed (client 26 Nov 2026): a session saved before the change still holding step2.who never filters. Step 2 and the
+// Edit Choices screen show no who row or chip, "Jouw keuzes" leaves it out, and neither counts3 nor match3 receives a who param.
+for (const locale of ['nl', 'en']) {
+  const nl = locale === 'nl';
+  const stale = { ...baseState, step2: { ...baseState.step2, who: ['for_two'] } };
+  for (const route of ['personalise', 'edit']) {
+    countsRequests.length = 0;
+    const page = await open(locale, stale);
+    await page.goto(`${APP}/give/${route}`, { waitUntil: 'load', timeout: 120000 });
+    await page.locator('[data-testid=give1-specific]').waitFor({ timeout: 30000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    await page.getByTestId('give1-more-toggle').click(); await page.waitForTimeout(400);
+    ok(await page.locator('[data-testid=give1-acc-who], [data-testid^=s2-who-]').count() === 0, `${locale} ${route}: no Met wie? row with a stale who choice`);
+    const summary = await text(page, '[data-testid=give1-selection]');
+    ok(summary && !summary.includes(nl ? 'Voor twee' : 'For Two'), `${locale} ${route}: Jouw keuzes leaves the stale who out (${summary.replace(/\n/g, ' ').slice(0, 80)})`);
+    ok(countsRequests.length > 0 && countsRequests.every((q) => !('who' in q)), `${locale} ${route}: counts3 never receives who (${countsRequests.length} requests)`);
+    const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('lg-give3-answers') || '{}')?.state?.step2 ?? {});
+    ok(!('who' in saved), `${locale} ${route}: the stale who is dropped from the saved answers`);
+    ok(page.errors.length === 0, `${locale} ${route}: no page errors (${page.errors.slice(0, 2).join(' | ')})`);
+    await page.screenshot({ path: `${SHOTS}/${locale}-${route}-stale-who.png`, fullPage: true });
+    await page.context().close();
+  }
+  // Results (match3) from the same stale session
+  matchRequests.length = 0;
+  const page = await open(locale, stale);
+  await page.goto(`${APP}/give/review`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForTimeout(3000);
+  ok(matchRequests.length > 0 && matchRequests.every((q) => !('who' in q)), `${locale} results: match3 never receives who (${matchRequests.length} requests)`);
   await page.context().close();
 }
 

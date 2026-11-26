@@ -189,7 +189,20 @@ function HolidayForm({ initial, onSave, onCancel, saving, error }) {
   );
 }
 
+// Migration 243: multi-day occasions and weekend shifts are shown next to the rule (editable through the API; the form keeps them as they are).
+function ruleExtras(holiday) {
+  const parts = [];
+  if (holiday.duration_days > 1) parts.push(`${holiday.duration_days} days`);
+  if (holiday.weekend_shift === "sunday_to_saturday") parts.push("Sunday -> Saturday");
+  if (holiday.weekend_shift === "nearest_weekday") parts.push("Sat -> Fri, Sun -> Mon");
+  return parts.length ? ` · ${parts.join(" · ")}` : "";
+}
+
 function ruleSummary(holiday) {
+  return baseRuleSummary(holiday) + ruleExtras(holiday);
+}
+
+function baseRuleSummary(holiday) {
   switch (holiday.rule_type) {
     case "fixed_date": return `${holiday.rule_month}/${holiday.rule_day} every year`;
     case "nth_weekday": return `${WEEKDAYS.find((w) => w.value === holiday.rule_weekday)?.label ?? "?"} #${holiday.rule_nth} of month ${holiday.rule_month}`;
@@ -269,7 +282,7 @@ export default function GiftCalendarHolidaysPage() {
                 <td className="px-3 py-2.5 text-muted-fg">{holiday.country_code}</td>
                 <td className="px-3 py-2.5 text-muted-fg">{ruleSummary(holiday)}</td>
                 <td className="px-3 py-2.5">
-                  {holiday.is_default ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-700">Default on</span> : <span className="text-xs text-muted-fg">Opt-in</span>}
+                  {holiday.is_default ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-700">Default on</span> : holiday.in_catalogue === false ? <span className="text-xs text-muted-fg">Followers only</span> : <span className="text-xs text-muted-fg">Opt-in</span>}
                 </td>
                 <td className="px-3 py-2.5">
                   {holiday.active ? <span className="text-xs text-emerald-700">Active</span> : <span className="text-xs text-muted-fg">Removed</span>}

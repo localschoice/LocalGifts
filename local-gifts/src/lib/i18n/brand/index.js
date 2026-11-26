@@ -3,9 +3,13 @@
 // labels (01 Voor jou ... 04 Ontdek je cadeau) come from Implementation_EN.txt. New keys (brand.*), so no older CMS row overrides them.
 // Registered in ../index.js.
 const en = {
-  'brand.common.demo_close': 'Close the example',
-  'brand.common.demo_title': 'Example Gift Reveal',
-  'brand.common.demo_error': 'The example could not be played.',
+  // Interactive demo Gift Reveal (/demo-reveal, 25 Nov 2026): fixed sample content, nothing can be bought or redeemed.
+  'brand.demo.marker': 'Example',
+  'brand.demo.close': 'Close the example',
+  'brand.demo.sender': 'Sanne',
+  'brand.demo.note': 'This is an example. With a real gift, everything is ready here to use it at the business.',
+  'brand.demo.discover': 'Discover gifts',
+  'brand.demo.replay': 'Watch again',
 
   // 01 Our story
   'brand.story.meta': 'Our story',
@@ -83,9 +87,13 @@ const en = {
 };
 
 const nl = {
-  'brand.common.demo_close': 'Sluit het voorbeeld',
-  'brand.common.demo_title': 'Voorbeeld Gift Reveal',
-  'brand.common.demo_error': 'Het voorbeeld kon niet worden afgespeeld.',
+  // Interactieve voorbeeld Gift Reveal (/demo-reveal, 25 nov 2026): vaste voorbeeldinhoud, niets te kopen of te verzilveren.
+  'brand.demo.marker': 'Voorbeeld',
+  'brand.demo.close': 'Sluit het voorbeeld',
+  'brand.demo.sender': 'Sanne',
+  'brand.demo.note': 'Dit is een voorbeeld. Bij een echt cadeau staat hier alles klaar om het bij de zaak te gebruiken.',
+  'brand.demo.discover': 'Ontdek cadeaus',
+  'brand.demo.replay': 'Opnieuw bekijken',
 
   // 01 Ons verhaal
   'brand.story.meta': 'Ons verhaal',

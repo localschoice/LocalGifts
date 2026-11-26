@@ -20,12 +20,16 @@ import { GiftTogetherField } from '@/components/business/GiftTogetherField';
 import { GiftDeliveryField } from '@/components/business/GiftDeliveryField';
 import { SaveGiftDraftButton } from '@/components/business/SaveGiftDraftButton';
 import { ValueVoucherVisual, VoucherFill, isVoucherGift } from '@/components/shared/ValueVoucherVisual';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'motion/react';
+import { motion, Reorder, useDragControls } from 'motion/react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, CalendarDays, Check, Wallet, Ticket, Tag, AlignLeft, ListChecks, Lock, Plus, X, ImagePlus, Star, ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Wallet, Tag, AlignLeft, ListChecks, Lock, Plus, X, ImagePlus, Star, ArrowUp, ArrowDown, ArrowLeft, Trash2, Gift as GiftIcon, Euro, Info, UtensilsCrossed, GripVertical, Loader2, Link2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Textarea } from '@/components/ui/textarea';
+import { storeContentApi, lgGiftsApi } from '@/services/api';
+import { useBusinessSession } from '@/hooks/useBusinessSession';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { GiftMakerLeaveGuard } from '@/components/business/GiftMakerLeaveGuard';
 import { ImageInput } from '@/components/shared/ImageInput';
@@ -72,56 +76,6 @@ function WizardProgress({ step }) {
           />
         </div>
       ))}
-    </div>
-  );
-}
-
-// UXUI pack §5 — plain array-of-strings add/remove, same shape reasoning
-// as admin's own `OfferForm.jsx` TagInput (ported, not imported — that
-// component lives in the separate `admin` app). Used for both "What's
-// included" (Offer) and, below, nowhere else — kept local to this file
-// rather than a shared component for one real use site.
-function ChipListInput({ value, onChange, placeholder }) {
-  const [draft, setDraft] = useState('');
-
-  function add() {
-    const trimmed = draft.trim();
-    if (!trimmed || value.includes(trimmed)) return;
-    onChange([...value, trimmed]);
-    setDraft('');
-  }
-
-  return (
-    <div className="space-y-2">
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {value.map((item) => (
-            <span key={item} className="flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-medium text-navy">
-              {item}
-              <button type="button" onClick={() => onChange(value.filter((v) => v !== item))} aria-label={`Remove ${item}`} className="text-muted-foreground hover:text-destructive">
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="flex gap-2">
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
-          placeholder={placeholder}
-          className="h-10 flex-1 rounded-xl border-transparent bg-muted focus-visible:bg-background"
-        />
-        <Button type="button" variant="outline" size="icon" onClick={add} aria-label="Add">
-          <Plus className="size-4" />
-        </Button>
-      </div>
     </div>
   );
 }
@@ -175,11 +129,209 @@ function ExtraImagesInput({ value, onChange, locationId, max = 5, onMakeMain }) 
   );
 }
 
+/**
+ * Surprise Maker V2 (#33): the ordered "Inbegrepen items" list, as in the mockup: a drag handle, the text and a bin per row, "+ Item
+ * toevoegen" below. Dragging the handle reorders (touch and mouse); the hidden "Omhoog / Omlaag" buttons appear on keyboard focus. The order
+ * is the order the Gift page shows them in.
+ */
+const rowKey = (i) => `inc-${i}-${Date.now().toString(36)}`;
+
+function IncludedRow({ id, item, index, count, onText, onMove, onRemove, t }) {
+  const controls = useDragControls();
+  const hiddenMove = 'sr-only flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground focus:not-sr-only focus:static';
+  return (
+    <Reorder.Item as="li" value={id} dragListener={false} dragControls={controls} className="flex items-center gap-1 rounded-xl bg-background pr-1 ring-1 ring-border" data-testid="included-item">
+      <span
+        onPointerDown={(e) => { e.preventDefault(); controls.start(e); }}
+        className="flex h-10 w-8 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
+        title={t('maker.included_drag', 'Drag to change the order')}
+        aria-hidden="true"
+        data-testid="included-drag"
+      >
+        <GripVertical className="size-4" />
+      </span>
+      <Input
+        value={item}
+        maxLength={120}
+        onChange={(e) => onText(e.target.value)}
+        placeholder={t('maker.included_placeholder', 'e.g. Welcome drink')}
+        aria-label={`${t('maker.included_title', 'Included items')} ${index + 1}`}
+        className="h-10 min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+      />
+      <button type="button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={t('maker.included_up', 'Move up')} className={hiddenMove}><ArrowUp className="size-4" aria-hidden="true" /></button>
+      <button type="button" onClick={() => onMove(1)} disabled={index === count - 1} aria-label={t('maker.included_down', 'Move down')} className={hiddenMove}><ArrowDown className="size-4" aria-hidden="true" /></button>
+      <button type="button" onClick={onRemove} aria-label={t('maker.included_remove', 'Remove item')} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-primary hover:bg-primary/5" data-testid="included-remove"><Trash2 className="size-4" aria-hidden="true" /></button>
+    </Reorder.Item>
+  );
+}
+
+function IncludedItemsInput({ value, onChange, t }) {
+  const rows = value ?? [];
+  // Rows are plain strings (and can repeat or be empty), so each row gets its own key for the drag animation.
+  const [keys, setKeys] = useState(() => rows.map((_, i) => rowKey(i)));
+  const ids = keys.length === rows.length ? keys : rows.map((_, i) => keys[i] ?? `inc-${i}`);
+  const set = (nextRows, nextIds) => { setKeys(nextIds); onChange(nextRows); };
+  const move = (i, d) => {
+    const j = i + d;
+    if (j < 0 || j >= rows.length) return;
+    const r = [...rows]; const k = [...ids];
+    [r[i], r[j]] = [r[j], r[i]]; [k[i], k[j]] = [k[j], k[i]];
+    set(r, k);
+  };
+  return (
+    <div className="space-y-2">
+      <Reorder.Group as="ul" axis="y" values={ids} onReorder={(order) => set(order.map((id) => rows[ids.indexOf(id)]), order)} className="space-y-2" data-testid="included-items">
+        {rows.map((item, i) => (
+          <IncludedRow
+            key={ids[i]}
+            id={ids[i]}
+            item={item}
+            index={i}
+            count={rows.length}
+            t={t}
+            onText={(text) => set(rows.map((r, j) => (j === i ? text : r)), ids)}
+            onMove={(d) => move(i, d)}
+            onRemove={() => set(rows.filter((_, j) => j !== i), ids.filter((_, j) => j !== i))}
+          />
+        ))}
+      </Reorder.Group>
+      <button type="button" onClick={() => set([...rows, ''], [...ids, rowKey(rows.length)])} disabled={rows.length >= 12} className="flex items-center gap-1.5 text-sm font-semibold text-primary disabled:opacity-50" data-testid="included-add">
+        <Plus className="size-4" aria-hidden="true" /> {t('maker.included_add', 'Add item')}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Surprise Maker V2 (#33): the Gift's photos as one thumbnail row, as in the mockup: the first is the main photo ("★ Hoofdfoto"), a "+"
+ * tile uploads more, drag to reorder (max. 5). The first photo is stored as `imageUrl`, the rest as `extraImages` (same fields as before).
+ * The hidden "Naar links / Naar rechts" buttons appear on keyboard focus; a pasted image link still works.
+ */
+function GiftPhotoRow({ main, extras, onChange, locationId, t, max = 5 }) {
+  const photos = [...new Set([main, ...(extras ?? [])].filter(Boolean))];
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [link, setLink] = useState('');
+  const fileRef = useRef(null);
+  const commit = (list) => onChange(list[0] ?? '', list.slice(1));
+  const move = (i, d) => {
+    const j = i + d;
+    if (j < 0 || j >= photos.length) return;
+    const next = [...photos]; [next[i], next[j]] = [next[j], next[i]];
+    commit(next);
+  };
+  async function upload(fileList) {
+    const files = [...(fileList ?? [])].slice(0, Math.max(0, max - photos.length));
+    if (!files.length) return;
+    setBusy(true); setError(null);
+    let next = [...photos];
+    for (const file of files) {
+      try {
+        const res = await lgGiftsApi.uploadImage(locationId, file);
+        if (res.data?.url && !next.includes(res.data.url)) { next = [...next, res.data.url]; commit(next); }
+      } catch (err) {
+        setError(err.response?.data?.error || t('maker.photo_upload_error', 'The photo could not be uploaded. Please try again.'));
+      }
+    }
+    setBusy(false);
+  }
+  function addLink() {
+    const url = link.trim();
+    if (!url || photos.length >= max || photos.includes(url)) return;
+    commit([...photos, url]); setLink(''); setLinkOpen(false);
+  }
+  const hiddenMove = 'sr-only absolute bottom-1 flex size-7 items-center justify-center rounded-full bg-background text-navy shadow-sm focus:not-sr-only';
+
+  return (
+    <div className="space-y-2">
+      <motion.div layoutScroll className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 pt-1.5">
+        <Reorder.Group as="ul" axis="x" values={photos} onReorder={commit} className="flex shrink-0 gap-2" data-testid="maker-photo-row">
+          {photos.map((url, i) => (
+            <Reorder.Item key={url} value={url} as="li" className={cn('relative h-20 shrink-0 cursor-grab touch-pan-y active:cursor-grabbing', i === 0 ? 'w-28' : 'w-20')} data-testid="maker-photo">
+              <div className="size-full overflow-hidden rounded-xl bg-muted ring-1 ring-black/5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- merchant-supplied/uploaded image, not a static asset */}
+                <img src={url} alt="" draggable={false} className="pointer-events-none size-full select-none object-cover" />
+              </div>
+              {i === 0 && (
+                <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white" data-testid="maker-photo-main-label">
+                  <Star className="size-3 fill-current" aria-hidden="true" /> {t('maker.main_photo', 'Main photo')}
+                </span>
+              )}
+              <button type="button" onClick={() => commit(photos.filter((p) => p !== url))} aria-label={t('maker.photo_remove', 'Remove photo')} className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-background text-navy shadow-sm ring-1 ring-border" data-testid="maker-photo-remove">
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('maker.photo_left', 'Move left')} className={cn(hiddenMove, 'left-1')} data-testid="maker-photo-left"><ArrowLeft className="size-3.5" aria-hidden="true" /></button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === photos.length - 1} aria-label={t('maker.photo_right', 'Move right')} className={cn(hiddenMove, 'right-1')} data-testid="maker-photo-right"><ArrowRight className="size-3.5" aria-hidden="true" /></button>
+            </Reorder.Item>
+          ))}
+        </Reorder.Group>
+        {photos.length < max && (
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label={t('maker.photo_add', 'Add a photo')} className="flex size-20 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-input bg-background text-navy transition-colors hover:bg-muted/60 disabled:opacity-60" data-testid="maker-photo-add">
+            {busy ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <Plus className="size-6" aria-hidden="true" />}
+          </button>
+        )}
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="maker-photo-input" onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
+      </motion.div>
+      <p className="text-xs text-muted-foreground">{t('maker.photos_drag_hint', 'Drag to change the order. Max. 5 photos.')}</p>
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      {photos.length < max && (linkOpen ? (
+        <div className="flex gap-2">
+          <Input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } }} placeholder="https://…" aria-label={t('maker.photo_link', 'Or paste an image link')} className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background" data-testid="maker-photo-link" />
+          <Button type="button" variant="outline" onClick={addLink} className="h-10 rounded-xl" data-testid="maker-photo-link-add">{t('maker.photo_link_add', 'Add')}</Button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setLinkOpen(true)} className="flex items-center gap-1 text-xs font-semibold text-muted-foreground underline-offset-2 hover:underline" data-testid="maker-photo-link-open">
+          <Link2 className="size-3.5" aria-hidden="true" /> {t('maker.photo_link', 'Or paste an image link')}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Gift Page V2 (25 Nov 2026): an optional reference to ONE of the business's existing Store Page menu photos ("Geen voorkeur" = none).
+ * Only shown when the business has menu photos; informational, it does not define what is included.
+ */
+function MenuReferenceField({ value, onChange, locationId, t }) {
+  const { data } = useQuery({
+    queryKey: ['menu-photos', locationId],
+    enabled: !!locationId,
+    queryFn: () => storeContentApi.getMenuPhotos(locationId).then((r) => r.data?.photos ?? []),
+    staleTime: 60_000,
+  });
+  const photos = data ?? [];
+  if (!photos.length) return null;
+  const choices = [{ id: null, label: t('maker.menu_ref_none', 'No preference') }, ...photos.map((p, i) => ({ id: p.id, label: p.category || `${i + 1}`, url: p.url ?? p.signed_url ?? null }))];
+  return (
+    <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="menu-reference">
+      <label className="flex items-center gap-2 text-sm font-semibold"><UtensilsCrossed className="size-4 text-muted-foreground" aria-hidden="true" />{t('maker.menu_ref', 'Menu reference')} <span className="font-normal text-muted-foreground">{t('gifts.create.rules.optional', '(optional)')}</span></label>
+      <p className="text-xs text-muted-foreground">{t('maker.menu_ref_help', 'Which part of your menu fits this Gift? It is shown first on the Gift page.')}</p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('maker.menu_ref', 'Menu reference')}>
+        {choices.map((c) => {
+          const on = (value ?? null) === c.id;
+          return (
+            <button key={c.id ?? 'none'} type="button" role="radio" aria-checked={on} onClick={() => onChange(c.id)} data-testid={`menu-ref-${c.id ?? 'none'}`}
+              className={cn('flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors', on ? 'bg-primary/10 text-primary ring-2 ring-primary' : 'bg-background text-navy ring-1 ring-border hover:bg-muted/40')}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- the business's own menu photo */}
+              {c.url && <img src={c.url} alt="" className="size-7 rounded-md object-cover" />}
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function GiftDetailsStep() {
   const router = useRouter();
   const { t, locale } = useBusinessLocalization();
   const { locationId, currentLocation } = useCurrentLocation();
   const { type, details, editingGiftId, editingGiftStatus, setType, setDetails } = useGiftWizardStore();
+  // #33: during onboarding the onboarding header (logo + 6-step tracker) is the page header; no second "Cadeau maken" bar under it.
+  const { data: businessSession } = useBusinessSession();
+  const onboarding = !!businessSession?.onboarding_status && businessSession.onboarding_status !== 'live';
   const [localType, setLocalType] = useState(type ?? GIFT_TYPE.VALUE);
 
   const schema = localType === GIFT_TYPE.VALUE ? getValueDetailsSchema(t) : getOfferDetailsSchema(t, { legacyOffer: !!editingGiftId && editingGiftStatus !== 'draft' && details.referenceValue == null });
@@ -197,6 +349,7 @@ export default function GiftDetailsStep() {
   // doesn't have that problem.
   const watchedGiftAmount = useWatch({ control, name: 'giftAmount' });
   const watchedImageUrl = useWatch({ control, name: 'imageUrl' });
+  const watchedExtraImages = useWatch({ control, name: 'extraImages' });
   // UXUI pack §5/§6 — the voucher-tile picker stays active even when
   // "Let customers choose the amount" is checked (it still sets the
   // catalog "From €X" display price — see ExtraImagesInput/the checkbox's
@@ -274,7 +427,7 @@ export default function GiftDetailsStep() {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <GiftMakerLeaveGuard collect={() => ({ type: localType, details: getValues() })} />
       <div className="shrink-0">
-        <PageHeader title={editingGiftId ? t('gifts.create.details.titleEdit', 'Edit Gift') : t('w05.maker.page_title', 'Create a Gift')} backHref="/business/gifts" />
+        {!onboarding && <PageHeader title={editingGiftId ? t('gifts.create.details.titleEdit', 'Edit Gift') : t('w05.maker.page_title', 'Create a Gift')} backHref="/business/gifts" />}
         <WizardProgress step={1} />
         <p className="px-4 pt-3 text-xs font-medium text-muted-foreground">{fill(t('w05.maker.progress', 'Step {step} of 3'), { step: 1 })}</p>
       </div>
@@ -287,8 +440,12 @@ export default function GiftDetailsStep() {
           className="flex-1 space-y-3 overflow-y-auto p-4"
         >
           <div className="pb-1">
-            <h2 className="text-xl font-extrabold leading-tight text-navy">{t('w05.maker.basic_title', 'Gift details')}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t('w05.maker.basic_intro', 'Choose what customers receive and set your price.')}</p>
+            {/* Surprise Maker V2 (#33): "Jouw Verrassing" with its gift icon */}
+            <h2 className="flex items-center gap-2 text-xl font-extrabold leading-tight text-navy" data-testid="details-title">
+              {localType === GIFT_TYPE.OFFER && <GiftIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />}
+              {localType === GIFT_TYPE.OFFER ? t('maker.offer_title', 'Your Surprise') : t('w05.maker.basic_title', 'Gift details')}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">{localType === GIFT_TYPE.OFFER ? t('maker.offer_intro', 'Tell us what your Gift includes and set the price.') : t('w05.maker.basic_intro', 'Choose what customers receive and set your price.')}</p>
           </div>
 
           <div className="rounded-2xl bg-muted/70 p-4">
@@ -302,7 +459,7 @@ export default function GiftDetailsStep() {
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { value: GIFT_TYPE.VALUE, label: t('w05.maker.value_title', 'Value'), subtitle: t('w05.maker.value_subtitle', 'Flexible spending'), icon: Wallet },
-                { value: GIFT_TYPE.OFFER, label: t('w05.maker.offer_title', 'Offer'), subtitle: t('w05.maker.offer_subtitle', 'Specific offer'), icon: Ticket },
+                { value: GIFT_TYPE.OFFER, label: t('w05.maker.offer_title', 'Offer'), subtitle: t('w05.maker.offer_subtitle', 'Specific offer'), icon: GiftIcon },
               ].map((opt) => {
                 const selected = localType === opt.value;
                 const Icon = opt.icon;
@@ -561,45 +718,9 @@ export default function GiftDetailsStep() {
             </>
           ) : (
             <>
+              {/* #33: name first, then what the recipient gets, the included items, photos and price + value, in the mockup's order */}
               <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-                <label className="text-sm font-medium">{t('gifts.create.details.giftImageLabel', 'Gift image')}</label>
-                <Controller
-                  name="imageUrl"
-                  control={control}
-                  render={({ field }) => (
-                    <ImageInput value={field.value} onChange={field.onChange} locationId={locationId} />
-                  )}
-                />
-                {errors.imageUrl && <p className="text-xs text-destructive">{errors.imageUrl.message}</p>}
-              </div>
-
-              {/* UXUI pack §5 — additional photos for the gallery. */}
-              <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-                <label className="text-sm font-semibold">{t('w05.maker.images_label', 'Images (optional)')}</label>
-                <Controller
-                  name="extraImages"
-                  control={control}
-                  render={({ field }) => (
-                    <ExtraImagesInput
-                      value={field.value ?? []}
-                      onChange={field.onChange}
-                      locationId={locationId}
-                      onMakeMain={(i) => {
-                        // swap: the chosen photo becomes the main image, the old main joins the extra photos in its place
-                        const main = getValues('imageUrl');
-                        const next = [...(field.value ?? [])];
-                        const chosen = next[i];
-                        if (main) next[i] = main; else next.splice(i, 1);
-                        setValue('imageUrl', chosen, { shouldDirty: true, shouldValidate: true });
-                        field.onChange(next);
-                      }}
-                    />
-                  )}
-                />
-              </div>
-
-              <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-                <label className="text-sm font-semibold">{t('w05.maker.name_label', 'Gift name')}</label>
+                <label className="text-sm font-semibold">{t('maker.gift_name', 'Name of the gift')} <span className="text-primary">*</span></label>
                 <div className="relative">
                   <Tag className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <Input placeholder={t('gifts.create.details.giftNamePlaceholder', 'e.g. €50 Gift')} className="h-11 rounded-xl border border-border bg-background pl-10" {...register('name')} />
@@ -608,87 +729,73 @@ export default function GiftDetailsStep() {
               </div>
 
               <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-                <label className="text-sm font-semibold">{t('w05.maker.description_label', 'Short description')}</label>
-                <div className="relative">
-                  <AlignLeft className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input placeholder={t('gifts.create.details.shortDescriptionPlaceholder', 'e.g. Spend freely at Restaurant ML')} className="h-11 rounded-xl border border-border bg-background pl-10" {...register('shortDescription')} />
-                </div>
-                {errors.shortDescription && (
-                  <p className="text-xs text-destructive">{errors.shortDescription.message}</p>
-                )}
+                <label htmlFor="details-description" className="text-sm font-semibold">{t('maker.recipient_gets', 'What does the recipient get?')} <span className="text-primary">*</span></label>
+                <Textarea id="details-description" rows={3} maxLength={180} placeholder={t('gifts.create.details.shortDescriptionPlaceholder', 'e.g. Spend freely at Restaurant ML')} className="rounded-xl border border-border bg-background" {...register('shortDescription')} />
+                {errors.shortDescription && <p className="text-xs text-destructive">{errors.shortDescription.message}</p>}
+              </div>
+
+              <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
+                <label className="flex items-center gap-2 text-sm font-semibold"><ListChecks className="size-4 text-muted-foreground" aria-hidden="true" />{t('maker.included_title', 'Included items')} <span className="font-normal text-muted-foreground">{t('gifts.create.rules.optional', '(optional)')}</span></label>
+                <Controller name="inclusions" control={control} render={({ field }) => <IncludedItemsInput value={field.value ?? []} onChange={field.onChange} t={t} />} />
+              </div>
+
+              <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-photos">
+                <label className="text-sm font-semibold">{t('maker.photos_title', 'Photos of your Gift')} <span className="text-primary">*</span></label>
+                <GiftPhotoRow
+                  main={watchedImageUrl}
+                  extras={watchedExtraImages}
+                  locationId={locationId}
+                  t={t}
+                  onChange={(mainUrl, rest) => {
+                    setValue('imageUrl', mainUrl, { shouldDirty: true, shouldValidate: true });
+                    setValue('extraImages', rest, { shouldDirty: true });
+                  }}
+                />
+                {errors.imageUrl && <p className="text-xs text-destructive">{errors.imageUrl.message}</p>}
               </div>
             </>
-          )}
-
-          {localType === GIFT_TYPE.OFFER && (
-            <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-              <label className="text-sm font-semibold">{t('gifts.create.details.whatIsIncludedLabel', 'What is included')}</label>
-              <div className="relative">
-                <ListChecks className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input placeholder={t('gifts.create.details.whatIsIncludedPlaceholder', 'e.g. Starter, main course and dessert')} className="h-11 rounded-xl border border-border bg-background pl-10" {...register('whatIsIncluded')} />
-              </div>
-              {errors.whatIsIncluded && (
-                <p className="text-xs text-destructive">{errors.whatIsIncluded.message}</p>
-              )}
-            </div>
-          )}
-
-          {/* UXUI pack §5 — structured "What's included" icon list on Gift
-              Detail, additive to the free-text summary above. */}
-          {localType === GIFT_TYPE.OFFER && (
-            <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-              <label className="text-sm font-semibold">What&apos;s included (icon list, optional)</label>
-              <p className="text-xs text-muted-foreground">Short items shown as a checklist, e.g. &quot;3-course menu&quot;, &quot;Welcome drink&quot;.</p>
-              <Controller
-                name="inclusions"
-                control={control}
-                render={({ field }) => (
-                  <ChipListInput value={field.value ?? []} onChange={field.onChange} placeholder="e.g. Welcome drink" />
-                )}
-              />
-            </div>
           )}
 
           {/* Offer's own `sellingPrice` input — Value's equivalent lives
               inside its own branch above (step "2. Set your selling
               price"), right below its fixed voucher-value tile grid. */}
           {localType === GIFT_TYPE.OFFER && (
-            <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-              <label className="text-sm font-semibold">{t('w05.offer.price_label', 'Selling price')}</label>
-              {/* Direct user bug fix — a plain `placeholder="€0.00"` only
-                  shows the € sign before the merchant types anything; it
-                  disappears the moment there's a real value, exactly when a
-                  currency symbol matters most. A persistent visual prefix,
-                  not part of the field's own value (so the submitted number
-                  stays a plain amount, no parsing change needed). */}
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-semibold text-muted-foreground">€</span>
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  className="h-11 rounded-xl border border-border bg-background pl-8"
-                  {...register('sellingPrice')}
-                />
+            <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-price-value">
+              <p className="flex items-center gap-2 text-sm font-semibold"><Euro className="size-4 text-muted-foreground" aria-hidden="true" />{t('maker.price_value', 'Price and value')} <span className="text-primary">*</span></p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="selling-price" className="text-xs font-semibold text-muted-foreground">{t('maker.selling_price', 'Selling price (€)')}</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-muted-foreground">€</span>
+                    <Input id="selling-price" type="number" step="0.01" placeholder="0.00" className="h-11 rounded-xl border border-border bg-background pl-7" {...register('sellingPrice')} />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  {/* Voucher Strategy 1.0: the t.w.v. is a separate number from the selling price. Admin verifies it during review; it sets the card colour. */}
+                  <label htmlFor="reference-value" className="text-xs font-semibold text-muted-foreground">{t('maker.regular_value', 'Regular value (€)')}</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-muted-foreground">€</span>
+                    <Input id="reference-value" type="number" step="0.01" placeholder="0.00" aria-describedby="reference-value-hint" className="h-11 rounded-xl border border-border bg-background pl-7" {...register('referenceValue')} />
+                  </div>
+                </div>
               </div>
               {errors.sellingPrice && <p className="text-xs text-destructive">{errors.sellingPrice.message}</p>}
-              {/* Voucher Strategy 1.0: the t.w.v. is a separate number from the selling price. Admin verifies it during review; it sets the card colour. */}
-              <label htmlFor="reference-value" className="mt-3 block text-sm font-semibold">{t('w05.offer.reference_label', 'Reference value (t.w.v.)')}</label>
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-semibold text-muted-foreground">€</span>
-                <Input
-                  id="reference-value"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  aria-describedby="reference-value-hint"
-                  className="h-11 rounded-xl border border-border bg-background pl-8"
-                  {...register('referenceValue')}
-                />
-              </div>
-              <p id="reference-value-hint" className="text-xs text-muted-foreground">{t('w05.offer.reference_hint', 'The real regular value of this offer. LocalGifts checks it during review, and it decides the colour of the Gift card.')}</p>
               {errors.referenceValue && <p className="text-xs text-destructive">{errors.referenceValue.message}</p>}
+              <p id="reference-value-hint" className="flex items-start gap-1.5 text-xs text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{t('maker.value_note', 'The regular value is the actual retail value of this Gift.')} {t('w05.offer.reference_hint', 'The real regular value of this offer. LocalGifts checks it during review, and it decides the colour of the Gift card.')}</p>
+              {/* 26 Nov 2026: optional, unchecked by default. The value is printed for the purchaser only, never for the recipient (server-side). */}
+              <label className="flex items-start gap-2.5 rounded-xl border border-border bg-background p-3" data-testid="details-show-value">
+                <input type="checkbox" className="mt-0.5 size-4 shrink-0 rounded border-border accent-primary" aria-describedby="show-value-hint" data-testid="details-show-value-input" {...register('showValueOnVoucher')} />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-navy">{t('maker.show_value', 'Show value on voucher')}</span>
+                  <span id="show-value-hint" className="block text-xs text-muted-foreground">{t('maker.show_value_help', 'Only the buyer sees the value. The recipient never sees it, not in the Gift Reveal either.')}</span>
+                </span>
+              </label>
             </div>
+          )}
+
+          {/* Gift Page V2: optional menu reference (only when the business has Store Page menu photos) */}
+          {localType === GIFT_TYPE.OFFER && (
+            <Controller name="menuPhotoId" control={control} render={({ field }) => <MenuReferenceField value={field.value ?? null} onChange={field.onChange} locationId={locationId} t={t} />} />
           )}
 
           {/* Gift Wrapped "Together". (Classification - categories, interests, moments - is done by Admin during review, not here.) */}
@@ -697,13 +804,6 @@ export default function GiftDetailsStep() {
           {/* Home Delivery (16 Nov 2026 master pack): Offer only. */}
           {localType === GIFT_TYPE.OFFER && <GiftDeliveryField control={control} />}
 
-          <div className="flex items-start gap-3 rounded-2xl bg-muted/70 p-4">
-            <CalendarDays className="mt-0.5 size-5 shrink-0 text-navy" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-semibold text-navy">{t('w05.maker.minimum_validity', 'Valid for at least 24 months')}</p>
-              <p className="text-xs text-muted-foreground">{t('w05.maker.validity_start', 'From issue / purchase.')}</p>
-            </div>
-          </div>
         </motion.div>
 
         <div className="shrink-0 bg-background p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-8px_16px_-12px_rgba(0,0,0,0.12)]">

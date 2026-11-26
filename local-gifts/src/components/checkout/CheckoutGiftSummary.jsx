@@ -59,8 +59,9 @@ export function CheckoutGiftSummarySkeleton() {
 // differs from the price so a non-flexible gift's identical price/credit
 // doesn't show a redundant row.
 export function CheckoutGiftSummary({ gift, priceOverrideCents, creditValueCents, locationNameOverride, className = '', variant = 'card' }) {
+  const { t, locale } = useLocalization();
   if (!gift) return null;
-  const title = gift.title_en || gift.title_nl;
+  const title = giftTitle(gift, locale); // was always English first, also on the NL page
   const imageUrl = resolveGiftImageUrl(gift);
   const locationName = locationNameOverride ?? gift.location?.name;
   const priceCents = priceOverrideCents ?? gift.price_cents;
@@ -68,6 +69,7 @@ export function CheckoutGiftSummary({ gift, priceOverrideCents, creditValueCents
   // everywhere, so the amount on the voucher is never confused with what is paid.
   const credit = creditValueCents ?? (gift.type === 'value' && !gift.is_flexible_value ? gift.value_cents ?? null : null);
   const showCredit = credit != null && credit !== priceCents;
+  const creditLabel = showCredit ? t('gift.detail.credit', '{amount} credit').replace('{amount}', formatEuro(credit)) : null;
 
   // 'pill' = the 46-screen mock's compact soft row (small thumbnail, title + business, price on the right).
   if (variant === 'pill') {
@@ -86,14 +88,14 @@ export function CheckoutGiftSummary({ gift, priceOverrideCents, creditValueCents
         </div>
         <div className="shrink-0 text-right">
           <p className="text-lg font-extrabold text-navy">{formatEuro(priceCents)}</p>
-          {showCredit && <p className="text-xs font-medium text-muted-foreground" data-testid="gift-summary-credit">{formatEuro(credit)} credit</p>}
+          {showCredit && <p className="text-xs font-medium text-muted-foreground" data-testid="gift-summary-credit">{creditLabel}</p>}
         </div>
       </div>
     );
   }
 
   return (
-    <div className={`flex gap-3.5 overflow-hidden rounded-2xl border border-border bg-background p-3 shadow-sm ${className}`}>
+    <div className={`flex gap-3.5 overflow-hidden rounded-2xl border border-border bg-background p-3 shadow-sm ${className}`} data-testid="gift-summary-card">
       <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">
         {isVoucherGift(gift) ? (
           <VoucherFill gift={gift} businessName={locationName} />
@@ -113,8 +115,8 @@ export function CheckoutGiftSummary({ gift, priceOverrideCents, creditValueCents
         {locationName && <p className="truncate text-[13px] text-muted-foreground">{locationName}</p>}
         <p className="text-lg font-extrabold text-navy">{formatEuro(priceCents)}</p>
         {showCredit && (
-          <p className="text-xs font-medium text-muted-foreground">
-            {formatEuro(credit)} credit
+          <p className="text-xs font-medium text-muted-foreground" data-testid="gift-summary-credit">
+            {creditLabel}
           </p>
         )}
       </div>

@@ -2,6 +2,7 @@ import { TopNav } from "@/components/customer/TopNav";
 import { BottomNav } from "@/components/customer/BottomNav";
 import { BusinessAccountGuard } from "@/components/customer/BusinessAccountGuard";
 import { OnboardingGate } from "@/components/customer/OnboardingGate";
+import { InShellProvider } from "@/components/customer/ShellContext";
 
 /**
  * TASK 22, Part 2 — the 5-tab shell (spec §2). Wraps only the routes
@@ -42,6 +43,7 @@ export default function CustomerShellLayout({ children, modal }) {
   // TopNav/BottomNav now stay genuinely pinned, and the page itself never
   // scrolls.
   return (
+    <InShellProvider>
     <BusinessAccountGuard>
       {/* Review #19 - a customer still in onboarding is sent to /onboarding until they finish or skip. */}
       <OnboardingGate>
@@ -81,5 +83,6 @@ export default function CustomerShellLayout({ children, modal }) {
       </div>
       </OnboardingGate>
     </BusinessAccountGuard>
+    </InShellProvider>
   );
 }

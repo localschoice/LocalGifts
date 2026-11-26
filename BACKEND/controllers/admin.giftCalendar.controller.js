@@ -31,13 +31,16 @@ function validateHolidayBody(body, { partial = false } = {}) {
   if (body.rule_type === 'explicit_dates' && (!body.explicit_dates || typeof body.explicit_dates !== 'object')) {
     errors.rule = 'explicit_dates requires an explicit_dates object, e.g. { "2026": "2026-03-20" }';
   }
+  if (body.duration_days !== undefined && !(Number.isInteger(body.duration_days) && body.duration_days >= 1 && body.duration_days <= 14)) errors.duration_days = 'must be a whole number of days, 1-14';
+  if (body.weekend_shift !== undefined && !['none', 'sunday_to_saturday', 'nearest_weekday'].includes(body.weekend_shift)) errors.weekend_shift = 'must be none, sunday_to_saturday or nearest_weekday';
   return errors;
 }
 
 // Only real, writable columns — never lets req.body pass through id/created_at/etc. untouched.
 function pickHolidayFields(body) {
   const out = {};
-  for (const key of ['name_nl', 'name_en', 'country_code', 'rule_type', 'rule_month', 'rule_day', 'rule_nth', 'rule_weekday', 'rule_easter_offset', 'explicit_dates', 'give_occasion_key', 'is_default', 'active', 'sort_order']) {
+  // duration_days / weekend_shift / in_catalogue: migration 243 (multi-day occasions, Koningsdag-style weekend shifts, catalogue visibility).
+  for (const key of ['name_nl', 'name_en', 'country_code', 'rule_type', 'rule_month', 'rule_day', 'rule_nth', 'rule_weekday', 'rule_easter_offset', 'explicit_dates', 'give_occasion_key', 'is_default', 'active', 'sort_order', 'duration_days', 'weekend_shift', 'in_catalogue']) {
     if (body[key] !== undefined) out[key] = body[key];
   }
   return out;

@@ -497,7 +497,8 @@ function PersonaliseScreenInner({ initialMode }) {
     if (sub) return sub;
     const someone = f.forWhom === 'someone';
     // 24 Nov 2026 (#24): both popup routes (guided / editor) open the same two-screen editor (1/2 Opening, 2/2 Kaart)
-    if (stepParam === 'card' && hasReveal(f)) return 'personalise';
+    // Checkout V7: the pay page's "Gelegenheid & voorkant" opens the Occasion tab (?step=occasion), "Persoonlijke boodschap" the Message tab (?step=card)
+    if ((stepParam === 'card' || stepParam === 'occasion') && hasReveal(f)) return 'personalise';
     if (someone) return 'recipient';
     if (!isFlow(f.flow) || f.flow === 'none') return 'review'; // Self Receive without Gift Reveal goes straight to checkout
     return 'personalise';
@@ -801,8 +802,10 @@ function PersonaliseScreenInner({ initialMode }) {
       setErrors(own);
       if (own.vibe) setPreviewError(own.vibe);
       if (Object.keys(own).length) return;
-      // Delivery & recipient -> the editor (1/2 Opening) | (without Gift Reveal) straight to checkout.
-      const next = f.flow === 'none' ? null : 'personalise';
+      // Delivery & recipient -> the editor (1/2 Opening) | (without Gift Reveal) straight to checkout. An edit started from the pay page's
+      // "Wijzigen" (?step=recipient) also returns straight to checkout: the card is already done (the full check below still sends the
+      // buyer to it when something there is missing).
+      const next = f.flow === 'none' || (stepParam === 'recipient' && !sub) ? null : 'personalise';
       if (next) {
         setSub(next);
         setCardTab('opening');
@@ -1042,7 +1045,7 @@ function PersonaliseScreenInner({ initialMode }) {
 
       <main className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10 lg:px-8 lg:py-8">
         <div className="space-y-5 px-6 pb-5 lg:space-y-6 lg:rounded-3xl lg:border lg:border-border/80 lg:bg-card lg:p-8 lg:shadow-xs">
-          <FlowHeader onBack={goBack} backLabel={t('common.back', 'Back')} className="-mx-6 lg:hidden" />
+          <FlowHeader onBack={goBack} backLabel={t('pf.back', 'Back')} className="-mx-6 lg:hidden" />
           {/* Checkout V7 (24 Nov 2026): the journey's progress markers on every page, then ONE title + subtitle per page (no eyebrow, no
               second "Make it personal" heading): Recipient = "Voor wie is het cadeau?", editor tab Occasion = "Een bijzonder moment.",
               tab Message = "Maak het persoonlijk.". Desktop shows the same heading next to its back button. */}
@@ -1051,7 +1054,7 @@ function PersonaliseScreenInner({ initialMode }) {
             <button
               type="button"
               onClick={goBack}
-              aria-label={t('common.back', 'Back')}
+              aria-label={t('pf.back', 'Back')}
               className="-ml-1 mt-0.5 hidden size-9 shrink-0 items-center justify-center rounded-full text-navy transition hover:bg-muted active:scale-95 lg:flex"
             >
               <ChevronLeft className="size-6" />

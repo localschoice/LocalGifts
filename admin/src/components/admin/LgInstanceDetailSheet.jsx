@@ -201,7 +201,7 @@ export default function LgInstanceDetailSheet({ instanceId, open, onOpenChange }
 
               <TabsContent value="overview" className="space-y-6">
             <div>
-              <Row label="Gift" value={instance.gift?.title_en ?? instance.gift?.title_nl} />
+              <Row label="Gift" value={instance.gift?.title_en || instance.gift?.title_nl} />
               <Row label="Gift ID" value={instance.gift_id_public} copyable />
               <Row label="Location" value={instance.location?.name} />
               <Row label="Type" value={instance.type} />

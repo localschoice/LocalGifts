@@ -6,13 +6,20 @@
  *  - Cuisines and diet live under Eten & drinken (group A) and only show when A is visible.
  *  - "Laat ze zelf kiezen" (interest key `value`) forces Gift Credit: Surprise cannot be active at the same time.
  *  - Never keep an invisible restrictive filter: effectiveStep2() drops what is not visible before anything is sent.
+ *  - "Met wie?" (who) was removed from the consumer UI (client 26 Nov 2026): it is no dimension here, so a stale `who` choice from an
+ *    older session is dropped (sanitizeStep2) and never sent.
  */
-export const STEP2_DIMENSIONS = ['who', 'offer', 'cuisine', 'diet', 'environment', 'accessibility', 'facility', 'service'];
-export const STEP2_PARAM = { who: 'who', offer: 'offers', cuisine: 'cuisines', diet: 'diets', environment: 'environment', accessibility: 'accessibility', facility: 'facilities', service: 'services' };
+export const STEP2_DIMENSIONS = ['offer', 'cuisine', 'diet', 'environment', 'accessibility', 'facility', 'service'];
+export const STEP2_PARAM = { offer: 'offers', cuisine: 'cuisines', diet: 'diets', environment: 'environment', accessibility: 'accessibility', facility: 'facilities', service: 'services' };
 export const LET_THEM_CHOOSE_KEY = 'value';
 export const FOOD_GROUP_KEY = 'A';
 
-export const INITIAL_STEP2 = { who: [], offer: [], cuisine: [], diet: [], environment: [], accessibility: [], facility: [], service: [] };
+export const INITIAL_STEP2 = { offer: [], cuisine: [], diet: [], environment: [], accessibility: [], facility: [], service: [] };
+
+/** Only the known dimensions, each an array of keys (drops a stale `who` or anything else unknown from a saved session). */
+export function sanitizeStep2(step2) {
+  return Object.fromEntries(STEP2_DIMENSIONS.map((d) => [d, Array.isArray(step2?.[d]) ? [...step2[d]] : []]));
+}
 
 /** The offer groups the chosen main interests make relevant (in the taxonomy's A-D order). */
 export function visibleOfferGroups(step2Tax, preferenceKeys) {
@@ -61,9 +68,11 @@ export function step2Params(step2, giftType, step2Tax, preferenceKeys) {
 
 const toggle = (list, key) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
 export function toggleStep2(step2, dim, key) {
-  return { ...INITIAL_STEP2, ...step2, [dim]: toggle(step2?.[dim] ?? [], key) };
+  if (!STEP2_DIMENSIONS.includes(dim)) return sanitizeStep2(step2);
+  return { ...sanitizeStep2(step2), [dim]: toggle(step2?.[dim] ?? [], key) };
 }
 /** "Alles / All" for one dimension: clears its specific choices. */
 export function clearStep2(step2, dim) {
-  return { ...INITIAL_STEP2, ...step2, [dim]: [] };
+  if (!STEP2_DIMENSIONS.includes(dim)) return sanitizeStep2(step2);
+  return { ...sanitizeStep2(step2), [dim]: [] };
 }

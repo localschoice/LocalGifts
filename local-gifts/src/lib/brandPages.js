@@ -7,3 +7,6 @@ export const BRAND_PAGE_HREFS = ['/ons-verhaal', '/om-te-geven-en-te-beleven', '
 export function discoverCategoryHref(giftCategory) {
   return `/discover?category=${encodeURIComponent(giftCategory)}&subcategories=`;
 }
+
+// "How LocalGifts works" consumer page (MASTER V4, 26 Nov 2026): every homepage how-it-works card and its CTA open it.
+export const HOW_IT_WORKS_HREF = '/hoe-localgifts-werkt';

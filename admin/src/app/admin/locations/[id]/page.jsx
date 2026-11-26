@@ -299,7 +299,7 @@ export default function LocationDetailPage() {
     <>
       <PageHeader
         title={location.name}
-        description={<span className="hidden sm:block">{location.address}, {location.city}</span>}
+        description={<span className="hidden sm:block">{[location.address, typeof location.city === "string" ? location.city : location.city?.name].filter((x, i, arr) => x && !(i > 0 && String(arr[0] ?? "").includes(x))).join(", ")}</span>}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => router.push(listHref)}>

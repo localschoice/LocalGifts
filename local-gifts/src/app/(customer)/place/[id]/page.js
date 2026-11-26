@@ -170,7 +170,8 @@ export default function PlaceDetailPage() {
           </div>
         </div>
 
-        <div className="lg:mt-4 lg:grid lg:grid-cols-[420px_1fr] lg:gap-10">
+        {/* minmax(0,1fr) + min-w-0: the Gift carousel must scroll inside the column, not widen the page on desktop */}
+        <div className="lg:mt-4 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-10">
           {/* Photo gallery (sticky on desktop). */}
           <div className="lg:sticky lg:top-24 lg:self-start">
             <motion.div
@@ -180,15 +181,16 @@ export default function PlaceDetailPage() {
               className="relative mx-4 h-40 overflow-hidden rounded-2xl bg-muted sm:h-60 lg:mx-0 lg:h-[480px] lg:rounded-3xl lg:shadow-md"
             >
               <PlaceGallery images={place.images ?? []} name={place.name} onOpenGallery={place.images?.length ? setGalleryOpener : undefined} />
+              {/* top-left: the bottom corners hold the photo counter and "Bekijk alle foto's" */}
               {place.city?.name && (
-                <span className="pointer-events-none absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-navy shadow-sm" data-testid="place-city-pill">
+                <span className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-navy shadow-sm" data-testid="place-city-pill">
                   <MapPin className="size-3.5 text-primary" aria-hidden="true" /> {place.city.name}
                 </span>
               )}
             </motion.div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             {/* Name, description and quick-info chips - shared by all tabs. */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}

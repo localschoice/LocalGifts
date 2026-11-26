@@ -48,23 +48,23 @@ try {
   check('person added and listed', (await page.getByTestId('person-name').first().textContent()) === 'Emma');
   await page.keyboard.press('Escape');
 
-  // Occasion: birthday in 3 days for the existing person
-  await page.getByRole('button', { name: /add an occasion/i }).first().click();
+  // Occasion: birthday in 7 days for the existing person (26 Nov sheet: occasion first, then who; reminders = the default 7 days)
+  await page.getByRole('button', { name: /add (an )?occasion/i }).last().click();
+  await page.getByTestId('occ-suggestion-kind-birthday').click();
   await page.locator('[data-testid^="occ-person-"]:not([data-testid="occ-person-new"])').first().click();
-  await page.getByTestId('occ-kind-birthday').click();
-  await page.locator('#occ-date').fill(iso(3));
-  await page.getByTestId('occ-reminder-3_days').click();
+  await page.locator('#occ-date').fill(iso(7));
   await page.getByTestId('occ-save').click();
   await page.getByText(/Emma's birthday/).first().waitFor({ timeout: 15000 });
   check('birthday shows as "Emma\'s birthday" with Find a Gift', /Emma's birthday/.test(await page.getByTestId('moment-title').first().textContent()));
 
-  // One-time custom occasion
-  await page.getByRole('button', { name: /add an occasion/i }).first().click();
+  // One-time custom occasion ("Enter your own", personal)
+  await page.getByRole('button', { name: /add (an )?occasion/i }).last().click();
+  await page.getByTestId('occ-more').click();
+  await page.getByTestId('occ-custom').click();
+  await page.getByTestId('occ-custom-name').fill('Housewarming');
   await page.locator('[data-testid^="occ-person-"]:not([data-testid="occ-person-new"])').first().click();
-  await page.getByTestId('occ-kind-other').click();
-  await page.getByPlaceholder(/housewarming/i).fill('Housewarming');
   await page.locator('#occ-date').fill(iso(20));
-  await page.getByTestId('occ-repeat-once').click();
+  await page.getByTestId('occ-repeat').click();
   await page.getByTestId('occ-save').click();
   await page.getByText(/Emma: Housewarming/).first().waitFor({ timeout: 15000 }).catch(() => {});
   const titles = await page.getByTestId('moment-title').allTextContents();
@@ -73,11 +73,11 @@ try {
   check('progress bar shows "0 of 2"', /0 of 2 gifts arranged/.test((await page.getByTestId('calendar-progress-text').textContent()) ?? ''));
 
   // Save without a label is rejected
-  await page.getByRole('button', { name: /add an occasion/i }).first().click();
-  await page.locator('[data-testid^="occ-person-"]:not([data-testid="occ-person-new"])').first().click();
-  await page.getByTestId('occ-kind-other').click();
+  await page.getByRole('button', { name: /add (an )?occasion/i }).last().click();
+  await page.getByTestId('occ-more').click();
+  await page.getByTestId('occ-custom').click();
   await page.getByTestId('occ-save').click();
-  check('"other" without a label shows an error', await page.getByTestId('occ-error').isVisible());
+  check('"Enter your own" without a name shows an error', await page.getByTestId('occ-error').isVisible());
   await page.keyboard.press('Escape');
 
   // Find a Gift -> Give with context
@@ -93,7 +93,7 @@ try {
   check('bell shows 1 unread reminder', (await page.getByTestId('reminders-unread').textContent()) === '1');
   await page.getByTestId('reminders-bell').click();
   await page.getByTestId('reminder-item').first().waitFor();
-  check('reminder text is "Emma\'s birthday is in 3 days"', /Emma's birthday is in 3 days/.test(await page.getByTestId('reminder-item').first().textContent()));
+  check('reminder text is "Emma\'s birthday is in 7 days"', /Emma's birthday is in 7 days/.test(await page.getByTestId('reminder-item').first().textContent()));
 
   check('no uncaught page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

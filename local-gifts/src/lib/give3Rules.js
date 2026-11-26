@@ -45,7 +45,7 @@ export const INITIAL_GIVE3_STATE = {
   // Entry H: results restricted to ONE Business (independent of the search location; cleared explicitly by the customer).
   selectedBusinessId: null,
   // Give 1.0 Step 2 "Specifieke voorkeuren" (lib/give3Step2.js): option keys per dimension + the single-select Gift Type.
-  step2: { who: [], offer: [], cuisine: [], diet: [], environment: [], accessibility: [], facility: [], service: [] },
+  step2: { offer: [], cuisine: [], diet: [], environment: [], accessibility: [], facility: [], service: [] }, // no "Met wie?" (removed 26 Nov 2026)
   giftType: null,
 };
 

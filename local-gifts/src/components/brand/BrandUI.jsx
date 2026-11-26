@@ -65,26 +65,45 @@ function HeroRibbon() {
   );
 }
 
-/** Page hero: full-bleed photo on phones, a rounded card on desktop; pill, the page's one h1, body and a red CTA. */
-export function BrandHero({ image, imagePosition = 'center', pill, title, body, cta }) {
+/**
+ * Page hero: the photo as its own banner on top, the pill, the page's one h1, body and a red CTA below it on the photo's dark tone.
+ * The supplied hero photos are wide (754 x 328 and 1672 x 941) with the subject spread across the frame, so text laid over a cover
+ * crop hid the florist / the phone on phones and the phone on desktop (25 Nov 2026). Stacked, the subject stays in view at every
+ * width: phones show a 3:2 crop at `imagePosition`, desktop the full-width 754:328 banner at `imagePositionLg`.
+ */
+export function BrandHero({ image, imagePosition = 'center', imagePositionLg = 'center', pill, title, body, cta }) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: 'easeOut' }}
       data-testid="brand-hero"
-      className="relative -mx-4 flex min-h-[30rem] flex-col justify-end overflow-hidden bg-[#1a0f0a] px-5 pb-14 pt-28 lg:mx-0 lg:min-h-[28rem] lg:rounded-3xl lg:px-12 lg:pb-20"
+      className="relative -mx-4 flex flex-col overflow-hidden bg-[#1a0f0a] lg:mx-0 lg:rounded-3xl"
+      style={{ '--hero-pos': imagePosition, '--hero-pos-lg': imagePositionLg }}
     >
-      <Image src={image} alt="" fill priority sizes="(min-width: 1024px) 1024px, 100vw" className="object-cover" style={{ objectPosition: imagePosition }} />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/5 lg:bg-gradient-to-r lg:from-black/80 lg:via-black/45 lg:to-transparent" />
-      <div className="relative z-10 max-w-xl">
-        <p className="inline-flex rounded-full bg-white/95 px-3.5 py-1 text-[13px] font-bold text-navy shadow-sm">{pill}</p>
-        <h1 className="mt-3 text-balance text-[32px] font-extrabold leading-[1.08] tracking-tight text-white lg:text-5xl">{title}</h1>
-        <svg aria-hidden="true" viewBox="0 0 120 10" className="mt-2 h-2.5 w-24 text-primary">
-          <path d="M2 7 C 30 1, 80 1, 118 5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        <p className="mt-3 text-[15px] leading-snug text-white/90 lg:text-lg">{body}</p>
-        {cta && <div className="mt-5">{cta}</div>}
+      <div className="relative aspect-[3/2] w-full sm:aspect-[2/1] lg:aspect-[754/328]" data-testid="brand-hero-image">
+        <Image
+          src={image}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1024px) 1024px, 100vw"
+          className="object-cover [object-position:var(--hero-pos)] lg:[object-position:var(--hero-pos-lg)]"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#1a0f0a] via-[#1a0f0a]/55 to-transparent lg:h-2/5" />
+      </div>
+      <div className="relative z-10 -mt-8 px-5 pb-14 lg:-mt-14 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-x-12 lg:px-12 lg:pb-16">
+        <div>
+          <p className="inline-flex rounded-full bg-white/95 px-3.5 py-1 text-[13px] font-bold text-navy shadow-sm">{pill}</p>
+          <h1 className="mt-3 text-balance text-[32px] font-extrabold leading-[1.08] tracking-tight text-white lg:text-5xl">{title}</h1>
+          <svg aria-hidden="true" viewBox="0 0 120 10" className="mt-2 h-2.5 w-24 text-primary">
+            <path d="M2 7 C 30 1, 80 1, 118 5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className="lg:pb-3">
+          <p className="mt-3 text-[15px] leading-snug text-white/90 lg:mt-0 lg:text-lg">{body}</p>
+          {cta && <div className="mt-5">{cta}</div>}
+        </div>
       </div>
       <HeroRibbon />
     </motion.section>

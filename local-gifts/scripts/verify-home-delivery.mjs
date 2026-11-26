@@ -137,6 +137,10 @@ for (const width of WIDTHS) {
     {
       const { ctx, page, writes, errs } = await open({ width, locale });
       await page.goto(`${APP}/gift/offer1`, { waitUntil: 'networkidle' });
+      // Gift Page V2 (25 Nov 2026): the postcode check lives in the "Waar te gebruiken" block (closed by default); tapping a purchase action
+      // without a postcode opens it. Open it here the way a customer would.
+      await page.locator('[data-testid=gift-panel-where] button').first().waitFor({ timeout: 20000 }).catch(() => {});
+      await page.locator('[data-testid=gift-panel-where] button').first().click().catch(() => {});
       await page.getByTestId('gift-delivery').waitFor({ timeout: 20000 }).catch(() => {});
       const bar = page.locator(desktop ? '[data-testid=gift-cta-desktop]' : '[data-testid=gift-cta]');
       const giveBtn = bar.getByTestId('gift-cta-give');

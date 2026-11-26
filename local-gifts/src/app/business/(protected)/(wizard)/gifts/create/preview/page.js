@@ -5,7 +5,7 @@ import { VoucherCardViewer } from '@/components/voucher/VoucherCardViewer';
 import { fromGiftPreview } from '@/lib/voucher/model';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CalendarDays, Check, CheckCircle2, Info, Pencil, Send } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CalendarClock, CalendarDays, Check, CheckCircle2, Eye, Hash, Infinity as InfinityIcon, Info, Pencil, Send, Store, Ticket, Timer, Users, Wallet } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -21,7 +21,7 @@ import { useCreateGift, useUpdateGift, usePublishGift } from '@/hooks/useGifts';
 import { buildGiftPayload } from '@/lib/giftPayload';
 import { getPublishExtraSchema } from '@/lib/validations/gift';
 import { describeGiftsGateError } from '@/lib/errors';
-import { GIFT_TYPE, VALUE_GIFT_DENOMINATIONS_CENTS } from '@/lib/constants/gifts';
+import { GIFT_TYPE, VALUE_GIFT_DENOMINATIONS_CENTS, MIN_GIFT_VALIDITY_DAYS, monthsForDays } from '@/lib/constants/gifts';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { resolveNextOnboardingStep } from '@/lib/auth/onboardingRoute';
 import { businessApi } from '@/services/api';
@@ -33,10 +33,11 @@ import { giftAmountLabel } from '@/lib/giftSummary';
 // treatment as the other two wizard steps' own WizardProgress (each step
 // deliberately keeps its own copy — see this project's own component
 // inventory — so this is applied identically here, not refactored out).
-function WizardProgress({ step }) {
+// #33 step 3 during onboarding (updated reference): the bar follows the 6-step onboarding journey ("Stap 3 van 6"), not the maker's 3 steps.
+function WizardProgress({ step, total = 3 }) {
   return (
     <div className="flex shrink-0 gap-1 px-4 pt-2">
-      {[0, 1, 2].map((i) => (
+      {Array.from({ length: total }, (_, i) => i).map((i) => (
         <div key={i} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
           <motion.div
             className="absolute inset-0 origin-left rounded-full bg-primary"
@@ -326,14 +327,18 @@ export default function GiftPreviewStep() {
 
   const busy = createGift.isPending || updateGift.isPending || publishGift.isPending || submittingJoint;
   const isValueGift = type === GIFT_TYPE.VALUE;
+  const terms = isValueGift
+    ? [fill(t('w05.preview.term_spend', 'Spend it at {business_name}.'), { business_name: currentLocation?.name }), t('w05.preview.term_partial', 'Use it all at once or in parts.'), t('w05.preview.term_balance', 'Any remaining balance stays available.')]
+    : (rules.conditions ?? []).filter((c) => c && c.trim());
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <GiftMakerLeaveGuard collect={() => ({})} />
       <div className="shrink-0">
-        <PageHeader title={t('w05.maker.page_title', 'Create a Gift')} backHref="/business/gifts/create/rules" />
-        <WizardProgress step={3} />
-        <p className="px-4 pt-3 text-xs font-medium text-muted-foreground">{fill(t('w05.maker.progress', 'Step {step} of 3'), { step: 3 })}</p>
+        {/* #33: during onboarding the onboarding header (logo + 6-step tracker, on "Beoordeling") is the page header; "Aanpassen" is the way back */}
+        {!onboardingInProgress && <PageHeader title={t('w05.maker.page_title', 'Create a Gift')} backHref="/business/gifts/create/rules" />}
+        <WizardProgress step={3} total={onboardingInProgress ? 6 : 3} />
+        <p className="px-4 pt-3 text-xs font-medium text-muted-foreground" data-testid="preview-step">{onboardingInProgress ? fill(t('maker.journey_progress', 'Step {step} of 6'), { step: 3 }) : fill(t('w05.maker.progress', 'Step {step} of 3'), { step: 3 })}</p>
       </div>
 
       <motion.div
@@ -343,8 +348,11 @@ export default function GiftPreviewStep() {
         className="flex flex-1 flex-col gap-3 overflow-y-auto p-4"
       >
         <div className="pb-1">
-          <h2 className="text-xl font-extrabold leading-tight text-navy">{t('w05.preview.title', 'Your Gift preview')}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t('w05.preview.intro', 'This is how your customer will see your Gift.')}</p>
+          <h2 className="flex items-center gap-2 text-xl font-extrabold leading-tight text-navy" data-testid="preview-title">
+            <Eye className="size-5 shrink-0 text-primary" aria-hidden="true" />
+            {onboardingInProgress ? t('maker.review_title', 'Review') : t('w05.preview.title', 'Your Gift preview')}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">{onboardingInProgress ? t('maker.review_intro', 'This is how customers see your Gift.') : t('w05.preview.intro', 'This is how your customer will see your Gift.')}</p>
         </div>
 
         {/* Direct user request ("UI changes") — flat bordered box → a real
@@ -363,6 +371,7 @@ export default function GiftPreviewStep() {
               title_en: details.name,
               value_cents: type === GIFT_TYPE.VALUE ? Math.round((details.giftAmount || 0) * 100) : null,
               reference_value_cents: details.referenceValue ? Math.round(details.referenceValue * 100) : null,
+              show_value_on_voucher: type === GIFT_TYPE.OFFER && !!details.showValueOnVoucher, // the purchaser's voucher
               image_url: previewImageUrl,
               business_name: currentLocation?.name,
               city: currentLocation?.city,
@@ -370,8 +379,8 @@ export default function GiftPreviewStep() {
               slogan_en: currentLocation?.card_slogan_en,
             }, locale)}
           />
-          <div className="flex items-center justify-between p-3.5">
-            <div>
+          <div className="flex items-center justify-between gap-3 p-3.5">
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <p className="text-sm font-semibold text-navy">{details.name}</p>
                 {isFlexible && (
@@ -380,24 +389,33 @@ export default function GiftPreviewStep() {
               </div>
               <p className="text-xs text-muted-foreground">{details.shortDescription}</p>
             </div>
-            <p className="text-lg font-bold text-primary">{isFlexible ? `${t('gifts.create.preview.fromPrefix', 'From')} ${money(amount || 0)}` : giftAmountLabel((amount || 0) * 100, locale)}</p>
+            <p className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-base font-bold text-primary" data-testid="preview-price">{isFlexible ? `${t('gifts.create.preview.fromPrefix', 'From')} ${money(amount || 0)}` : giftAmountLabel((amount || 0) * 100, locale)}</p>
           </div>
+          {/* #33: the included items the business listed in step 1, in their order */}
+          {!isValueGift && (details.inclusions ?? []).some((x) => x && x.trim()) && (
+            <div className="border-t border-border/60 px-3.5 py-2.5" data-testid="preview-included">
+              <p className="mb-1 text-xs font-bold text-navy">{t('maker.included_label', 'Included')}</p>
+              <ul className="space-y-1 text-sm text-navy">
+                {details.inclusions.filter((x) => x && x.trim()).map((item, i) => (
+                  <li key={`${i}-${item}`} className="flex items-start gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3 border-t border-border/60 px-3.5 py-2.5 text-sm">
-            <span className="font-semibold text-navy">{isValueGift ? t('w05.preview.value_type', 'Flexible spending') : t('w05.offer.terms_label', 'Terms')}</span>
-            <span className="flex items-center gap-2 text-xs text-muted-foreground">
-              <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex items-center gap-2 font-semibold text-navy"><CalendarDays className="size-4 shrink-0 text-primary" aria-hidden="true" />{isValueGift ? t('w05.preview.value_type', 'Flexible spending') : t('w05.offer.terms_label', 'Terms')}</span>
+            <span className="flex items-center gap-2 border-l border-border/60 pl-3 text-xs text-muted-foreground">
               <span>{t('w05.preview.validity_line1', 'At least 24 months')}<br />{t('w05.preview.validity_line2', 'from purchase')}</span>
             </span>
           </div>
           {/* Value partial-use terms never apply to an Offer: an Offer shows only the terms actually entered for it. */}
-          <ul className="space-y-1 border-t border-border/60 px-3.5 py-2.5 text-sm text-muted-foreground">
-            {(isValueGift
-              ? [fill(t('w05.preview.term_spend', 'Spend it at {business_name}.'), { business_name: currentLocation?.name }), t('w05.preview.term_partial', 'Use it all at once or in parts.'), t('w05.preview.term_balance', 'Any remaining balance stays available.')]
-              : (rules.conditions ?? [])
-            ).map((term) => (
-              <li key={term} className="flex items-start gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-navy" aria-hidden="true" />{term}</li>
-            ))}
-          </ul>
+          {terms.length > 0 && (
+            <ul className="space-y-1 border-t border-border/60 px-3.5 py-2.5 text-sm text-muted-foreground">
+              {terms.map((term) => (
+                <li key={term} className="flex items-start gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-navy" aria-hidden="true" />{term}</li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Same live per-tier pricing plot the Details step already shows
@@ -424,43 +442,32 @@ export default function GiftPreviewStep() {
             generic form dump. Same soft-card treatment as above, holding
             the whole rules summary rather than a bare grid on the page
             background. */}
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl bg-muted/70 p-4 text-sm">
-          {type === GIFT_TYPE.OFFER && (
-            <div>
-              <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.for', 'For')}</dt>
-              <dd className="font-medium text-navy">{t('gifts.create.preview.peopleCount', '{count} people').replace('{count}', rules.peopleCount)}</dd>
-            </div>
-          )}
-          {type === GIFT_TYPE.OFFER && (
-            <div>
-              <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.usage', 'Usage')}</dt>
-              <dd className="font-medium text-navy">{t('gifts.create.preview.oneVisit', 'One visit')}</dd>
-            </div>
-          )}
-          {type === GIFT_TYPE.OFFER && (
-            <div>
-              <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.reservationRequired', 'Reservation required')}</dt>
-              <dd className="font-medium text-navy">{rules.reservationRequired ? t('gifts.create.preview.yes', 'Yes') : t('gifts.create.preview.no', 'No')}</dd>
-            </div>
-          )}
-          {type === GIFT_TYPE.VALUE && (
-            <div>
-              <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.useInParts', 'Use in parts')}</dt>
-              <dd className="font-medium text-navy">{t('gifts.create.preview.alwaysOn', 'Always on')}</dd>
-            </div>
-          )}
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.validFor', 'Valid for')}</dt>
-            <dd className="font-medium text-navy">{t('gifts.create.preview.days', '{count} days').replace('{count}', rules.validityDays)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.availableUntil', 'Available until')}</dt>
-            <dd className="font-medium text-navy">{rules.endDate || t('gifts.create.preview.noEndDate', 'No end date')}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('gifts.create.preview.salesLimit', 'Sales limit')}</dt>
-            <dd className="font-medium text-navy">{rules.quantityLimit || t('gifts.create.preview.unlimited', 'Unlimited')}</dd>
-          </div>
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl bg-muted/70 p-4 text-sm" data-testid="preview-facts">
+          {(() => {
+            const days = Number(rules.validityDays) || MIN_GIFT_VALIDITY_DAYS;
+            const months = monthsForDays(days);
+            const people = Number(rules.peopleCount) || 1;
+            // #33 step 3 (updated reference): an icon per fact
+            const facts = [
+              type === GIFT_TYPE.OFFER && { key: 'for', icon: Users, label: t('gifts.create.preview.for', 'For'), value: people === 1 ? t('maker.people_one', '1 person') : fill(t('maker.people_many', '{n} people'), { n: people }) },
+              type === GIFT_TYPE.OFFER && { key: 'usage', icon: Ticket, label: t('gifts.create.preview.usage', 'Usage'), value: t('gifts.create.preview.oneVisit', 'One visit') },
+              type === GIFT_TYPE.OFFER && { key: 'reservation', icon: CalendarCheck, label: t('gifts.create.preview.reservationRequired', 'Reservation required'), value: rules.reservationRequired ? t('gifts.create.preview.yes', 'Yes') : t('gifts.create.preview.no', 'No') },
+              type === GIFT_TYPE.VALUE && { key: 'parts', icon: Wallet, label: t('gifts.create.preview.useInParts', 'Use in parts'), value: t('gifts.create.preview.alwaysOn', 'Always on') },
+              // #33: in months like the rest of the maker ("24 maanden"); a Gift that never visited step 2 has the 24-month default
+              { key: 'validity', testId: 'preview-validity', icon: Timer, label: t('gifts.create.preview.validFor', 'Valid for'), value: months ? fill(t('maker.validity_option', '{n} months'), { n: months }) : t('gifts.create.preview.days', '{count} days').replace('{count}', days) },
+              { key: 'until', icon: CalendarClock, label: t('gifts.create.preview.availableUntil', 'Available until'), value: rules.endDate || t('gifts.create.preview.noEndDate', 'No end date') },
+              { key: 'limit', icon: rules.quantityLimit ? Hash : InfinityIcon, label: t('gifts.create.preview.salesLimit', 'Sales limit'), value: rules.quantityLimit || t('gifts.create.preview.unlimited', 'Unlimited') },
+            ].filter(Boolean);
+            return facts.map(({ key, testId, icon: Icon, label, value }) => (
+              <div key={key} className="flex items-start gap-2.5">
+                <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="font-semibold text-navy" data-testid={testId}>{value}</dd>
+                </div>
+              </div>
+            ));
+          })()}
         </dl>
 
         <div className="flex items-start gap-2.5 rounded-2xl bg-sky-50 px-3.5 py-3 text-sm text-navy">
@@ -474,9 +481,12 @@ export default function GiftPreviewStep() {
             <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-800">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> {t('a3.preview.saved', 'Your first Gift has been saved.')}
             </p>
-            <div>
-              <h3 className="text-sm font-bold text-navy">{t('a3.block.title', 'Your business on LocalGifts')}</h3>
-              <p className="text-xs text-muted-foreground">{t('a3.block.description', 'Preview your page with your photos, business details and first Gift.')}</p>
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-bold text-navy">{t('a3.block.title', 'Your business on LocalGifts')}</h3>
+                <p className="text-xs text-muted-foreground">{t('a3.block.description', 'Preview your page with your photos, business details and first Gift.')}</p>
+              </div>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true"><Store className="size-6" /></span>
             </div>
             <StorePreviewCta />
           </section>
@@ -501,11 +511,12 @@ export default function GiftPreviewStep() {
         <div className="flex flex-col gap-2">
           {onboardingInProgress ? (
             <>
-              <div className="flex gap-2">
+              {/* below 360 px "Verstuur voor beoordeling" does not fit next to "Aanpassen": stacked, submit on top */}
+              <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row">
                 <Button variant="outline" size="lg" disabled={busy} className="h-12 gap-1.5 rounded-full px-5 font-bold" onClick={() => router.push('/business/gifts/create/details')}>
                   <Pencil className="size-4" aria-hidden="true" /> {t('w05.preview.edit', 'Edit')}
                 </Button>
-                <Button onClick={() => { setPressed('save'); saveDraft(); }} loading={busy} size="lg" className="h-12 flex-1 gap-2 rounded-full font-bold" data-testid="maker-save">
+                <Button onClick={() => { setPressed('save'); saveDraft(); }} loading={busy} size="lg" className="h-12 min-w-0 gap-2 rounded-full font-bold min-[360px]:flex-1" data-testid="maker-save">
                   {jointSubmission
                     ? <>{!busy && <Send className="size-4" aria-hidden="true" />} {t('w05.preview.submit', 'Submit for review')}</>
                     : <>{t('w05.profile.submit', 'Save and continue')} {!busy && <ArrowRight className="size-4" aria-hidden="true" />}</>}
@@ -523,9 +534,15 @@ export default function GiftPreviewStep() {
                   immediately, per TASK 35's own bypass — but "submit" reads
                   honestly for that case too, since it genuinely is the one
                   real action this button performs either way). */}
-              <Button onClick={() => { setPressed('publish'); publish(); }} loading={busy && pressed === 'publish'} disabled={busy && pressed !== 'publish'} size="lg" className="h-12 w-full gap-2 rounded-full font-bold" data-testid="maker-publish">
-                {t('gifts.create.preview.submitForReview', 'Submit for review')}
-              </Button>
+              {/* #33 (mockup step 3): "Aanpassen" next to the submit action (stacked below 360 px) */}
+              <div className="flex flex-col-reverse gap-2 min-[360px]:flex-row">
+                <Button variant="outline" size="lg" disabled={busy} className="h-12 gap-1.5 rounded-full px-5 font-bold" onClick={() => router.push('/business/gifts/create/details')} data-testid="maker-edit">
+                  <Pencil className="size-4" aria-hidden="true" /> {t('w05.preview.edit', 'Edit')}
+                </Button>
+                <Button onClick={() => { setPressed('publish'); publish(); }} loading={busy && pressed === 'publish'} disabled={busy && pressed !== 'publish'} size="lg" className="h-12 min-w-0 gap-2 rounded-full font-bold min-[360px]:flex-1" data-testid="maker-publish">
+                  {!busy && <Send className="size-4" aria-hidden="true" />} {t('gifts.create.preview.submitForReview', 'Submit for review')}
+                </Button>
+              </div>
               <Button variant="outline" onClick={() => { setPressed('draft'); saveDraft(); }} loading={busy && pressed === 'draft'} disabled={busy && pressed !== 'draft'} size="lg" className="h-12 w-full gap-2 rounded-full font-bold" data-testid="maker-draft">
                 {t('gifts.create.preview.saveAsDraft', 'Save as draft')}
               </Button>

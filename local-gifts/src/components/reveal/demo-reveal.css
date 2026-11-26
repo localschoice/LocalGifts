@@ -1,0 +1,38 @@
+/* Public demo Gift Reveal (/demo-reveal). The Reveal slides are full-screen pages (min-h-dvh); here the slim demo bar sits above them,
+   so each slide is shortened by the bar's height instead of pushing its buttons below the fold. The Reveal components are not changed. */
+.lg-demo-reveal [data-testid^='reveal-preview-stage-'] {
+  min-height: calc(100dvh - var(--lg-demo-bar, 48px));
+}
+
+/* "Voorbeeld" / "Example" marker on the final Gift card, so the sample can never pass for a real Gift. */
+.lg-demo-reveal [data-testid='reveal-preview-voucher'] {
+  position: relative;
+}
+.lg-demo-reveal [data-testid='reveal-preview-voucher']::after {
+  content: var(--lg-demo-marker, 'Voorbeeld');
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--navy, #1b1f3b);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+/* Final slide (25 Nov 2026): the Gift page is followed by the demo's own note and "Ontdek cadeaus", so it is not stretched to a full
+   screen (that left an empty band and pushed both below the fold on a phone). */
+.lg-demo-reveal [data-testid='reveal-preview-stage-4'] {
+  min-height: 0;
+  padding-bottom: 12px;
+}
+.lg-demo-reveal [data-testid='reveal-preview-stage-4'] main {
+  flex: none;
+  padding-top: 16px;
+}

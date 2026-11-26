@@ -63,9 +63,10 @@ const api = http.createServer((req, res) => {
   if (p === '/api/lg/give/taxonomy3') return send(200, TAX);
   if (p === '/api/lg/give/counts3') {
     const q = Object.fromEntries(url.searchParams); countsReq.push(q);
-    if ((q.who ?? '').includes('for_group')) return send(500, { error: 'boom' });
-    const zero = (q.who ?? '').includes('with_children');
-    return send(200, { counts: { who: { for_one: 4, for_two: 3, with_children: 0, for_group: 2 }, offer: { dinner: 2, high_tea: 1, massage: 1, day_out: 1, flowers_plants: 1 }, cuisine: { italian: 1, thai: 1 }, diet: { vegan: 1 },
+    // "Met wie?" removed (26 Nov 2026): zero / failure are triggered through Locatie & kenmerken instead; counts3 has no "who" key.
+    if ((q.facilities ?? '').includes('parking')) return send(500, { error: 'boom' });
+    const zero = (q.environment ?? '').includes('nature');
+    return send(200, { counts: { offer: { dinner: 2, high_tea: 1, massage: 1, day_out: 1, flowers_plants: 1 }, cuisine: { italian: 1, thai: 1 }, diet: { vegan: 1 },
       environment: { beach: 1, water: 1, city_centre: 2, nature: 0 }, accessibility: { wheelchair: 2, low_sensory: 0 }, facility: { terrace: 3, parking: 1 }, service: { pickup: 1 }, gift_type: { value: 3, offer: 4 } }, current_total: zero ? 0 : 5 });
   }
   if (p === '/api/lg/give/match3') return send(200, { overall_top3: [], explore_more: [], top3_by_category: [], total_matches: 0, empty_state_code: 'no_matches', empty_state_actions: [], echo: {}, versions: {} });
@@ -170,13 +171,15 @@ for (const width of WIDTHS) {
     ok(sel.includes('10 km') && sel.includes(locale === 'nl' ? 'Kerst' : 'Christmas') && sel.includes(locale === 'nl' ? 'Uit eten' : 'Dining Out'), `${tag} Jouw selectie: occasion, offer, radius (${sel.replace(/\s+/g, ' ').slice(0, 90)})`);
     ok(!/\(\d+\)|\d+ (cadeaus|gifts)/i.test(sel) && !/\(\d+\)/.test(await page.getByTestId('give3-show-results').innerText()), `${tag} no number on summary or CTA`);
     // zero + unavailable
-    await page.locator('[data-testid=give1-acc-who] > button').click(); await page.waitForTimeout(300);
-    await page.getByTestId('s2-who-with_children').click(); await page.waitForTimeout(1000);
+    ok(await page.locator('[data-testid=give1-acc-who], [data-testid^=s2-who-]').count() === 0, `${tag} no "Met wie?" row (removed 26 Nov)`);
+    await page.getByTestId('s2-more-features').click(); await page.waitForTimeout(300);
+    await page.getByTestId('s2-env-nature').click(); await page.waitForTimeout(1000);
     ok(await page.getByTestId('give3-show-results').isDisabled() && (await page.getByTestId('give1-zero').innerText()).includes(T.zero), `${tag} confirmed zero disables CTA with an explanation`);
     await page.getByTestId('give1-zero-clear').click(); await page.waitForTimeout(1000);
     ok(await page.getByTestId('give3-show-results').isEnabled() && await page.getByTestId('give1-zero').count() === 0, `${tag} direct fix restores the CTA`);
-    await page.getByTestId('s2-who-for_group').click(); await page.waitForTimeout(1200);
-    ok((await page.getByTestId('s2-counts-unavailable').innerText()).includes(T.unavail) && !(await page.getByTestId('s2-who-for_one').innerText()).includes('(0)') && await page.getByTestId('give3-show-results').isEnabled(), `${tag} counts failure: "unavailable", never 0, CTA not blocked`);
+    if (!(await page.getByTestId('s2-fac-parking').count())) { await page.getByTestId('s2-more-features').click(); await page.waitForTimeout(300); }
+    await page.getByTestId('s2-fac-parking').click(); await page.waitForTimeout(1200);
+    ok((await page.getByTestId('s2-counts-unavailable').innerText()).includes(T.unavail) && !(await page.getByTestId('s2-feat-facility-terrace').innerText()).includes('(0)') && await page.getByTestId('give3-show-results').isEnabled(), `${tag} counts failure: "unavailable", never 0, CTA not blocked`);
     ok(await noH(), `${tag} Step 2 no horizontal scroll`);
     await page.screenshot({ path: `${SHOTS}/${width}-${locale}-step2.png`, fullPage: true });
     await goWish(); await page.getByTestId('give1-moment-love').click(); await page.waitForTimeout(300);

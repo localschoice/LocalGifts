@@ -12,8 +12,10 @@
  */
 import { ChevronLeft } from 'lucide-react';
 import { CustomerLanguageToggle } from '@/components/shared/CustomerLanguageToggle';
+import { useInShell } from '@/components/customer/ShellContext';
 
 export function PageHeader({ onBack, children, right, className = 'flex' }) {
+  const inShell = useInShell(); // inside the customer shell the TopNav already has the NL | EN switch
   // Pre-launch QA fix (point 47, accessibility) — was a plain <div>. This
   // component sits on every detail/checkout screen outside the (shell)
   // group (its own doc comment above), so making it a real <header>
@@ -28,7 +30,7 @@ export function PageHeader({ onBack, children, right, className = 'flex' }) {
       {/* Review #24 - NL | EN switch on every detail / checkout screen */}
       <div className="flex shrink-0 items-center gap-2">
         {right}
-        <CustomerLanguageToggle />
+        {!inShell && <CustomerLanguageToggle />}
       </div>
     </header>
   );

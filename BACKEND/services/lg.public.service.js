@@ -36,6 +36,7 @@
  */
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
+import { getBusinessPreferences, getBusinessUsageOptions } from './business.preferences.service.js';
 import { publicLogoUrl } from './business.logo.service.js';
 import { placeProfile } from '../lib/googlePlaces.js';
 import { haversineKm } from './fulfilment.service.js';
@@ -102,6 +103,7 @@ const GIFT_DETAIL_FIELDS = `
   flexible_markup_cents,
   usage_options,
   together_eligible,
+  together_verified_at,
   reference_value_cents,
   reference_value_verified_at,
   availability_state,
@@ -763,11 +765,14 @@ export async function listPlaces({
  * @returns {Promise<object|null>}
  */
 export async function getPublishedGiftById(giftId, { lat, lng, allowUnavailable = false, allowDraft = false } = {}) {
-  const { data, error } = await supabaseAdmin
-    .from('gifts')
-    .select(GIFT_DETAIL_FIELDS)
-    .eq('id', giftId)
-    .maybeSingle();
+  // Gift Page V2 (migration 240): `menu_photo_id` = the Gift's optional Menu & Prijzen reference. Read without it while the column does not
+  // exist yet (then it is returned as null and the Gift page keeps the original menu order).
+  const read = (fields) => supabaseAdmin.from('gifts').select(fields).eq('id', giftId).maybeSingle();
+  let { data, error } = await read(`${GIFT_DETAIL_FIELDS.trim()}, menu_photo_id`);
+  if (error && /menu_photo_id/.test(error.message ?? '') && (error.code === '42703' || error.code === 'PGRST204' || /does not exist|schema cache/i.test(error.message ?? ''))) {
+    ({ data, error } = await read(GIFT_DETAIL_FIELDS));
+    if (data) data.menu_photo_id = null;
+  }
 
   if (error) throw error;
   if (!data) return null;
@@ -823,11 +828,21 @@ export async function getPublishedGiftById(giftId, { lat, lng, allowUnavailable 
   // Review 16 Oct #38: a Value Voucher shows all the business's vouchers as amount buttons.
   const siblingVouchers = data.type === 'value' && !data.is_flexible_value ? await getSiblingVouchers(data) : [];
 
+  // Gift Page V2 (25 Nov 2026): a Gift without its own usage_options inherits the business's Business Preferences fulfilment options (the
+  // same source as the Store Page). null = none chosen or preferences not available; the Gift page then falls back to service_location.
+  let businessUsageOptions = null;
+  if (data.location?.id) {
+    try { businessUsageOptions = await getBusinessUsageOptions(data.location.id); } catch (e) { console.error('[lg.public] business usage options unavailable:', e.message); }
+  }
+
   // #2 (24 Nov 2026): the t.w.v. is public only once Admin verified it (same rule as the issued voucher); the verification stamp itself is not.
-  const { reference_value_verified_at: _verifiedAt, ...publicGift } = withDist;
+  const { reference_value_verified_at: _verifiedAt, together_verified_at: _togetherAt, ...publicGift } = withDist;
   return {
     ...publicGift,
+    // Gift Page V2 (25 Nov 2026): "samen genieten" only for a Together classification Admin approved (not the business's own "yes")
+    together_approved: data.together_eligible === 'yes' && !!data.together_verified_at,
     reference_value_cents: isReferenceValueVerified(data) ? data.reference_value_cents : null,
+    business_usage_options: businessUsageOptions?.length ? businessUsageOptions : null,
     attributes,
     sibling_vouchers: siblingVouchers,
     availability_state: availability.state,
@@ -935,7 +950,7 @@ export async function getEquivalentGiftAlternatives(gift, refPoint) {
  * @returns {Promise<object|null>}
  */
 export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = {}) {
-  const LOCATION_PAGE_FIELDS = 'id, slug, name, category, main_category:main_categories(name, name_nl, is_active), availability_state, description_nl, description_en, address, images, website, coordinates, contact, opening_hours, weekly_hours, timezone, image_meta, active, partner_id, partner:partners(onboarding_status, active), location_special_dates(id, date, end_date, closed, open_time, close_time, periods, note), city:cities(name), cuisine_tags, place_type, meal_times, dietary_tags, store_type, product_tags, features, experience_type, suitable_for, indoor_outdoor, service_location, menu';
+  const LOCATION_PAGE_FIELDS = 'id, slug, name, category, main_category:main_categories(name, name_nl, slug, is_active), availability_state, description_nl, description_en, address, images, website, coordinates, contact, opening_hours, weekly_hours, timezone, image_meta, active, partner_id, partner:partners(onboarding_status, active), location_special_dates(id, date, end_date, closed, open_time, close_time, periods, note), city:cities(name), cuisine_tags, place_type, meal_times, dietary_tags, store_type, product_tags, features, experience_type, suitable_for, indoor_outdoor, service_location, menu';
   const readLocation = (fields) => supabaseAdmin
     .from('locations')
     // Pre-launch QA fix (point 43) — `category` was never selected here,
@@ -1044,6 +1059,8 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
     find_here: findHere,
     google_rating: googleRating,
     google_place_id: googlePlaceId ?? null,
+    // Store Page refinement V2 (25 Nov 2026): "Wat je hier kunt vinden" in three business-level rows
+    store_facts: await getStoreFacts(locationId, { findHere, mainCategory }),
     // #3 (24 Nov 2026): the Admin-approved logo, for a LIVE business only (null until migration 239 / no logo)
     logo_url: live ? await publicLogoUrl(locationId) : null,
   };
@@ -1054,6 +1071,30 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
  * 1-3 existing canonical offerings per business (`locations.find_here_option_ids`, migration 222) - no automatic top-3 ranking, no
  * free text. Only active offer/cuisine options are shown, in the Admin's order. Empty (or migration 222 not yet applied) = hidden.
  */
+const CATEGORY_KEY_BY_SLUG = { shops: 'shops', 'eat-drink': 'eat_drink', experiences: 'experiences', 'services-care': 'services_care' };
+const STORE_OPTION_ORDER = ['on_site', 'pickup', 'delivery', 'at_home'];
+
+/**
+ * Store Page refinement V2 (client 25 Nov 2026): the "Wat je hier kunt vinden" section as three business-level rows, never Gift claims:
+ *   offer     the business's Admin-selected "Hier kom je voor" offers / cuisines (find_here), else its main category;
+ *   features  the selected Business Preferences of the groups location & features, surroundings, accessibility and facilities;
+ *   options   the selected Business Preferences fulfilment options (on_site / pickup / delivery / at_home), in that order.
+ * Only selected, active values; de-duplicated; empty rows are []. `category_key` drives the category colour on the page.
+ */
+export async function getStoreFacts(locationId, { findHere = [], mainCategory = null } = {}) {
+  const uniq = (rows) => { const seen = new Set(); return rows.filter((r) => { const k = (r.label_nl ?? r.key).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
+  const activeCategory = mainCategory?.is_active !== false && mainCategory?.name ? mainCategory : null;
+  const offer = findHere.length
+    ? uniq(findHere.map((o) => ({ key: o.key, label_nl: o.label_nl, label_en: o.label_en })))
+    : activeCategory ? [{ key: activeCategory.slug ?? 'category', label_nl: activeCategory.name_nl ?? activeCategory.name, label_en: activeCategory.name }] : [];
+  let groups = [];
+  try { ({ groups } = await getBusinessPreferences(locationId)); } catch (e) { console.error('[lg.public] business preferences unavailable:', e.message); }
+  const features = uniq(groups.filter((g) => g.key !== 'fulfilment').flatMap((g) => g.options.filter((o) => o.selected)).map((o) => ({ key: o.key, label_nl: o.label_nl, label_en: o.label_en })));
+  const chosen = new Set((groups.find((g) => g.key === 'fulfilment')?.options ?? []).filter((o) => o.selected).map((o) => o.key.replace(/^service\./, '')));
+  const options = STORE_OPTION_ORDER.filter((k) => chosen.has(k));
+  return { category_key: CATEGORY_KEY_BY_SLUG[activeCategory?.slug] ?? null, offer, features, options };
+}
+
 export async function getFindHereLabels(optionIds) {
   const ids = (optionIds ?? []).filter(Boolean).slice(0, 3);
   if (!ids.length) return [];

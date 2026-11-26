@@ -36,7 +36,7 @@ export function Give3Stepper({ current }) {
 }
 
 /** Sticky header: phone = FlowHeader (back, logo, NL|EN) ; desktop = slim back row. Stepper below both. */
-export function Give3Header({ current, backHref }) {
+export function Give3Header({ current, backHref, stepper = true }) {
   const router = useRouter();
   const { t } = useLocalization();
   return (
@@ -52,9 +52,11 @@ export function Give3Header({ current, backHref }) {
           </button>
         </div>
       </div>
-      <div className="pt-1 lg:pt-3">
-        <Give3Stepper current={current} />
-      </div>
+      {stepper && (
+        <div className="pt-1 lg:pt-3">
+          <Give3Stepper current={current} />
+        </div>
+      )}
     </header>
   );
 }

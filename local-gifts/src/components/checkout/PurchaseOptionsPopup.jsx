@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 
 export const EXAMPLE_VIDEO_SRC = '/reveal/gift-reveal-example.mp4';
 
-function ExampleVideo({ onClose, t }) {
+export function ExampleVideo({ onClose, t }) {
   const closeRef = useRef(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -110,8 +110,9 @@ export function PurchaseOptionsPopup({ open, mode = 'self', onChoose, onClose, b
               {/* eslint-disable-next-line @next/next/no-img-element -- small local thumbnail */}
               <img src="/reveal/popup-envelope.jpg" alt="" className="aspect-[5/4] w-full scale-[1.04] object-cover" />
             </button>
-            <button type="button" onClick={() => setVideo(true)} className="mt-2 inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-bold text-[#b3122a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="pf-example-watch">
-              <span className="flex size-5 items-center justify-center rounded-full bg-[#b3122a] text-white"><Play className="size-3 fill-current" aria-hidden="true" /></span>
+            <button type="button" onClick={() => setVideo(true)} className="mt-2 inline-flex max-w-full items-center gap-1.5 text-left text-[12.5px] font-bold leading-tight text-[#b3122a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="pf-example-watch">
+              {/* wraps under the thumbnail on narrow phones (it ran into the example text at 320 px) */}
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#b3122a] text-white"><Play className="size-3 fill-current" aria-hidden="true" /></span>
               {t('pf.popup.watch', 'Watch preview')}
             </button>
           </div>

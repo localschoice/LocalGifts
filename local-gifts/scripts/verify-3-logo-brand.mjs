@@ -92,8 +92,9 @@ for (const locale of ['nl', 'en']) {
       ok(errs.length === 0, `${tag} business: no page errors ${errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }
-    // Brand pages
-    for (const [path, key, tiles] of [['/ons-verhaal', 'story', ['brand-inspiration-tile', 6]], ['/om-te-geven-en-te-beleven', 'give', ['brand-category-tile', 4]], ['/geef-het-op-jouw-manier', 'your-way', ['brand-reveal-tile', 4]]]) {
+    // Brand pages (also at 320 px, the smallest phone)
+    for (const width2 of (width === 390 ? [320, 390] : [width])) for (const [path, key, tiles] of [['/ons-verhaal', 'story', ['brand-inspiration-tile', 6]], ['/om-te-geven-en-te-beleven', 'give', ['brand-category-tile', 4]], ['/geef-het-op-jouw-manier', 'your-way', ['brand-reveal-tile', 4]]]) {
+      const width = width2; const tag = `${locale} ${width}px`;
       const { ctx, page, errs } = await open({ width, locale });
       await page.goto(`${APP}${path}`, { waitUntil: 'networkidle' });
       await page.getByTestId('brand-page').waitFor({ timeout: 20000 }).catch(() => {});
@@ -104,13 +105,31 @@ for (const locale of ['nl', 'en']) {
       const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src));
       ok(broken.length === 0, `${tag} ${path} no broken images ${broken.join(' ')}`);
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tag} ${path} no horizontal scroll`);
+      // 25 Nov 2026: the hero photo is its own banner; the text sits below it, so the subject (florist + bouquet, person + phone) is
+      // never covered. The h1 starts in the lower part of the photo at most (the pill may overlap its faded bottom edge).
+      {
+        const [img, h1] = await Promise.all([page.getByTestId('brand-hero-image').boundingBox(), page.locator('h1').boundingBox()]);
+        ok(img && img.width >= Math.min(width, 960) - 2 && img.height > 150, `${tag} ${path} hero photo shown as a full-width banner (${img && Math.round(img.width)}x${img && Math.round(img.height)})`);
+        ok(img && h1 && h1.y >= img.y + img.height * 0.8, `${tag} ${path} hero text below the photo's subject`);
+      }
       if (key === 'your-way') {
-        await page.getByTestId('brand-demo-cta').click();
-        await page.waitForTimeout(500);
-        ok(await page.locator('video[src*="gift-reveal-example"]').count() === 1, `${tag} demo opens the example Reveal video`);
-        await page.keyboard.press('Escape');
+        // 25 Nov 2026: the demo CTA opens the interactive demo Reveal page (scripts/verify-demo-reveal.mjs covers the page itself)
+        ok(await page.getByTestId('brand-demo-cta').getAttribute('href') === '/demo-reveal', `${tag} demo CTA links to /demo-reveal`);
+        // Implementation_EN: "Demo CTA opens the existing guest-accessible example Reveal" -> the hero CTA too
+        ok(await page.getByTestId('brand-hero-demo-cta').getAttribute('href') === '/demo-reveal', `${tag} hero CTA links to /demo-reveal`);
+        // tile 03: label and sentence never repeat the same words (EN spec has "The excitement of unwrapping" for both)
+        const tiles = await page.getByTestId('brand-reveal-tile').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('p')].map((p) => p.innerText.replace(/\s+/g, ' ').trim())));
+        const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        ok(tiles.every((ps) => new Set(ps.map(norm)).size === ps.length), `${tag} reveal tiles: no repeated text (${JSON.stringify(tiles)})`);
+        ok(tiles[2].join(' ').includes(locale === 'nl' ? 'Spannend uitpakken' : 'The excitement of unwrapping'), `${tag} tile 03 label`);
+        if (locale === 'nl') ok(tiles[2].join(' ').includes('De spanning van het uitpakken.'), `${tag} tile 03 NL sentence kept`);
+        // tile 02: the small portrait art is shown whole over a blurred fill, not letterboxed with dark bars
+        ok(await page.getByTestId('brand-reveal-tile-portrait').count() === 1 && await page.locator('[data-testid=brand-reveal-tile] img.object-contain').count() === 0, `${tag} tile 02 portrait art without side bars`);
+        const p2 = await page.getByTestId('brand-reveal-tile-portrait').boundingBox();
+        ok(p2 && p2.height <= 129 * 1.25, `${tag} tile 02 art not blown up (${p2 && Math.round(p2.height)} px tall, source 129)`);
       }
       if (width === 390) await page.screenshot({ path: `${SHOTS}/brand-${key}-${locale}.png`, fullPage: true });
+      if (width !== 390) await page.screenshot({ path: `${SHOTS}/brand-${key}-${locale}-${width}.png` });
       ok(errs.length === 0, `${tag} ${path}: no page errors ${errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }

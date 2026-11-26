@@ -98,7 +98,7 @@ export function OnboardingHeader({ current, completed, variant, getStepHref, not
       <OnboardingLanguageToggle />
       <LogoutButton />
       <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
-        <Link href="/business/home" aria-label="LocalGifts Business, Home" className="inline-flex shrink-0" data-testid="business-logo-link"><Image src="/brand/localgifts-business-logo.png" alt="LocalGifts Business" width={140} height={40} priority className="mb-2 mix-blend-multiply" data-logo="business" /></Link>
+        <Link href="/business/home" aria-label="LocalGifts Business, Home" className="inline-flex shrink-0" data-testid="business-logo-link"><Image src="/brand/localgifts-business-logo.png" alt="LocalGifts Business" width={140} height={40} priority className="mb-2 h-auto w-[112px] mix-blend-multiply min-[360px]:w-[140px]" data-logo="business" /></Link>
       </motion.div>
       <OnboardingProgressTracker
         current={current}

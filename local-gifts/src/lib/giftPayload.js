@@ -41,6 +41,8 @@ export function buildGiftPayload({ type, details, rules }) {
     together_terms_en: details.togetherEligible === 'yes' ? (details.togetherTermsEn || null) : null,
     // #34 / #40: "Waar te gebruiken?" per Gift (omitted = keep what is saved, e.g. a Gift edited before this existed)
     ...(Array.isArray(rules.usageOptions) ? { usage_options: rules.usageOptions.length ? rules.usageOptions : null } : {}),
+    // Gift Page V2 (migration 240): optional Menu & Prijzen reference (Step 1). Omitted = keep what is saved; null/'' = no preference.
+    ...(details.menuPhotoId !== undefined ? { menu_photo_id: details.menuPhotoId || null } : {}),
   };
 
   if (type === GIFT_TYPE.VALUE) {
@@ -84,6 +86,8 @@ export function buildGiftPayload({ type, details, rules }) {
     value_cents: null,
     // Voucher Strategy 1.0: the t.w.v. the business states; only Admin can mark it verified. Never derived from the selling price.
     reference_value_cents: details.referenceValue ? Math.round(details.referenceValue * 100) : null,
+    // 26 Nov 2026 (migration 242): "Toon waarde op de cadeaubon", off by default; the server prints it for the purchaser only.
+    show_value_on_voucher: !!details.showValueOnVoucher,
     offer_conditions_nl: conditions,
     offer_conditions_en: conditions,
     // UXUI pack §5 — structured "What's included" icon list (migration
@@ -143,6 +147,7 @@ export function giftToWizardState(gift) {
           togetherEligible: gift.together_eligible ?? 'unknown',
           togetherTermsNl: gift.together_terms_nl ?? '',
           togetherTermsEn: gift.together_terms_en ?? '',
+          menuPhotoId: gift.menu_photo_id ?? null,
           name: gift.title_nl ?? '',
           shortDescription: gift.description_nl ?? '',
           // Task 1: a draft may not have its amount / price yet; show an empty field, never 0.
@@ -158,10 +163,12 @@ export function giftToWizardState(gift) {
           togetherEligible: gift.together_eligible ?? 'unknown',
           togetherTermsNl: gift.together_terms_nl ?? '',
           togetherTermsEn: gift.together_terms_en ?? '',
+          menuPhotoId: gift.menu_photo_id ?? null,
           name: gift.title_nl ?? '',
           shortDescription: gift.description_nl ?? '',
           sellingPrice: gift.price_cents != null ? gift.price_cents / 100 : undefined,
           referenceValue: gift.reference_value_cents != null ? gift.reference_value_cents / 100 : undefined,
+          showValueOnVoucher: gift.show_value_on_voucher === true,
           inclusions: gift.inclusions ?? [],
           deliveryEnabled: !!gift.delivery_enabled,
           allergensNl: gift.allergens_nl ?? '',

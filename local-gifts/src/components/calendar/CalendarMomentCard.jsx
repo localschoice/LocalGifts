@@ -9,19 +9,20 @@
  */
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { Cake, PartyPopper, Trash2, CheckCircle2 } from 'lucide-react';
+import { Cake, PartyPopper, Trash2, CheckCircle2, ChevronRight } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { colorForMoment } from '@/lib/calendarColors';
-import { giveEntryHref, occasionTitle, CALENDAR_STATUS_META } from '@/lib/calendarGive';
+import { giveEntryHref, occasionTitle, CALENDAR_STATUS_META, giftHref, resumeCheckoutHref, rememberCheckoutToResume } from '@/lib/calendarGive';
 
 export function CalendarMomentCard({ moment, onDelete, onEdit }) {
   const { t, locale } = useLocalization();
   const title = occasionTitle(moment, locale, t);
   const status = CALENDAR_STATUS_META[moment.status] ?? CALENDAR_STATUS_META.needed;
   const Icon = moment.type === 'personal_date' ? Cake : PartyPopper;
-  // Same deterministic per-event color as the grid's dot — direct user
-  // request to tell multiple same-day events apart at a glance.
+  // Gift Calendar v1 (brief 26 Nov): red for a personal occasion, gold for an annual one - the same colours as the month view.
   const color = colorForMoment(moment);
+  const firstGift = moment.gifts?.[0] ?? null;
+  const resume = resumeCheckoutHref(moment);
 
   const dayLabel = moment.days_remaining === 0
     ? t('calendar.today', 'Today')
@@ -32,10 +33,11 @@ export function CalendarMomentCard({ moment, onDelete, onEdit }) {
   return (
     <motion.div
       variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } } }}
-      className="flex items-center gap-3 rounded-2xl bg-background p-4 shadow-sm ring-1 ring-black/5"
+      className="flex items-center gap-2.5 rounded-2xl bg-background px-3 py-2.5 shadow-sm ring-1 ring-black/5"
+      data-testid="moment-card"
     >
-      <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${color.bg} ${color.text}`}>
-        <Icon className="size-5" aria-hidden="true" />
+      <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${color.bg} ${color.text}`}>
+        <Icon className="size-4" aria-hidden="true" />
       </span>
 
       <button
@@ -53,14 +55,21 @@ export function CalendarMomentCard({ moment, onDelete, onEdit }) {
       <div className="flex shrink-0 items-center gap-1.5">
         {moment.status === 'needed' ? (
           <Link
-            href={giveEntryHref(moment)}
+            href={resume ?? giveEntryHref(moment)}
+            onClick={resume ? () => rememberCheckoutToResume(moment) : undefined}
             data-testid="moment-find-gift"
-            className="rounded-full bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-sm transition-transform hover:scale-105 active:scale-95"
+            className="rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm transition-transform hover:scale-105 active:scale-95"
           >
-            {moment.has_open_checkout ? t('calendar.continue_gift', 'Continue') : t('calendar.find_a_gift', 'Find a Gift')}
+            {resume ? t('calendar.continue_gift', 'Continue') : t('calendar.find_a_gift', 'Find a Gift')}
+          </Link>
+        ) : firstGift ? (
+          // "Gift geregeld" opens the linked Gift (brief 26 Nov)
+          <Link href={giftHref(firstGift)} data-testid="moment-gift-arranged" className="flex items-center gap-0.5 rounded-full bg-[#3985C6]/10 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-[#2F6FA6] transition-transform active:scale-95">
+            {t('calendar.v1.gift_arranged', 'Gift arranged')}
+            <ChevronRight className="size-3.5" aria-hidden="true" />
           </Link>
         ) : (
-          <span data-testid="moment-status" className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ${status.tone}`}>
+          <span data-testid="moment-status" className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${status.tone}`}>
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             {t(status.key, status.label)}
           </span>

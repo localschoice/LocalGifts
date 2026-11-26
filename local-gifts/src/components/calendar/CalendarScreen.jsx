@@ -26,7 +26,8 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import { useCalendarQuery, useCalendarMonthQuery, usePersonalDatesQuery, useDeletePersonalDate } from '@/hooks/useGiftCalendar';
 import { CalendarGrid } from './CalendarGrid';
 import { CalendarMomentCard } from './CalendarMomentCard';
-import { CalendarMomentDetailCard } from './CalendarMomentDetailCard';
+import { CalendarDayGroups } from './CalendarDayGroups';
+import { buildDayIndex, dayGiftCount } from '@/lib/calendarGive';
 import { AddPersonalDateSheet } from './AddPersonalDateSheet';
 import { HolidayPreferencesSheet } from './HolidayPreferencesSheet';
 import { PeopleSheet } from './PeopleSheet';
@@ -122,10 +123,16 @@ export function CalendarScreen() {
 
   const moments = data?.moments ?? [];
   const monthMoments = monthData?.moments ?? [];
-  const selectedDayMoments = monthMoments.filter((m) => m.date === selectedDate);
-  const selectedDateLabel = new Date(`${selectedDate}T00:00:00.000Z`).toLocaleDateString(locale === 'nl' ? 'nl-NL' : 'en-US', {
-    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
-  });
+  const standaloneGifts = monthData?.standalone_gifts ?? [];
+  // Gift Calendar v1: the selected date's occasions (multi-day annual occurrences included on every day) and standalone Gifts
+  const selectedDay = buildDayIndex(monthMoments, standaloneGifts).get(selectedDate) ?? { personal: [], annual: [], standalone: [] };
+  const selectedOccasions = selectedDay.personal.length + selectedDay.annual.length;
+  const selectedGifts = dayGiftCount(selectedDay);
+  // "Zaterdag 5 december 2026" / "Saturday 5 December 2026" (no comma after the weekday, as in the brief)
+  const selectedDateObj = new Date(`${selectedDate}T00:00:00.000Z`);
+  const dateIntl = locale === 'nl' ? 'nl-NL' : 'en-GB';
+  const selectedDateLabel = `${selectedDateObj.toLocaleDateString(dateIntl, { weekday: 'long', timeZone: 'UTC' })} ${selectedDateObj.toLocaleDateString(dateIntl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
+  const countText = (n, one, many, oneFallback, manyFallback) => (n === 1 ? t(one, oneFallback) : t(many, manyFallback).replace('{count}', n));
 
   return (
     <div className="mx-auto w-full max-w-lg pb-40 lg:pb-24">
@@ -180,8 +187,10 @@ export function CalendarScreen() {
             month={month}
             onMonthChange={setMonth}
             moments={monthMoments}
+            standaloneGifts={standaloneGifts}
             loading={monthLoading}
             onEdit={session ? handleEdit : undefined}
+            onDelete={session ? handleDelete : undefined}
           />
         ) : (
         <>
@@ -191,6 +200,7 @@ export function CalendarScreen() {
           month={month}
           onMonthChange={setMonth}
           moments={monthLoading ? [] : monthMoments}
+          standaloneGifts={monthLoading ? [] : standaloneGifts}
           selectedDate={selectedDate}
           onSelectDate={setSelectedDate}
           canCreate={!!session}
@@ -202,25 +212,26 @@ export function CalendarScreen() {
             dribbble reference's card DESIGN (bold icon+title, clock/
             relationship rows, a clear action row), rebuilt with this app's
             own brand tokens and real actions, not its color scheme. */}
-        <div className="space-y-2.5">
-          <h2 className="text-sm font-bold capitalize text-navy">{selectedDateLabel}</h2>
-          {selectedDayMoments.length === 0 ? (
+        <section className="space-y-3" data-testid="calendar-date-details" aria-live="polite">
+          <div>
+            <h2 className="text-base font-bold text-navy first-letter:uppercase" data-testid="calendar-date-heading">{selectedDateLabel}</h2>
+            {(selectedOccasions > 0 || selectedGifts > 0) && (
+              <p className="text-xs text-muted-foreground" data-testid="calendar-date-summary">
+                {[
+                  selectedOccasions > 0 && countText(selectedOccasions, 'calendar.v1.day.occasions_one', 'calendar.v1.day.occasions', '1 occasion', '{count} occasions'),
+                  selectedGifts > 0 && countText(selectedGifts, 'calendar.v1.day.gifts_one', 'calendar.v1.day.gifts', '1 Gift arranged', '{count} Gifts arranged'),
+                ].filter(Boolean).join(' · ')}
+              </p>
+            )}
+          </div>
+          {selectedOccasions === 0 && selectedDay.standalone.length === 0 ? (
             <p className="rounded-2xl bg-muted/20 p-4 text-center text-sm text-muted-foreground">
               {t('calendar.grid.nothing_today', 'Nothing on this day.')}
             </p>
           ) : (
-            <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-2.5">
-              {selectedDayMoments.map((moment) => (
-                <CalendarMomentDetailCard
-                  key={`${moment.type}:${moment.id}:${moment.date}`}
-                  moment={moment}
-                  onDelete={session ? handleDelete : undefined}
-                  onEdit={session && moment.type === 'personal_date' ? handleEdit : undefined}
-                />
-              ))}
-            </motion.div>
+            <CalendarDayGroups day={selectedDay} onEdit={session ? handleEdit : undefined} onDelete={session ? handleDelete : undefined} />
           )}
-        </div>
+        </section>
 
         {/* Agenda — the original "what's coming up" list, still real and
             useful alongside the grid above (same pairing Google Calendar's

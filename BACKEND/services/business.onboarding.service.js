@@ -149,6 +149,8 @@ export const REVIEWED_GIFT_FIELDS = [
   'image_url', 'images', 'inclusions', 'is_flexible_value', 'flexible_markup_cents', 'enabled_value_cents',
   'delivery_enabled', 'allergens_nl', 'allergens_en', // Home Delivery (migration 227)
   'usage_options', // #34 / #40 (migration 237): customer-visible, so a live change goes through review like the rest
+  'menu_photo_id', // Gift Page V2 (migration 240): the Menu & Prijzen reference is customer-visible too
+  'show_value_on_voucher', // migration 242: whether the purchaser's voucher prints the t.w.v. (customer-visible)
 ];
 
 /**

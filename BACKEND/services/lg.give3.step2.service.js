@@ -7,9 +7,10 @@
  * give3_gift_cuisines). Unknown = no row = never passes an active filter.
  * Dimension rules (DIMENSIONS): options inside one dimension are alternatives (OR) or cumulative hard requirements (AND); dimensions
  * combine with AND; Gift Type is single-select. Nothing selected in a dimension = no filter.
+ * "Met wie?" (kind who) is no consumer filter any more (client 26 Nov 2026): it is not a dimension, so a who choice can never restrict
+ * results or counts. The Admin-confirmed who options on Gifts stay (Together interest, #67 badges, Admin / Gift Maker).
  */
 export const DIMENSIONS = {
-  who: { kind: 'who', mode: 'or' },
   offer: { kind: 'offer', mode: 'or' },
   cuisine: { kind: 'cuisine', mode: 'or' },
   diet: { kind: 'diet', mode: 'and' }, // verified per Gift: a business-wide claim never certifies every Gift

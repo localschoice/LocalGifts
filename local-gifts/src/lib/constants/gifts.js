@@ -50,3 +50,11 @@ export const GIFT_CATEGORY_LABELS = {
   groceries: 'Shops',
   services: 'Services & Care',
 };
+
+// Surprise Maker V2 (#33): validity is chosen in months (24 is the standard, the W05 minimum); stored as days like before.
+export const VALIDITY_MONTH_OPTIONS = [
+  { months: 24, days: 731 },
+  { months: 36, days: 1096 },
+  { months: 48, days: 1461 },
+];
+export const monthsForDays = (days) => VALIDITY_MONTH_OPTIONS.find((o) => o.days === Number(days))?.months ?? null;

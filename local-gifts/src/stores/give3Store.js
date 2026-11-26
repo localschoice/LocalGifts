@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import * as rules from '@/lib/give3Rules';
-import { toggleStep2, clearStep2, effectiveStep2 } from '@/lib/give3Step2';
+import { toggleStep2, clearStep2, effectiveStep2, sanitizeStep2 } from '@/lib/give3Step2';
 
 /**
  * Give 2.0 / GMC R2 - the NEW journey's own answers store. Deliberately separate from `giveStore.js` (the old flow keeps
@@ -85,7 +85,7 @@ export const useGive3Store = create(
       pruneStep2: (step2Tax) => {
         const s = get();
         const { selection, giftType } = effectiveStep2(s.step2, s.giftType, step2Tax, s.preferenceKeys);
-        const same = JSON.stringify(selection) === JSON.stringify({ ...rules.INITIAL_GIVE3_STATE.step2, ...s.step2 }) && giftType === s.giftType;
+        const same = JSON.stringify(selection) === JSON.stringify(sanitizeStep2(s.step2)) && giftType === s.giftType;
         if (!same) set({ step2: selection, giftType });
       },
       reset: () => set({ ...rules.INITIAL_GIVE3_STATE }),
@@ -95,6 +95,8 @@ export const useGive3Store = create(
       storage: createJSONStorage(() => sessionStorage),
       // actions are functions and are never serialised; only the data fields persist
       partialize: (s) => Object.fromEntries(Object.keys(rules.INITIAL_GIVE3_STATE).map((k) => [k, s[k]])),
+      // A session saved before "Met wie?" was removed (26 Nov 2026) may still hold step2.who: dropped on load, so it never filters.
+      merge: (persisted, current) => ({ ...current, ...(persisted ?? {}), step2: sanitizeStep2(persisted?.step2) }),
     }
   )
 );

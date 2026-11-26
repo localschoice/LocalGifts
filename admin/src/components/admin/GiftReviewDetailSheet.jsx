@@ -28,6 +28,7 @@ import TranslationConfirm from "@/components/admin/TranslationConfirm";
 import { formatDate } from "@/utils";
 import { getAdminBasePath } from "@/lib/adminPortal";
 import OfferReferenceValuePanel from "@/components/admin/OfferReferenceValuePanel";
+import GiftTranslationsPanel from "@/components/admin/GiftTranslationsPanel";
 import { approveErrorMessage, offerReferenceState } from "@/lib/voucherTheme";
 
 const STATUS_STYLE = {
@@ -179,8 +180,16 @@ export default function GiftReviewDetailSheet({ review, open, onOpenChange }) {
                   <Row label="Category" value={gift?.category} />
                   <Row label="Price" value={euros(gift?.price_cents)} />
                   {gift?.type === "value" && <Row label="Value" value={euros(gift?.value_cents)} />}
+                  {gift?.type === "offer" && <Row label="Show value on voucher (buyer only)" value={gift?.show_value_on_voucher ? "Yes" : "No"} />}
                   <Row label="Current status" value={gift?.status} />
                 </div>
+
+                <GiftTranslationsPanel
+                  key={`tr-${review.gift_id}`}
+                  gift={gift}
+                  editable={review.status === "pending" && !done}
+                  onSaved={(fields) => setReferenceOverride((o) => ({ reviewId: review.id, fields: { ...(o?.reviewId === review.id ? o.fields : {}), ...fields } }))}
+                />
 
                 {gift?.type === "offer" && (
                   <div>
@@ -289,7 +298,7 @@ export default function GiftReviewDetailSheet({ review, open, onOpenChange }) {
           <p className="text-sm text-muted-fg">
             The Gift goes live immediately and customers can buy it. The completeness check runs again first.
           </p>
-          <TranslationConfirm checked={translationsOk} onChange={setTranslationsOk} hint="Edit the NL / EN text in the Gift's admin page first if needed." />
+          <TranslationConfirm checked={translationsOk} onChange={setTranslationsOk} hint="Use Edit under Translations to add or correct the NL / EN text." />
           {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           <div className="flex justify-end gap-2 mt-2">
             <Button variant="outline" size="sm" onClick={() => setApproveConfirmOpen(false)} disabled={approve.isPending} className="cursor-pointer">Cancel</Button>

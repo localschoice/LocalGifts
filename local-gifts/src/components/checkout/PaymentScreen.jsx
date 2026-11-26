@@ -290,7 +290,7 @@ export function PaymentScreen() {
           <Skeleton className="h-9 w-64 rounded-lg" />
           <Skeleton className="h-4 w-48 rounded-md" />
         </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-5">
             <Skeleton className="h-28 w-full rounded-2xl" />
             <Skeleton className="h-14 w-full rounded-2xl" />
@@ -375,8 +375,12 @@ export function PaymentScreen() {
   // with "Wijzigen" back into the existing edit step (?step=recipient|card keeps every entered value), prices, method, terms, Betaal.
   const recipientHref = editUrl(giftId, intent, 'recipient');
   const cardHref = editUrl(giftId, intent, 'card');
+  const occasionHref = editUrl(giftId, intent, 'occasion');
   const flow = intent?.personalisation_mode ?? null;
   const withReveal = flow === 'none' ? false : !!intent?.is_gift || isFlow(flow);
+  // The back arrow returns to the previous step of THIS journey (journeySteps): the Message tab when there is a Personalisation step,
+  // else the Recipient step (send without Gift Reveal), else the Gift page (Self Receive without Gift Reveal). Was always the Recipient page.
+  const backHref = selfNoReveal ? giftPageHref : withReveal ? cardHref : intent?.is_gift ? recipientHref : editHref;
   const stepperSteps = journeySteps({ isGift: !!intent?.is_gift, flow, t });
   const deliveryLine = !intent?.is_gift
     ? t('giftflow.pay.self_line', 'Saved to your account right after payment')
@@ -392,6 +396,8 @@ export function PaymentScreen() {
   // Checkout V7: the optional full Reveal preview needs a personalised Gift Reveal (Wrapped has its own story preview in its row)
   const canPreviewReveal = withReveal && !isWrapped && cardOn;
   const cardQuote = intent?.card_display_name?.trim() || null;
+  // Checkout V7 "Gelegenheid & voorkant": the card front's main message (two lines), when the buyer set or kept one
+  const frontLine = (intent?.card_copy?.front?.headline ?? []).filter(Boolean).join(' ').trim() || null;
   const buyerOk = EMAIL_RE.test((buyerEmail ?? '').trim());
   const showBuyerFields = buyerEditing || !buyerOk;
 
@@ -413,7 +419,7 @@ export function PaymentScreen() {
           cardTeaser={{ card_enabled: intent.card_enabled !== false, card_copy: intent.card_copy ?? null, card_emoji: intent.card_emoji ?? null, card_display_name: intent.card_display_name ?? null }}
         />
       )}
-      <FlowHeader className="mx-auto max-w-lg lg:hidden" onBack={() => router.push(editHref)} />
+      <FlowHeader className="mx-auto max-w-lg lg:hidden" onBack={() => router.push(backHref)} backLabel={t('pf.back', 'Back')} />
       <div className="relative hidden border-b bg-background lg:block">
         <div className="mx-auto flex h-14 max-w-6xl items-center px-8">
           {stepperSteps.length > 1 && <CheckoutStepper current="payment" steps={stepperSteps} />}
@@ -425,8 +431,9 @@ export function PaymentScreen() {
         <div className="mb-5 flex items-center gap-2 lg:mb-4">
           <button
             type="button"
-            onClick={() => router.push(editHref)}
-            aria-label="Back"
+            onClick={() => router.push(backHref)}
+            aria-label={t('pf.back', 'Back')}
+            data-testid="pay-back"
             className="-ml-1 hidden size-9 shrink-0 items-center justify-center rounded-full text-navy transition hover:bg-muted active:scale-95 lg:flex"
           >
             <ChevronLeft className="size-6" />
@@ -441,13 +448,11 @@ export function PaymentScreen() {
           </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
-          <div className="space-y-6 lg:rounded-3xl lg:border lg:border-border/80 lg:bg-card lg:p-8 lg:shadow-xs">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+          <div className="min-w-0 space-y-6 lg:rounded-3xl lg:border lg:border-border/80 lg:bg-card lg:p-8 lg:shadow-xs">
 
-            {/* Phone: the gift being bought, first (mock). Desktop shows it in the sidebar. */}
-            <div className="lg:hidden">
-              <ReviewGiftCard gift={gift} recipientName={recipientName} t={t} locale={locale} />
-            </div>
+            {/* The gift being bought, first (mock); Checkout V7: the Reveal preview sits directly below it, on desktop too. */}
+            <ReviewGiftCard gift={gift} recipientName={recipientName} t={t} locale={locale} />
 
             {/* Checkout V7: the optional full Gift Reveal preview, right below the gift (not a separate step); closing it keeps everything. */}
             {canPreviewReveal && (
@@ -470,7 +475,7 @@ export function PaymentScreen() {
             <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="divide-y divide-border rounded-2xl border border-border bg-card px-4" data-testid="pay-review">
               {/* Ontvanger & bezorging (a purchase for yourself: "Voor jezelf") */}
               <div data-testid="pay-row-recipient">
-                <ReviewRow icon={DeliveryIcon} label={intent?.is_gift ? t('giftflow.pay.recipient', 'Recipient & delivery') : isFlow(flow) ? t('pf.pay.self_receive', 'Receive it yourself') : t('giftflow.pay.self', 'For yourself')} onEdit={() => router.push(intent?.is_gift ? recipientHref : selfNoReveal ? giftPageHref : editHref)} editLabel={changeLabel}>
+                <ReviewRow icon={DeliveryIcon} label={intent?.is_gift ? t('pf.pay.row_recipient', 'Recipient & delivery') : isFlow(flow) ? t('pf.pay.self_receive', 'Receive it yourself') : t('giftflow.pay.self', 'For yourself')} onEdit={() => router.push(intent?.is_gift ? recipientHref : selfNoReveal ? giftPageHref : editHref)} editLabel={changeLabel}>
                   {intent?.is_gift && (
                     <p data-testid="review-delivery-title" className="break-words">
                       {intent.recipient_name || '—'}{intent.delivery_mode !== 'share' && intent.recipient_email ? ` · ${intent.recipient_email}` : ''}
@@ -492,21 +497,33 @@ export function PaymentScreen() {
 
               {/* Persoonlijke kaart (Wrapped: the story); Self Receive with a Gift Reveal has it too */}
               {withReveal && (
-                <div data-testid="pay-row-card">
-                  <ReviewRow icon={Mail} label={isWrapped ? cardLabel : t('giftflow.pay.card', 'Personal card')} onEdit={() => router.push(cardHref)} editLabel={changeLabel}>
-                    {isWrapped ? (
-                      <button type="button" onClick={() => setStoryOpen(true)} data-testid="review-wrapped-preview" className="min-h-11 text-sm font-bold text-primary hover:underline">{t('wrapped.preview_again', 'Watch the story again')}</button>
-                    ) : cardOn ? (
-                      <>
-                        {occasionLabel && <p data-testid="review-occasion">{t('giftflow.pay.card_moment', 'Occasion: {occasion}').replace('{occasion}', occasionLabel)}</p>}
-                        {cardQuote && <p data-testid="review-card-name" className="truncate">“{cardQuote}”</p>}
-                        {intent.personal_message && <p className="line-clamp-2 whitespace-pre-wrap" data-testid="review-message">{intent.personal_message}</p>}
-                      </>
-                    ) : (
-                      <p data-testid="review-card-state">{t('giftflow.pay.card_none', 'No personal card')}</p>
-                    )}
-                    {cardOn && hasVideo && <p className="mt-0.5 inline-flex items-center gap-1" data-testid="review-video"><Video className="size-3.5" aria-hidden="true" />{t('giftflow.pay.with_video', 'With video message')}</p>}
-                  </ReviewRow>
+                <div data-testid="pay-row-card" className="divide-y divide-border">
+                  {isWrapped || !cardOn ? (
+                    <ReviewRow icon={Mail} label={isWrapped ? cardLabel : t('giftflow.pay.card', 'Personal card')} onEdit={() => router.push(cardHref)} editLabel={changeLabel}>
+                      {isWrapped ? (
+                        <button type="button" onClick={() => setStoryOpen(true)} data-testid="review-wrapped-preview" className="min-h-11 text-sm font-bold text-primary hover:underline">{t('wrapped.preview_again', 'Watch the story again')}</button>
+                      ) : (
+                        <p data-testid="review-card-state">{t('giftflow.pay.card_none', 'No personal card')}</p>
+                      )}
+                    </ReviewRow>
+                  ) : (
+                    <>
+                      {/* Checkout V7 (client 25 Nov 2026): the card as two rows, each opening its own editor tab. */}
+                      <div data-testid="pay-row-occasion">
+                        <ReviewRow icon={Mail} label={t('pf.pay.row_occasion', 'Occasion & front')} onEdit={() => router.push(occasionHref)} editLabel={changeLabel}>
+                          <p data-testid="review-occasion">{occasionLabel ?? '—'}</p>
+                          {frontLine && <p className="truncate" data-testid="review-front">“{frontLine}”</p>}
+                        </ReviewRow>
+                      </div>
+                      <div data-testid="pay-row-message">
+                        <ReviewRow icon={User} label={t('pf.pay.row_message', 'Personal message')} onEdit={() => router.push(cardHref)} editLabel={changeLabel}>
+                          {cardQuote && <p data-testid="review-card-name" className="truncate">{t('pf.card.for', 'For')} {cardQuote}</p>}
+                          {intent.personal_message && <p className="line-clamp-2 whitespace-pre-wrap" data-testid="review-message">{intent.personal_message}</p>}
+                          {hasVideo && <p className="mt-0.5 inline-flex items-center gap-1" data-testid="review-video"><Video className="size-3.5" aria-hidden="true" />{t('giftflow.pay.with_video', 'With video message')}</p>}
+                        </ReviewRow>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 

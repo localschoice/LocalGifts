@@ -60,10 +60,12 @@ test('Admin block: BLOCKED with a reason, no code', async () => {
   assert.deepEqual([v.status, v.status_reason, v.gift_code], ['BLOCKED', 'admin_blocked', null]);
 });
 
-test('Offer: t.w.v. shown, no amount or balance', async () => {
-  const g = seedInstance({ type: 'offer', voucher_theme: 'burgundy', reference_value_cents: 7900, price_paid_cents: 5900 });
-  const v = await payload(g.id);
+test('Offer: t.w.v. shown (switched on, purchaser), no amount or balance', async () => {
+  // 26 Nov 2026: the t.w.v. needs "Toon waarde op de cadeaubon" in the snapshot and a purchaser viewer (showValueOnVoucher.test.js)
+  const g = seedInstance({ type: 'offer', voucher_theme: 'burgundy', reference_value_cents: 7900, price_paid_cents: 5900, terms_snapshot: { amounts: { show_value_on_voucher: true } } });
+  const v = await payload(g.id, { viewerIsHolder: true, viewerIsPurchaser: true, qrDataUrl: 'data:qr' });
   assert.deepEqual([v.original_cents, v.remaining_cents, v.reference_value_cents, v.theme], [null, null, 7900, 'burgundy']);
+  assert.equal((await payload(g.id)).reference_value_cents, null, 'not for the recipient');
   assert.ok(!JSON.stringify(v).includes('5900'));
 });
 

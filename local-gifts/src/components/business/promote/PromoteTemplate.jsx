@@ -1,78 +1,75 @@
 'use client';
 
 /**
- * PromoteTemplate — the ONE reusable marketing template the Business
- * Promote & Sales Pack brief asks for, rendered in 3 sizes (A5 print
- * card, 1:1 social post, 9:16 story) rather than 3 separate generators.
- * Only `businessName` and the QR are ever dynamic (per the brief's own
- * "important rules") — everything else here is fixed layout/copy.
+ * PromoteTemplate — the ONE reusable marketing template of the Business
+ * Promote & Sales Pack (A5 print card, 1:1 social post, 9:16 story).
+ * Only the business name, the QR and the account's language are dynamic.
  *
- * Sizing approach: every position/size below is a PERCENTAGE of this
- * component's own box, so the exact same JSX renders correctly both as a
- * small on-screen preview (scaled down by whatever width the caller gives
- * it) AND as a full-resolution off-screen node at the format's real
- * native pixel size for PDF/image export (see PrintCardScreen.jsx /
- * SocialsScreen.jsx, which render a second, visually hidden instance at
- * native size purely to rasterize via html-to-image). Font sizes use CSS
- * container query units (`cqw`) via `containerType: 'inline-size'` on the
- * outer box specifically so text scales with the box too — a plain `%`
- * font-size doesn't track a container's width, only its parent's own
- * font-size.
+ * The preview is drawn by lib/promoteRender.js on a canvas at the exact
+ * output size and scaled down by CSS; the downloads call the same renderer
+ * with the same parameters (usePromoteParams), so preview and file match 1:1.
  *
- * Background art (public/templates/*.png) is the client's own real
- * artwork — a fixed decorative frame (ribbon + gift box) with an
- * intentionally blank content area; this component only overlays the
- * dynamic content on top of it, never redraws the decoration itself.
+ * Background art (public/templates/*.png) is the client's own artwork; the
+ * renderer only overlays the dynamic content on it.
  */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
+import { PROMOTE_FORMATS, renderPromote } from '@/lib/promoteRender';
 
-// `label` values here are internal/dev-facing only (PROMOTE_FORMATS keys
-// are never rendered to a user) — not translated.
-export const PROMOTE_FORMATS = {
-  a5: { background: '/templates/a5.png', width: 1055, height: 1491, label: 'A5 print card' },
-  post: { background: '/templates/post.png', width: 1254, height: 1254, label: 'Social post (1:1)' },
-  story: { background: '/templates/story.png', width: 940, height: 1672, label: 'Story (9:16)' },
-};
+export { PROMOTE_FORMATS };
 
-export function PromoteTemplate({ format, businessName, qrCodeDataUrl, className = '' }) {
+/** Everything the renderer needs, for the preview and the export alike. */
+export function usePromoteParams(format, promote) {
   const { t } = useBusinessLocalization();
-  const { background, width, height } = PROMOTE_FORMATS[format];
   const headlineLead = t('promote.template.headline_lead', 'Give ');
   const headlineTrail = t('promote.template.headline_trail', 'as a gift');
   const tagline = t('promote.template.tagline', 'Scan and discover our Gifts');
+  return useMemo(
+    () => ({ format, businessName: promote?.businessName || '', qrCodeDataUrl: promote?.qrCodeDataUrl, headlineLead, headlineTrail, tagline }),
+    [format, promote?.businessName, promote?.qrCodeDataUrl, headlineLead, headlineTrail, tagline]
+  );
+}
 
+export function PromoteTemplate({ params, className = '' }) {
+  const { t } = useBusinessLocalization();
+  const canvasRef = useRef(null);
+  const [state, setState] = useState({ key: null, status: 'loading' });
+  const { width, height } = PROMOTE_FORMATS[params.format];
+  const key = JSON.stringify(params);
+
+  useEffect(() => {
+    let live = true;
+    // Drawn off-screen and copied only by the latest render, so a slow older one can't overwrite it.
+    renderPromote(document.createElement('canvas'), params)
+      .then((off) => {
+        const canvas = canvasRef.current;
+        if (!live || !canvas) return;
+        canvas.width = off.width;
+        canvas.height = off.height;
+        canvas.getContext('2d').drawImage(off, 0, 0);
+        setState({ key, status: 'ready' });
+      })
+      .catch(() => live && setState({ key, status: 'error' }));
+    return () => { live = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const status = state.key === key ? state.status : 'loading';
   return (
-    <div
-      className={`relative w-full overflow-hidden ${className}`}
-      style={{ aspectRatio: `${width} / ${height}`, containerType: 'inline-size' }}
-    >
-      <img src={background} alt="" className="absolute inset-0 size-full object-cover" />
-
-      {/* LocalGifts mark — top-left, own aspect ratio preserved via h-auto. */}
-      <img src="/brand/localgifts-logo.svg" alt="" className="absolute left-[6%] top-[5%] w-[24%] h-auto mix-blend-multiply" />
-
-      {/* Content column — `justify-between` spreads headline/QR/tagline
-          evenly across this band regardless of the format's own aspect
-          ratio, so one shared set of percentages works for all 3 sizes
-          without per-format tuning. */}
-      <div className="absolute inset-x-[6%] top-[22%] bottom-[30%] flex flex-col items-center justify-between text-center">
-        <p className="font-extrabold leading-tight text-[#1A1A2E]" style={{ fontSize: '6.4cqw' }}>
-          {headlineLead}
-          {businessName}
-          <br />
-          <span className="text-primary">{headlineTrail}</span>
+    <div className={`relative w-full overflow-hidden bg-muted ${className}`} style={{ aspectRatio: `${width} / ${height}` }}>
+      <canvas
+        ref={canvasRef}
+        data-testid="promote-preview"
+        data-status={status}
+        role="img"
+        aria-label={`${params.headlineLead}${params.businessName} ${params.headlineTrail}`.trim()}
+        className={`block size-full transition-opacity ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
+      />
+      {status === 'loading' && <div className="absolute inset-0 animate-pulse bg-muted" />}
+      {status === 'error' && (
+        <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted-foreground">
+          {t('promote.template.error', 'This preview could not be loaded. Please try again.')}
         </p>
-
-        <div className="flex w-[34%] shrink-0 items-center justify-center rounded-[6cqw] bg-white p-[4%] shadow-md" style={{ aspectRatio: '1 / 1' }}>
-          {qrCodeDataUrl ? (
-            <img src={qrCodeDataUrl} alt="" className="size-full object-contain" />
-          ) : (
-            <div className="size-full animate-pulse rounded-lg bg-muted" />
-          )}
-        </div>
-
-        <p className="font-semibold text-[#6B6B7A]" style={{ fontSize: '3.4cqw' }}>{tagline}</p>
-      </div>
+      )}
     </div>
   );
 }

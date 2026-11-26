@@ -56,6 +56,7 @@
  */
 import Link from 'next/link';
 import Image from 'next/image';
+import { HOW_IT_WORKS_HREF } from '@/lib/brandPages';
 import { Loader2 } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
@@ -123,7 +124,7 @@ export function HomeFooter() {
           <Link href="/about" className="text-navy-foreground/80 hover:text-navy-foreground">
             {t('website.navigation.002')}
           </Link>
-          <Link href="/how-it-works" className="text-navy-foreground/80 hover:text-navy-foreground">
+          <Link href={HOW_IT_WORKS_HREF} className="text-navy-foreground/80 hover:text-navy-foreground">
             {t('website.navigation.003')}
           </Link>
           <Link href="/suggest-a-local-favourite" className="text-navy-foreground/80 hover:text-navy-foreground">

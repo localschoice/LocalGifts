@@ -272,7 +272,8 @@ export function AuthGuard({ children }) {
       const { current, completed, variant } = resolveOnboardingStep({
         status,
         businessComplete: businessCheck.onboarding_readiness?.business_complete ?? false,
-        giftComplete: businessCheck.onboarding_readiness?.gift_complete ?? false,
+        // #33: the Gift maker's step 3 is the Review step of the journey (updated reference: tracker on "Beoordeling")
+        giftComplete: (businessCheck.onboarding_readiness?.gift_complete ?? false) || pathname === '/business/gifts/create/preview',
         payoutComplete: businessCheck.onboarding_readiness?.payout_complete ?? false,
       });
       // Direct user report ("I am not able to go to prev step") — a

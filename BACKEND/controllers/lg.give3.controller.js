@@ -22,8 +22,9 @@ import { getInventoryVersion } from '../services/lg.give.service.js';
 import { DIMENSIONS, DIMENSION_KEYS, GIFT_TYPES, emptyStep2, computeStep2Counts } from '../services/lg.give3.step2.service.js';
 
 // Step 2 query params: one csv per dimension (stable option keys) + gift_type. Validated against the ACTIVE taxonomy.
-const STEP2_PARAM = { who: 'who', offer: 'offers', cuisine: 'cuisines', diet: 'diets', environment: 'environment', accessibility: 'accessibility', facility: 'facilities', service: 'services' };
-const STEP2_LIST = { who: 'who', cuisine: 'cuisines', diet: 'diets', environment: 'environment', accessibility: 'accessibility', facility: 'facilities', service: 'services' };
+// A `who` param (old app tab / old link, "Met wie?" removed 26 Nov 2026) is not a dimension and is ignored.
+const STEP2_PARAM = { offer: 'offers', cuisine: 'cuisines', diet: 'diets', environment: 'environment', accessibility: 'accessibility', facility: 'facilities', service: 'services' };
+const STEP2_LIST = { cuisine: 'cuisines', diet: 'diets', environment: 'environment', accessibility: 'accessibility', facility: 'facilities', service: 'services' };
 
 /** The active option keys per dimension, from the taxonomy (offers flattened over the A-D groups, de-duplicated). */
 export function step2OptionKeys(taxonomy) {

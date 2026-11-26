@@ -31,8 +31,12 @@ const GIFTS = {
       voucher: { type: 'value', theme: 'blue', status: 'ACTIVE', business_name: 'Bistro Noor', city: 'Zandvoort', slogan_nl: 'Goed eten brengt mensen samen.', original_cents: 2500, remaining_cents: 2500, expires_at: '2028-11-11T22:59:59Z', gift_id: 'LG-TEST', gift_code: 'ABCD-EFGH' } } },
   o1: { teaser: { status: 'partially_redeemed', card_style: 'classic', is_gift: true, sender_name: 'Anna', card: null, recipient_name: LONG, personal_message: 'Merry Christmas! '.repeat(30), video_message_url: null, occasion: 'Christmas', occasion_reveal: XMAS, opened: false, locale: 'en' },
     full: { type: 'offer', value_cents: null, balance_cents: null, status: 'delivered', expires_at: '2028-12-01T22:59:59Z', location: { name: 'De Broodzaak', city: { name: 'Haarlem' } }, gift: { title_nl: 'Lunch voor 2', title_en: 'Lunch for 2' },
-      voucher: { type: 'offer', theme: 'green', status: 'ACTIVE', business_name: 'De Broodzaak', city: 'Haarlem', title_en: 'Lunch for 2', title_nl: 'Lunch voor 2', image_url: `${APP}/gifts.jpg`, reference_value_cents: 1000, expires_at: '2028-12-01T22:59:59Z', gift_id: 'LG-T2', gift_code: 'WXYZ-1234' } } },
+      voucher: { type: 'offer', theme: 'green', status: 'ACTIVE', business_name: 'De Broodzaak', city: 'Haarlem', title_en: 'Lunch for 2', title_nl: 'Lunch voor 2', image_url: `${APP}/gifts.jpg`, reference_value_cents: null, expires_at: '2028-12-01T22:59:59Z', gift_id: 'LG-T2', gift_code: 'WXYZ-1234' } } },
 };
+// 26 Nov 2026 "Toon waarde op de cadeaubon": the server never sends a gift's recipient the t.w.v. (o1 above: null); a Self Receive Surprise
+// with the switch on is the purchaser's own Gift and does get it (lg.voucher.service.js valueShownTo).
+GIFTS.selfo = { teaser: { ...GIFTS.o1.teaser, is_gift: false, recipient_name: null, sender_name: 'Me', personal_message: null, opened: true, locale: 'nl' },
+  full: { ...GIFTS.o1.full, voucher: { ...GIFTS.o1.full.voucher, reference_value_cents: 9500 } } };
 GIFTS.opened = { teaser: { ...GIFTS.v1.teaser, opened: true }, full: GIFTS.v1.full };
 GIFTS.vfail = { teaser: { ...GIFTS.v1.teaser }, full: null };
 GIFTS.self = { teaser: { status: 'delivered', card_style: 'classic', is_gift: false, sender_name: 'Me', card: null, recipient_name: null, personal_message: null, video_message_url: null, occasion: null, occasion_reveal: BDAY, opened: false, locale: 'nl' }, full: GIFTS.v1.full };
@@ -222,6 +226,7 @@ const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollW
   await page.waitForSelector('[data-testid="reveal-stage-4"]', { timeout: 12000 });
   const b4 = await page.textContent('[data-testid="reveal-stage-4"]');
   ok(b4.includes('Surprise') && !b4.includes('Chosen for You') && b4.includes('Lunch for 2') && b4.includes('Valid until 1 December 2028'), 'C 4/4 Offer type + title + real expiry (EN)');
+  ok(await page.locator('[data-testid="reveal-stage-4"] [data-testid="voucher-front-reference"]').count() === 0 && !/Worth|value €|t\.w\.v\./.test(b4), 'C 4/4 the recipient\'s voucher carries no value');
   ok(await noHScroll(page), 'C 320px 4/4: no horizontal overflow');
   await page.screenshot({ path: `${SHOTS}/c-320-stage4.png`, fullPage: true });
   await ctx.close();
@@ -269,6 +274,16 @@ const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollW
   await s.page.waitForSelector('[data-testid="gift-reveal-v10"]', { timeout: 10000 }).catch(() => {});
   ok(!!(await s.page.$('[data-testid="gift-reveal-v10"]')), 'G V16: a purchase for yourself gets the same Reveal (self wording, see verify-reveal-v16.mjs)');
   await s.ctx.close();
+}
+
+// ─── H. Self Receive Surprise with "Toon waarde op de cadeaubon" on: the purchaser's own voucher shows the t.w.v. ───────────────────
+{
+  const { ctx, page } = await open('selfo');
+  await page.waitForSelector('[data-testid="reveal-static-voucher"] .lg-card', { timeout: 20000 }).catch(() => {});
+  const ref = await page.locator('[data-testid="reveal-static-voucher"] [data-testid="voucher-front-reference"]').allInnerTexts();
+  ok(ref.length === 1 && /95/.test(ref[0]), `H Self Receive purchaser: t.w.v. on the voucher (${JSON.stringify(ref)})`);
+  await page.locator('[data-testid="reveal-static-voucher"] .lg-card').first().screenshot({ path: `${SHOTS}/h-self-surprise-value.png` }).catch(() => {});
+  await ctx.close();
 }
 
 await browser.close();

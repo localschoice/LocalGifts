@@ -608,7 +608,7 @@ const REFERENCE_VALUE_UNVERIFIED_MESSAGE = 'This Offer cannot be published yet: 
 
 const GIFT_REVIEW_FIELDS = `
   id, gift_id, partner_id, location_id, status, note, escalation_reason, resolved_by, resolved_at, requested_at, created_at,
-  gift:gifts(id, type, title_nl, title_en, category, price_cents, value_cents, reference_value_cents, reference_value_verified_at, offer_conditions_nl, offer_conditions_en, status),
+  gift:gifts(id, type, title_nl, title_en, description_nl, description_en, category, price_cents, value_cents, reference_value_cents, reference_value_verified_at, offer_conditions_nl, offer_conditions_en, status),
   location:locations(id, name),
   partner:partners(id, name, onboarding_status)
 `;
@@ -625,8 +625,15 @@ export async function listGiftReviews({ status, page = 1, limit = 20 } = {}) {
 
   if (status) query = query.eq('status', status);
 
-  const { data, error, count } = await query;
+  let { data, error, count } = await query;
   if (error) throw error;
+  // "Toon waarde op de cadeaubon" (migration 242): read separately so the queue keeps working before the column exists (then: off)
+  const giftIds = [...new Set((data ?? []).map((r) => r.gift?.id).filter(Boolean))];
+  if (giftIds.length) {
+    const { data: flags, error: flagErr } = await supabaseAdmin.from('gifts').select('id, show_value_on_voucher').in('id', giftIds);
+    const byId = new Map((flagErr ? [] : flags ?? []).map((g) => [g.id, g.show_value_on_voucher === true]));
+    data = data.map((r) => (r.gift ? { ...r, gift: { ...r.gift, show_value_on_voucher: byId.get(r.gift.id) ?? false } } : r));
+  }
   return { reviews: data ?? [], page, limit, total: count ?? 0 };
 }
 

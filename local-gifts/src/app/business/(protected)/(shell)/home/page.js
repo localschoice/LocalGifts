@@ -12,7 +12,7 @@
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ChevronRight, Plus, BarChart3, UtensilsCrossed, Clock, Megaphone } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Plus, BarChart3, UtensilsCrossed, Clock, Megaphone, Store } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCardSkeleton, ListRowsSkeleton } from '@/components/shared/Skeletons';
 import { useCurrentLocation } from '@/hooks/useLocations';
@@ -60,6 +60,8 @@ export default function BusinessHomePage() {
     { href: '/business/menu', icon: UtensilsCrossed, label: t('v2.home.short.menu', 'Menu & Prices') },
     { href: '/business/more/hours', icon: Clock, label: t('v2.home.short.hours', 'Opening hours') },
     { href: '/business/more/promote', icon: Megaphone, label: t('v2.home.short.promote', 'Promote') },
+    // Business Center refinement (26 Nov 2026): sixth slot, opens More at the "Mijn Storepagina" card.
+    { href: '/business/more#store-page', icon: Store, label: t('bc.home.storePage', 'My Store Page') },
   ];
 
   return (

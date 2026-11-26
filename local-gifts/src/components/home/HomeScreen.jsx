@@ -20,7 +20,10 @@
  *     `useBrowsableCategories`); each tile shows the category's own
  *     `image_url` (the approved illustration, uploaded in Admin) and routes
  *     into Discover's real category filter. Falls back to the category's
- *     icon only when no image has been uploaded yet.
+ *     icon only when no image has been uploaded yet. The four known
+ *     categories (shops / eat_drink / experiences / services_care) always
+ *     show the inline SVG from CategoryIllustrations.jsx instead (client
+ *     24 Nov 2026 category-colours mockup).
  *   - Popular Gifts — a real `GET /api/lg/gifts` call for the selected
  *     location, rendered with the shared `GiftCard`.
  *   - Imagery — /home/hero-haarlem.jpg, /home/why-{1..3}.jpg and
@@ -28,8 +31,9 @@
  *     update them, no code change needed.
  */
 import Link from 'next/link';
-import { BRAND_PAGE_HREFS } from '@/lib/brandPages';
+import { BRAND_PAGE_HREFS, HOW_IT_WORKS_HREF } from '@/lib/brandPages';
 import { categoryColor } from '@/lib/categoryColors';
+import { CategoryIllustration, hasCategoryIllustration } from '@/components/home/CategoryIllustrations';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
@@ -48,7 +52,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { HomeFooter } from './HomeFooter';
-import { HomeCarousels } from './HomeCarousels';
+import { HomeCarousels, useHomeCarousels } from './HomeCarousels';
 
 // Fallback only — used while a category has no uploaded illustration yet.
 const CATEGORY_ICONS = {
@@ -73,7 +77,21 @@ const STEPS = [
   { n: 3, image: '/home/how-enjoy.jpg', key: 'enjoy' },
 ];
 
-// Short line under each category name (keyed by the category's own gift-category slug).
+// Client 24 Nov 2026 "Homepage category colours" mockup, colours sampled from the PDF (25 Nov 2026): card tint, the lighter
+// illustration panel and the round arrow button per category; the chevron itself is navy on all four. Other categories fall back to
+// the shared category colours.
+const HOME_CATEGORY_LOOK = {
+  shops: { card: 'bg-[#FCEDED] hover:bg-[#FAE3E3]', panel: 'bg-[#FEF3F3]', arrow: 'bg-[#FCD0D3]' },
+  eat_drink: { card: 'bg-[#EEF9EE] hover:bg-[#E4F4E5]', panel: 'bg-[#F4FBF4]', arrow: 'bg-[#D7F3DB]' },
+  experiences: { card: 'bg-[#FEF2E2] hover:bg-[#FDEAD3]', panel: 'bg-[#FEF6EC]', arrow: 'bg-[#FEDEB3]' },
+  services_care: { card: 'bg-[#EBF5FE] hover:bg-[#E0EFFC]', panel: 'bg-[#F2F9FE]', arrow: 'bg-[#C9EAFD]' },
+};
+function homeCategoryLook(giftCategory) {
+  const own = HOME_CATEGORY_LOOK[giftCategory];
+  if (own) return own;
+  const c = categoryColor(giftCategory);
+  return { card: c.tint, panel: 'bg-white/60', arrow: c.arrow };
+}
 
 const POPULAR_LIMIT = 8;
 
@@ -122,6 +140,10 @@ export function HomeScreen() {
   useEnsureDefaultReferenceLocation();
 
   const { data: popularData, isLoading: popularLoading } = useHomePopularGifts(store.referencePoint);
+  // #37: "Exactly two horizontal Gift carousels". The Featured row is only a fallback for when neither #37 row has a Gift (e.g. no
+  // Gifts linked in Admin yet), so Home never ends up without a Gift row. Same query as HomeCarousels (shared cache, one request).
+  const { data: carousels, isFetched: carouselsFetched } = useHomeCarousels(store.referencePoint);
+  const showFeatured = carouselsFetched && !carousels?.seasonal?.gifts?.length && !carousels?.evergreen?.gifts?.length;
   const popularGifts = popularData?.gifts ?? [];
   // Review 16 Oct: the top location bar keeps the street address, but the Gifts section names only the CITY ("Popular Gifts in Haarlem").
   // An address label ends in "<postcode> <city>" (e.g. "Drilsmaplein 14B, 2032 VT Haarlem"): that city is used. In another address
@@ -250,7 +272,8 @@ export function HomeScreen() {
               ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 w-full rounded-3xl" />)
               : browsableCategories.map((category) => {
                   const Icon = CATEGORY_ICONS[category.giftCategory];
-                  const color = categoryColor(category.giftCategory); // client 24 Nov 2026: Discover's own category colours
+                  const color = categoryColor(category.giftCategory);
+                  const look = homeCategoryLook(category.giftCategory);
                   return (
                     <motion.button
                       key={category.id}
@@ -265,10 +288,13 @@ export function HomeScreen() {
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => goToCategory(category.giftCategory)}
-                      data-testid="home-category-card" data-category={category.giftCategory} className={`flex h-full flex-col rounded-3xl p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${color.tint}`}
+                      data-testid="home-category-card" data-category={category.giftCategory} className={`flex h-full flex-col rounded-3xl p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${look.card}`}
                     >
-                      <span className="flex h-24 w-full items-center justify-center rounded-2xl bg-white/60 lg:h-32">
-                        {category.image_url ? (
+                      <span className={`flex h-24 w-full items-center justify-center rounded-2xl lg:h-32 ${look.panel}`}>
+                        {hasCategoryIllustration(category.giftCategory) ? (
+                          // Client 24 Nov 2026: the four known categories always show the mockup's own illustration.
+                          <CategoryIllustration category={category.giftCategory} className="h-full w-full" />
+                        ) : category.image_url ? (
                           <span className="relative block h-20 w-28 lg:h-28 lg:w-36">
                             <Image src={category.image_url} alt="" fill sizes="144px" className="object-contain mix-blend-multiply" unoptimized />
                           </span>
@@ -276,14 +302,14 @@ export function HomeScreen() {
                           Icon && <Icon className={`size-10 ${color.icon}`} aria-hidden="true" />
                         )}
                       </span>
-                      <span className="mt-2.5 flex w-full flex-1 items-end justify-between gap-2 text-left">
-                        <span className="min-w-0 self-start">
-                          <span className="block text-[15px] font-extrabold leading-tight text-navy">{category.name}</span>
-                          {category.description && (
-                            <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">{category.description}</span>
-                          )}
+                      {/* Mockup: the name on its own full-width line (so "Diensten & Zorg" fits one line), the description below, the
+                          arrow at the bottom right next to the description's last line. */}
+                      <span className="mt-2.5 flex w-full flex-1 flex-col px-1 text-left">
+                        <span className="block text-[15px] font-extrabold leading-tight tracking-[-0.01em] text-navy max-[359px]:text-[14px]" data-testid="home-category-name">{category.name}</span>
+                        <span className="mt-0.5 flex flex-1 items-end justify-between gap-1.5">
+                          <span className="min-w-0 self-start text-[12.5px] leading-snug text-muted-foreground">{category.description}</span>
+                          <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-navy ${look.arrow}`} data-testid="home-category-arrow"><ChevronRight className="size-4" strokeWidth={2.5} aria-hidden="true" /></span>
                         </span>
-                        <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${color.arrow}`} data-testid="home-category-arrow"><ChevronRight className="size-4" aria-hidden="true" /></span>
                       </span>
                     </motion.button>
                   );
@@ -292,31 +318,42 @@ export function HomeScreen() {
         </motion.section>
       )}
 
-      {/* How LocalGifts works - three steps (26 Oct review, item 3). */}
+      {/* How LocalGifts works - three steps (MASTER V4, 26 Nov 2026): every card and the CTA open the dedicated page. */}
       <motion.section variants={staggerContainer} initial="hidden" whileInView="visible" viewport={REVEAL_VIEWPORT} className="space-y-4" data-testid="home-how">
         <motion.div variants={fadeUp} className="space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{t('home.v2.how_label', 'HOW LOCALGIFTS WORKS')}</p>
-          <h2 className="text-2xl font-extrabold leading-tight text-navy lg:text-3xl">{t('home.v2.how_heading', 'Three simple steps from discovering to enjoying.')}</h2>
-          <p className="max-w-xl text-sm text-muted-foreground lg:text-base">{t('home.v2.how_subtitle', 'Discover local Gifts, choose what feels right, and enjoy them yourself or surprise someone else.')}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{t('hiw.home.label', 'HOW LOCALGIFTS WORKS')}</p>
+          <h2 className="text-2xl font-extrabold leading-tight text-navy lg:text-3xl">{t('hiw.home.title', 'Three simple steps to a special moment.')}</h2>
+          <p className="max-w-xl text-sm text-muted-foreground lg:text-base">{t('hiw.home.sub', '')}</p>
         </motion.div>
         <div className="grid gap-3 lg:grid-cols-3 lg:gap-5">
           {STEPS.map((step) => (
-            <motion.article key={step.n} variants={fadeUp} data-testid="home-how-step" className="flex overflow-hidden rounded-2xl bg-[#FDF6F5] ring-1 ring-black/5 lg:flex-col">
+            <motion.article key={step.n} variants={fadeUp} data-testid="home-how-step" className="relative flex overflow-hidden rounded-2xl bg-[#FDF6F5] ring-1 ring-black/5 transition-shadow hover:shadow-md lg:flex-col">
               <div className="relative w-[40%] shrink-0 lg:aspect-[4/3] lg:w-full">
                 <Image src={step.image} alt="" aria-hidden="true" fill sizes="(min-width: 1024px) 33vw, 40vw" loading="lazy" className="object-cover" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3.5 lg:p-5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{t(`home.v2.how.${step.key}.label`, '')}</p>
-                <h3 className="text-[17px] font-extrabold leading-tight text-navy lg:text-xl">{t(`home.v2.how.${step.key}.title`, '')}</h3>
-                <p className="text-[12.5px] leading-snug text-muted-foreground lg:text-sm">{t(`home.v2.how.${step.key}.body`, '')}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{t(`hiw.home.${step.key}.label`, '')}</p>
+                <h3 className="text-[17px] font-extrabold leading-tight text-navy lg:text-xl">
+                  <Link href={HOW_IT_WORKS_HREF} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary" data-testid="home-how-link">
+                    {t(`hiw.home.${step.key}.title`, '')}
+                  </Link>
+                </h3>
+                <p className="text-[12.5px] leading-snug text-muted-foreground lg:text-sm">{t(`hiw.home.${step.key}.body`, '')}</p>
               </div>
             </motion.article>
           ))}
         </div>
+        <motion.div variants={fadeUp}>
+          <Link href={HOW_IT_WORKS_HREF} data-testid="home-how-cta" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-primary ring-1 ring-primary/30 transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {t('hiw.home.cta', 'How LocalGifts works')}
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        </motion.div>
       </motion.section>
 
-      {/* Featured Gifts — live Gifts nearest the selected location (mock heading: "Featured Gifts"). */}
-      <section className="space-y-3">
+      {/* Featured Gifts — live Gifts nearest the selected location (mock heading: "Featured Gifts"); fallback only, see showFeatured. */}
+      {showFeatured && (
+      <section className="space-y-3" data-testid="home-featured">
         <SectionHeader
           title={t('home.v2.featured', 'Featured Gifts')}
           subtitle={t('home.v2.featured_sub', 'Need some inspiration? Explore Gifts from local businesses.')}
@@ -348,6 +385,7 @@ export function HomeScreen() {
           </div>
         )}
       </section>
+      )}
 
       {/* 28 Oct review, item 5: the two banners follow the client's "preferred" image. The art on the right is cropped from it, and
           each card's colour is the art's own background, so text and picture read as one straight banner. */}

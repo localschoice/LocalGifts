@@ -62,7 +62,7 @@ async function open({ width, locale, give = null, business = false, menuState = 
       if (p === '/api/categories') return json(CATS);
       if (p === '/api/lg/gifts' || p === '/api/lg/discover' || p.startsWith('/api/lg/discover')) return json({ gifts: [], places: [], total: 0 });
       if (p === '/api/lg/give/taxonomy3') return json(TAX);
-      if (p === '/api/lg/give/counts3') return json({ counts: { who: { for_two: 2 }, offer: { dinner: 2 } }, current_total: 4 });
+      if (p === '/api/lg/give/counts3') return json({ counts: { offer: { dinner: 2 } }, current_total: 4 });
       if (p === '/api/lg/give/match3') return json({ overall_top3: [], explore_more: [], top3_by_category: [], total_matches: 0, empty_state_code: 'no_matches', empty_state_actions: ['adjust_budget', 'change_preferences'], echo: {}, versions: {} });
       if (p === '/api/lg/checkout/intent' && req.method() === 'POST') { state.intent = { intent_id: 'int-1', status: 'open', gift_id: 'multi', is_gift: false, delivery_mode: null, selected_value_cents: 2500, amount_cents: 2500, gift_amount_cents: 2500, service_fee_cents: 0, video_fee_cents: 0, payment_fee_cents: 0, locale }; return json(state.intent, 201); }
       if (p.startsWith('/api/lg/checkout/intent/int-1')) return json(state.intent ?? {});
@@ -203,7 +203,7 @@ for (const width of WIDTHS) {
       ok(await page.getByTestId('give1-selection').isVisible() && await page.getByTestId('give3-show-results').isEnabled(), `${tag} C02 summary + CTA enabled`);
       await page.getByTestId('give1-pref-food').click(); await page.getByTestId('give1-pref-relax').click();
       await page.getByTestId('give1-more-toggle').click(); await page.waitForTimeout(300);
-      ok(await page.getByTestId('give1-acc-who').count() === 1, `${tag} C02 advanced groups open on request`);
+      ok(await page.getByTestId('give1-acc-offer').count() === 1 && await page.getByTestId('give1-acc-who').count() === 0, `${tag} C02 advanced groups open on request (no "Met wie?", removed 26 Nov)`);
       await page.getByTestId('give3-budget-25_50').click(); await page.waitForTimeout(300);
       await page.reload({ waitUntil: 'networkidle' }); await page.getByTestId('give1-preferences').waitFor({ timeout: 15000 });
       ok(await page.getByTestId('give3-budget-25_50').getAttribute('aria-pressed') === 'true' && await page.getByTestId('give1-pref-food').getAttribute('aria-pressed') !== 'false', `${tag} C02 returning visitor keeps choices`);

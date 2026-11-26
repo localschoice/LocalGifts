@@ -1,5 +1,5 @@
 // business.promote — Promote & Sales Pack (main Promote page, Print card
-// (A5), Socials, and the shared PromoteTemplate/ExportableTemplate the
+// (A5), Socials, and the shared PromoteTemplate / lib/promoteRender.js the
 // printable/shareable card rendering reuses). The PromoteTemplate strings
 // are shown on materials meant for the business's OWN customers, but are
 // translated per the account's own locale (same rule as everything else
@@ -37,6 +37,8 @@ const en = {
   'promote.template.headline_lead': 'Give ',
   'promote.template.headline_trail': 'as a gift',
   'promote.template.tagline': 'Scan and discover our Gifts',
+  'promote.template.error': 'This preview could not be loaded. Please try again.',
+  'promote.export.error': 'The file could not be created. Check your connection and try again.',
 };
 
 const nl = {
@@ -70,6 +72,8 @@ const nl = {
   'promote.template.headline_lead': 'Geef ',
   'promote.template.headline_trail': 'cadeau',
   'promote.template.tagline': 'Scan en ontdek onze Cadeaus',
+  'promote.template.error': 'Deze voorbeeldweergave kon niet worden geladen. Probeer het opnieuw.',
+  'promote.export.error': 'Het bestand kon niet worden gemaakt. Controleer je verbinding en probeer het opnieuw.',
 };
 
 export default { en, nl };

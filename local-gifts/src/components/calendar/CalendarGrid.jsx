@@ -22,13 +22,53 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { colorForMoment } from '@/lib/calendarColors';
+import { CAL_HEX } from '@/lib/calendarColors';
+import { buildDayIndex, indicatorText, standaloneState } from '@/lib/calendarGive';
 
 const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const WEEKDAY_LABELS = {
   en: { mon: 'M', tue: 'T', wed: 'W', thu: 'T', fri: 'F', sat: 'S', sun: 'S' },
   nl: { mon: 'M', tue: 'D', wed: 'W', thu: 'D', fri: 'V', sat: 'Z', sun: 'Z' },
 };
+
+/**
+ * Gift Calendar v1 (brief 26 Nov 2026): at most three centred indicators under a date, in this order - Personal (red), Annual (gold),
+ * standalone Gift (blue unopened / green all opened / half-half mixed). One record = a plain core, 2-9 the number, 10+ "9+". Below 360 px the
+ * numbers do not fit three-across, so the cores become dots; the day's accessible label always carries the exact counts.
+ */
+function Core({ kind, count, background }) {
+  const text = indicatorText(count);
+  return (
+    <span
+      data-testid={`cal-ind-${kind}`}
+      data-count={count}
+      style={{ background }}
+      className="flex size-1.5 items-center justify-center rounded-full font-bold leading-none text-white min-[360px]:size-[13px] min-[360px]:text-[8px]"
+    >
+      <span className="max-[359px]:hidden">{text}</span>
+    </span>
+  );
+}
+
+const STANDALONE_BG = {
+  unopened: CAL_HEX.unopened,
+  opened: CAL_HEX.opened,
+  mixed: `linear-gradient(90deg, ${CAL_HEX.unopened} 50%, ${CAL_HEX.opened} 50%)`,
+};
+
+function DayIndicators({ day }) {
+  if (!day) return null;
+  const gifts = day.standalone;
+  if (!day.personal.length && !day.annual.length && !gifts.length) return null;
+  const state = gifts.length ? standaloneState(gifts) : null;
+  return (
+    <span className="flex h-1.5 items-center justify-center gap-px min-[360px]:h-[13px]" aria-hidden="true" data-testid="cal-indicators">
+      {day.personal.length > 0 && <Core kind="personal" count={day.personal.length} background={CAL_HEX.personal} />}
+      {day.annual.length > 0 && <Core kind="annual" count={day.annual.length} background={CAL_HEX.annual} />}
+      {gifts.length > 0 && <span className="contents" data-state={state}><Core kind={`gift-${state}`} count={gifts.length} background={STANDALONE_BG[state]} /></span>}
+    </span>
+  );
+}
 
 function toDateKey(date) {
   return date.toISOString().slice(0, 10);
@@ -58,7 +98,7 @@ function buildMonthCells(year, month) {
  * @param {boolean} [canCreate] - whether the click popover's "create event" button should show (signed-in only)
  * @param {(date: string) => void} [onCreateEvent] - called with the clicked date when "create event" is pressed
  */
-export function CalendarGrid({ month, onMonthChange, moments, selectedDate, onSelectDate, canCreate, onCreateEvent }) {
+export function CalendarGrid({ month, onMonthChange, moments, standaloneGifts, selectedDate, onSelectDate, canCreate, onCreateEvent }) {
   const { t, locale } = useLocalization();
   const [year, monthNum] = month.split('-').map(Number);
   const todayKey = toDateKey(new Date());
@@ -67,14 +107,17 @@ export function CalendarGrid({ month, onMonthChange, moments, selectedDate, onSe
 
   const cells = useMemo(() => buildMonthCells(year, monthNum), [year, monthNum]);
 
-  const momentsByDate = useMemo(() => {
-    const map = new Map();
-    for (const moment of moments ?? []) {
-      if (!map.has(moment.date)) map.set(moment.date, []);
-      map.get(moment.date).push(moment);
-    }
-    return map;
-  }, [moments]);
+  const dayIndex = useMemo(() => buildDayIndex(moments, standaloneGifts), [moments, standaloneGifts]);
+  const intl = locale === 'nl' ? 'nl-NL' : 'en-GB';
+
+  /** "5 december: 2 persoonlijk, 1 jaarlijks, 3 Gifts, waarvan 1 geopend" - exact counts, whatever the indicators can show. */
+  function dayLabel(date, day) {
+    const parts = [date.toLocaleDateString(intl, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })];
+    if (day?.personal.length) parts.push(t('calendar.v1.aria.personal', '{count} personal').replace('{count}', day.personal.length));
+    if (day?.annual.length) parts.push(t('calendar.v1.aria.annual', '{count} annual').replace('{count}', day.annual.length));
+    if (day?.standalone.length) parts.push(t('calendar.v1.aria.gifts', '{count} Gifts, {opened} opened').replace('{count}', day.standalone.length).replace('{opened}', day.standalone.filter((g) => g.opened).length));
+    return parts.join(', ');
+  }
 
   const monthLabel = new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString(locale === 'nl' ? 'nl-NL' : 'en-US', {
     month: 'long',
@@ -166,7 +209,7 @@ export function CalendarGrid({ month, onMonthChange, moments, selectedDate, onSe
           >
             {cells.map(({ date, inMonth }, index) => {
               const dateKey = toDateKey(date);
-              const dayMoments = momentsByDate.get(dateKey) ?? [];
+              const day = dayIndex.get(dateKey);
               const isToday = dateKey === todayKey;
               const isSelected = dateKey === selectedDate;
               const isPopoverOpen = popoverDate === dateKey;
@@ -178,7 +221,10 @@ export function CalendarGrid({ month, onMonthChange, moments, selectedDate, onSe
                   <button
                     type="button"
                     onClick={() => handleDayClick(dateKey)}
-                    className="relative flex flex-col items-center gap-0.5 py-1.5"
+                    aria-label={dayLabel(date, day)}
+                    aria-pressed={isSelected}
+                    data-date={dateKey}
+                    className="relative flex min-h-[3.25rem] w-full flex-col items-center justify-start gap-0.5 rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
                     <span
                       className={`flex size-8 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
@@ -193,16 +239,7 @@ export function CalendarGrid({ month, onMonthChange, moments, selectedDate, onSe
                     >
                       {date.getUTCDate()}
                     </span>
-                    {dayMoments.length > 0 && (
-                      <span className="flex items-center gap-0.5" aria-hidden="true">
-                        {dayMoments.slice(0, 4).map((moment) => (
-                          <span
-                            key={`${moment.type}:${moment.id}`}
-                            className={`size-1.5 rounded-full ${colorForMoment(moment).dot}`}
-                          />
-                        ))}
-                      </span>
-                    )}
+                    <DayIndicators day={day} />
                   </button>
 
                   <AnimatePresence>
@@ -237,6 +274,13 @@ export function CalendarGrid({ month, onMonthChange, moments, selectedDate, onSe
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* Compact legend (brief 26 Nov): Persoonlijk / Jaarlijks / Gift */}
+      <ul className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-border pt-2 text-[11px] font-medium text-muted-foreground" data-testid="calendar-legend">
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: CAL_HEX.personal }} aria-hidden="true" />{t('calendar.v1.legend.personal', 'Personal')}</li>
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: CAL_HEX.annual }} aria-hidden="true" />{t('calendar.v1.legend.annual', 'Annual')}</li>
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: STANDALONE_BG.mixed }} aria-hidden="true" />{t('calendar.v1.legend.gift', 'Gift')}</li>
+      </ul>
     </div>
   );
 }

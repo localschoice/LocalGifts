@@ -2,7 +2,8 @@
 
 /**
  * Give 1.0 Step 2 - "Specifieke voorkeuren" (06 Nov Give brief sections 04, 04A, 05, 06; counts rule 10 Nov 2026).
- * Three independent, collapsed-by-default rows - Met wie?, Aanbod, Locatie & kenmerken - plus the "Jouw selectie" summary.
+ * Two independent, collapsed-by-default rows - Aanbod, Locatie & kenmerken - plus the "Jouw selectie" summary. "Met wie?" was removed
+ * without replacement (client 26 Nov 2026); a stale who choice is dropped by the store and never shown or sent.
  *  - Every option comes from the Admin taxonomy (taxonomy.step2); nothing is hard-coded here.
  *  - Each selectable specific option shows its live count from GET /api/lg/give/counts3 (same rules as the results). No count on
  *    "Alles", headers, "More" controls or the CTA. While a count is loading nothing is shown (never a guessed 0); a confirmed 0 shows (0).
@@ -92,7 +93,7 @@ function Group({ title, children }) {
 }
 
 export function Give1SpecificPreferences({ taxonomy }) {
-  // UI-C02 (16 Nov): the three advanced groups sit behind one collapsed, optional "Nog specifieker zoeken?" row.
+  // UI-C02 (16 Nov): the advanced groups sit behind one collapsed, optional "Nog specifieker zoeken?" row.
   const [moreOpen, setMoreOpen] = useState(false);
   const { t, locale } = useLocalization();
   const answers = useGive3Store();
@@ -130,7 +131,7 @@ export function Give1SpecificPreferences({ taxonomy }) {
   const counts = countsData?.counts;
   const countOf = (dim, key) => (countsError ? null : counts?.[dim]?.[key] ?? null);
 
-  if (!tax || !(tax.who?.length || tax.offer_groups?.length || tax.environment?.length)) return null;
+  if (!tax || !(tax.offer_groups?.length || tax.environment?.length)) return null;
 
   const groups = visibleOfferGroups(tax, preferenceKeys);
   const food = isFoodVisible(tax, preferenceKeys);
@@ -147,7 +148,6 @@ export function Give1SpecificPreferences({ taxonomy }) {
   const shownCuisines = moreCuisines ? cuisineList : cuisineList.slice(0, FIRST_CUISINES);
   const typeLabel = { value: t('give1.s2.type_value_long', 'Gift Credit — Choice'), offer: t('give1.s2.type_offer_long', 'Surprise — Chosen for You') };
 
-  const whoSummary = labelsOf('who', tax.who ?? []).join(' · ');
   const offerSummary = [
     ...labelsOf('offer', allOffers),
     ...labelsOf('cuisine', cuisineList),
@@ -170,7 +170,6 @@ export function Give1SpecificPreferences({ taxonomy }) {
     momentLabel,
     band ? (locale === 'nl' ? band.nl : band.en) : null,
     interests.length ? interests.join(', ') : t('give1.s2.everything', 'Everything'),
-    whoSummary || null,
     offerSummary || null,
     placeSummary || null,
   ].filter(Boolean);
@@ -187,17 +186,13 @@ export function Give1SpecificPreferences({ taxonomy }) {
       >
         <span className="min-w-0">
           <span className="block text-[15px] font-extrabold text-navy">{t('give1.c02.more_title', 'Search more specifically?')}</span>
-          <span className="block text-xs text-muted-foreground">{t('give1.c02.more_sub', 'Who with, offer, location & features · Optional')}</span>
+          <span className="block text-xs text-muted-foreground">{t('give1.c02.more_sub', 'Offer, location & features · Optional')}</span>
         </span>
         <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', moreOpen && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {moreOpen && (
       <div id="give1-more-panel" className="space-y-2.5" data-testid="give1-more-panel">
-
-      <Row id="who" title={t('give1.s2.who', 'Who with?')} summary={whoSummary} open={!!open.who} onToggle={() => toggleOpen('who')}>
-        <Group>{chips('who', tax.who ?? [], 's2-who')}</Group>
-      </Row>
 
       <Row id="offer" title={t('give1.s2.offer', 'Offer')} summary={offerSummary} open={!!open.offer} onToggle={() => toggleOpen('offer')}>
         {/* One applicable group: its chips directly. Several: compact headings, a group opens on request (and stays open while it holds a

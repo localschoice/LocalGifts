@@ -202,14 +202,9 @@ export function getOfferDetailsSchema(t, { legacyOffer = false } = {}) {
       'gifts.validation.shortDescriptionMaxLength',
       'Short description must be 180 characters or fewer'
     ),
-    whatIsIncluded: requiredText(
-      t,
-      500,
-      'gifts.validation.whatIsIncludedRequired',
-      'What is included is required',
-      'gifts.validation.whatIsIncludedMaxLength',
-      'What is included must be 500 characters or fewer'
-    ),
+    // #33 (25 Nov 2026): the old free-text "What is included" was required but never saved anywhere; the ordered `inclusions` list below
+    // is the one place for it (shown on the Gift page in this order).
+    menuPhotoId: z.string().uuid().nullable().optional(),
     sellingPrice: requiredNumber(
       t,
       'gifts.validation.sellingPriceRequired',
@@ -235,7 +230,9 @@ export function getOfferDetailsSchema(t, { legacyOffer = false } = {}) {
     // 172's gifts.inclusions), ADDITIVE to `whatIsIncluded` above (the
     // existing free-text field stays required/unchanged — this is a new,
     // optional, separate structured list, not a replacement).
-    inclusions: z.array(z.string()).optional().default([]),
+    inclusions: z.array(z.string()).optional().default([]).transform((rows) => rows.map((r) => r.trim()).filter(Boolean)),
+    // 26 Nov 2026: "Toon waarde op de cadeaubon" (optional, unchecked by default)
+    showValueOnVoucher: z.boolean().optional().default(false),
     extraImages: z.array(z.string()).optional().default([]),
     // Gift Wrapped 2.0: Together eligibility (yes | no | unknown) and optional extra terms.
     togetherEligible: z.enum(['yes', 'no', 'unknown']).optional().default('unknown'),

@@ -35,10 +35,10 @@ await new Promise((r) => api.listen(3001, r));
 
 const L = {
   nl: { badgeV: 'Zelf kiezen', badgeO: 'Verrassing', valTitle: 'Cadeautegoed', valDesc: 'Te besteden in de hele zaak.', choose: 'Kies een bedrag', free: 'Vrij te besteden', once: 'Eenmalig gebruik',
-    facts: { value: ['In delen te besteden', 'In de zaak', '2 jaar geldig'], offer: ['1x gebruiken', 'In de zaak', '26 maanden geldig'] }, use: 'Hoe wil je deze Gift gebruiken?', terms: 'Alle voorwaarden', view: 'Bekijk Café de Proef', cta: 'Kies deze Gift',
+    facts: { value: ['In delen te besteden', '2 jaar geldig'], offer: ['1x gebruiken', '26 maanden geldig'] }, where: 'In de zaak', use: 'Hoe wil je deze Gift gebruiken?', terms: 'Alle voorwaarden', view: 'Bekijk Café de Proef', cta: 'Kies deze Gift',
     typeLine: 'Cadeautegoed · Zelf kiezen', get: 'Dit krijg je', none: 'niet te koop', title: 'Lunch voor 2', valid: 'Geldig: 2 jaar na aankoop.' },
   en: { badgeV: 'Choice', badgeO: 'Surprise', valTitle: 'Gift Credit', valDesc: 'To spend anywhere in the shop.', choose: 'Choose an amount', free: 'Free to spend', once: 'Single use',
-    facts: { value: ['Spend in parts', 'In store', 'Valid 2 years'], offer: ['Use once', 'In store', 'Valid 26 months'] }, use: 'How do you want to use this Gift?', terms: 'All terms', view: 'View Café de Proef', cta: 'Choose this Gift',
+    facts: { value: ['Spend in parts', 'Valid 2 years'], offer: ['Use once', 'Valid 26 months'] }, where: 'In store', use: 'How do you want to use this Gift?', terms: 'All terms', view: 'View Café de Proef', cta: 'Choose this Gift',
     typeLine: 'Gift Credit · Choice', get: 'What you get', none: "can't be bought", title: 'Lunch for 2', valid: 'Valid for 2 years after purchase.' },
 };
 const BANNED = /731|Vrije keuze|Your Choice|Free Choice|Kies je bedrag|Voor wie is deze Gift|Who is this Gift for|Over Café|About Café/;
@@ -71,9 +71,12 @@ for (const width of WIDTHS) {
     ok(body.includes(T.choose) && (await page.locator('[data-testid=amount-range]').innerText()).replace(/\s/g, '') === '€25–€100', `${tag} "${T.choose}" + range €25 – €100`);
     ok(await page.locator('[data-testid=voucher-amounts] [role=radio]').count() === 4, `${tag} only the 4 enabled amounts`);
     ok(await page.locator('[role=radio][aria-checked=true] [data-testid=amount-2500]').count() === 1, `${tag} lowest amount preselected`);
-    ok(body.includes(T.free), `${tag} free-to-spend panel`);
+    // Gift Page V2 (25 Nov 2026): two chips (redemption + validity); "where" moved to the "Waar te gebruiken" block; the separate
+    // free-to-spend panel is gone (the "In delen te besteden" chip says it)
+    ok(!body.includes(T.free), `${tag} no separate free-to-spend panel (V2)`);
     const facts = await page.locator('[data-testid=gift-chips]').innerText();
-    ok(T.facts.value.every((f) => facts.includes(f)), `${tag} value fact tiles ${T.facts.value.join(' / ')}`);
+    ok(T.facts.value.every((f) => facts.includes(f)) && await page.locator('[data-testid=gift-fact]').count() === 2, `${tag} value fact tiles ${T.facts.value.join(' / ')}`);
+    ok((await page.locator('[data-testid=gift-panel-where]').innerText()).includes(T.where), `${tag} "Waar te gebruiken" lists ${T.where}`);
     ok(!BANNED.test(body), `${tag} no retired copy / day count on value page`);
     ok((await cta().getAttribute('data-checkout-href')).endsWith('amount=2500') && (await selfCta().getAttribute('data-checkout-href')).endsWith('amount=2500'), `${tag} both actions carry the chosen amount €25`);
     ok(await page.locator('[data-testid=gift-terms-body]').count() === 0, `${tag} terms closed by default`);
@@ -113,10 +116,13 @@ for (const width of WIDTHS) {
     ok((await page.locator('[data-testid=gift-title]').innerText()).trim() === T.title, `${tag} offer title in ${locale}`);
     ok(await page.locator('[data-testid=voucher-amounts], [data-testid=voucher-amount-fixed]').count() === 0, `${tag} offer: no amount chooser`);
     const box = await page.locator('[data-testid=gift-price-box]').innerText();
-    ok(box.includes('€15') && box.includes(T.badgeO) && box.includes(T.once), `${tag} offer price box €15 · ${T.badgeO} · ${T.once}`);
+    // Gift Page V2: price block = price, person count, type and the one Like ("single use" is the chip below)
+    ok(box.includes('€15') && box.includes(T.badgeO) && await page.locator('[data-testid=gift-price-box] [data-testid=gift-like]').count() === 1, `${tag} offer price box €15 · ${T.badgeO} · Like`);
     const ofacts = await page.locator('[data-testid=gift-chips]').innerText();
     ok(T.facts.offer.every((f) => ofacts.includes(f)), `${tag} offer fact tiles`);
-    ok(body.includes(T.get) && body.includes('Een lunch voor twee bij Café de Proef.'), `${tag} "${T.get}" lists the real inclusions`);
+    ok(body.includes(T.get), `${tag} "${T.get}" block present`);
+    await page.locator('[data-testid=gift-panel-included] button').first().click(); // V2: closed by default
+    ok((await page.locator('[data-testid=gift-what-you-get]').innerText()).includes('Een lunch voor twee bij Café de Proef.'), `${tag} "${T.get}" lists the real inclusions`);
     ok(!BANNED.test(body), `${tag} no retired copy on offer page`);
     ok((await cta().getAttribute('data-checkout-href')).endsWith('/checkout/offer/personalise/now') && (await selfCta().getAttribute('data-checkout-href')).endsWith('/checkout/offer/personalise/self'), `${tag} offer: both actions ready, no amount`);
     ok(await noH(), `${tag} offer page no horizontal scroll`);

@@ -104,7 +104,7 @@ export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, credit
 
   const isValue = gift?.type === 'value';
   const amountCents = isValue ? (creditCents ?? gift?.value_cents ?? null) : null;
-  const voucherCard = useMemo(() => (gift ? fromGiftPreview({ ...gift, is_flexible_value: false, value_cents: amountCents ?? gift.value_cents }, loc) : null), [gift, amountCents, loc]);
+  const voucherCard = useMemo(() => (gift ? fromGiftPreview({ ...gift, is_flexible_value: false, value_cents: amountCents ?? gift.value_cents, show_value_on_voucher: false }, loc) : null), [gift, amountCents, loc]);
   const summary = {
     businessName: gift?.location?.name ?? '',
     city: gift?.location?.city?.name ?? '',

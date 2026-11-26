@@ -4,8 +4,9 @@
  *   Nominatim  "B&B Bloemen, 30, Schoterweg, Frans Halsbuurt, Haarlem, Noord-Holland, Nederland, 2021 HM, Nederland"
  *   Dutch      "Kerkstraat 12, 2011 AB Haarlem" / "Brederodepad, 2042 BT Zandvoort"
  *   plain      "Engelenburg 101"
- * The city is the business's platform city when the address names it, else the place before the province / postcode. Anything that
- * cannot be read safely is shown as it was stored (never a wrong address). Route links keep using the full stored address.
+ * The city is the business's platform city when the address names it, else the place before the province / postcode, else the platform
+ * city. Without a readable street ("Haarlem, Noord-Holland, Nederland") only the city is shown. Only an address with neither a street
+ * nor a city is shown as it was stored. Route links keep using the full stored address.
  */
 const NUMBER = /^\d+[a-zA-Z]?(?:[-\s/]\d+[a-zA-Z]?)?$/;
 const POSTCODE = /^\d{4}\s?[A-Za-z]{2}$/;
@@ -36,6 +37,26 @@ export function formatStoreAddress(address, cityName = null) {
     const pc = parts.map((p) => p.match(POSTCODE_CITY)).find(Boolean);
     if (!city && pc) city = pc[2];
   }
-  if (!street) return raw;
+  if (!city && cityName) city = String(cityName).trim() || null;
+  if (!street) {
+    if (city) return city;
+    // no platform city: the place right before the province / country / postcode ("Haarlem, Noord-Holland, Nederland")
+    const regionIdx = parts.findIndex((p) => REGION.test(p) || POSTCODE.test(p));
+    return regionIdx > 0 && !/\d/.test(parts[regionIdx - 1]) ? parts[regionIdx - 1] : raw;
+  }
   return city && city.toLowerCase() !== street.toLowerCase() ? `${street}, ${city}` : street;
+}
+
+/**
+ * #36 (25 Nov 2026): the header location pill shows the place, not the full street address ("Haarlem", as in the approved mockup).
+ * "Drilsmaplein 14B, 2032 VT Haarlem" -> "Haarlem"; "14B, Drilsmaplein, Schalkwijk, Haarlem, Noord-Holland, Nederland" -> "Haarlem";
+ * a plain place name is returned as it is.
+ */
+export function placeLabel(label) {
+  const raw = String(label ?? '').trim();
+  if (!raw) return raw;
+  const pc = raw.match(/\d{4}\s?[A-Za-z]{2}\s+([^,]+)/);
+  if (pc) return pc[1].trim();
+  const parts = raw.split(',').map((p) => p.trim()).filter((p) => p && !/\d/.test(p) && !REGION.test(p));
+  return parts.length ? parts[parts.length - 1] : raw;
 }

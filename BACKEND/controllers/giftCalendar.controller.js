@@ -7,6 +7,7 @@
  */
 import {
   listCalendarMoments,
+  listStandaloneGifts,
   getCalendarProgress,
   listPeople,
   createPerson,
@@ -50,11 +51,13 @@ function parseMonthRange(monthParam) {
 export const getCalendar = handle('getCalendar', async (req, res) => {
   const customerId = req.customer?.customerId ?? null;
   const range = parseMonthRange(req.query.month);
-  const [moments, progress] = await Promise.all([
+  const [moments, progress, standalone] = await Promise.all([
     listCalendarMoments({ customerId, rangeStart: range?.rangeStart, rangeEnd: range?.rangeEnd }),
     customerId ? getCalendarProgress(customerId, range ? range.rangeStart.getUTCFullYear() : undefined) : Promise.resolve(null),
+    // Gift Calendar v1: Gifts with a scheduled date that are not under an occasion (month view only)
+    customerId && range ? listStandaloneGifts(customerId, range.rangeStart, range.rangeEnd) : Promise.resolve(null),
   ]);
-  return res.status(200).json({ moments, progress, signed_in: !!customerId });
+  return res.status(200).json({ moments, progress, signed_in: !!customerId, ...(standalone ? { standalone_gifts: standalone } : {}) });
 });
 
 // ─── People ─────────────────────────────────────────────────────────────────
@@ -83,8 +86,9 @@ export const removePerson = handle('removePerson', async (req, res) => {
 export const getPersonalDates = handle('getPersonalDates', async (req, res) => res.status(200).json({ dates: await listPersonalDates(req.customer.customerId) }));
 
 export const postPersonalDate = handle('postPersonalDate', async (req, res) => {
-  const { person_id, name, occasion_date, relationship, occasion_label, give_occasion_key, kind, recurrence, reminder_timing } = req.body ?? {};
-  if (!person_id && (!name || typeof name !== 'string' || !name.trim())) return res.status(400).json({ error: 'name_required' });
+  const { person_id, name, occasion_date, relationship, occasion_label, give_occasion_key, kind, recurrence, reminder_timing, reminder_offsets, scope } = req.body ?? {};
+  const ownAnnual = scope === 'annual'; // the customer's own yearly occasion, no person (migration 243 add sheet)
+  if (!ownAnnual && !person_id && (!name || typeof name !== 'string' || !name.trim())) return res.status(400).json({ error: 'name_required' });
   if (!occasion_date || !isRealDate(occasion_date)) return res.status(400).json({ error: 'occasion_date_required', message: 'occasion_date must be a real date, YYYY-MM-DD' });
   const created = await createPersonalDate(req.customer.customerId, {
     personId: person_id || undefined,
@@ -94,14 +98,16 @@ export const postPersonalDate = handle('postPersonalDate', async (req, res) => {
     kind: kind ?? undefined,
     recurrence: recurrence ?? undefined,
     reminderTiming: reminder_timing ?? undefined,
+    reminderOffsets: reminder_offsets,
     occasionLabel: occasion_label || null,
     giveOccasionKey: give_occasion_key || null,
+    scope: ownAnnual ? 'annual' : 'personal',
   });
   return res.status(201).json(created);
 });
 
 export const patchPersonalDate = handle('patchPersonalDate', async (req, res) => {
-  const { person_id, name, occasion_date, relationship, occasion_label, give_occasion_key, kind, recurrence, reminder_timing } = req.body ?? {};
+  const { person_id, name, occasion_date, relationship, occasion_label, give_occasion_key, kind, recurrence, reminder_timing, reminder_offsets, scope } = req.body ?? {};
   if (occasion_date !== undefined && !isRealDate(occasion_date)) return res.status(400).json({ error: 'invalid_occasion_date', message: 'occasion_date must be a real date, YYYY-MM-DD' });
   const updated = await updatePersonalDate(req.customer.customerId, req.params.dateId, {
     personId: person_id,
@@ -111,8 +117,10 @@ export const patchPersonalDate = handle('patchPersonalDate', async (req, res) =>
     kind,
     recurrence,
     reminderTiming: reminder_timing,
+    reminderOffsets: reminder_offsets,
     occasionLabel: occasion_label,
     giveOccasionKey: give_occasion_key,
+    scope: scope === 'annual' ? 'annual' : undefined,
   });
   if (!updated) return res.status(404).json({ error: 'not_found' });
   return res.status(200).json(updated);
@@ -129,9 +137,10 @@ export const removePersonalDate = handle('removePersonalDate', async (req, res) 
 export const getHolidayPreferences = handle('getHolidayPreferences', async (req, res) => res.status(200).json({ holidays: await listHolidaysWithPreferences(req.customer.customerId) }));
 
 export const putHolidayPreference = handle('putHolidayPreference', async (req, res) => {
-  const { enabled } = req.body ?? {};
+  const { enabled, reminder_offsets } = req.body ?? {};
   if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled_required' });
-  await setHolidayPreference(req.customer.customerId, req.params.holidayId, enabled);
+  // reminder_offsets (optional): days before, e.g. [7, 1]; [] = no reminder. Saved with the followed holiday (migration 243).
+  await setHolidayPreference(req.customer.customerId, req.params.holidayId, enabled, reminder_offsets);
   return res.status(204).send();
 });
 

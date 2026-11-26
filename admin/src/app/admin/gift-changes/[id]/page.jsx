@@ -108,7 +108,7 @@ export default function GiftChangeDetailPage() {
   return (
     <>
       <PageHeader
-        title={data.gift?.title_en ?? data.gift?.title_nl ?? "Gift change"}
+        title={data.gift?.title_en || data.gift?.title_nl || "Gift change"}
         description={data.partner?.email}
         actions={
           <Button variant="outline" size="sm" render={<Link href={queueHref} />} nativeButton={false} className="cursor-pointer gap-1.5">

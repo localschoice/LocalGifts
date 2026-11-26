@@ -9,13 +9,14 @@
 import dynamic from 'next/dynamic';
 import { formatStoreAddress } from '@/lib/storeAddress';
 import { useState } from 'react';
-import { ChevronDown, Utensils, MapPin, Clock, Phone, Mail, Globe, Copy, Check, Navigation2, Sparkles } from 'lucide-react';
+import { Utensils, MapPin, Clock, Phone, Mail, Globe, Copy, Check, Navigation2, Leaf, Store, ShoppingBag, Ticket, Flower2 } from 'lucide-react';
+import { categoryColor } from '@/lib/categoryColors';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InfoPanel } from '@/components/shared/InfoPanel';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { GiveTaxonomyIcon } from '@/lib/giveIcons';
 import { getWeeklyPeriods } from '@/lib/openingStatus';
 import { DAY_LABEL_KEYS } from './placeConstants';
-import { collectFacilities, SpecialHours } from './PlacePracticalTab';
+import { SpecialHours } from './PlacePracticalTab';
 import { GooglePlaceMap } from './GooglePlaceMap';
 
 const PlaceLocationMap = dynamic(() => import('@/components/discover/PlaceLocationMap'), {
@@ -35,36 +36,18 @@ function todayKey(timeZone) {
   }
 }
 
+// the business category's own icon for the "Aanbod" row (the same icons Discover and the brand pages use)
+const CATEGORY_ROW_ICON = { shops: ShoppingBag, eat_drink: Utensils, experiences: Ticket, services_care: Flower2 };
+
 export const PLACE_PANELS = ['find', 'practical', 'hours', 'contact'];
 
-function Panel({ id, icon: Icon, title, sub, open, onToggle, children }) {
-  return (
-    <section id={`place-panel-${id}`} className="scroll-mt-28 overflow-hidden rounded-2xl border border-border bg-card shadow-xs" data-testid={`place-panel-${id}`}>
-      <h3>
-        <button
-          type="button"
-          onClick={() => onToggle(id)}
-          aria-expanded={open}
-          aria-controls={`place-panel-${id}-body`}
-          className="flex w-full items-center gap-3 px-3.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><Icon className="size-5" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold leading-tight text-navy">{title}</span>
-            <span className="block text-xs text-muted-foreground">{sub}</span>
-          </span>
-          <ChevronDown className={`size-5 shrink-0 text-navy transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </button>
-      </h3>
-      {open && <div id={`place-panel-${id}-body`} className="space-y-1.5 px-3.5 pb-3.5" data-testid={`place-panel-${id}-body`}>{children}</div>}
-    </section>
-  );
-}
+// The card itself lives in components/shared/InfoPanel.jsx (shared with the Gift page); same markup and test ids as before.
+const Panel = InfoPanel;
 
-function Row({ icon, label, children }) {
+function Row({ icon, label, children, iconClass = 'text-primary', testId }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-lg bg-muted/60 px-3 py-2 text-[13px]">
-      <span className="mt-0.5 shrink-0 text-primary">{icon}</span>
+    <div className="flex items-start gap-2.5 rounded-lg bg-muted/60 px-3 py-2 text-[13px]" data-testid={testId}>
+      <span className={`mt-0.5 shrink-0 ${iconClass}`}>{icon}</span>
       <span className="w-28 shrink-0 font-bold text-navy">{label}</span>
       <span className="min-w-0 flex-1 text-navy/80 [overflow-wrap:anywhere]">{children}</span>
     </div>
@@ -76,9 +59,14 @@ export function PlaceInfoPanels({ place, mapLat, mapLng, mapsHref, open, onToggl
   const [copied, setCopied] = useState(false);
   const label = (x) => (locale === 'nl' ? x.label_nl : x.label_en) ?? x.label_en ?? x.label_nl;
 
-  const groups = (place.attributes ?? []).filter((g) => g.attributes?.length);
-  const facilities = collectFacilities(place);
-  const hasFind = groups.length > 0 || facilities.length > 0;
+  // Store Page refinement V2 (client 25 Nov 2026): three business-level rows from `store_facts` (never the Gifts' own attributes); an empty
+  // row is hidden and so is the whole section when none is left. Row icons use the business's own category colour.
+  const facts = place.store_facts ?? { offer: [], features: [], options: [] };
+  const factIconClass = categoryColor(facts.category_key).icon;
+  // the section's own header tile too: the category's soft tint + its icon in the category colour (default red when unknown)
+  const factTileClass = facts.category_key ? `${categoryColor(facts.category_key).tint.split(' ')[0]} ${factIconClass}` : undefined;
+  const OfferIcon = CATEGORY_ROW_ICON[facts.category_key] ?? Utensils;
+  const hasFind = (facts.offer?.length ?? 0) + (facts.features?.length ?? 0) + (facts.options?.length ?? 0) > 0;
   const hasPractical = !!place.address || (mapLat != null && mapLng != null);
   const weekly = getWeeklyPeriods(place);
   const hasHours = !!place.weekly_hours || (place.opening_hours && Object.keys(place.opening_hours).length > 0);
@@ -93,16 +81,24 @@ export function PlaceInfoPanels({ place, mapLat, mapLng, mapsHref, open, onToggl
   return (
     <div className="space-y-2.5" data-testid="place-panels">
       {hasFind && (
-        <Panel id="find" icon={Utensils} title={t('place.panel.find_title', 'What you can find here')} sub={t('place.panel.find_sub', 'Offers, cuisine, diet and facilities.')} open={open.has('find')} onToggle={onToggle}>
-          {groups.map((g) => (
-            <Row key={g.id} icon={<GiveTaxonomyIcon iconKey={g.icon_key} className="size-4" aria-hidden="true" />} label={label(g)}>
-              {g.attributes.map(label).join(' · ')}
+        <Panel id="find" icon={OfferIcon} tileClass={factTileClass} title={t('sp.find.title', 'What you’ll find here')} sub={t('sp.find.sub', 'What’s on offer, features and available options.')} open={open.has('find')} onToggle={onToggle}>
+          {facts.offer?.length > 0 && (
+            <Row icon={<OfferIcon className="size-4" aria-hidden="true" />} iconClass={factIconClass} label={t('sp.find.offer', 'What’s on offer')} testId="place-find-offer">
+              {facts.offer.map(label).join(' · ')}
             </Row>
-          ))}
-          {facilities.length > 0 && (
-            <Row icon={<Sparkles className="size-4" aria-hidden="true" />} label={t('place.panel.facilities', 'Facilities')}>
-              {facilities.map((f) => t(f.labelKey, f.fallback)).join(' · ')}
+          )}
+          {facts.features?.length > 0 && (
+            <Row icon={<Leaf className="size-4" aria-hidden="true" />} iconClass={factIconClass} label={t('sp.find.features', 'Features & facilities')} testId="place-find-features">
+              {facts.features.map(label).join(' · ')}
             </Row>
+          )}
+          {facts.options?.length > 0 && (
+            <>
+              <Row icon={<Store className="size-4" aria-hidden="true" />} iconClass={factIconClass} label={t('sp.find.options', 'Available options')} testId="place-find-options">
+                {facts.options.map((k) => t(`sp.option.${k}`, k)).join(' · ')}
+              </Row>
+              <p className="px-1 text-xs text-muted-foreground" data-testid="place-find-options-note">{t('sp.find.options_note', 'Check each Gift for available options.')}</p>
+            </>
           )}
         </Panel>
       )}

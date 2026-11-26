@@ -64,7 +64,7 @@ export function computeNthWeekday(year, month, weekday, nth) {
 export function computeHolidayOccurrence(holiday, year) {
   switch (holiday.rule_type) {
     case 'fixed_date':
-      return new Date(Date.UTC(year, holiday.rule_month - 1, holiday.rule_day));
+      return applyWeekendShift(new Date(Date.UTC(year, holiday.rule_month - 1, holiday.rule_day)), holiday.weekend_shift);
     case 'nth_weekday':
       return computeNthWeekday(year, holiday.rule_month, holiday.rule_weekday, holiday.rule_nth);
     case 'easter_offset': {
@@ -80,6 +80,34 @@ export function computeHolidayOccurrence(holiday, year) {
     default:
       return null;
   }
+}
+
+/**
+ * Migration 243: a fixed date that moves off the weekend. `sunday_to_saturday` (Koningsdag: 27 April, the 26th when the 27th is a Sunday);
+ * `nearest_weekday` (Dag van de Schoonmaker: Saturday -> Friday, Sunday -> Monday). Anything else leaves the date as it is.
+ */
+export function applyWeekendShift(date, shift) {
+  const day = date.getUTCDay();
+  const move = (n) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + n));
+  if (shift === 'sunday_to_saturday' && day === 0) return move(-1);
+  if (shift === 'nearest_weekday' && day === 6) return move(-1);
+  if (shift === 'nearest_weekday' && day === 0) return move(1);
+  return date;
+}
+
+/** Number of local calendar days one occurrence spans (migration 243 `duration_days`; Pasen = 2, Chanoeka = 9). Always at least 1. */
+export const holidayDurationDays = (holiday) => Math.max(1, Number(holiday?.duration_days) || 1);
+
+/**
+ * One occurrence of a holiday as an inclusive span: { start, end } (UTC-midnight dates), or null when it has no occurrence that year. A multi-day
+ * holiday is ONE occurrence, identified by the year it starts in (Chanoeka 2027 = 24 Dec 2027 - 1 Jan 2028).
+ */
+export function computeHolidaySpan(holiday, year) {
+  const start = computeHolidayOccurrence(holiday, year);
+  if (!start) return null;
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + holidayDurationDays(holiday) - 1);
+  return { start, end };
 }
 
 /**

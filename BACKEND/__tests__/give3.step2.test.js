@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/voucherHarness.js';
 
-const { passesStep2, emptyStep2, computeStep2Counts } = await import('../services/lg.give3.step2.service.js');
+const { passesStep2, emptyStep2, computeStep2Counts, DIMENSION_KEYS } = await import('../services/lg.give3.step2.service.js');
 const { matchGive3 } = await import('../services/lg.give3.service.js');
 const { parseStep2, step2OptionKeys } = await import('../controllers/lg.give3.controller.js');
 
@@ -17,20 +17,27 @@ const sel = (over) => ({ ...emptyStep2(), ...Object.fromEntries(Object.entries(o
 const ids = (r) => r.pool.map((x) => x.gift.gift_id).sort();
 const run = (cands, step2, budget = { minCents: 1, maxCents: null }) => matchGive3(cands, { preferenceKeys: new Set(), budget, radius_km: 50, step2 }, { legacyOccasionIds: new Set() }, []);
 
-test('dimension rules: OR inside Met wie? / Aanbod / cuisines / environment; AND for diet and accessibility; dimensions combine with AND', () => {
+test('dimension rules: OR inside Aanbod / cuisines / environment; AND for diet and accessibility; dimensions combine with AND', () => {
   const g = gift('g', 'offer', 5000, ['who:for_two', 'offer:dinner', 'cuisine:italian', 'diet:vegan', 'accessibility:wheelchair']);
   assert.equal(passesStep2(g, sel({})), true, 'nothing selected = no filter');
-  assert.equal(passesStep2(g, sel({ who: ['for_two', 'for_group'] })), true, 'OR: one of the alternatives is enough');
-  assert.equal(passesStep2(g, sel({ who: ['for_group'] })), false);
+  assert.equal(passesStep2(g, sel({ offer: ['dinner', 'high_tea'] })), true, 'OR: one of the alternatives is enough');
+  assert.equal(passesStep2(g, sel({ offer: ['high_tea'] })), false);
   assert.equal(passesStep2(g, sel({ diet: ['vegan', 'halal'] })), false, 'AND: every selected diet must be verified');
   assert.equal(passesStep2(g, sel({ accessibility: ['wheelchair'] })), true);
   assert.equal(passesStep2(g, sel({ accessibility: ['wheelchair', 'accessible_toilet'] })), false, 'unknown is not confirmed');
-  assert.equal(passesStep2(g, sel({ who: ['for_two'], offer: ['high_tea'] })), false, 'dimensions are AND');
+  assert.equal(passesStep2(g, sel({ offer: ['dinner'], cuisine: ['thai'] })), false, 'dimensions are AND');
   assert.equal(passesStep2(g, sel({ giftType: 'value' })), false, 'Gift Type single-select');
   assert.equal(passesStep2(g, sel({ giftType: 'offer', cuisine: ['italian', 'thai'] })), true);
 });
 
-test('acceptance example (brief section 06): Offer + Diner + Voor twee + EUR 50-100: only exact Gifts qualify', () => {
+test('"Met wie?" removed (client 26 Nov 2026): no who dimension, a stale who selection never restricts results', () => {
+  assert.equal(DIMENSION_KEYS.includes('who'), false);
+  assert.equal('who' in emptyStep2(), false);
+  const g = gift('g', 'offer', 5000, ['offer:dinner']); // no who option confirmed
+  assert.equal(passesStep2(g, { ...emptyStep2(), who: new Set(['for_two']) }), true, 'a who selection is ignored');
+});
+
+test('acceptance example (brief section 06, without Met wie?): Offer + Diner + EUR 50-100: only exact Gifts qualify', () => {
   const cands = [
     gift('ok', 'offer', 7500, ['who:for_two', 'offer:dinner']),
     gift('hightea', 'offer', 7500, ['who:for_two', 'offer:high_tea']),
@@ -38,8 +45,8 @@ test('acceptance example (brief section 06): Offer + Diner + Voor twee + EUR 50-
     gift('value', 'value', 7500, ['who:for_two', 'offer:dinner']),
     gift('notwo', 'offer', 7500, ['offer:dinner']),
   ];
-  const r = run(cands, sel({ who: ['for_two'], offer: ['dinner'], giftType: 'offer' }), { minCents: 5001, maxCents: 10000 });
-  assert.deepEqual(ids(r), ['ok']);
+  const r = run(cands, sel({ offer: ['dinner'], giftType: 'offer' }), { minCents: 5001, maxCents: 10000 });
+  assert.deepEqual(ids(r), ['notwo', 'ok'], 'a Gift without the Voor twee option is no longer excluded');
 });
 
 test('counts: OR can raise, AND can lower, Gift Type replaces; selected options show the current pool; distinct Gifts; same rules as results', () => {
@@ -50,28 +57,31 @@ test('counts: OR can raise, AND can lower, Gift Type replaces; selected options 
     gift('d', 'value', 99999, ['who:for_two']), // over budget: never counted
   ];
   const budget = { minCents: 1, maxCents: 5000 };
-  const keys = { who: ['for_two', 'for_group'], offer: ['dinner', 'high_tea'], cuisine: ['italian'], diet: [], environment: [], accessibility: ['wheelchair', 'accessible_toilet'], facility: [], service: [] };
-  const current = sel({ who: ['for_two'] });
+  const keys = { offer: ['dinner', 'high_tea'], cuisine: ['italian'], diet: [], environment: [], accessibility: ['wheelchair', 'accessible_toilet'], facility: [], service: [] };
+  const current = sel({ offer: ['dinner'] });
   const poolIds = (s) => run(cands, s, budget).pool.map((x) => x.gift.gift_id);
   const c = computeStep2Counts(current, keys, poolIds);
-  assert.equal(c.who.for_two, 2, 'selected: the current pool (a, c)');
-  assert.equal(c.who.for_group, 3, 'OR alternative: the pool grows (a, b, c)');
-  assert.equal(c.offer.dinner, 1, 'for two AND dinner: a');
-  assert.equal(c.accessibility.wheelchair, 2);
-  assert.equal(c.accessibility.accessible_toilet, 1, 'AND: c only');
+  assert.equal(c.offer.dinner, 2, 'selected: the current pool (a, b)');
+  assert.equal(c.offer.high_tea, 3, 'OR alternative: the pool grows (a, b, c)');
+  assert.equal(c.accessibility.wheelchair, 1, 'dinner AND wheelchair: a');
+  assert.equal(c.accessibility.accessible_toilet, 0, 'AND: nobody with dinner');
   assert.equal(c.cuisine.italian, 0, 'confirmed zero is 0, never invented');
-  assert.deepEqual(c.gift_type, { value: 1, offer: 1 }, 'single-select: replaces');
+  assert.deepEqual(c.gift_type, { value: 0, offer: 2 }, 'single-select: replaces');
+  assert.equal('who' in c, false, 'no counts for Met wie?');
   // every count equals the size of the real result pool for that selection
-  assert.equal(c.offer.dinner, run(cands, sel({ who: ['for_two'], offer: ['dinner'] }), budget).pool.length);
+  assert.equal(c.accessibility.wheelchair, run(cands, sel({ offer: ['dinner'], accessibility: ['wheelchair'] }), budget).pool.length);
 });
 
-test('params: Step 2 keys are validated against the active taxonomy; "all" means no filter', () => {
+test('params: Step 2 keys are validated against the active taxonomy; "all" means no filter; a stale who param is ignored', () => {
   const taxonomy = { step2: { who: [{ key: 'for_two' }], offer_groups: [{ key: 'A', offers: [{ key: 'dinner' }] }, { key: 'B', offers: [{ key: 'practical_services' }] }, { key: 'D', offers: [{ key: 'practical_services' }] }], cuisines: [{ key: 'italian' }], diets: [], environment: [], accessibility: [], facilities: [], services: [] } };
   assert.deepEqual(step2OptionKeys(taxonomy).offer, ['dinner', 'practical_services'], 'a shared offering is one key');
+  assert.equal('who' in step2OptionKeys(taxonomy), false, 'no who options are counted');
   const okRes = parseStep2({ who: 'for_two', offers: 'dinner', cuisines: 'all', gift_type: 'offer' }, taxonomy);
-  assert.deepEqual([...okRes.step2.who], ['for_two']);
+  assert.equal(okRes.error, undefined);
+  assert.equal('who' in okRes.step2, false, 'who param ignored');
   assert.equal(okRes.step2.cuisine.size, 0);
   assert.equal(okRes.step2.giftType, 'offer');
+  assert.equal(parseStep2({ who: 'no_such_key' }, taxonomy).error, undefined, 'even an unknown who key is ignored, not a 400');
   assert.equal(parseStep2({ offers: 'massage' }, taxonomy).error.code, 'unknown_offer');
   assert.equal(parseStep2({ gift_type: 'cash' }, taxonomy).error.code, 'unknown_gift_type');
 });

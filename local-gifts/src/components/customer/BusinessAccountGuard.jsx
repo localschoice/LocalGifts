@@ -59,11 +59,13 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { businessApi } from '@/services/api';
+import { useLocalization } from '@/providers/LocalizationProvider';
 
 const BUSINESS_SESSION_QUERY_KEY = ['business-session'];
 
 export function BusinessAccountGuard({ children }) {
   const { session, loading: authLoading } = useCustomerAuth();
+  const { t } = useLocalization();
 
   const { data: sessionData, error: sessionError } = useQuery({
     queryKey: BUSINESS_SESSION_QUERY_KEY,
@@ -120,16 +122,16 @@ export function BusinessAccountGuard({ children }) {
           transition={{ duration: 0.3, ease: 'easeOut' }}
           className="flex h-dvh flex-col items-center justify-center gap-3 px-6 text-center"
         >
-          <p className="text-sm font-medium">You&apos;re signed in as a Localgifts business account.</p>
+          <p className="text-sm font-medium">{t('acct.biz.title', 'You’re signed in as a LocalGifts business account.')}</p>
           <p className="max-w-xs text-sm text-muted-foreground">
-            Continue to your Business Dashboard, or sign in with a different account to shop as a customer.
+            {t('acct.biz.text', 'Continue to your Business Dashboard, or sign in with a different account to shop as a customer.')}
           </p>
           <div className="mt-2 flex gap-2">
             <a href="/business" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-              Go to Business Dashboard
+              {t('acct.biz.dashboard', 'Go to Business Dashboard')}
             </a>
             <a href="/sign-in" className="rounded-md border px-4 py-2 text-sm font-medium">
-              Sign in as customer
+              {t('acct.biz.signin', 'Sign in as customer')}
             </a>
           </div>
         </motion.div>

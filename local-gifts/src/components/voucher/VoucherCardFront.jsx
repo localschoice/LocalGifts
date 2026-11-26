@@ -95,11 +95,28 @@ function ValueFront({ card, palette, id, locale }) {
 
 function OfferFront({ card, palette, id, locale }) {
   const t = voucherCopy(locale);
-  // #2 (24 Nov 2026): the Admin-verified t.w.v. sits directly under the Gift name (the colour already follows it, lib/voucher/model).
+  // #2 (approved mockup, 25 Nov 2026): the Gift name keeps its size and place; the Admin-verified t.w.v. sits under it in the circle, above
+  // the gold line, in a lighter weight (the colour already follows the verified value, lib/voucher/model). Only a long name that would
+  // touch the t.w.v. line moves up.
   const reference = card.referenceValueCents ? `${t('voucher.reference_short')} ${shortAmount(card.referenceValueCents, locale)}` : null;
-  const title = fitText(card.title, { maxWidth: 500, maxLines: 3, maxSize: reference ? 100 : 118, minSize: 40, charWidth: 0.53 });
+  const REF_TOP = 822;
+  // Room for the name between the "VERRASSING" label (ends ~600) and the t.w.v. line; a long name gets smaller instead of moving up.
+  // Without a t.w.v. line (26 Nov 2026: the default, "Toon waarde op de cadeaubon" off) the room ends above the gold line (911), so a
+  // three-line name no longer runs into the label.
+  const BOTTOM = reference ? REF_TOP - 14 : 897;
+  const ROOM = BOTTOM - 604;
+  let title = fitText(card.title, { maxWidth: 500, maxLines: 3, maxSize: 118, minSize: 40, charWidth: 0.53 });
+  if (title.size * 1.02 * title.lines.length > ROOM) {
+    // the largest size whose wrapped name still fits the room, trying 1, 2 and 3 lines
+    let best = null;
+    for (const n of [1, 2, 3]) {
+      const t2 = fitText(card.title, { maxWidth: 500, maxLines: n, maxSize: Math.min(118, Math.floor(ROOM / (1.02 * n))), minSize: 40, charWidth: 0.53 });
+      if (t2.lines.length <= n && t2.size * 1.02 * t2.lines.length <= ROOM && (!best || t2.size > best.size)) best = t2;
+    }
+    title = best ?? fitText(card.title, { maxWidth: 500, maxLines: 3, maxSize: Math.floor(ROOM / 3.06), minSize: 40, charWidth: 0.53 });
+  }
   const titleHeight = title.size * 1.02 * title.lines.length;
-  const titleCenter = reference ? 690 : 722;
+  const titleCenter = reference ? Math.min(722, BOTTOM - titleHeight / 2) : Math.min(Math.max(722, 604 + titleHeight / 2), BOTTOM - titleHeight / 2);
   return (
     <>
       <Photo card={card} palette={palette} left={760} width={840} height={1009} />
@@ -120,7 +137,7 @@ function OfferFront({ card, palette, id, locale }) {
         {title.lines.map((line) => <div key={line} style={{ whiteSpace: 'nowrap' }}>{line}</div>)}
       </div>
       {reference && (
-        <div className="lg-card-abs" data-testid="voucher-front-reference" style={{ left: u(1030), width: u(600), top: u(titleCenter + titleHeight / 2 + 14), textAlign: 'center', fontSize: u(38), fontWeight: 600, letterSpacing: '0.02em', color: palette.ink === '#ffffff' ? '#fbf6ea' : palette.ink, whiteSpace: 'nowrap' }}>{reference}</div>
+        <div className="lg-card-abs" data-testid="voucher-front-reference" style={{ left: u(1030), width: u(600), top: u(REF_TOP), textAlign: 'center', fontSize: u(58), fontWeight: 400, lineHeight: 1, letterSpacing: '0.01em', color: palette.ink === '#ffffff' ? '#fbf6ea' : palette.ink, whiteSpace: 'nowrap' }}>{reference}</div>
       )}
       {/* Voucher 5+5 correction 7: no gift pictogram and no price on an Offer (Verrassing) front. */}
       <div className="lg-card-abs" style={{ left: u(1184), top: u(911), width: u(358), height: u(5), background: GOLD }} />

@@ -47,6 +47,8 @@ export const REVIEW_FIELD_LABELS = {
   inclusions: "What's included",
   delivery_enabled: "Home delivery",
   usage_options: "Where to use",
+  menu_photo_id: "Menu & Prices reference (menu photo id)",
+  show_value_on_voucher: "Show value on voucher (buyer only)",
   allergens_nl: "Allergens (NL)",
   allergens_en: "Allergens (EN)",
   price_cents: "Price",

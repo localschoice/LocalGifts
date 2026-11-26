@@ -1,10 +1,10 @@
 // ONE MASTER 13 Nov 2026 §08-09 - A3 Business Store Page in a real browser, NL + EN, phone / tablet / desktop.
-// Production build on :3100; backend stub on :3001; every other host aborted. Nothing reaches the live system.
+// APP (default production build on :3100; APP=http://localhost:3200 for the dev server); backend stub on :3001; every other host aborted. Nothing reaches the live system.
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { engine, ctxOptions } from './lib/deviceEnv.mjs';
 
-const APP = 'http://localhost:3100';
+const APP = process.env.APP || 'http://localhost:3100';
 const SHOTS = process.env.SHOTS || '/tmp/a3-13nov-shots';
 mkdirSync(SHOTS, { recursive: true });
 let pass = 0; let fail = 0; const fails = [];
@@ -28,11 +28,19 @@ const FULL = {
   features: ['terrace', 'wheelchair_accessible'], suitable_for: [], website: 'https://bistronoor.example', contact: { phone: '023 532 4881', email: 'info@bistronoor.example' },
   rating_average: 4.7, rating_count: 312, reviews: [], gifts: GIFTS, images: [], gallery: [], has_menu: false, has_menu_images: false,
   find_here: [{ key: 'med', label_nl: 'Mediterraans', label_en: 'Mediterranean' }, { key: 'it', label_nl: 'Italiaans', label_en: 'Italian' }, { key: 'din', label_nl: 'Diner', label_en: 'Dinner' }],
+  // Store Page refinement V2 (25 Nov 2026): the find panel reads these business-level rows, not the Gifts' attributes
+  store_facts: { category_key: 'eat_drink', offer: [{ key: 'med', label_nl: 'Mediterraans', label_en: 'Mediterranean' }, { key: 'it', label_nl: 'Italiaans', label_en: 'Italian' }, { key: 'din', label_nl: 'Diner', label_en: 'Dinner' }], features: [{ key: 'facility.terrace', label_nl: 'Terras', label_en: 'Outdoor Seating' }], options: ['on_site'] },
 };
 // sparse: no hours, no contact, no attributes, no Admin choice, no gifts, no rating, no coordinates/address
-const SPARSE = { ...FULL, id: 'loc-2', name: 'Kapsalon Knip', category: 'Services', category_nl: 'Diensten', weekly_hours: null, opening_hours: null, special_dates: [], attributes: [], features: [], website: null, contact: {},
+const SPARSE = { ...FULL, id: 'loc-2', name: 'Kapsalon Knip', category: 'Services', category_nl: 'Diensten', weekly_hours: null, opening_hours: null, special_dates: [], attributes: [], features: [], store_facts: { category_key: 'services_care', offer: [], features: [], options: [] }, website: null, contact: {},
   rating_average: null, rating_count: 0, gifts: [], find_here: [], address: null, coordinates: null };
 const ONE = { ...FULL, id: 'loc-3', find_here: [{ key: 'din', label_nl: 'Diner', label_en: 'Dinner' }] };
+// 25 Nov fixes: real photos (city pill vs "Bekijk alle foto's"), a wide carousel (7 Gifts, as Soulfood Originals live: no desktop
+// overflow) and the live address shapes (#3: "street number, city"; no street = only the city).
+const PHOTOS = ['/home/carousel-kerst.jpg', '/discover/banner.jpg', '/give-home/hero-box.jpg'];
+const WIDE = { ...FULL, id: 'loc-4', name: 'Soulfood Originals', address: 'Snelly, 38, Amsterdamstraat, Haarlem, Noord-Holland, Nederland, 2032 PR, Nederland', images: PHOTOS, gallery: PHOTOS.map((url) => ({ url, category: '', alt: '' })),
+  gifts: [...GIFTS, ...GIFTS.slice(1).map((g, i) => ({ ...g, id: `${g.id}-b${i}`, title_nl: `${g.title_nl} extra lang voorbeeld`, title_en: `${g.title_en} extra long example` }))] };
+const CITY_ONLY = { ...FULL, id: 'loc-5', address: 'Haarlem, North Holland, Netherlands' };
 
 const api = http.createServer((req, res) => {
   const cors = { 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'content-type,authorization,x-lg-locale', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
@@ -42,6 +50,8 @@ const api = http.createServer((req, res) => {
   if (p === '/api/lg/locations/loc-1') return send(200, FULL);
   if (p === '/api/lg/locations/loc-2') return send(200, SPARSE);
   if (p === '/api/lg/locations/loc-3') return send(200, ONE);
+  if (p === '/api/lg/locations/loc-4') return send(200, WIDE);
+  if (p === '/api/lg/locations/loc-5') return send(200, CITY_ONLY);
   if (p.startsWith('/api/lg/gifts/')) return send(200, { ...GIFTS[0], location: { id: 'loc-1', name: 'Bistro Noor', city: { name: 'Haarlem' } } });
   if (p.startsWith('/api/lg/cms')) return send(200, {});
   if (p === '/api/business/me') return send(401, {});
@@ -51,12 +61,12 @@ await new Promise((r) => api.listen(3001, r));
 
 const L = {
   nl: { tabs: ['Overzicht', 'Cadeaus', 'Reviews', 'Menukaart'], fh: 'Hier kom je voor', panels: ['Wat je hier kunt vinden', 'Praktische informatie', 'Openingstijden', 'Contact'], heading: 'Cadeaus van Bistro Noor', all: 'Alles bekijken', banner: 'Geef een lokaal cadeau', today: 'vandaag', cat: 'Eten & drinken', closed: 'Gesloten', range: '€25 – €100' },
-  en: { tabs: ['Overview', 'Gifts', 'Reviews', 'Menu & Prices'], fh: "What you'll find", panels: ['What you can find here', 'Practical information', 'Opening hours', 'Contact'], heading: 'Gifts from Bistro Noor', all: 'See all', banner: 'Give a local gift', today: 'today', cat: 'Eat & Drink', closed: 'Closed', range: '€25 – €100' },
+  en: { tabs: ['Overview', 'Gifts', 'Reviews', 'Menu & Prices'], fh: "What you'll find", panels: ['What you’ll find here', 'Practical information', 'Opening hours', 'Contact'], heading: 'Gifts from Bistro Noor', all: 'See all', banner: 'Give a local gift', today: 'today', cat: 'Eat & Drink', closed: 'Closed', range: '€25 – €100' },
 };
 const todayKey = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Europe/Amsterdam' }).format(new Date()).toLowerCase();
 
 const browser = await engine.launch();
-const WIDTHS = (process.env.WIDTHS || '320,375,430,768,1280').split(',').map(Number);
+const WIDTHS = (process.env.WIDTHS || '320,375,430,768,1024,1280,1440').split(',').map(Number);
 for (const width of WIDTHS) {
   for (const locale of ['nl', 'en']) {
     const T = L[locale]; const tag = `${width}px ${locale}`;
@@ -87,7 +97,7 @@ for (const width of WIDTHS) {
     ok(await page.locator('[data-testid=place-carousel-card]').count() === 4, `${tag} all 4 live Gifts in the carousel`);
     ok((await page.locator('[data-testid=place-carousel-card]').first().innerText()).replace(/\s+/g, ' ').includes(T.range), `${tag} multi-amount Value shows its real range ${T.range}`);
     ok(await page.locator('[data-testid=place-carousel-card]').first().getAttribute('href') === '/gift/g-multi?amount=2500', `${tag} carousel card opens the Gift Detail`);
-    ok(await page.evaluate(() => [...document.querySelectorAll('[data-testid=place-carousel-card]')].every((c) => { const img = c.firstElementChild.getBoundingClientRect(); const title = c.lastElementChild.getBoundingClientRect(); const top = document.elementFromPoint(title.left + 6, title.top + 6); return img.bottom <= title.top + 1 && (!top || c.lastElementChild.contains(top)); })), `${tag} card art never covers the title`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('[data-testid=place-carousel-card]')].every((c) => { const img = c.firstElementChild.getBoundingClientRect(); const title = c.lastElementChild.getBoundingClientRect(); const strip = c.parentElement.getBoundingClientRect(); if (title.left + 6 > strip.right) return true; /* scrolled out of view: not hit-testable */ const top = document.elementFromPoint(title.left + 6, title.top + 6); return img.bottom <= title.top + 1 && (!top || c.lastElementChild.contains(top)); })), `${tag} card art never covers the title`);
     ok((await page.locator('[data-testid=place-give-banner]').innerText()).includes(T.banner), `${tag} "${T.banner}" banner`);
     // four panels, all closed
     const titles = (await page.locator('[data-testid=place-panels] h3 button').allInnerTexts()).map((x) => x.split('\n')[0].trim());
@@ -104,10 +114,11 @@ for (const width of WIDTHS) {
     ok(await page.locator('[data-testid=public-special-hours]').count() === 1, `${tag} special (holiday) date listed`);
     await page.locator('[data-testid=place-tile-location]').click(); await page.waitForTimeout(500);
     ok(await bodyOf('practical') === 1 && await bodyOf('hours') === 1, `${tag} location tile opens Praktische informatie; hours stays open (independent)`);
+    ok((await page.locator('[data-testid=place-address]').innerText()).trim() === 'Grote Markt 14, Haarlem', `${tag} #3 address "street number, city" (no postcode)`);
     ok((await page.locator('[data-testid=place-panel-practical-body]').innerText()).includes('Grote Markt 14') && await page.locator('[data-testid=place-route]').count() === 1 && await page.locator('[data-testid=place-copy-address]').count() === 1, `${tag} address + copy + Route inside the panel`);
     await page.locator('[data-testid=place-find-here]').click(); await page.waitForTimeout(500);
     const find = (await page.locator('[data-testid=place-panel-find-body]').innerText()).replace(/\s+/g, ' ');
-    ok(find.includes(locale === 'nl' ? 'Mediterraans · Italiaans' : 'Mediterranean · Italian') && find.includes(locale === 'nl' ? 'Terras' : 'Terrace'), `${tag} find-here tile opens Wat je hier kunt vinden (cuisine + facilities)`);
+    ok(find.includes(locale === 'nl' ? 'Mediterraans · Italiaans' : 'Mediterranean · Italian') && find.includes(locale === 'nl' ? 'Terras' : 'Outdoor Seating'), `${tag} find-here tile opens Wat je hier kunt vinden (cuisine + facilities)`);
     await page.locator('[data-testid=place-panel-contact] h3 button').click(); await page.waitForTimeout(300);
     ok(await page.locator('[data-testid=place-panel-contact-body] a[href^="tel:"]').count() === 1 && await page.locator('[data-testid=place-panel-contact-body] a[href^="mailto:"]').count() === 1, `${tag} contact: phone + email actions`);
     await page.locator('[data-testid=place-panel-hours] h3 button').click(); await page.waitForTimeout(300);
@@ -115,11 +126,24 @@ for (const width of WIDTHS) {
     ok(await noH(), `${tag} no horizontal scroll (panels open)`);
     await page.screenshot({ path: `${SHOTS}/${width}-${locale}-open.png`, fullPage: true });
     // See all -> Cadeaus tab, carousel not repeated there
-    await page.locator('[data-testid=place-see-all]').click(); await page.waitForTimeout(600);
+    await page.locator('[data-testid=place-see-all]').click(); await page.waitForURL(/tab=gifts/, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(600);
     ok(page.url().includes('tab=gifts') && await page.locator('[data-testid=place-gift-carousel]').count() === 0, `${tag} "${T.all}" opens the Cadeaus tab (no duplicate carousel)`);
 
     await go('loc-3');
     ok((await page.locator('[data-testid=place-find-here]').innerText()).replace(/\s+/g, ' ').includes(locale === 'nl' ? 'Diner' : 'Dinner') && !(await page.locator('[data-testid=place-find-here]').innerText()).includes('·'), `${tag} one Admin offering: shown alone, no filler`);
+
+    // real photos + wide carousel: the city pill never covers "Bekijk alle foto's"; no horizontal page scroll on any width
+    await go('loc-4');
+    const hero = await page.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(); const c = r('[data-testid=place-city-pill]'); const v = r('[data-testid=view-all-photos]'); return c && v ? { overlap: !(c.right <= v.left || v.right <= c.left || c.bottom <= v.top || v.bottom <= c.top), cityTop: c.top < v.top } : null; });
+    ok(hero && !hero.overlap && hero.cityTop, `${tag} photos: city pill (top) and "view all photos" (bottom) both visible ${JSON.stringify(hero)}`);
+    ok(await page.locator('[data-testid=place-carousel-card]').count() === 7, `${tag} wide carousel: 7 Gifts`);
+    ok(await noH(), `${tag} wide carousel: no horizontal page scroll (${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px)`);
+    await page.screenshot({ path: `${SHOTS}/${width}-${locale}-photos.png` });
+    await page.locator('[data-testid=place-panel-practical] h3 button').click(); await page.waitForTimeout(300);
+    ok((await page.locator('[data-testid=place-address]').innerText()).trim() === 'Amsterdamstraat 38, Haarlem', `${tag} #3 Nominatim address -> "Amsterdamstraat 38, Haarlem"`);
+    await go('loc-5');
+    await page.locator('[data-testid=place-panel-practical] h3 button').click(); await page.waitForTimeout(300);
+    ok((await page.locator('[data-testid=place-address]').innerText()).trim() === 'Haarlem', `${tag} #3 no street: only the city (${await page.locator('[data-testid=place-address]').innerText()})`);
 
     await go('loc-2');
     ok(await page.locator('[data-testid=place-find-here]').count() === 0, `${tag} no Admin offerings: tile 4 hidden`);

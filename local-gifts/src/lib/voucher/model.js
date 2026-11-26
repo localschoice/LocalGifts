@@ -6,6 +6,7 @@
  * No demo business, date or code lives here: W02/W03 can call these with their own data.
  */
 import { resolveVoucherTheme } from '@/lib/voucher/theme';
+import { giftWorthCents } from '@/lib/worthValue';
 
 const pick = (locale, nl, en) => (locale === 'en' ? en || nl : nl || en) ?? '';
 
@@ -57,7 +58,9 @@ export function fromGiftPreview(gift, locale, overrides = {}) {
     title: pick(locale, gift.title_nl ?? gift.gift?.title_nl, gift.title_en ?? gift.gift?.title_en),
     originalCents: isValue ? gift.value_cents : null,
     remainingCents: null,
-    referenceValueCents: isValue ? null : reference,
+    // Gift Page V2: the t.w.v. line only when the verified value is higher than the selling price (the colour above still follows `reference`).
+    // 26 Nov 2026 ("Toon waarde op de cadeaubon"): and only when the business switched it on; a recipient-facing preview passes it off.
+    referenceValueCents: isValue || gift.show_value_on_voucher !== true ? null : giftWorthCents({ ...gift, type: 'offer' }),
     issuedAt: null,
     expiresAt: null,
     giftId: null,

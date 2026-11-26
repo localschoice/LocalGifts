@@ -124,7 +124,7 @@ function InstancesTab({ onOpenDetail }) {
                 className="grid w-full grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-surface-muted cursor-pointer"
               >
                 <div className="min-w-0">
-                  <span className="text-sm text-charcoal">{i.gift?.title_en ?? i.gift?.title_nl}</span>
+                  <span className="text-sm text-charcoal">{i.gift?.title_en || i.gift?.title_nl}</span>
                   <p className="truncate text-xs text-muted-fg">
                     {i.location?.name} · <span className="font-mono">{i.gift_id_public}</span> · {i.is_gift ? (i.recipient_email ?? "gift") : i.buyer_email}
                   </p>
@@ -199,7 +199,7 @@ function TemplatesTab() {
           {gifts.map((g) => (
             <tr key={g.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60">
               <td className="px-4 py-3 font-medium text-charcoal">
-                <Link href={`${giftBase}/${g.id}`} className="underline-offset-2 hover:underline" data-testid="gift-row-link">{g.title_en ?? g.title_nl}</Link>
+                <Link href={`${giftBase}/${g.id}`} className="underline-offset-2 hover:underline" data-testid="gift-row-link">{g.title_en || g.title_nl}</Link>
               </td>
               <td className="px-4 py-3 text-muted-fg">{g.location?.name}</td>
               <td className="px-4 py-3 text-muted-fg">{g.category}</td>
@@ -538,7 +538,7 @@ function ReviewsTab() {
               // sibling `<tr>`s (the row itself + its optional expanded row).
               <Fragment key={r.id}>
                 <tr className={`border-b border-border last:border-0 hover:bg-surface-muted/60 ${isHidden ? "opacity-60" : ""}`}>
-                  <td className="px-4 py-3 font-medium text-charcoal">{r.gift_instance?.gift?.title_en ?? r.gift_instance?.gift?.title_nl}</td>
+                  <td className="px-4 py-3 font-medium text-charcoal">{r.gift_instance?.gift?.title_en || r.gift_instance?.gift?.title_nl}</td>
                   <td className="px-4 py-3 text-muted-fg">{r.location?.name}</td>
                   <td className="px-4 py-3 text-muted-fg">{r.overall_rating != null ? `${r.overall_rating}/5` : "—"}</td>
                   <td className="px-4 py-3 text-muted-fg">{r.would_recommend == null ? "—" : r.would_recommend ? "Yes" : "No"}</td>
@@ -707,7 +707,7 @@ function GiftReviewsTab({ onOpenDetail }) {
                       <AlertTriangle className="size-3.5 text-amber-600" aria-hidden="true" />
                     </span>
                   )}
-                  {r.gift?.title_en ?? r.gift?.title_nl}
+                  {r.gift?.title_en || r.gift?.title_nl}
                   {r.status === "pending" && r.gift?.type === "offer" && !offerReferenceState(r.gift).ok && (
                     <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">t.w.v. to verify</span>
                   )}

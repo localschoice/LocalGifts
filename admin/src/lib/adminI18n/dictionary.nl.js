@@ -5,8 +5,9 @@ import { part2 } from "./nl.part2";
 import { part3 } from "./nl.part3";
 import { extra } from "./nl.extra";
 import { a4, a4Patterns } from "./nl.a4";
+import { nov25 } from "./nl.nov25";
 
-export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4 };
+export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25 };
 
 const MONTHS = { Jan: "jan", Feb: "feb", Mar: "mrt", Apr: "apr", May: "mei", Jun: "jun", Jul: "jul", Aug: "aug", Sep: "sep", Sept: "sep", Oct: "okt", Nov: "nov", Dec: "dec" };
 const mon = (m) => MONTHS[m] ?? m;
