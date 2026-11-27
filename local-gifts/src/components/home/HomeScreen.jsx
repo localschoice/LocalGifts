@@ -253,10 +253,10 @@ export function HomeScreen() {
 
         <motion.div variants={fadeUp} data-testid="home-impact" className="flex items-start gap-4 rounded-2xl bg-[#EEF3E8] p-5 lg:items-center lg:p-6">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#DDE7D2]">
-            <Sprout className="size-7 text-[#4F7A3A]" aria-hidden="true" />
+            <Sprout className="size-7 text-[#4F7A3A] dark:text-[#A9CF8F]" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F7A3A]">{t('home.v2.impact_label', 'LOCAL IMPACT')}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F7A3A] dark:text-[#A9CF8F]">{t('home.v2.impact_label', 'LOCAL IMPACT')}</p>
             <h3 className="mt-0.5 text-lg font-extrabold leading-tight text-navy lg:text-xl">{t('home.v2.impact_title', 'Something great for you. Something good for your community.')}</h3>
             <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground lg:text-sm">{t('home.v2.impact_body', 'Behind every local business are people with passion and ideas. Shopping local supports them and helps your community thrive.')}</p>
           </div>

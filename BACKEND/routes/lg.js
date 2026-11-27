@@ -46,7 +46,7 @@ import { postEarlyAccess, getEarlyAccessUnsubscribe, postLocalTip } from '../con
 import { getPublicWebsitePhase } from '../controllers/websitePhase.controller.js';
 import { publicFormThrottle } from '../middleware/publicFormThrottle.js';
 import { getGiftTerms } from '../controllers/lg.public.controller.js';
-import { getDiscoverGifts, getDiscoverPlaces, getReferenceLocation, getCities, getMarketingQR, getGiftDetail, getLocationPage, getReveal, getRevealTeaser, getRevealShare } from '../controllers/lg.public.controller.js';
+import { getDiscoverGifts, getDiscoverPlaces, getReferenceLocation, getCities, getMarketingQR, getGiftDetail, getLocationPage, getReveal, getRevealTeaser, getRevealShare, getRevealVoucherDownload } from '../controllers/lg.public.controller.js';
 import {
   createCheckoutIntent,
   updateCheckoutIntent,
@@ -64,7 +64,7 @@ import {
 } from '../controllers/lg.cardCheckout.controller.js';
 import { getCardDenominations, getCardReveal, getCardRevealTeaser } from '../controllers/lg.card.controller.js';
 import { requireLgCardEnabled } from '../middleware/requireLgCardEnabled.js';
-import { getReview, postReview } from '../controllers/lg.review.controller.js';
+import { getReview, postReview, getLocationReviewAccessHandler } from '../controllers/lg.review.controller.js';
 import { verify as verifyRedeemPin } from '../controllers/lg.redeemPin.controller.js';
 import { getTaxonomy as getGiveTaxonomy } from '../controllers/lg.give.controller.js';
 import { getLocationMenu } from '../controllers/lg.menu.controller.js';
@@ -118,6 +118,7 @@ router.get('/gifts/:id', getGiftDetail);
 router.get('/gifts/:id/delivery-check', deliveryBrake, homeDelivery.checkGiftPc4); // Home Delivery: is this PC4 in the delivery area (yes/no only)
 router.get('/locations/:id', getLocationPage);
 router.get('/locations/:id/menu', getLocationMenu);
+router.get('/locations/:id/review-access', optionalCustomerAuth, getLocationReviewAccessHandler); // Store Page "Schrijf een review" (27 Nov 2026)
 
 // Give (track 01, TASK 1) — read-only taxonomy source for the customer
 // flow's Step 1/2B. Admin CRUD is track 02's scope, not added here.
@@ -200,6 +201,7 @@ router.post('/reveal/:secure_token/delivery', deliveryBrake, homeDelivery.create
 router.post('/reveal/:secure_token/delivery/cancel', deliveryBrake, homeDelivery.cancelRecipientRequest); // answer 14: recipient cancels while still waiting
 router.get('/reveal/:secure_token/delivery/address', deliveryBrake, homeDelivery.lookupRecipientAddress);
 router.get('/reveal/:secure_token/teaser', getRevealTeaser);
+router.get('/reveal/:secure_token/voucher-download', getRevealVoucherDownload); // 27 Nov 2026: current status checked on every card download
 router.get('/reveal-share/:share_token', getRevealShare); // 23 Nov 2026: Self Receive Reveal-only link (no QR / code / claim)
 router.get('/reveal/:secure_token', getReveal);
 

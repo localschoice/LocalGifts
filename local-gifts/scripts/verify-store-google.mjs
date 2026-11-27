@@ -71,7 +71,10 @@ for (const width of WIDTHS) {
     ok(sum.includes(locale === 'nl' ? '4,6' : '4.6') && sum.includes(locale === 'nl' ? '1.312' : '1,312'), `${tag} Google summary ${sum}`);
     ok((await page.getByTestId('google-reviews-attribution').innerText()).includes(locale === 'nl' ? 'Reviews van Google' : 'Reviews from Google'), `${tag} Google attribution`);
     ok(await page.getByTestId('google-reviews-all').getAttribute('href') === 'https://maps.google.com/?cid=123', `${tag} link to all reviews on Google`);
-    ok((await page.locator('main, body').first().innerText()).includes('Top LocalGifts ervaring'), `${tag} LocalGifts reviews still shown`);
+    // 27 Nov 2026: with LocalGifts reviews, Google and LocalGifts are two tabs (Google first); the LocalGifts reviews are in the second
+    await page.getByTestId('reviews-source-tab-lg').click();
+    ok((await page.locator('main, body').first().innerText()).includes('Top LocalGifts ervaring'), `${tag} LocalGifts reviews still shown (LocalGifts tab)`);
+    await page.getByTestId('reviews-source-tab-google').click();
     await page.getByTestId('google-reviews').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${SHOTS}/reviews-${width}-${locale}.png`, fullPage: true });
 

@@ -16,6 +16,7 @@ import { PlaceholderQr, u } from '@/components/voucher/cardParts';
 import { voucherCopy } from '@/lib/voucher/copy';
 import { cardDate, fitText, fullAmount } from '@/lib/voucher/format';
 import { paletteFor } from '@/lib/voucher/theme';
+import { voucherStatusKey } from '@/lib/voucher/closedStatus';
 
 const USABLE = ['ACTIVE', 'PARTIALLY_REDEEMED'];
 
@@ -72,10 +73,11 @@ function CodeBlock({ card, palette, t }) {
   const usable = USABLE.includes(card.status);
   if (!usable) {
     // A chargeback hold reads the same neutral "being reviewed by LocalGifts" line as a failed refund.
-    const reason = t(`voucher.reason.${['refund_failed', 'chargeback'].includes(card.statusReason) ? 'refund_failed' : card.status}`);
+    const statusKey = voucherStatusKey(card); // an instance cancelled by LocalGifts reads "Geannuleerd", not "Geblokkeerd"
+    const reason = t(`voucher.reason.${['refund_failed', 'chargeback'].includes(card.statusReason) ? 'refund_failed' : statusKey}`);
     return (
       <div className="lg-card-abs" style={{ left: u(1290), top: u(310), width: u(282), height: u(420), borderRadius: u(30), background: palette.tint, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: u(16), padding: u(20), textAlign: 'center' }}>
-        <div className="lg-card-bold" style={{ fontSize: u(32), color: palette.heading }}>{t(`voucher.status.${card.status}`)}</div>
+        <div className="lg-card-bold" style={{ fontSize: u(32), color: palette.heading }}>{t(`voucher.status.${statusKey}`)}</div>
         <div style={{ fontSize: u(25), lineHeight: 1.3, color: '#4c4945' }}>{reason}</div>
       </div>
     );

@@ -1,4 +1,4 @@
-// Store Page refinement V2 (client 25 Nov 2026): approved NL/EN copy for "Wat je hier kunt vinden".
+// Store Page refinement V2 (client 25 Nov 2026): approved NL/EN copy for "Wat je hier kunt vinden"; hours + reviews strings 27 Nov 2026.
 export default {
   en: {
     'sp.find.title': 'What you’ll find here',
@@ -11,6 +11,14 @@ export default {
     'sp.option.delivery': 'Delivery',
     'sp.option.at_home': 'At the customer’s location',
     'sp.find.options_note': 'Check each Gift for available options.',
+    'sp.hours.special': 'adjusted hours',
+    'sp.hours.source_google': 'Opening hours from Google',
+    'sp.reviews.write': 'Write a review',
+    'sp.reviews.need_gift': 'You can write a review after using a LocalGifts Gift at {name}.',
+    'sp.reviews.already': 'You have already reviewed your Gift here. Thank you!',
+    'sp.reviews.error': 'This is not possible right now. Please try again later.',
+    'sp.reviews.tab_google': 'Google',
+    'sp.reviews.tab_lg': 'LocalGifts',
   },
   nl: {
     'sp.find.title': 'Wat je hier kunt vinden',
@@ -23,5 +31,13 @@ export default {
     'sp.option.delivery': 'Bezorging',
     'sp.option.at_home': 'Aan huis',
     'sp.find.options_note': 'Bekijk per Gift welke mogelijkheden gelden.',
+    'sp.hours.special': 'aangepaste tijden',
+    'sp.hours.source_google': 'Openingstijden via Google',
+    'sp.reviews.write': 'Schrijf een review',
+    'sp.reviews.need_gift': 'Je kunt een review schrijven nadat je een LocalGifts Gift bij {name} hebt gebruikt.',
+    'sp.reviews.already': 'Je hebt je Gift hier al beoordeeld. Bedankt!',
+    'sp.reviews.error': 'Dit lukt nu niet. Probeer het later opnieuw.',
+    'sp.reviews.tab_google': 'Google',
+    'sp.reviews.tab_lg': 'LocalGifts',
   },
 };

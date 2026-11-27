@@ -38,32 +38,35 @@ export async function refundGiftInstance(req, res, next) {
   try {
     if (!requireRefundEligibleRole(req, res)) return;
 
-    const reason = req.body?.reason;
-    if (!reason || typeof reason !== 'string' || !reason.trim()) {
-      return sendIdempotent(req, res, 400, { error: 'reason_required', message: 'reason is required' });
-    }
+    // Refund & Resend spec (26 Nov 2026): the confirmation shows the amount and asks nothing else, so a reason is optional now.
+    const rawReason = req.body?.reason;
+    const reason = typeof rawReason === 'string' && rawReason.trim() ? rawReason.trim() : null;
+    const expected = req.body?.expected_refund_cents;
 
     const actor = { actorId: req.partner.profileId, actorType: actorTypeFromPartnerRole(req.partner.role) };
 
-    // Pre-launch QA point 28 — optional partial-refund amount, same
-    // contract as the admin path (omit for full refund).
+    // The amount is the server's (Gift value, plus the Gift service fee when the Reveal was not delivered); a business never sends one.
     const updated = await refundInstanceForPartner(
       req.params.instanceId,
       req.params.locationId,
       req.partner.partnerId,
       actor,
-      reason.trim(),
-      req.body?.amount_cents ?? null
+      reason,
+      {
+        viewer: { role: req.partner.role, refundPermission: req.partner.refundPermission },
+        expectedRefundCents: Number.isInteger(expected) ? expected : null,
+      }
     );
 
-    return sendIdempotent(req, res, 200, updated);
+    // 202 while Mollie has not confirmed: the Gift stays blocked and the page keeps asking.
+    return sendIdempotent(req, res, updated.refund_lock ? 202 : 200, updated);
   } catch (error) {
     if (error.status) {
       // A handled business error (not found, not eligible, no payment,
       // Mollie declined) is a definitive, deterministic response for this
       // idempotency key — cache it, same posture as the admin path (Task 5).
       // W02: `error` is the code the interface translates; the English text is only `message`, same shape as correct-delivery.
-      return sendIdempotent(req, res, error.status, { error: error.code ?? 'error', message: error.message });
+      return sendIdempotent(req, res, error.status, { error: error.code ?? 'error', message: error.message, ...(error.reason ? { reason: error.reason } : {}), ...(error.quote ? { quote: error.quote } : {}) });
     }
     console.error('[business.lg.refund] refundGiftInstance error:', error);
     // Idempotency Keys (Task 5) — release on genuinely unexpected failure

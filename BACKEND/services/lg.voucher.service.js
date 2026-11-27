@@ -11,7 +11,7 @@ import crypto from 'crypto';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { AVAILABILITY, adminAvailability } from '../lib/availability.js';
 import {
-  GIFT_CODE_ALPHABET, GIFT_CODE_LENGTH, VOUCHER_STATUS, VOUCHER_THEME_NEUTRAL,
+  GIFT_CODE_ALPHABET, GIFT_CODE_LENGTH, VOUCHER_STATUS, VOUCHER_STATUS_REASON, VOUCHER_THEME_NEUTRAL,
   formatGiftCode, isReferenceValueVerified, resolveVoucherStatus, resolveVoucherTheme,
 } from '../constants/voucher.js';
 
@@ -156,6 +156,47 @@ export const qrCredential = (instance) => instance.redemption_token ?? instance.
 export function isVoucherUsable(instance) {
   const { status } = instanceStatus(instance);
   return status === VOUCHER_STATUS.ACTIVE || status === VOUCHER_STATUS.PARTIALLY_REDEEMED;
+}
+
+/**
+ * 27 Nov 2026 (client item 2): codes a voucher download is refused with. The card image is drawn in the browser, so every download
+ * first asks the server for the voucher as it is NOW; a link or a page opened before the Gift expired or was cancelled cannot still
+ * produce a file. Ended Gifts answer 410 (gone for good); a Gift on hold (refund in progress, chargeback, Admin block) answers 409,
+ * because the hold can be lifted again.
+ */
+export const VOUCHER_DOWNLOAD_ERROR = {
+  EXPIRED: 'voucher_expired',
+  CANCELLED: 'voucher_cancelled',
+  REFUNDED: 'voucher_refunded',
+  REDEEMED: 'voucher_redeemed',
+  UNAVAILABLE: 'voucher_unavailable',
+};
+
+/**
+ * @param {object|null} instance - getVoucherSource shape (the current row, never a cached payload)
+ * @returns {{httpStatus: number, code: string, status: string}|null} null when the voucher may be downloaded
+ */
+export function voucherDownloadBlock(instance) {
+  if (!instance) return { httpStatus: 404, code: 'not_found', status: null };
+  const { status, reason } = instanceStatus(instance);
+  if (status === VOUCHER_STATUS.ACTIVE || status === VOUCHER_STATUS.PARTIALLY_REDEEMED) {
+    // A scheduled Gift has not been delivered yet: its card stays a surprise until then.
+    return instance.status === 'scheduled'
+      ? { httpStatus: 409, code: VOUCHER_DOWNLOAD_ERROR.UNAVAILABLE, status }
+      : null;
+  }
+  const gone = (code) => ({ httpStatus: 410, code, status });
+  if (status === VOUCHER_STATUS.EXPIRED) return gone(VOUCHER_DOWNLOAD_ERROR.EXPIRED);
+  if (status === VOUCHER_STATUS.REFUNDED) return gone(VOUCHER_DOWNLOAD_ERROR.REFUNDED);
+  if (status === VOUCHER_STATUS.REDEEMED) return gone(VOUCHER_DOWNLOAD_ERROR.REDEEMED);
+  if (status === VOUCHER_STATUS.BLOCKED && reason === VOUCHER_STATUS_REASON.CANCELLED) return gone(VOUCHER_DOWNLOAD_ERROR.CANCELLED);
+  return { httpStatus: 409, code: VOUCHER_DOWNLOAD_ERROR.UNAVAILABLE, status };
+}
+
+/** Sends the refusal for a blocked download (no file, no code, no QR). */
+export function sendVoucherDownloadBlock(res, block) {
+  res.set?.('Cache-Control', 'no-store');
+  return res.status(block.httpStatus).json({ error: 'Voucher download not available', code: block.code, voucher_status: block.status });
 }
 
 /**

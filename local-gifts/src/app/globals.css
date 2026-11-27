@@ -104,7 +104,9 @@
  *   --warning   → "Pending" status pills (amber) — judgment call
  *   (draft/ended/muted pills reuse --muted, already shadcn-standard gray)
  */
-:root {
+:root,
+.theme-light,
+.dark :is(.lg-card, .lgr-card-face, .lgr-env, .gc-page) {
   --background: oklch(1 0 0);
   --foreground: oklch(0.15 0.02 265); /* near-black with a faint navy cast, not pure gray */
   --card: oklch(1 0 0);
@@ -153,44 +155,50 @@
   --sidebar-ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
 }
 
+/*
+ * Consumer dark theme (client brief "Header, navigation & logos", 27 Nov 2026). Set as the `dark` class on <html> by the header's
+ * Light/Dark toggle (components/theme/*, lib/theme.js), only on consumer routes: the business app, website pages and Gift Reveal stay
+ * light. Brand red stays the same; the soft red tint (--accent) becomes a deep red tint; navy headings become near-white.
+ */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --background: oklch(0.165 0.006 265);
+  --foreground: oklch(0.955 0.003 265);
+  --card: oklch(0.215 0.007 265);
+  --card-foreground: oklch(0.955 0.003 265);
+  --popover: oklch(0.235 0.008 265);
+  --popover-foreground: oklch(0.955 0.003 265);
   --primary: oklch(0.5451 0.2224 27.32); /* #D30014 */
   --primary-foreground: oklch(0.985 0 0);
-  --navy: oklch(0.85 0.03 265);
-  --navy-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --success: oklch(0.65 0.15 145);
-  --success-foreground: oklch(0.145 0 0);
-  --warning: oklch(0.75 0.16 70);
-  --warning-foreground: oklch(0.145 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
+  --navy: oklch(0.93 0.012 265);
+  --navy-foreground: oklch(0.985 0 0); /* text on a navy surface; .dark .bg-navy below stays a dark navy */
+  --secondary: oklch(0.27 0.008 265);
+  --secondary-foreground: oklch(0.955 0.003 265);
+  --muted: oklch(0.265 0.008 265);
+  --muted-foreground: oklch(0.74 0.006 265);
+  --accent: oklch(0.29 0.075 27.32); /* deep tint of #D30014 */
+  --accent-foreground: oklch(0.8 0.12 27.32);
+  --destructive: oklch(0.68 0.2 25);
+  --success: oklch(0.72 0.15 145);
+  --success-foreground: oklch(0.165 0.006 265);
+  --warning: oklch(0.78 0.15 70);
+  --warning-foreground: oklch(0.165 0.006 265);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.62 0.2 27.32);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar: oklch(0.215 0.007 265);
+  --sidebar-foreground: oklch(0.955 0.003 265);
+  --sidebar-primary: oklch(0.5451 0.2224 27.32);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-accent: oklch(0.27 0.008 265);
+  --sidebar-accent-foreground: oklch(0.955 0.003 265);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.62 0.2 27.32);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -293,4 +301,82 @@
   main:has([data-testid="home-hero"])::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* ── Consumer dark theme: hardcoded light colours ─────────────────────────────────────────────────────────────────────────────
+   Most screens read the tokens above and need nothing else. These rules catch the remaining literal light colours (bg-white, pale hex
+   tints, neutral text, logos on a white backdrop) so they work on a dark page without editing every file. Anything inside `.theme-light`
+   (Gift Reveal, voucher and card art) keeps its designed colours. Unlayered on purpose: they must beat the Tailwind utilities. */
+.dark :is(.bg-white, [class~="bg-[#fff]"], [class~="bg-[#FFF]"], [class~="bg-[#ffffff]"], [class~="bg-[#FFFFFF]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: var(--card);
+}
+.dark :is([class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/85"], [class~="bg-white/90"], [class~="bg-white/95"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: color-mix(in oklab, var(--card) 90%, transparent);
+}
+/* pale tints (#F…/#E… hex backgrounds: pink highlight boxes, status tints) become a slightly raised dark surface */
+.dark :is([class*=" bg-[#F"], [class*=" bg-[#f"], [class*=" bg-[#E"], [class*=" bg-[#e"], [class^="bg-[#F"], [class^="bg-[#f"], [class^="bg-[#E"], [class^="bg-[#e"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: color-mix(in oklab, var(--card), var(--primary) 9%);
+}
+.dark :is(.bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-zinc-100, .bg-stone-50, .bg-stone-100, .bg-slate-50, .bg-slate-100):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: var(--muted);
+}
+.dark :is(.text-black, .text-neutral-950, .text-neutral-900, .text-neutral-800, .text-neutral-700, .text-gray-900, .text-gray-800, .text-gray-700, .text-zinc-900, .text-zinc-800, .text-zinc-700, .text-stone-900, .text-stone-800, .text-stone-700, .text-slate-900, .text-slate-800, .text-slate-700, [class~="text-[#22262c]"], [class~="text-[#1a1a1a]"], [class~="text-[#111]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: var(--foreground);
+}
+.dark :is(.text-neutral-600, .text-neutral-500, .text-gray-600, .text-gray-500, .text-zinc-600, .text-zinc-500, .text-stone-600, .text-stone-500, .text-slate-600, .text-slate-500):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: var(--muted-foreground);
+}
+.dark :is([class~="text-[#7a1424]"], [class~="text-[#b3122a]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: var(--accent-foreground);
+}
+.dark :is(.border-neutral-100, .border-neutral-200, .border-gray-100, .border-gray-200, .border-white):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  border-color: var(--border);
+}
+.dark :is(.from-white):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { --tw-gradient-from: var(--background); }
+.dark :is(.to-white):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { --tw-gradient-to: var(--background); }
+/* Brand red as TEXT on a dark surface is brightened for legibility (buttons keep the exact brand red behind white text). */
+.dark :is(.text-primary, .text-accent-foreground):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: oklch(0.7 0.19 25);
+}
+/* Navy surfaces (footer, banners) stay a dark navy; their text (text-navy-foreground / text-white) stays light. */
+.dark .bg-navy:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: oklch(0.26 0.045 265);
+}
+/* The client's logo SVGs sit on a white backdrop and rely on mix-blend-multiply; on a dark page the backdrop is inverted to black and
+   screened away, the black wordmark becomes white and the red keeps its hue. (The header, sign-in and loading screens use the trimmed
+   dark artwork from lib/brandAssets.js instead.) */
+.dark img:is([src*="localgifts-logo.svg"], [src*="localgifts-logo-slogan.svg"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  filter: invert(1) hue-rotate(180deg) saturate(1.4);
+  mix-blend-mode: screen;
+}
+/* Any other picture that used multiply to hide a white backdrop would turn almost black on a dark surface. */
+.dark .mix-blend-multiply:not(img[src*="localgifts-logo"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  mix-blend-mode: normal;
+}
+/* Brand artwork with a light and a dark file (BrandLogo): show the one that matches the theme. */
+.dark .brand-art-light:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) { display: none; }
+.brand-art-dark { display: none; }
+.dark .brand-art-dark:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) { display: block; }
+.theme-light, .dark :is(.lg-card, .lgr-card-face, .lgr-env, .gc-page) { color-scheme: light; }
+
+/* Theme switch: colours fade for a moment (class set by ThemeSync for ~300 ms, never with reduced motion). */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease, fill 250ms ease, stroke 250ms ease !important;
+}
+
+/* Consumer menu panel (components/customer/ConsumerMenu.jsx): the panel slides in from the right in 250 ms (ease-out), the backdrop
+   fades a little faster; closing reverses. Groups expand by animating their height (grid rows 0fr -> 1fr). */
+.lg-menu-backdrop { opacity: 0; transition: opacity 180ms ease-out; }
+.lg-menu-backdrop[data-state="open"] { opacity: 1; }
+.lg-menu-panel { transform: translateX(100%); transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.lg-menu-panel[data-state="open"] { transform: translateX(0); }
+.lg-menu-group { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms ease-out; }
+.lg-menu-group[data-open="true"] { grid-template-rows: 1fr; }
+.lg-menu-chevron { transition: transform 220ms ease-out; }
+[aria-expanded="true"] > .lg-menu-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .lg-menu-backdrop, .lg-menu-panel, .lg-menu-group, .lg-menu-chevron { transition: none; }
 }

@@ -1,6 +1,8 @@
 /**
- * LocalGifts 1.0 section 9 - helpers for the Gift Calendar's link into Give and its status wording. Pure, no React.
+ * LocalGifts 1.0 section 9 - helpers for the Gift Calendar's link into Give and its status wording. No React (the resume helper writes the
+ * calendar context store).
  */
+import { useCalendarContextStore } from '@/stores/calendarContextStore';
 
 /**
  * "Find a gift" for a calendar moment: opens Give on the right Moment with the occasion and the person already known (so they are not asked again),
@@ -129,4 +131,9 @@ export function rememberCheckoutToResume(moment) {
   const c = moment?.open_checkout;
   if (!c?.intent_id || !c?.gift_id) return;
   try { sessionStorage.setItem(`lg-checkout-intent-${c.gift_id}`, c.intent_id); } catch { /* storage blocked: the checkout starts a fresh draft */ }
+  // The resumed checkout is for this moment too: its delivery step preselects scheduled delivery on the moment's date (27 Nov 2026).
+  if ((moment.type === 'holiday' || moment.type === 'personal_date') && moment.id && Number.isInteger(Number(moment.year))) {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(moment.date ?? '') ? moment.date : null;
+    useCalendarContextStore.getState().set(moment.type, moment.id, Number(moment.year), date);
+  }
 }

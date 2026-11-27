@@ -23,6 +23,8 @@
  */
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import { IssuedVoucherCard } from '@/components/voucher/IssuedVoucherCard';
+import { closedKindOfCard, closedKindOfInstance } from '@/lib/voucher/closedStatus';
+import { fromIssuedVoucher } from '@/lib/voucher/model';
 import { VoucherBalancePanel } from '@/components/mygifts/VoucherBalancePanel';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -72,8 +74,11 @@ export function MyGiftDetailScreen() {
     );
   }
 
-  if (data.status === 'expired') return <ExpiredView data={data} onBack={() => router.back()} t={t} />;
-  if (data.status === 'refunded' || data.status === 'cancelled') return <RefundedView data={data} onBack={() => router.back()} t={t} />;
+  // 27 Nov 2026 (client item 2): the voucher's current status wins, so a Gift whose date passed before the expiry job ran, or one
+  // cancelled by LocalGifts, is shown as closed (grey, no download) and not as an active Gift.
+  const closed = closedKindOfInstance(data) ?? (data.voucher ? closedKindOfCard(fromIssuedVoucher(data.voucher, 'nl')) : null);
+  if (closed === 'expired') return <ExpiredView data={data} onBack={() => router.back()} t={t} />;
+  if (closed === 'refunded' || closed === 'cancelled') return <RefundedView data={data} kind={closed} onBack={() => router.back()} t={t} />;
   if (data.status === 'redeemed') return <UsedView data={data} onBack={() => router.back()} t={t} />;
   return <ActiveDetailView data={data} onBack={() => router.back()} t={t} />;
 }
@@ -112,7 +117,7 @@ function ActiveDetailView({ data, onBack, t }) {
       <FlowHeader onBack={onBack} backLabel={t('common.back', 'Back')} />
 
       <div className="px-6">
-        {data.voucher && <IssuedVoucherCard voucher={data.voucher} locale={locale} className="mb-5" />}
+        {data.voucher && <IssuedVoucherCard voucher={data.voucher} locale={locale} className="mb-5" downloadSource={{ instanceId: data.id }} />}
         {isOffer && !data.voucher && (
           <div className="relative aspect-[4/3.4] w-full overflow-hidden rounded-3xl bg-muted">
             {isVoucherGift(data) ? (
@@ -304,14 +309,14 @@ function ExpiredView({ data, onBack, t }) {
 
 // ─── Refunded / Cancelled (051) ──────────────────────────────────────────
 
-function RefundedView({ data, onBack, t }) {
+function RefundedView({ data, kind, onBack, t }) {
   const { locale } = useLocalization();
   const isOffer = data.type === 'offer';
   const title = isOffer ? giftTitle(data.gift, locale) : `${formatEuro(data.value_cents)} ${t('gift_detail.gift_credit', 'Gift · Choice')}`;
-  const isRefunded = data.status === 'refunded';
+  const isRefunded = (kind ?? data.status) === 'refunded';
 
   return (
-    <ClosedStateShell onBack={onBack} data={data} title={title} badge={isRefunded ? t('gift_detail.badge_refunded', 'Refunded') : t('gift_detail.badge_cancelled', 'Cancelled')} t={t}>
+    <ClosedStateShell onBack={onBack} data={data} title={title} badge={isRefunded ? t('gift_detail.badge_refunded', 'Refunded') : t('gift_detail.badge_cancelled', 'Cancelled')} grayscale t={t}>
       <h1 className="text-xl font-bold">{isRefunded ? t('gift_detail.refunded_title', 'Gift refunded') : t('gift_detail.cancelled_title', 'Gift cancelled')}</h1>
       <p className="text-sm text-muted-foreground">
         {isRefunded && data.refunded_at

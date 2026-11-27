@@ -17,6 +17,8 @@ const actor = { actorId: 'admin-1', actorType: 'admin', reason: 'Customer asked'
 const redeem = (g, amount_cents = 100) => redeemGiftInstance({ gift_id_public: g.gift_code, amount_cents, locationId: IDS.location, device: 'test' });
 const audit = (action) => db.rows('audit_events').filter((a) => a.action === action);
 const voucherStatus = async (id) => buildVoucherPayload(await getVoucherSource(id), { viewerIsHolder: true });
+// Refund & Resend spec (26 Nov 2026): only an answer in which Mollie refuses (4xx) is a confirmed failure; a timeout stays pending.
+const refuse = (message) => Object.assign(new Error(message), { statusCode: 422 });
 
 beforeEach(() => { db.reset(); mollie.reset(); seedBusiness(); });
 
@@ -100,7 +102,7 @@ test('webhook for a payment without an open refund does nothing', async () => {
 
 test('Mollie refuses: failed is distinct and visible, the Gift does not reactivate', async () => {
   const g = seedInstance();
-  mollie.createImpl = async () => { throw new Error('insufficient balance'); };
+  mollie.createImpl = async () => { throw refuse('insufficient balance'); };
   await assert.rejects(executeRefund(g.id, actor), (e) => e.code === 'payment_provider_error' && e.status === 500);
   assert.equal(row(g.id).refund_lock, 'failed');
   assert.equal(row(g.id).status, 'delivered');
@@ -128,7 +130,7 @@ test('Mollie accepts, then reports failed: failed, locked, nothing booked', asyn
 
 test('a locked Gift cannot start a second refund', async () => {
   const g = seedInstance();
-  mollie.createImpl = async () => { throw new Error('down'); };
+  mollie.createImpl = async () => { throw refuse('down'); };
   await assert.rejects(executeRefund(g.id, actor));
   await assert.rejects(executeRefund(g.id, actor), (e) => e.status === 409);
   assert.equal(attempts(g.id).length, 1);
@@ -153,24 +155,31 @@ test('refund racing a redemption: never both', async () => {
   }
 });
 
-test('retry after an unclear failure: Mollie is asked first, so money is not returned twice', async () => {
+test('an unclear Mollie answer (timeout) is not a failure: pending, Gift blocked, and the refund Mollie did take is found back', async () => {
   const g = seedInstance();
   mollie.createImpl = async () => { throw new Error('timeout'); };
-  await assert.rejects(executeRefund(g.id, actor));
+  const out = await executeRefund(g.id, actor);
+  assert.equal(out.refund_lock, 'pending');
+  assert.equal(attempts(g.id)[0].status, 'pending');
+  assert.equal(audit('refund_failed').length, 0);
+  assert.equal((await redeem(g)).reason, 'refund_locked');
   const attemptId = attempts(g.id)[0].id;
   mollie.pageImpl = async () => [{ id: 're_found', status: 'refunded', metadata: { refundAttemptId: attemptId } }];
   mollie.createCalls = [];
-  const out = await retryRefund(g.id, { actorId: 'admin-1' });
+  await reconcileRefund(g.id);
   assert.equal(mollie.createCalls.length, 0);
-  assert.equal(out.status, 'refunded');
+  assert.equal(row(g.id).status, 'refunded');
   assert.equal(attempts(g.id)[0].mollie_refund_id, 're_found');
 });
 
-test('retry after an unclear failure Mollie never saw: same idempotency key', async () => {
+test('an unclear failure Mollie never saw: stale reconcile escalates to failed, and the retry reuses the same idempotency key', async () => {
   const g = seedInstance();
   mollie.createImpl = async () => { throw new Error('timeout'); };
-  await assert.rejects(executeRefund(g.id, actor));
+  await executeRefund(g.id, actor);
   const firstKey = mollie.createCalls[0].idempotencyKey;
+  attempts(g.id)[0].created_at = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  await reconcileRefund(g.id);
+  assert.equal(row(g.id).refund_lock, 'failed');
   mollie.createImpl = async (args) => ({ id: 're_2', status: 'refunded', metadata: args.metadata });
   await retryRefund(g.id, { actorId: 'admin-1' });
   assert.equal(mollie.createCalls[1].idempotencyKey, firstKey);
@@ -190,7 +199,7 @@ test('retry after Mollie reported a failure: a new key, so a really new refund',
 
 test('retry that fails again stays failed and locked', async () => {
   const g = seedInstance();
-  mollie.createImpl = async () => { throw new Error('down'); };
+  mollie.createImpl = async () => { throw refuse('down'); };
   await assert.rejects(executeRefund(g.id, actor));
   await assert.rejects(retryRefund(g.id, { actorId: 'admin-1' }));
   assert.equal(row(g.id).refund_lock, 'failed');
@@ -209,7 +218,7 @@ test('only a failed refund can be retried or released', async () => {
 
 test('release: only explicitly, with a reason, audited; then the Gift works again', async () => {
   const g = seedInstance();
-  mollie.createImpl = async () => { throw new Error('down'); };
+  mollie.createImpl = async () => { throw refuse('down'); };
   await assert.rejects(executeRefund(g.id, actor));
   await assert.rejects(releaseRefundLock(g.id, { actorId: 'admin-1', reason: '  ' }), (e) => e.code === 'reason_required');
   assert.equal(row(g.id).refund_lock, 'failed');
@@ -224,7 +233,7 @@ test('release: only explicitly, with a reason, audited; then the Gift works agai
 
 test('reconcile: a failed attempt that turns out refunded at Mollie completes', async () => {
   const g = seedInstance();
-  mollie.createImpl = async () => { throw new Error('timeout'); };
+  mollie.createImpl = async () => { throw refuse('rejected'); };
   await assert.rejects(executeRefund(g.id, actor));
   const attemptId = attempts(g.id)[0].id;
   mollie.pageImpl = async () => [{ id: 're_late', status: 'refunded', metadata: { refundAttemptId: attemptId } }];
@@ -283,7 +292,7 @@ test('existing eligibility rules still hold', async () => {
 
 test('the Admin detail shows the refund state and history, but not the private code or QR token', async () => {
   const g = seedInstance();
-  mollie.createImpl = async () => { throw new Error('down'); };
+  mollie.createImpl = async () => { throw refuse('down'); };
   await assert.rejects(executeRefund(g.id, actor));
   const detail = await getInstanceById(g.id);
   assert.equal(detail.refund_lock, 'failed');

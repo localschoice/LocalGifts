@@ -98,6 +98,8 @@ export const lgCustomerApi = {
   categories: () => customerApiClient.get('/api/categories'),
   giftDetail: (id, params) => customerApiClient.get(`/api/lg/gifts/${id}`, { params }), // TASK 23 — params: { lat, lng } for distance_m
   placeDetail: (id, params) => customerApiClient.get(`/api/lg/locations/${id}`, { params }),
+  // Store Page "Schrijf een review" (27 Nov 2026): { state: sign_in | no_used_gift | can_review | reviewed, review_token? }
+  placeReviewAccess: (id) => customerApiClient.get(`/api/lg/locations/${id}/review-access`),
 
   // Give track 01 (new Implementation-Ready Pack) — TASK 1-3 backend, this
   // app's own separate flow from Discover above (API_DOCS_LG.md §30-32).
@@ -132,6 +134,7 @@ export const lgCustomerApi = {
   // TASK 20 — Identity & Ownership (requireCustomerAuth-gated on the backend)
   myGifts: (params) => customerApiClient.get('/api/lg/me/gifts', { params }),
   myGiftDetail: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}`), // TASK 27, Part A
+  myGiftVoucherDownload: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}/voucher-download`), // 27 Nov 2026: status checked before every card download
   given: (params) => customerApiClient.get('/api/lg/me/given', { params }),
   givenDetail: (instanceId) => customerApiClient.get(`/api/lg/me/given/${instanceId}`), // TASK 28, Part A
   resendDelivery: (instanceId, recipientEmail) => customerApiClient.post(
@@ -179,6 +182,7 @@ export const lgCustomerApi = {
 
   // Reveal (guest-accessible, no auth attached even if signed in)
   reveal: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}`),
+  revealVoucherDownload: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/voucher-download`), // 27 Nov 2026: same check through a Gift link
   // Voucher Strategy 1.0: the purchase-specific terms page. Needs no account.
   giftTerms: (termsToken) => customerApiClient.get(`/api/lg/gift-terms/${termsToken}`),
   // Item 7 (pre-reveal page) — sender/recipient/message only; never the

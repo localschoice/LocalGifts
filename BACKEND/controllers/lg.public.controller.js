@@ -26,7 +26,7 @@ import {
 } from '../services/lg.public.service.js';
 import { getRevealByToken, isRevealable, markGiftRevealed } from '../services/lg.reveal.service.js';
 import { getFrozenCardLook } from '../services/lg.cardTemplates.service.js';
-import { buildVoucherPayload, exposableGiftIdPublic, getPurchasedTerms, getVoucherSource, isVoucherUsable, qrCredential } from '../services/lg.voucher.service.js';
+import { buildVoucherPayload, exposableGiftIdPublic, getPurchasedTerms, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock } from '../services/lg.voucher.service.js';
 import { getLatestRedemptionAt } from '../services/lg.customer.service.js';
 import { getOptionalCustomer } from '../middleware/requireCustomerAuth.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
@@ -264,6 +264,38 @@ export async function getLocationPage(req, res) {
     return res.status(200).json(location);
   } catch (err) {
     console.error('[lg.public] getLocationPage error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+// ─── GET /api/lg/reveal/:secure_token/voucher-download ───────────────────────
+
+/**
+ * 27 Nov 2026 (client item 2): the Gift link's card download. The link may be old, so the Gift is read again here on every request:
+ * an expired, cancelled, refunded or used Gift answers 410 with a code (a Gift on hold 409) and never the code or QR. A scheduled
+ * Gift stays a surprise (404, as an unknown link), and the sender opening the link never gets the recipient's credential (403).
+ */
+export async function getRevealVoucherDownload(req, res) {
+  try {
+    const reveal = await getRevealByToken(req.params.secure_token);
+    if (!reveal || reveal.status === GIFT_INSTANCE_STATUS.SCHEDULED) return res.status(404).json({ error: 'Gift not found', code: 'not_found' });
+    const voucherSource = await getVoucherSource(reveal.id);
+    const block = voucherDownloadBlock(voucherSource);
+    if (block) return sendVoucherDownloadBlock(res, block);
+    const viewer = await getOptionalCustomer(req);
+    const viewerIsSender = !!viewer
+      && reveal.is_gift === true
+      && reveal.buyer_profile_id === viewer.id
+      && reveal.recipient_profile_id !== viewer.id
+      && (reveal.recipient_email ?? '').trim().toLowerCase() !== (viewer.email ?? '').trim().toLowerCase();
+    if (viewerIsSender) return res.status(403).json({ error: 'Only the recipient can save this Gift', code: 'not_holder' });
+    const qrBuffer = await generateLgGiftQRBuffer(qrCredential(voucherSource));
+    const qrDataUrl = `data:image/png;base64,${qrBuffer.toString('base64')}`;
+    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: true, viewerIsPurchaser: reveal.is_gift === false, qrDataUrl });
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json({ voucher });
+  } catch (err) {
+    console.error('[lg.public] getRevealVoucherDownload error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 }

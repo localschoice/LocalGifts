@@ -5,14 +5,14 @@
  * page every homepage how-it-works card and CTA opens: café hero, three equal step cards, the Gift Reveal strip, four benefits and a
  * closing skyline. Built from the V12 brand-page parts (BrandPage, BrandCta, SectionTitle) inside the customer shell, so the white
  * header, logo and navigation are the app's own. Navigation per the pack: Ontdek Gifts -> Discover, Help mij kiezen -> Give,
- * Bekijk de Gift Reveal -> the existing example video. No purchase, pricing or redemption logic here.
+ * Bekijk de Gift Reveal -> the interactive demo Gift Reveal (/demo-reveal, the example the client pointed to on 27 Nov, same as the
+ * "Geef het op jouw manier" page). No purchase, pricing or redemption logic here.
  */
-import { useState } from 'react';
 import Image from 'next/image';
-import { motion, useReducedMotion } from 'motion/react';
+import Link from 'next/link';
+import { motion } from 'motion/react';
 import { CreditCard, Gift, Heart, Play, Search, Store, Users } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { ExampleVideo, EXAMPLE_VIDEO_SRC } from '@/components/checkout/PurchaseOptionsPopup';
 import { BrandCta, BrandPage, REVEAL_VIEWPORT, SectionTitle, fadeUp, stagger } from './BrandUI';
 
 const STEPS = [
@@ -90,24 +90,25 @@ function Hero({ t }) {
   );
 }
 
-function RevealStrip({ t, onWatch }) {
-  const reduced = useReducedMotion();
+const DEMO_REVEAL_HREF = '/demo-reveal';
+
+function RevealStrip({ t }) {
   return (
     <motion.section variants={fadeUp} initial="hidden" whileInView="visible" viewport={REVEAL_VIEWPORT} data-testid="hiw-reveal"
       className="flex flex-col items-center gap-5 overflow-hidden rounded-3xl bg-[#FDF0EF] p-5 ring-1 ring-primary/10 sm:flex-row sm:gap-8 sm:p-7 lg:px-12">
-      <button type="button" onClick={onWatch} aria-label={t('hiw.reveal.cta', 'Watch the Gift Reveal')}
-        className="relative h-56 w-32 shrink-0 overflow-hidden rounded-[22px] bg-black ring-4 ring-navy shadow-lg focus-visible:outline-none focus-visible:ring-primary sm:h-60 sm:w-[136px]" data-testid="hiw-reveal-phone">
-        {/* The production example Reveal video (muted preview), not an illustrated phone screen. */}
-        <video src={`${EXAMPLE_VIDEO_SRC}#t=2`} muted playsInline loop autoPlay={!reduced} preload="metadata" className="absolute inset-0 size-full object-cover" aria-hidden="true" tabIndex={-1} />
+      <Link href={DEMO_REVEAL_HREF} aria-label={t('hiw.reveal.cta', 'Watch the Gift Reveal')}
+        className="relative h-56 w-40 shrink-0 overflow-hidden rounded-[22px] shadow-lg ring-1 ring-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary sm:h-60 sm:w-44" data-testid="hiw-reveal-phone">
+        {/* The same Reveal example image as the "Geef het op jouw manier" page; opens the interactive demo Reveal. */}
+        <Image src="/brand-pages/03/05_Reveal_03_Uitpakken.webp" alt="" fill sizes="176px" className="object-cover" />
         <span className="absolute inset-0 flex items-center justify-center bg-black/10">
           <span className="flex size-11 items-center justify-center rounded-full bg-white/90 text-primary shadow"><Play className="size-5 translate-x-px fill-current" aria-hidden="true" /></span>
         </span>
-      </button>
+      </Link>
       <div className="min-w-0 flex-1 text-center sm:text-left">
         <SectionTitle>{t('hiw.reveal.title', 'The LocalGifts Gift Reveal')}</SectionTitle>
         <p className="mt-2 text-[15px] leading-snug text-navy/80 lg:text-base">{t('hiw.reveal.body', '')}</p>
         <div className="mt-4">
-          <BrandCta onClick={onWatch} variant="outline" testId="hiw-reveal-cta">{t('hiw.reveal.cta', 'Watch the Gift Reveal')}</BrandCta>
+          <BrandCta href={DEMO_REVEAL_HREF} variant="outline" testId="hiw-reveal-cta">{t('hiw.reveal.cta', 'Watch the Gift Reveal')}</BrandCta>
         </div>
       </div>
     </motion.section>
@@ -116,7 +117,6 @@ function RevealStrip({ t, onWatch }) {
 
 export function HowItWorksPage() {
   const { t } = useLocalization();
-  const [video, setVideo] = useState(false);
   return (
     <BrandPage page="how-it-works">
       <Hero t={t} />
@@ -140,7 +140,7 @@ export function HowItWorksPage() {
         ))}
       </motion.section>
 
-      <RevealStrip t={t} onWatch={() => setVideo(true)} />
+      <RevealStrip t={t} />
 
       <motion.section variants={stagger} initial="hidden" whileInView="visible" viewport={REVEAL_VIEWPORT} className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-navy/10" data-testid="hiw-benefits">
         {BENEFITS.map(({ key, icon: Icon }) => (
@@ -164,7 +164,6 @@ export function HowItWorksPage() {
         <Skyline />
       </motion.section>
 
-      {video && <ExampleVideo onClose={() => setVideo(false)} t={t} />}
     </BrandPage>
   );
 }

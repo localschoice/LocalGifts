@@ -105,7 +105,7 @@ export default function RedeemLayout({ children }) {
           <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-1.5">
             {showLogo && (
               <Link href="/business/redeem" aria-label="LocalGifts Business, Home" data-testid="business-logo-link">
-                <Logo variant="business" />
+                <Logo variant="business" size="header" />
               </Link>
             )}
             <span className="ml-auto text-xs font-medium text-muted-foreground">{t('redeem.layout.pinSession', 'Redeem PIN session')}</span>

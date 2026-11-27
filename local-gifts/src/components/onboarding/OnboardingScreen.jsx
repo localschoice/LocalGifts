@@ -28,6 +28,7 @@ import { useUpdateProfileMutation } from '@/hooks/useCustomerProfile';
 import { useOnboardingQuery, useSaveOnboarding, useCompleteOnboarding, useSkipOnboarding } from '@/hooks/useOnboarding';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InterestGroups } from './InterestGroups';
+import { FullScreenLoader } from '@/components/shared/FullScreenLoader';
 
 const SAVE_DEBOUNCE_MS = 500;
 
@@ -133,7 +134,7 @@ export function OnboardingScreen() {
   }, [data, status, router]);
 
   if (isLoading || !data || status !== 'pending') {
-    return <div className="flex min-h-dvh items-center justify-center bg-background"><Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" /></div>;
+    return <FullScreenLoader />;
   }
 
   const step = stepOverride ?? data.step ?? 1;

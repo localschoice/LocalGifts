@@ -38,7 +38,8 @@
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { getBusinessPreferences, getBusinessUsageOptions } from './business.preferences.service.js';
 import { publicLogoUrl } from './business.logo.service.js';
-import { placeProfile } from '../lib/googlePlaces.js';
+import { placeStorePage, resolvePlaceForLocation } from '../lib/googlePlaces.js';
+import { normalizeGoogleHours } from '../lib/googleHours.js';
 import { haversineKm } from './fulfilment.service.js';
 import { getPublicMenuFormats } from './lg.menu.service.js';
 import { isLocationLive } from '../lib/businessLive.js';
@@ -1038,7 +1039,16 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
   const findHere = await getFindHereLabels(findHereIds);
   // Google rating of the linked listing (null when not linked / not configured / Google unavailable: the page then uses LocalGifts reviews).
   // Google profile of a linked listing: rating + up to 5 reviews (Google's maximum), plus the place id for the embedded map.
-  const googleRating = await placeProfile(googlePlaceId, { language: lang }).catch((e) => { console.error('[lg.public] google profile unavailable:', e.message); return null; });
+  // Client 27 Nov 2026 (items 3 + 4): one cached Google lookup gives rating, reviews and opening hours. A location without an Admin link
+  // gets one cautious name + address match (lib/googlePlaces.js resolvePlaceForLocation); no match or no Google = LocalGifts data only.
+  const coords = withDist.coordinates;
+  const placeIdForGoogle = googlePlaceId ?? await resolvePlaceForLocation({
+    id: locationId, name: withDist.name, address: withDist.address, city: withDist.city?.name, lat: Number(coords?.lat), lng: Number(coords?.lng), language: lang,
+  }).catch(() => null);
+  const google = placeIdForGoogle ? await placeStorePage(placeIdForGoogle, { language: lang }).catch(() => null) : null;
+  const googleRating = google?.profile ?? null;
+  // Opening hours: Google's current hours for the coming seven days, else its regular hours, else the hours saved in LocalGifts.
+  const googleHours = google?.raw_hours ? normalizeGoogleHours(google.raw_hours, getLocalNow(withDist.timezone).date) : null;
 
   return {
     ...publicLocation,
@@ -1058,7 +1068,10 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
     has_menu_images: menuFormats.includes('photos'),
     find_here: findHere,
     google_rating: googleRating,
-    google_place_id: googlePlaceId ?? null,
+    google_place_id: placeIdForGoogle ?? null,
+    // { source: 'google_current'|'google_regular'|'google_closed', weekly, days } or null (then weekly_hours / special_dates apply)
+    google_hours: googleHours,
+    hours_source: googleHours ? 'google' : 'localgifts',
     // Store Page refinement V2 (25 Nov 2026): "Wat je hier kunt vinden" in three business-level rows
     store_facts: await getStoreFacts(locationId, { findHere, mainCategory }),
     // #3 (24 Nov 2026): the Admin-approved logo, for a LIVE business only (null until migration 239 / no logo)

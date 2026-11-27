@@ -12,6 +12,7 @@ import { GOLD, GiftIcon, StatusPill, u } from '@/components/voucher/cardParts';
 import { voucherCopy } from '@/lib/voucher/copy';
 import { fitText, shortAmount } from '@/lib/voucher/format';
 import { paletteFor } from '@/lib/voucher/theme';
+import { voucherStatusKey } from '@/lib/voucher/closedStatus';
 
 const SHOWN_STATUSES = ['REDEEMED', 'EXPIRED', 'BLOCKED', 'REFUND_PENDING', 'REFUNDED'];
 
@@ -154,7 +155,7 @@ export function VoucherCardFront({ card, locale = 'nl', className, 'aria-label':
     <div className={`lg-card ${className ?? ''}`} role="img" aria-label={ariaLabel ?? t('voucher.front_alt', { business_name: card.businessName, detail })}>
       <div className="lg-card-surface" style={{ background: palette.light }}>
         {card.type === 'value' ? <ValueFront card={card} palette={palette} id={id} locale={locale} /> : <OfferFront card={card} palette={palette} id={id} locale={locale} />}
-        {SHOWN_STATUSES.includes(card.status) && <StatusPill label={t(`voucher.status.${card.status}`)} palette={palette} style={{ right: u(40), top: u(36) }} />}
+        {SHOWN_STATUSES.includes(card.status) && <StatusPill label={t(`voucher.status.${voucherStatusKey(card)}`)} palette={palette} style={{ right: u(40), top: u(36) }} />}
       </div>
     </div>
   );

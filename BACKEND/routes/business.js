@@ -374,6 +374,13 @@ router.post("/locations/:locationId/lg/delivery-requests/:requestId/respond", re
 router.get("/locations/:locationId/lg/sales/:instanceId/delivery", requirePartnerAuth, requireLgGifts, homeDeliveryController.getSaleDelivery);
 router.get("/locations/:locationId/lg/sales", requirePartnerAuth, requireLgGifts, businessLgSalesController.listSales);
 router.get("/locations/:locationId/lg/sales/:instanceId", requirePartnerAuth, requireLgGifts, businessLgSalesController.getSaleDetail);
+// Refund & Resend spec (26 Nov 2026): resend to the original recipient, five-minute cooldown, recorded in the Gift Journey.
+router.post(
+  "/locations/:locationId/lg/sales/:instanceId/resend",
+  requirePartnerAuth,
+  requireIdempotencyKey(IDEMPOTENT_COMMAND.RESEND_GIFT),
+  businessLgSalesController.resendGift
+);
 router.post(
   "/locations/:locationId/lg/sales/:instanceId/correct-delivery",
   requirePartnerAuth,

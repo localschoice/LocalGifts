@@ -44,6 +44,11 @@ export const AUDIT_ACTION = {
   GIFT_REDEEMED:           'gift_redeemed',
   // Delivery correction (Phase 4, TASK 12 — services/lg.delivery.service.js)
   DELIVERY_CORRECTED:      'delivery_corrected',
+  // Refund & Resend spec (26 Nov 2026): the business resend of a Gift, its start and its outcome (services/business.lg.sales.service.js:resendGiftForLocation).
+  // metadata: resend_id (one per start), delivery_attempt_id (the gift_delivery_attempts row of that send).
+  GIFT_RESEND_STARTED:     'gift_resend_started',
+  GIFT_RESENT:             'gift_resent',
+  GIFT_RESEND_FAILED:      'gift_resend_failed',
   // Team & Access (services/business.team.service.js)
   TEAM_MEMBER_INVITED:     'team_member_invited',
   TEAM_MEMBER_UPDATED:     'team_member_updated', // role/permission_templates changes — spec's "role change"

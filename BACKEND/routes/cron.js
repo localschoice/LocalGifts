@@ -20,6 +20,7 @@ import { notifyExpiringPasses } from "../jobs/expiringPasses.js";
 import { notifyMatchingCustomers } from "../jobs/matchingNotifications.js";
 import { recomputeEngagement } from "../jobs/recomputeEngagement.js";
 import { deliverScheduledGifts } from "../jobs/lgScheduledDelivery.js";
+import { reconcileStaleRefunds } from "../services/lg.refund.service.js";
 import { sendLgWeeklySummaries } from "../jobs/lgWeeklySummary.js";
 import { sendReviewInvites } from "../jobs/lgReviewInvites.js";
 
@@ -41,7 +42,11 @@ router.get("/claim-expiry", requireCronSecret, runJob("claim-expiry", expirePend
 router.get("/pass-expiry", requireCronSecret, runJob("pass-expiry", notifyExpiringPasses));
 router.get("/matching-notifications", requireCronSecret, runJob("matching-notifications", notifyMatchingCustomers));
 router.get("/engagement-recompute", requireCronSecret, runJob("engagement-recompute", recomputeEngagement));
-router.get("/lg-scheduled-delivery", requireCronSecret, runJob("lg-scheduled-delivery", deliverScheduledGifts));
+// The five-minute trigger also reconciles refunds whose Mollie status is still unknown (Refund & Resend spec, 26 Nov 2026).
+router.get("/lg-scheduled-delivery", requireCronSecret, runJob("lg-scheduled-delivery", async () => ({
+  ...(await deliverScheduledGifts()),
+  refunds: await reconcileStaleRefunds().catch((err) => ({ error: err.message })),
+})));
 router.get("/lg-weekly-summary", requireCronSecret, runJob("lg-weekly-summary", sendLgWeeklySummaries));
 router.get("/lg-review-invites", requireCronSecret, runJob("lg-review-invites", sendReviewInvites));
 

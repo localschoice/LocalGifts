@@ -23,4 +23,6 @@ export const safeImage = (src) => (typeof src === 'string' && (src.startsWith('/
 const GIVE_OCCASION_FOR_PAGE = { kerst: 'christmas', verjaardag: 'birthday', bedankje: 'thanks', sinterklaas: 'sinterklaas', nieuwjaar: 'new_year', pasen: 'easter', valentijn: 'valentines' };
 // #72 (24 Nov 2026): the page key travels along (&page=) so the results after Step 2 can show that occasion's own hero.
 export const giveOccasionForPage = (pageKey) => GIVE_OCCASION_FOR_PAGE[pageKey] ?? null;
+// Give results refinement (27 Nov 2026): the reverse, so the results banner can follow an occasion changed under "Wijzig je keuzes".
+export const pageForGiveOccasion = (occasionKey) => Object.keys(GIVE_OCCASION_FOR_PAGE).find((page) => GIVE_OCCASION_FOR_PAGE[page] === occasionKey) ?? null;
 export const giveOccasionHref = (pageKey) => (GIVE_OCCASION_FOR_PAGE[pageKey] ? `/give/wish?occasion=${GIVE_OCCASION_FOR_PAGE[pageKey]}&page=${encodeURIComponent(pageKey)}` : occasionHref(pageKey));

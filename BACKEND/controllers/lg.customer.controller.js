@@ -17,7 +17,7 @@ import { updateCustomerProfile, getCustomerSettings, updateCustomerSettings, get
 import { claimGiftInstance } from '../services/lg.reveal.service.js';
 import { claimLgCard, listReceivedCards, listBoughtCards, listCardHistory, getMyCardById } from '../services/lg.card.service.js';
 import { generateLgGiftQRBuffer } from '../lib/qr.js';
-import { buildVoucherPayload, exposableGiftIdPublic, getVoucherSource, isVoucherUsable, qrCredential } from '../services/lg.voucher.service.js';
+import { buildVoucherPayload, exposableGiftIdPublic, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock, VOUCHER_DOWNLOAD_ERROR } from '../services/lg.voucher.service.js';
 import { GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
 import { sendIdempotent, releaseIdempotent } from '../middleware/requireIdempotencyKey.js';
 
@@ -57,6 +57,32 @@ export async function getMyGifts(req, res) {
     return res.status(200).json({ tab, filter, ...result });
   } catch (err) {
     console.error('[lg.customer] getMyGifts error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+// ─── GET /api/lg/me/gifts/:instanceId/voucher-download ─────────────────────
+
+/**
+ * 27 Nov 2026 (client item 2): asked before every card download. Reads the Gift as it is now and answers with the holder's voucher
+ * (code + QR) only while it can still be used; an expired, cancelled, refunded or used Gift gets 410 with a code, a Gift on hold 409.
+ */
+export async function getMyGiftVoucherDownload(req, res) {
+  try {
+    const { customerId } = req.customer;
+    const instance = await getOwnedGiftInstance(req.params.instanceId, customerId);
+    if (!instance) return res.status(404).json({ error: 'Gift not found', code: 'not_found' });
+    const voucherSource = await getVoucherSource(instance.id);
+    const block = voucherDownloadBlock(voucherSource)
+      ?? (USABLE_STATUSES.includes(voucherSource.status) ? null : { httpStatus: 409, code: VOUCHER_DOWNLOAD_ERROR.UNAVAILABLE, status: null });
+    if (block) return sendVoucherDownloadBlock(res, block);
+    const qrBuffer = await generateLgGiftQRBuffer(qrCredential(voucherSource));
+    const qrDataUrl = `data:image/png;base64,${qrBuffer.toString('base64')}`;
+    const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: true, viewerIsPurchaser: instance.is_gift === false, qrDataUrl });
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json({ voucher });
+  } catch (err) {
+    console.error('[lg.customer] getMyGiftVoucherDownload error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 }

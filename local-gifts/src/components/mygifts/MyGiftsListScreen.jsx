@@ -34,13 +34,15 @@ import { Button } from '@/components/ui/button';
 import { formatEuro, formatLongDate, formatShortDate } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { closedKindOfInstance } from '@/lib/voucher/closedStatus';
 import { giftSenderLine } from '@/lib/giftSender';
 import { useMyGiftsFilter, MyGiftsFilterChips } from '@/components/mygifts/MyGiftsFilter';
 import { useMyGiftsSort, MyGiftsSortSelect, sortMyGifts } from '@/components/mygifts/MyGiftsSort';
 
 // A past record (fully used, expired, refunded, cancelled, or a cancelled schedule) is shown with its real status, greyed out.
 const PAST_STATUSES = ['redeemed', 'expired', 'refunded', 'cancelled'];
-const isPastItem = (item) => !item.__isCard && (PAST_STATUSES.includes(item.status) || !!item.schedule_cancelled_at);
+// 27 Nov 2026 (client item 2): a Gift whose validity date passed counts as expired even before the nightly expiry job ran.
+const isPastItem = (item) => !item.__isCard && (PAST_STATUSES.includes(item.status) || !!item.schedule_cancelled_at || closedKindOfInstance(item) != null);
 
 // Review-doc item 6 ("LG Card") — normalizes a card row into the same
 // shape MyGiftListCard already renders, tagged `__isCard` so that
@@ -139,7 +141,7 @@ export function MyGiftsListScreen({ tab }) {
 // single hardcoded "Used" label, is what the pack's own History tab shows.
 function historyStatusLabel(item, t) {
   if (item.schedule_cancelled_at) return t('mygifts.badge.cancelled', 'Cancelled');
-  switch (item.status) {
+  switch (closedKindOfInstance(item) ?? item.status) {
     case 'expired': return t('mygifts.badge.expired', 'Expired');
     case 'refunded': return t('mygifts.badge.refunded', 'Refunded');
     case 'cancelled': return t('mygifts.badge.cancelled', 'Cancelled');
@@ -227,6 +229,7 @@ function MyGiftListCard({ item, tab, t, locale }) {
         href={item.role === 'given' ? `/given/${item.id}` : `/my-gifts/${item.id}`}
         className={CARD_SHELL}
         data-testid="mygift-card"
+        data-voucher-closed={closedKindOfInstance(item) ?? undefined}
       >
         <div className="relative h-36 w-full overflow-hidden bg-accent">
           {isVoucherGift(item) ? (
@@ -269,7 +272,7 @@ function MyGiftListCard({ item, tab, t, locale }) {
 function lifecycleStatus(item, t) {
   const S = (key, label, className, icon) => ({ key, label, className, icon });
   if (item.schedule_cancelled_at || item.status === 'cancelled') return S('cancelled', t('mygifts.badge.cancelled', 'Cancelled'), 'bg-white/90 text-muted-foreground', XCircle);
-  switch (item.status) {
+  switch (closedKindOfInstance(item) ?? item.status) {
     case 'redeemed': return S('used', t('mygifts.status.used', 'Used'), 'bg-white/90 text-navy', Check);
     case 'expired': return S('expired', t('mygifts.badge.expired', 'Expired'), 'bg-white/90 text-muted-foreground', Clock);
     case 'refunded': return S('refunded', t('mygifts.badge.refunded', 'Refunded'), 'bg-rose-100 text-rose-800', RotateCcw);

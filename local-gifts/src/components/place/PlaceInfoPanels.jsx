@@ -14,7 +14,7 @@ import { categoryColor } from '@/lib/categoryColors';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InfoPanel } from '@/components/shared/InfoPanel';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { getWeeklyPeriods } from '@/lib/openingStatus';
+import { getWeeklyPeriods, getLocalNow, resolveDayHours } from '@/lib/openingStatus';
 import { DAY_LABEL_KEYS } from './placeConstants';
 import { SpecialHours } from './PlacePracticalTab';
 import { GooglePlaceMap } from './GooglePlaceMap';
@@ -34,6 +34,16 @@ function todayKey(timeZone) {
   } catch {
     return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Europe/Amsterdam' }).format(new Date()).toLowerCase();
   }
+}
+
+/** { monday: 'YYYY-MM-DD', ... }: the date of each weekday in the seven days from `today`. */
+function weekDates(today) {
+  const out = {};
+  for (let i = 0; i < 7; i += 1) {
+    const date = new Date(Date.parse(`${today}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10);
+    out[DAY_ORDER[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7]] = date;
+  }
+  return out;
 }
 
 // the business category's own icon for the "Aanbod" row (the same icons Discover and the brand pages use)
@@ -73,6 +83,9 @@ export function PlaceInfoPanels({ place, mapLat, mapLng, mapsHref, open, onToggl
   const phone = place.contact?.phone; const email = place.contact?.email; const website = place.website;
   const hasContact = !!(phone || email || website);
   const today = todayKey(place.timezone);
+  // Google hours (27 Nov 2026): each weekday row shows that day in the coming seven days, so holiday hours and closures appear in it.
+  const fromGoogle = !!place.hours_from_google;
+  const googleDays = fromGoogle && place.special_dates?.length ? weekDates(getLocalNow(place.timezone).date) : null;
 
   async function copyAddress() {
     try { await navigator.clipboard.writeText(formatStoreAddress(place.address, place.city?.name)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
@@ -135,17 +148,21 @@ export function PlaceInfoPanels({ place, mapLat, mapLng, mapsHref, open, onToggl
         <Panel id="hours" icon={Clock} title={t('place.panel.hours_title', 'Opening hours')} sub={t('place.panel.hours_sub', 'See the current opening hours.')} open={open.has('hours')} onToggle={onToggle}>
           <div className="divide-y divide-border/60 overflow-hidden rounded-lg" id="place-opening-hours">
             {DAY_ORDER.map((day) => {
-              const periods = weekly[day];
+              const dated = googleDays ? resolveDayHours(place, googleDays[day]) : null;
+              const periods = dated ? dated.periods : weekly[day];
+              const special = !!dated?.exception?.google_special;
               const isToday = day === today;
               return (
-                <div key={day} className={`flex justify-between gap-3 px-3 py-1.5 text-[13px] ${isToday ? 'bg-accent font-bold text-primary' : 'bg-muted/40 text-navy'}`} data-testid={`public-hours-${day}`} data-today={isToday ? 'true' : undefined}>
-                  <span>{t(DAY_LABEL_KEYS[day], day)}{isToday ? ` · ${t('place.panel.today', 'today')}` : ''}</span>
+                <div key={day} className={`flex justify-between gap-3 px-3 py-1.5 text-[13px] ${isToday ? 'bg-accent font-bold text-primary' : 'bg-muted/40 text-navy'}`} data-testid={`public-hours-${day}`} data-today={isToday ? 'true' : undefined} data-special={special ? 'true' : undefined}>
+                  <span>{t(DAY_LABEL_KEYS[day], day)}{isToday ? ` · ${t('place.panel.today', 'today')}` : ''}{special ? ` · ${t('sp.hours.special', 'adjusted hours')}` : ''}</span>
                   <span className="text-right">{periods.length ? formatPeriods(periods) : t('A4.hours.closed', 'Closed')}</span>
                 </div>
               );
             })}
           </div>
-          {!readOnly && <SpecialHours exceptions={place.special_dates} className="mt-2" />}
+          {/* Google's current hours already contain the exceptions; the LocalGifts list is only for the saved hours */}
+          {!readOnly && !fromGoogle && <SpecialHours exceptions={place.special_dates} className="mt-2" />}
+          {fromGoogle && <p className="mt-1.5 px-1 text-[11px] text-muted-foreground" data-testid="place-hours-source">{t('sp.hours.source_google', 'Opening hours from Google')}</p>}
         </Panel>
       )}
 

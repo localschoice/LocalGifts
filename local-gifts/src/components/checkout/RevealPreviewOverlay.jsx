@@ -154,7 +154,7 @@ export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, credit
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('checkout.reveal_preview.title', 'Your Gift Reveal')} className="fixed inset-0 z-50 flex flex-col bg-background" data-testid="reveal-preview-overlay">
+    <div role="dialog" aria-modal="true" aria-label={t('checkout.reveal_preview.title', 'Your Gift Reveal')} className="theme-light fixed inset-0 z-50 flex flex-col bg-background text-foreground" data-testid="reveal-preview-overlay">
       <div className="border-b border-border bg-background">
         <div className="mx-auto flex max-w-md items-center gap-2 px-3 pt-2">
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('checkout.reveal_preview.close', 'Close')} className="flex size-10 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="reveal-preview-close">

@@ -22,6 +22,10 @@ const redeem = (g, amount_cents) => redeemGiftInstance({ gift_id_public: g.gift_
 const detail = (g, viewer = OWNER) => getSaleDetailForLocation(g.id, IDS.location, viewer);
 const types = (sale) => sale.timeline.map((e) => e.type);
 const row = (id) => db.rows('gift_instances').find((i) => i.id === id);
+// Refund & Resend spec (26 Nov 2026): only an answer in which Mollie refuses (4xx) is a confirmed failure.
+const refuse = (message) => Object.assign(new Error(message), { statusCode: 422 });
+const flags = (a) => ({ can_resend: a.can_resend, can_refund: a.can_refund, resend_unavailable: a.resend_unavailable, refund_unavailable: a.refund_unavailable });
+const recent = () => ({ created_at: new Date().toISOString(), delivered_at: new Date().toISOString() });
 const seedPaid = (g, paid_at) => { db.rows('payments').find((p) => p.id === g.payment_id).paid_at = paid_at; return g; };
 
 beforeEach(() => { db.reset(); mollie.reset(); emails.length = 0; seedBusiness(); });
@@ -113,7 +117,7 @@ test('€100 Gift with €7 left: balance equals the value minus the successful 
   assert.equal(sale.value_cents, 10000);
   assert.equal(sale.redemption_status, 'partially_redeemed');
   assert.deepEqual([sale.voucher.theme, sale.voucher.original_cents, sale.voucher.remaining_cents, sale.voucher.status], ['ivory', 10000, 700, 'PARTIALLY_REDEEMED']);
-  assert.deepEqual(sale.actions, { can_resend: true, can_refund: false, refund_unavailable: 'partially_redeemed' });
+  assert.deepEqual(flags(sale.actions), { can_resend: true, can_refund: false, resend_unavailable: null, refund_unavailable: 'partially_redeemed' });
 });
 
 test('an Offer shows no amount and no balance', async () => {
@@ -138,7 +142,7 @@ test('confirmed refund: actual amount, moment and reason, then every route is cl
   assert.equal(sale.timeline.at(-1).amount_cents, 10000);
   assert.equal(sale.balance_cents, 0);
   assert.equal(sale.voucher.status, 'REFUNDED');
-  assert.deepEqual(sale.actions, { can_resend: false, can_refund: false, refund_unavailable: null });
+  assert.deepEqual(flags(sale.actions), { can_resend: false, can_refund: false, resend_unavailable: 'refunded', refund_unavailable: 'refunded' });
 
   for (const credential of [g.gift_code, g.redemption_token]) {
     const out = await redeemGiftInstance({ gift_id_public: credential, amount_cents: 100, locationId: IDS.location, device: 'test' });
@@ -159,20 +163,20 @@ test('accepted by Mollie is pending: never shown as refunded until Mollie says s
   assert.ok(types(sale).includes('refund_pending'));
   assert.equal(sale.voucher.status, 'REFUND_PENDING');
   assert.equal(sale.status, 'delivered');
-  assert.deepEqual(sale.actions, { can_resend: false, can_refund: false, refund_unavailable: null });
+  assert.deepEqual(flags(sale.actions), { can_resend: false, can_refund: false, resend_unavailable: 'refund_pending', refund_unavailable: 'refund_pending' });
   assert.equal((await redeem(g, 100)).reason, 'refund_locked');
 
   mollie.getImpl = async () => ({ id: 're_1', status: 'refunded' });
   await reconcileRefund(g.id);
   sale = await detail(g);
   assert.equal(sale.refund.state, 'completed');
-  assert.equal(types(sale).includes('refund_pending'), false);
-  assert.ok(types(sale).includes('refunded'));
+  // Refund & Resend spec: the start stays in the journey, followed by the outcome.
+  assert.deepEqual(types(sale).slice(-2), ['refund_pending', 'refunded']);
 });
 
 test('failed refund: shown as failed with its own moment, Gift blocked, no provider text', async () => {
   const g = giftGiven();
-  mollie.createImpl = async () => { throw new Error('Mollie API exploded with secret detail'); };
+  mollie.createImpl = async () => { throw refuse('Mollie API exploded with secret detail'); };
   await assert.rejects(executeRefund(g.id, actor));
   const sale = await detail(g);
   assert.equal(sale.refund.state, 'failed');
@@ -185,12 +189,12 @@ test('failed refund: shown as failed with its own moment, Gift blocked, no provi
 });
 
 test('a released failed refund stays in the history and the Gift works again', async () => {
-  const g = giftGiven();
-  mollie.createImpl = async () => { throw new Error('nope'); };
+  const g = giftGiven(recent());
+  mollie.createImpl = async () => { throw refuse('nope'); };
   await assert.rejects(executeRefund(g.id, actor));
   await releaseRefundLock(g.id, { actorId: 'admin-1', reason: 'Koper ziet ervan af' });
   const sale = await detail(g);
-  assert.deepEqual(types(sale).slice(-2), ['refund_failed', 'refund_cancelled']);
+  assert.deepEqual(types(sale).slice(-3), ['refund_pending', 'refund_failed', 'refund_cancelled']);
   assert.equal(sale.refund, null);
   assert.equal(sale.actions.can_refund, true);
 });
@@ -272,7 +276,7 @@ test('Sales list: an open refund shows on its row, from the same summary as Sale
   const plain = giftGiven();
   mollie.createImpl = async (args) => ({ id: 're_open', status: 'pending', metadata: args.metadata });
   await executeRefund(pending.id, actor);
-  mollie.createImpl = async () => { throw new Error('provider down'); };
+  mollie.createImpl = async () => { throw refuse('provider down'); };
   await executeRefund(failed.id, actor).catch(() => {});
 
   const { sales } = await listSalesForLocation(IDS.location, {});
@@ -308,13 +312,13 @@ test('Sales list: a page without an open refund reads no refund attempts at all'
 });
 
 test('staff can read the journey but gets no recipient email and no actions', async () => {
-  const g = giftGiven();
+  const g = giftGiven(recent());
   const sale = await detail(g, STAFF);
   assert.equal('recipient_email' in sale, false);
   assert.equal(sale.recipient_name, 'Ty');
-  assert.deepEqual(sale.actions, { can_resend: false, can_refund: false, refund_unavailable: null });
+  assert.deepEqual(flags(sale.actions), { can_resend: false, can_refund: false, resend_unavailable: 'not_authorised', refund_unavailable: 'not_authorised' });
   const manager = await detail(g, { role: 'manager', refundPermission: false });
-  assert.deepEqual(manager.actions, { can_resend: true, can_refund: false, refund_unavailable: null });
+  assert.deepEqual(flags(manager.actions), { can_resend: true, can_refund: false, resend_unavailable: null, refund_unavailable: 'not_authorised' });
   assert.equal((await detail(g, { role: 'manager', refundPermission: true })).actions.can_refund, true);
 });
 
@@ -328,7 +332,7 @@ test('a self-purchase has no resend', async () => {
 const res = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 
 test('tenant: another business gets 404 for the same Gift, and its own location does not reach it', async () => {
-  const g = giftGiven();
+  const g = giftGiven(recent());
   const foreign = res();
   await getSaleDetail({ params: { locationId: IDS.location, instanceId: g.id }, partner: { partnerId: 'partner-b', role: 'owner' } }, foreign, (e) => { throw e; });
   assert.equal(foreign.statusCode, 404);
@@ -347,7 +351,7 @@ test('a refund error reaches the interface as a code, not as English text in `er
   const out = res();
   await refundGiftInstance({ params: { locationId: IDS.location, instanceId: g.id }, body: { reason: 'x' }, partner: { partnerId: IDS.partner, role: 'owner', profileId: 'p', refundPermission: true } }, out, (e) => { throw e; });
   assert.equal(out.statusCode, 409);
-  assert.equal(out.body.error, 'invalid_transition');
+  assert.equal(out.body.error, 'partially_redeemed');
 });
 
 test('resend is refused while a refund is open, and nothing is sent', async () => {

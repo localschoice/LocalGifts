@@ -177,7 +177,7 @@ export function BusinessLandingPage() {
         </Section>
 
         {/* 5 - Annual subscription */}
-        <Section className="pt-0 sm:pt-0">
+        <Section id="pricing" className="pt-0 sm:pt-0">
           <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#2A0710] via-[#4A0B18] to-[#1B040A] p-6 text-white ring-1 ring-primary/50 sm:p-10" data-testid="biz-subscription">
             <Eyebrow>{h('035')}</Eyebrow>
             <Title text={h('036')} className="mt-2 max-w-2xl text-[30px] sm:text-[40px]" />

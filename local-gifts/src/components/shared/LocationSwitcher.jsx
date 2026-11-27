@@ -39,10 +39,10 @@ export function LocationSwitcher({ locations, showLogo = false, logoHref = '/bus
     <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-1.5">
       {showLogo && (logoHref ? (
         <Link href={logoHref} aria-label="LocalGifts Business, Home" data-testid="business-logo-link">
-          <Logo variant="business" />
+          <Logo variant="business" size="header" />
         </Link>
       ) : (
-        <Logo variant="business" />
+        <Logo variant="business" size="header" />
       ))}
       {hasMultiple ? (
         <Select value={locationId ?? undefined} onValueChange={setLocationId}>

@@ -50,6 +50,7 @@ export const IDEMPOTENT_COMMAND = {
   REDEEM_GIFT:       'redeem_gift',
   REFUND_SALE:       'refund_sale',
   CORRECT_DELIVERY:  'correct_delivery', // Phase 4, TASK 12 — see note above
+  RESEND_GIFT:       'resend_gift', // Refund & Resend spec (26 Nov 2026): POST .../lg/sales/:instanceId/resend
   PAY_CHECKOUT_INTENT: 'pay_checkout_intent', // TASK 18 — POST .../lg/checkout/intent/:id/pay. Creating a Mollie payment is the one real financial mutation in the checkout-intent flow (create/update intent are freely re-postable no-risk row writes, not gated); a dropped connection/timeout/double-tap on "Pay" must not create a second Mollie payment for the same intent. partnerId is always null here — this is a public, unauthenticated customer route, same as CORRECT_DELIVERY is null for its admin caller.
   PAY_CARD_CHECKOUT_INTENT: 'pay_card_checkout_intent', // Review-doc item 6 ("LG Card") — POST .../lg/cards/checkout/intent/:id/pay. Same real-money-mutation reasoning as PAY_CHECKOUT_INTENT, kept as its own command (not reused) since it's a genuinely different endpoint/intent shape, not a replay target for the gift one.
   // Review-doc item 6 ("LG Card") redemption deliberately has NO separate

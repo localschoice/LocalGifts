@@ -99,3 +99,28 @@ export async function correctDelivery(req, res, next) {
     next(error);
   }
 }
+
+// ─── POST /api/business/locations/:locationId/lg/sales/:instanceId/resend ─
+
+/**
+ * Refund & Resend spec (26 Nov 2026): "Cadeau opnieuw versturen" to the original recipient. Role, status, channel and the five-minute
+ * cooldown are checked in the service by the same evaluation Sale Detail shows. A refusal carries `reason`, the code the page translates.
+ */
+export async function resendGift(req, res, next) {
+  try {
+    const location = await assertOwnedLocation(req.params.locationId, req.partner.partnerId);
+    if (!location) return sendIdempotent(req, res, 404, { error: 'location_not_found' });
+
+    const actor = { actorId: req.partner.profileId, actorType: actorTypeFromPartnerRole(req.partner.role), partnerId: req.partner.partnerId };
+    const viewer = { role: req.partner.role, refundPermission: req.partner.refundPermission };
+    const result = await salesService.resendGiftForLocation(req.params.instanceId, req.params.locationId, viewer, actor);
+    return sendIdempotent(req, res, 200, result);
+  } catch (error) {
+    if (error.status) {
+      return sendIdempotent(req, res, error.status, { error: error.code ?? 'error', message: error.message, ...(error.reason ? { reason: error.reason } : {}) });
+    }
+    console.error('[business.lg.sales] resendGift error:', error);
+    await releaseIdempotent(req);
+    next(error);
+  }
+}

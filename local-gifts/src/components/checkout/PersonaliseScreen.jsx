@@ -455,8 +455,10 @@ function PersonaliseScreenInner({ initialMode }) {
   const give3SubOccasionKey = useGive3Store((s) => s.subOccasionKey);
   const give3RevealKey = revealKeyFromGive({ momentKey: give3MomentKey, occasionKey: give3OccasionKey, subOccasionKey: give3SubOccasionKey });
   const give3OccasionValue = give3RevealKey ? (v10Occasions?.find((o) => o.key === give3RevealKey)?.value ?? null) : null;
-  // A gift for a calendar occasion defaults to "send later" at 00:00 on the occasion's day, when that day is still ahead and within the 3-month limit.
-  const calendarSendDate = calendarMoment.calendar_moment_id && calDate && calDate > new Date().toISOString().slice(0, 10) && calDate <= maxScheduleDate() ? calDate : null;
+  // 27 Nov 2026 (Calendar Gifts, scheduled delivery): a gift for a calendar occasion preselects "send later"; the occasion's day is filled in when
+  // it is today or ahead and within the 3-month limit, the time stays empty so the buyer picks when it is sent (validation asks for both).
+  const fromCalendar = !!calendarMoment.calendar_moment_id;
+  const calendarSendDate = fromCalendar && calDate && calDate >= new Date().toISOString().slice(0, 10) && calDate <= maxScheduleDate() ? calDate : null;
   if (form && giveTaxonomy && (!give3RevealKey || v10Occasions) && appliedGiveOccasionFor !== seededFor) {
     const matchedLabel = give3OccasionValue ?? (giveOccasionId ? giveTaxonomy.occasions?.find((o) => o.id === giveOccasionId)?.label_en : null);
     setAppliedGiveOccasionFor(seededFor);
@@ -471,8 +473,8 @@ function PersonaliseScreenInner({ initialMode }) {
       // UI-C03 (16 Nov): "Voor jezelf" from the Gift page is a self-purchase; a Give recipient name never turns it into a gift.
       forWhom: initialMode !== 'self' && !prev.recipientName && giveRecipientName ? 'someone' : prev.forWhom,
       scheduledDate: !prev.scheduledDate && (giveScheduledDate || calendarSendDate) ? (giveScheduledDate || calendarSendDate) : prev.scheduledDate,
-      scheduledTime: !prev.scheduledTime && (giveScheduledTime || calendarSendDate) ? (giveScheduledTime || '00:00') : prev.scheduledTime,
-      sendWhen: !prev.scheduledDate && (giveScheduledDate || calendarSendDate) ? 'later' : prev.sendWhen,
+      scheduledTime: !prev.scheduledTime && giveScheduledTime ? giveScheduledTime : prev.scheduledTime,
+      sendWhen: !prev.scheduledDate && (giveScheduledDate || (fromCalendar && prev.sendWhen !== 'share')) ? 'later' : prev.sendWhen,
     }));
   }
 

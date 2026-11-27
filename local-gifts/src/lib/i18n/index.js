@@ -30,6 +30,7 @@ import purchase from './purchase';
 import storepage from './storepage';
 import account from './account';
 import howitworks from './howitworks';
+import header from './header';
 import calendar from './calendar';
 import brand from './brand';
 import giftpage from './giftpage';
@@ -39,4 +40,4 @@ export const SUPPORTED_LOCALES = ['en', 'nl'];
 // Review #24 - Dutch is the first-visit default. (A signed-in account's saved language still wins.)
 export const DEFAULT_LOCALE = 'nl';
 
-export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...storepage.en, ...brand.en, ...giftpage.en, ...account.en, ...howitworks.en, ...calendar.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...storepage.nl, ...brand.nl, ...giftpage.nl, ...account.nl, ...howitworks.nl, ...calendar.nl } };
+export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...storepage.en, ...brand.en, ...giftpage.en, ...account.en, ...howitworks.en, ...calendar.en, ...header.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...storepage.nl, ...brand.nl, ...giftpage.nl, ...account.nl, ...howitworks.nl, ...calendar.nl, ...header.nl } };

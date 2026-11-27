@@ -17,11 +17,18 @@ export function useSalesList(locationId, params) {
   });
 }
 
+/** While a refund waits for the payment provider or a resend cooldown runs, the page asks again by itself (Refund & Resend spec). */
+const WAITING_REFRESH_MS = 15000;
+
 export function useSaleDetail(locationId, instanceId) {
   return useQuery({
     queryKey: keys.detail(locationId, instanceId),
     queryFn: () => salesApi.get(locationId, instanceId).then((res) => res.data),
     enabled: !!locationId && !!instanceId,
+    refetchInterval: (query) => {
+      const sale = query.state.data;
+      return sale?.refund?.state === 'pending' || sale?.actions?.resend_unavailable === 'cooldown' ? WAITING_REFRESH_MS : false;
+    },
   });
 }
 
@@ -47,8 +54,21 @@ export function useCorrectDelivery(locationId) {
 export function useRefundSale(locationId) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ instanceId, reason }) => salesApi.refund(locationId, instanceId, reason).then((res) => res.data),
-    onSuccess: (data, { instanceId }) => {
+    mutationFn: ({ instanceId, reason, expectedRefundCents, idempotencyKey }) =>
+      salesApi.refund(locationId, instanceId, reason, { expectedRefundCents, idempotencyKey }).then((res) => ({ ...res.data, httpStatus: res.status })),
+    // A refusal can also change what the page shows (amount changed, someone else acted): refresh either way.
+    onSettled: (data, error, { instanceId }) => {
+      queryClient.invalidateQueries({ queryKey: keys.detail(locationId, instanceId) });
+      queryClient.invalidateQueries({ queryKey: ['sales', locationId, 'list'] });
+    },
+  });
+}
+
+export function useResendSale(locationId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ instanceId, idempotencyKey }) => salesApi.resend(locationId, instanceId, { idempotencyKey }).then((res) => res.data),
+    onSettled: (data, error, { instanceId }) => {
       queryClient.invalidateQueries({ queryKey: keys.detail(locationId, instanceId) });
       queryClient.invalidateQueries({ queryKey: ['sales', locationId, 'list'] });
     },

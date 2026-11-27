@@ -64,7 +64,7 @@ export function CalendarMomentCard({ moment, onDelete, onEdit }) {
           </Link>
         ) : firstGift ? (
           // "Gift geregeld" opens the linked Gift (brief 26 Nov)
-          <Link href={giftHref(firstGift)} data-testid="moment-gift-arranged" className="flex items-center gap-0.5 rounded-full bg-[#3985C6]/10 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-[#2F6FA6] transition-transform active:scale-95">
+          <Link href={giftHref(firstGift)} data-testid="moment-gift-arranged" className="flex items-center gap-0.5 rounded-full bg-[#3985C6]/10 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-[#2F6FA6] dark:text-[#8EC1EE] transition-transform active:scale-95">
             {t('calendar.v1.gift_arranged', 'Gift arranged')}
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Link>

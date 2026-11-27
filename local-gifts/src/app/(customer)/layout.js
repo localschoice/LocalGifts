@@ -3,6 +3,7 @@ import { LocalizationProvider } from "@/providers/LocalizationProvider";
 import { FavoriteSaveSheet } from "@/components/favorites/FavoriteSaveSheet";
 import { GoogleTermsGate } from "@/components/auth/GoogleTermsGate";
 import { TrackingProvider } from "@/components/tracking/TrackingProvider";
+import { ThemeSync } from "@/components/theme/ThemeSync";
 
 /**
  * TASK 22, Part 1/2 — wraps every customer route in CustomerAuthProvider.
@@ -17,6 +18,8 @@ import { TrackingProvider } from "@/components/tracking/TrackingProvider";
 export default function CustomerLayout({ children }) {
   return (
     <CustomerAuthProvider>
+      {/* Consumer Light/Dark theme (27 Nov 2026): applies the saved choice to <html> on consumer routes only. */}
+      <ThemeSync />
       <LocalizationProvider>
         {/* Tracking option B: renders nothing unless a NEXT_PUBLIC_POSTHOG_KEY / NEXT_PUBLIC_META_PIXEL_ID is set. */}
         <TrackingProvider>

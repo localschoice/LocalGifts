@@ -153,8 +153,6 @@ export const extra = {
   "Liberation Day": "Bevrijdingsdag",
   "Black Friday": "Black Friday",
   "International Women's Day": "Internationale Vrouwendag",
-  "Prinsjesdag (State Opening)": "Prinsjesdag",
-  "Independence Day (US)": "Onafhankelijkheidsdag (VS)",
   "Thanksgiving (US)": "Thanksgiving (VS)",
   "Select all": "Alles selecteren",
   "Clear": "Wissen",

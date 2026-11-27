@@ -54,7 +54,6 @@ const HOLIDAYS = [
   { name_nl: 'Eerste Pinksterdag', name_en: 'Whit Sunday', country_code: 'NL', is_default: false, sort_order: 42, ...EASTER(49) },
   { name_nl: 'Tweede Pinksterdag', name_en: 'Whit Monday', country_code: 'NL', is_default: false, sort_order: 43, ...EASTER(50) },
   { name_nl: 'Vaderdag', name_en: "Father's Day", country_code: 'NL', is_default: true, sort_order: 50, ...NTH(6, 0, 3) },
-  { name_nl: 'Prinsjesdag', name_en: "Prinsjesdag (State Opening)", country_code: 'NL', is_default: false, sort_order: 60, ...NTH(9, 2, 3) },
   { name_nl: 'Sinterklaas', name_en: 'Sinterklaas', country_code: 'NL', is_default: true, sort_order: 70, ...FIXED(12, 5) },
   { name_nl: 'Kerstavond', name_en: 'Christmas Eve', country_code: 'NL', is_default: false, sort_order: 80, ...FIXED(12, 24) },
   { name_nl: 'Eerste Kerstdag', name_en: 'Christmas Day', country_code: 'NL', is_default: true, sort_order: 81, ...FIXED(12, 25) },
@@ -64,12 +63,10 @@ const HOLIDAYS = [
   // ─── Global — widely celebrated gifting occasions, not tied to one country ─
   { name_nl: 'Valentijnsdag', name_en: "Valentine's Day", country_code: 'GLOBAL', is_default: true, sort_order: 100, ...FIXED(2, 14) },
   { name_nl: 'Internationale Vrouwendag', name_en: "International Women's Day", country_code: 'GLOBAL', is_default: false, sort_order: 101, ...FIXED(3, 8) },
-  { name_nl: 'Halloween', name_en: 'Halloween', country_code: 'GLOBAL', is_default: false, sort_order: 102, ...FIXED(10, 31) },
   { name_nl: 'Black Friday', name_en: 'Black Friday', country_code: 'GLOBAL', is_default: false, sort_order: 103, ...NTH(11, 5, 4) },
 
   // ─── Other countries — seeded for admin to curate from, off by default ───
   { name_nl: 'Thanksgiving (VS)', name_en: 'Thanksgiving (US)', country_code: 'US', is_default: false, sort_order: 110, ...NTH(11, 4, 4) },
-  { name_nl: 'Onafhankelijkheidsdag (VS)', name_en: 'Independence Day (US)', country_code: 'US', is_default: false, sort_order: 111, ...FIXED(7, 4) },
 ];
 
 async function seedGiftCalendarHolidays() {

@@ -17,25 +17,32 @@
  * goes to the dedicated search route. The Give wizard's own steps bring
  * their own back/progress header on phone, so the logo bar is hidden there.
  *
+ * 27 Nov 2026 (client brief "Header, navigation & logos", FINAL): one header for every shell screen with five controls -
+ * logo (Home, 30% of the phone width = 117 px at 390), Gift Calendar, Light/Dark toggle, location (red pin above the label, opens the
+ * existing selector) and the menu button (right-side panel, ConsumerMenu.jsx). The NL | EN switch moved into the menu; the search /
+ * favourites shortcuts left the header (Discover keeps its own search field, Favourites is in Profile). Every control is a 44 x 44 px target.
+ *
  * Desktop (`lg`+): a wide screen shouldn't get a phone tab bar stretched
  * across it, so the same tabs the BottomNav shows move into this header as
  * inline links (BottomNav is `lg:hidden`), and the header is always shown.
  */
 import Link from 'next/link';
-import { placeLabel } from '@/lib/storeAddress';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useLayoutEffect, useRef } from 'react';
-import { Search, Heart, MapPin, ChevronDown, CalendarHeart } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { MapPin, CalendarHeart } from 'lucide-react';
 import { useDiscoverStore } from '@/stores/discoverStore';
+import { useEnsureDefaultReferenceLocation } from '@/hooks/useDiscover';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
+import { headerLocationLabel } from '@/lib/headerLocation';
+import { BrandLogo } from '@/components/shared/BrandLogo';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { LOGGED_IN_TABS, LOGGED_OUT_TABS } from './BottomNav';
-import { CustomerLanguageToggle } from '@/components/shared/CustomerLanguageToggle';
+import { ConsumerMenu, MENU_CLOSE_MS } from './ConsumerMenu';
 
 /**
- * #36: keeps the place name whole in the header pill. When it does not fit at the pill's own font size (a long name on a narrow phone)
- * the font steps down 1px at a time, to 11px at most; only then is it truncated. Re-measured on resize and when the place changes.
+ * #36: keeps the place name whole. When it does not fit at its own font size (a long name on a narrow phone) the font steps down 1px at a
+ * time, to 10px at most; only then is it truncated with an ellipsis (the full label stays in aria-label / title).
  */
 function useFitText(text) {
   const ref = useRef(null);
@@ -45,7 +52,7 @@ function useFitText(text) {
     const fit = () => {
       el.style.fontSize = '';
       let size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.scrollWidth > el.clientWidth && size > 11) {
+      while (el.scrollWidth > el.clientWidth && size > 10) {
         size -= 1;
         el.style.fontSize = `${size}px`;
       }
@@ -58,29 +65,50 @@ function useFitText(text) {
   return ref;
 }
 
+const ICON_BTN = 'flex size-11 shrink-0 items-center justify-center rounded-full transition-[background-color,opacity] hover:bg-muted active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+function MenuIcon() {
+  // Three lines, the middle one shorter (approved header mockup).
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M9 12h11M4 17h16" />
+    </svg>
+  );
+}
+
 export function TopNav() {
   const pathname = usePathname();
   const { t } = useLocalization();
   const { session } = useCustomerAuth();
   const tabs = session ? LOGGED_IN_TABS : LOGGED_OUT_TABS;
-  const showSearch = pathname.startsWith('/discover') && pathname !== '/discover/search';
-  // Give start (mock: logo left, search + heart right). Every other /give/*
-  // screen brings its own back/progress header on phone instead of the logo bar.
-  const isGiveStart = pathname === '/give';
-  // Review #2 — Home's location selector lives in the header (mock: logo left,
-  // city pill right). Same discoverStore point Discover/Places use; opens the
-  // database-driven city list + Near me (LocationSheet).
-  const isHome = pathname === '/home';
-  const referenceLabel = useDiscoverStore((s) => s.referencePoint?.label);
+  // Menu panel: 'closed' (not mounted) | 'open' | 'closing' (mounted for the slide-out). A new key per opening resets the panel.
+  const [menu, setMenu] = useState({ state: 'closed', key: 0 });
+  const closeTimer = useRef(null);
+  const openMenu = () => { window.clearTimeout(closeTimer.current); setMenu((m) => ({ state: 'open', key: m.state === 'open' ? m.key : m.key + 1 })); };
+  const closeMenu = () => {
+    setMenu((m) => ({ ...m, state: 'closing' }));
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setMenu((m) => (m.state === 'closing' ? { ...m, state: 'closed' } : m)), MENU_CLOSE_MS);
+  };
+  const menuOpen = menu.state === 'open';
+  const menuBtnRef = useRef(null);
+  // The location shown here is the same point Home / Discover filter on (discoverStore); the default (Haarlem) is fetched once.
+  useEnsureDefaultReferenceLocation();
+  const referencePoint = useDiscoverStore((s) => s.referencePoint);
+  const loc = headerLocationLabel(referencePoint, t);
+  const locAria = loc.empty ? t('hdr.loc.aria_none', 'Choose a location') : t('hdr.loc.aria', 'Location: {label}. Change location').replace('{label}', loc.full);
+  const placeRef = useFitText(`${loc.name}${loc.extra}`);
+  // The Give wizard's own steps bring their own back/progress header on phone.
   const hideOnPhone = pathname.startsWith('/give/');
-  // #36: the place only ("Haarlem"); no place yet (loading or the lookup failed): a neutral "Locatie" instead of a bare "…".
-  const place = placeLabel(referenceLabel);
-  const placeRef = useFitText(place);
+  const onCalendar = pathname.startsWith('/calendar');
 
   return (
-    <header className={`sticky top-0 z-20 h-14 items-center justify-between gap-1 bg-background px-3 max-[339px]:gap-0.5 min-[360px]:gap-2 min-[360px]:px-4 sm:gap-3 lg:gap-6 lg:flex lg:h-16 lg:border-b lg:border-border lg:px-8 ${hideOnPhone ? 'hidden' : 'flex'}`}>
-      <Link href="/home" className="flex shrink-0 items-center gap-2" aria-label="LocalGifts, Home">
-        <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={217} height={66} priority className="h-7 w-auto object-contain max-[370px]:h-6 max-[340px]:h-5 min-[400px]:h-8 sm:h-9 lg:h-10 mix-blend-multiply" />
+    <header
+      data-testid="consumer-header"
+      className={`sticky top-0 z-20 h-14 items-center justify-between gap-1 bg-background px-2 [--lg-logo-w:min(30vw,117px)] min-[360px]:px-3 sm:gap-3 sm:px-4 lg:flex lg:h-16 lg:gap-6 lg:border-b lg:border-border lg:px-8 lg:[--lg-logo-w:140px] ${hideOnPhone ? 'hidden' : 'flex'}`}
+    >
+      <Link href="/home" className="flex min-h-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
+        <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
       </Link>
 
       {/* Desktop nav — same destinations as the phone BottomNav */}
@@ -93,7 +121,7 @@ export function TopNav() {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                active ? 'bg-accent text-primary' : 'text-neutral-600 hover:bg-muted hover:text-foreground'
+                active ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               {t(labelKey, fallback)}
@@ -102,49 +130,44 @@ export function TopNav() {
         })}
       </nav>
 
-      <div className="flex min-w-0 items-center justify-end gap-0.5 sm:gap-1">
-        {/* #36: on phones (below 640 px) the NL | EN buttons, the calendar and the pill padding give up a few px so the place name fits */}
-        <CustomerLanguageToggle className="shrink-0 max-sm:[&>button]:px-1.5 sm:mr-1" />
-        {!pathname.startsWith('/calendar') && (
-          <Link
-            href={session ? '/calendar' : '/sign-in?next=/calendar&from=calendar'}
-            aria-label={t('profile.nav.calendar', 'Gift Calendar')}
-            data-testid="nav-calendar"
-            className="flex size-7 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:size-9 sm:size-10"
-          >
-            <CalendarHeart className="size-5" aria-hidden="true" />
-          </Link>
-        )}
-        {isHome && (
-          <Link
-            href="/discover/location"
-            title={place || undefined} data-testid="nav-location-pill" className={`flex h-10 min-w-0 max-w-[12rem] shrink items-center gap-0.5 rounded-full border border-border bg-background px-1.5 text-sm font-semibold max-[339px]:px-1 shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-1 sm:px-2.5 sm:gap-1.5 sm:px-3 lg:max-w-[14rem] lg:px-3.5`}
-          >
-            <MapPin className="size-3.5 shrink-0 text-primary sm:size-4" aria-hidden="true" />
-            <span ref={placeRef} className={`min-w-0 truncate ${place ? '' : 'font-medium text-muted-foreground'}`} data-testid="nav-location-label">{place || t('preferences.location', 'Location')}</span>
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground sm:size-3.5 sm:size-4" aria-hidden="true" />
-          </Link>
-        )}
-        {isGiveStart && (
-          <>
-            <Link href="/discover/search" aria-label={t('discover.search_placeholder', 'Search gifts or places')} className="flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <Search className="size-5" aria-hidden="true" />
-            </Link>
-            <Link href="/favorites" aria-label={t('nav.favorites', 'Favorites')} className="flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <Heart className="size-5" aria-hidden="true" />
-            </Link>
-          </>
-        )}
-        {showSearch && (
-          <Link
-            href="/discover/search"
-            aria-label={t('discover.search_placeholder', 'Search gifts or places')}
-            className="flex size-10 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <Search className="size-5" aria-hidden="true" />
-          </Link>
-        )}
+      <div className="flex min-w-0 items-center justify-end gap-0 min-[375px]:gap-0.5 sm:gap-2" data-testid="nav-controls">
+        <Link
+          href={session ? '/calendar' : '/sign-in?next=/calendar&from=calendar'}
+          aria-label={t('profile.nav.calendar', 'Gift Calendar')}
+          aria-current={onCalendar ? 'page' : undefined}
+          data-testid="nav-calendar"
+          className={`${ICON_BTN} text-primary`}
+        >
+          <CalendarHeart className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+        <ThemeToggle />
+        <Link
+          href="/discover/location"
+          aria-label={locAria}
+          title={loc.full || undefined}
+          data-testid="nav-location-pill"
+          className="flex h-11 min-w-11 max-w-[92px] shrink flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-[background-color,opacity] hover:bg-muted active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[375px]:max-w-[96px] sm:max-w-[150px]"
+        >
+          <MapPin className="size-[18px] shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+          <span className="flex w-full min-w-0 items-baseline justify-center text-[11px] font-medium leading-none text-muted-foreground" aria-hidden="true">
+            <span ref={placeRef} className="min-w-0 truncate" data-testid="nav-location-label">{loc.name}</span>
+            {loc.extra && <span className="shrink-0 pl-1" data-testid="nav-location-extra">{loc.extra}</span>}
+          </span>
+        </Link>
+        <button
+          ref={menuBtnRef}
+          type="button"
+          onClick={openMenu}
+          aria-label={t('hdr.menu.open', 'Open menu')}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          data-testid="nav-menu"
+          className={`${ICON_BTN} text-foreground`}
+        >
+          <MenuIcon />
+        </button>
       </div>
+      {menu.state !== 'closed' && <ConsumerMenu key={menu.key} open={menuOpen} onClose={closeMenu} triggerRef={menuBtnRef} />}
     </header>
   );
 }

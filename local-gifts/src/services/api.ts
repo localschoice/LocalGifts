@@ -232,11 +232,20 @@ export const salesApi = {
     ),
   // TASK 7's endpoint (API_DOCS_LG.md §22) — `reason` is mandatory there,
   // not re-validated/duplicated here.
-  refund: (locationId, instanceId, reason) =>
+  // Refund & Resend spec (26 Nov 2026): `expectedRefundCents` is the amount the confirmation showed; the server refuses with
+  // `amount_changed` when it now computes another one. `idempotencyKey` is one per opened confirmation, so a double tap acts once.
+  refund: (locationId, instanceId, reason, { expectedRefundCents, idempotencyKey } = {}) =>
     apiClient.post(
       `/api/business/locations/${locationId}/lg/instances/${instanceId}/refund`,
-      { reason },
-      { headers: idempotencyHeaders() }
+      { ...(reason ? { reason } : {}), ...(Number.isInteger(expectedRefundCents) ? { expected_refund_cents: expectedRefundCents } : {}) },
+      { headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : idempotencyHeaders() }
+    ),
+  // Resend to the original recipient (five-minute cooldown on the server).
+  resend: (locationId, instanceId, { idempotencyKey } = {}) =>
+    apiClient.post(
+      `/api/business/locations/${locationId}/lg/sales/${instanceId}/resend`,
+      {},
+      { headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : idempotencyHeaders() }
     ),
 };
 

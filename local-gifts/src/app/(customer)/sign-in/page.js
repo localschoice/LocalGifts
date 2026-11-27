@@ -31,6 +31,8 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { BrandLogo } from '@/components/shared/BrandLogo';
+import { LOGO_WIDTH } from '@/lib/brandAssets';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -177,7 +179,8 @@ function CustomerSignInPageInner() {
       <div className={`w-full max-w-sm ${isSaveGift ? 'lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-20' : ''}`}>
         <div className={`mb-6 text-center ${isSaveGift ? 'lg:col-start-1 lg:row-span-6 lg:mb-0 lg:self-center' : ''}`}>
           <Link href="/home" aria-label="LocalGifts, Home" className="mx-auto block w-fit">
-            <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={216} height={66} priority className="block mix-blend-multiply" />
+            {/* 27 Nov 2026 brief: the horizontal consumer logo, 168 px of visible artwork, centred above the heading */}
+            <BrandLogo width={`${LOGO_WIDTH.signIn}px`} testId="signin-logo" />
           </Link>
           {/* Mock page 32 ("Bewaar jouw cadeau"): when the visitor comes from a received Gift's "Save in My Gifts", the heading says so and
               the Gift picture is shown; the form below is the normal sign-in (same behaviour, `next` brings them back to the Gift). */}

@@ -15,7 +15,11 @@
  *   opened              revealed_at, set when the recipient first opens the link
  *   partially_redeemed / redeemed   successful gift_redemptions rows; rejected attempts never appear
  *   expired             the recorded date, once the Gift really is expired
- *   refund_*            gift_refund_attempts. `refunded` needs a completed attempt, and an attempt only completes on Mollie's `refunded`.
+ *   refund_*            gift_refund_attempts. Every attempt that reached the lock shows `refund_pending` at its start (Refund & Resend spec: every
+ *                       initiation stays visible), then its outcome. `refunded` needs a completed attempt, and an attempt only completes on
+ *                       Mollie's `refunded`; it carries the amount returned and the Gift service fee kept (when recorded, migration 246).
+ *   resend_*            the business resend (audit_events gift_resend_started / gift_resent / gift_resend_failed, one resend_id each). The
+ *                       send row of a resend is shown as the resend outcome, not as a second "Gift sent".
  *   refunded (legacy)   a Gift refunded before gift_refund_attempts existed has only refunded_at. It is marked provider_confirmed: false.
  */
 
@@ -27,7 +31,7 @@ const SAME_MOMENT_MS = 60 * 1000;
 
 /** Order of events that carry the same timestamp, so a tie still reads in the order things happen. */
 const TYPE_ORDER = [
-  'purchased', 'issued', 'delivery_failed', 'delivery_sent', 'delivered', 'opened', 'partially_redeemed', 'redeemed', 'cancelled',
+  'purchased', 'issued', 'delivery_failed', 'delivery_sent', 'resend_started', 'resend_failed', 'resent', 'delivered', 'opened', 'partially_redeemed', 'redeemed', 'cancelled',
   'expired', 'refund_pending', 'refund_failed', 'refund_cancelled', 'partially_refunded', 'refunded',
 ];
 
@@ -41,12 +45,18 @@ function refundEvents(instance, refundAttempts, audit) {
   const chronological = [...refundAttempts].sort((a, b) => time(a.resolved_at ?? a.created_at) - time(b.resolved_at ?? b.created_at));
   for (const attempt of chronological) {
     const amount_cents = attempt.amount_cents;
+    // A release without a person never reached Mollie (the Gift changed before the lock): nothing was started for the business.
+    const started = !(attempt.status === REFUND_ATTEMPT_STATUS.RELEASED && !attempt.resolved_by);
+    if (started) events.push({ key: `refund-start-${attempt.id}`, type: 'refund_pending', at: attempt.created_at, amount_cents });
     if (attempt.status === REFUND_ATTEMPT_STATUS.COMPLETED) {
-      refundedTotal += amount_cents;
+      const giftPart = amount_cents - (attempt.service_fee_cents ?? 0);
+      refundedTotal += giftPart;
       const type = refundedTotal >= instance.price_paid_cents ? 'refunded' : 'partially_refunded';
-      events.push({ key: `refund-${attempt.id}`, type, at: attempt.resolved_at, amount_cents, provider_confirmed: true });
-    } else if (attempt.status === REFUND_ATTEMPT_STATUS.PENDING) {
-      events.push({ key: `refund-${attempt.id}`, type: 'refund_pending', at: attempt.created_at, amount_cents });
+      const retained = attempt.retained_service_fee_cents;
+      events.push({
+        key: `refund-${attempt.id}`, type, at: attempt.resolved_at, amount_cents, provider_confirmed: true,
+        ...(retained != null ? { retained_service_fee_cents: retained } : {}),
+      });
     } else if (attempt.status === REFUND_ATTEMPT_STATUS.RELEASED && attempt.resolved_by) {
       // A release without a person is housekeeping: nothing ever reached Mollie.
       events.push({ key: `refund-${attempt.id}`, type: 'refund_cancelled', at: attempt.resolved_at, amount_cents });
@@ -70,9 +80,32 @@ function refundEvents(instance, refundAttempts, audit) {
   return events;
 }
 
+const RESEND_EVENT = {
+  [AUDIT_ACTION.GIFT_RESEND_STARTED]: 'resend_started',
+  [AUDIT_ACTION.GIFT_RESENT]: 'resent',
+  [AUDIT_ACTION.GIFT_RESEND_FAILED]: 'resend_failed',
+};
+
+/** The business resends: each start and its outcome once, whatever retries wrote. */
+function resendEvents(audit) {
+  const events = [];
+  const seen = new Set();
+  for (const row of audit) {
+    const type = RESEND_EVENT[row.action];
+    if (!type) continue;
+    const key = `resend-${type}-${row.metadata?.resend_id ?? row.created_at}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    events.push({ key, type, at: row.created_at });
+  }
+  return events;
+}
+
 function deliveryEvents(instance, deliveryAttempts, audit) {
   const events = [];
+  const resendSends = new Set(audit.filter((a) => RESEND_EVENT[a.action] && a.metadata?.delivery_attempt_id).map((a) => a.metadata.delivery_attempt_id));
   for (const attempt of deliveryAttempts) {
+    if (resendSends.has(attempt.id)) continue;
     events.push({ key: `delivery-${attempt.id}`, type: attempt.status === 'failed' ? 'delivery_failed' : 'delivery_sent', at: attempt.created_at });
   }
   if (!deliveryAttempts.some((a) => a.status === 'sent') && instance.recipient_email_message_id && instance.delivered_at) {
@@ -115,7 +148,7 @@ export function buildSaleJourney({ instance, redemptions, deliveryAttempts, refu
   if (instance.delivered_at && Math.abs(time(instance.delivered_at) - time(purchasedAt)) > SAME_MOMENT_MS) {
     events.push({ key: 'issued', type: 'issued', at: instance.delivered_at });
   }
-  events.push(...deliveryEvents(instance, deliveryAttempts, audit));
+  events.push(...deliveryEvents(instance, deliveryAttempts, audit), ...resendEvents(audit));
   if (instance.revealed_at) events.push({ key: 'opened', type: 'opened', at: instance.revealed_at });
 
   for (const r of redemptions) {
@@ -168,9 +201,12 @@ export function summarizeRefund(instance, refundAttempts, audit) {
   if (refunded <= 0) return null;
   const completed = byNewest.find((a) => a.status === REFUND_ATTEMPT_STATUS.COMPLETED);
   const issued = audit.filter((a) => a.action === AUDIT_ACTION.REFUND_ISSUED).sort((a, b) => time(b.created_at) - time(a.created_at))[0];
+  // What went back to the buyer: the Gift value plus any Gift service fee returned with it (Refund & Resend spec).
+  const feesReturned = refundAttempts.filter((a) => a.status === REFUND_ATTEMPT_STATUS.COMPLETED).reduce((sum, a) => sum + (a.service_fee_cents ?? 0), 0);
   return {
     state: instance.status === 'refunded' ? 'completed' : 'partial',
-    amount_cents: refunded,
+    amount_cents: refunded + feesReturned,
+    ...(completed?.retained_service_fee_cents != null ? { retained_service_fee_cents: completed.retained_service_fee_cents } : {}),
     at: completed?.resolved_at ?? instance.refunded_at ?? null,
     reason: completed?.reason ?? issued?.reason ?? null,
     provider_confirmed: !!completed,

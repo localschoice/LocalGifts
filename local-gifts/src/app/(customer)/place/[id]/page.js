@@ -13,10 +13,10 @@
  * Same brand theme throughout (red/white/navy design tokens). Disclosed
  * gaps vs. the mock (no real data exists): no video/mission/team members,
  * no reservation flag, no per-review photos or Food/Service/Atmosphere
- * review categories, no "Write a review" button (reviews are only possible
- * through the post-redemption review link).
+ * review categories. "Write a review" (27 Nov 2026) leads to the review form
+ * of a Gift the visitor used at this business.
  */
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useParams, useSearchParams, usePathname } from 'next/navigation';
@@ -41,6 +41,7 @@ import { PLACE_TAB_VALUES } from '@/components/place/placeConstants';
 import { PlaceReviewsTab } from '@/components/place/PlaceReviewsTab';
 import { directionsHref } from '@/components/place/GooglePlaceMap';
 import { PlaceGiftCarousel } from '@/components/place/PlaceGiftCarousel';
+import { withGoogleHours } from '@/lib/googleHours';
 
 function usePlaceDetail(id) {
   const referencePoint = useDiscoverStore((s) => s.referencePoint);
@@ -90,6 +91,8 @@ export default function PlaceDetailPage() {
   const [giftFilter, setGiftFilter] = useState('all');
   // A4: the element that opened the gallery, so closing it returns focus there.
   const [galleryOpener, setGalleryOpener] = useState(null);
+  // Client 27 Nov 2026 item 4: Google's opening hours when the API has them, else the hours saved in LocalGifts.
+  const hoursPlace = useMemo(() => withGoogleHours(place), [place]);
 
   if (isLoading) {
     return (
@@ -233,7 +236,7 @@ export default function PlaceDetailPage() {
                 )}
               </div>
               {description && <p className="line-clamp-3 text-[13.5px] leading-snug text-muted-foreground lg:text-[15px] lg:leading-relaxed">{description}</p>}
-              <PlaceInfoChips place={place} onShowHours={() => openPanel('hours')} onShowLocation={() => openPanel('practical')} onShowFindHere={() => openPanel('find')} />
+              <PlaceInfoChips place={hoursPlace} onShowHours={() => openPanel('hours')} onShowLocation={() => openPanel('practical')} onShowFindHere={() => openPanel('find')} />
             </motion.div>
 
             <div className="mt-3">
@@ -254,7 +257,7 @@ export default function PlaceDetailPage() {
                   transition={{ duration: 0.22, ease: 'easeOut' }}
                 >
                   {activeTab === 'overview' && (
-                    <PlaceOverviewTab place={place} mapLat={mapLat} mapLng={mapLng} mapsHref={mapsHref} openPanels={openPanels} onTogglePanel={togglePanel} />
+                    <PlaceOverviewTab place={hoursPlace} mapLat={mapLat} mapLng={mapLng} mapsHref={mapsHref} openPanels={openPanels} onTogglePanel={togglePanel} />
                   )}
                   {activeTab === 'gifts' && (
                     <PlaceGiftsTab place={place} giftFilter={giftFilter} setGiftFilter={setGiftFilter} filteredGifts={filteredGifts} />

@@ -159,6 +159,8 @@ export async function checkRefundEligibility(instance) {
 }
 
 const STALE_ATTEMPT_MS = 5 * 60 * 1000;
+/** Postgres / PostgREST codes for a column that does not exist (a migration not applied yet). */
+const MISSING_COLUMN = ['42703', 'PGRST204'];
 const RETURN_FIELDS = 'id, status, balance_cents, refunded_amount_cents, refunded_at, refund_lock';
 
 async function getOpenAttempt(instanceId) {
@@ -199,7 +201,10 @@ async function logRefundAudit(instance, action, attempt, { partnerId, actorId, a
 /** Only the winner of the conditional update on refund_lock gets past this, so a webhook, a reconcile and the original call finalize once. */
 async function completeRefund(instance, attempt) {
   const refundedBefore = instance.refunded_amount_cents ?? 0;
-  const newRefundedTotal = refundedBefore + attempt.amount_cents;
+  // Refund & Resend spec (26 Nov 2026): amount_cents is what Mollie returns, which can include the Gift service fee. Only the Gift value
+  // counts toward refunded_amount_cents: that is the business's money, and the payout must not be charged for LocalGifts' fee.
+  const giftPart = Math.min(attempt.amount_cents - (attempt.service_fee_cents ?? 0), Math.max(0, instance.price_paid_cents - refundedBefore));
+  const newRefundedTotal = refundedBefore + Math.max(0, giftPart);
   const isFullyRefunded = newRefundedTotal >= instance.price_paid_cents;
   const now = new Date().toISOString();
 
@@ -261,7 +266,13 @@ async function completeRefund(instance, attempt) {
   }
 
   await logRefundAudit(instance, AUDIT_ACTION.REFUND_ISSUED, attempt, {
-    metadata: { refunded_amount_total_cents: newRefundedTotal, is_full_refund: isFullyRefunded },
+    metadata: {
+      refunded_amount_total_cents: newRefundedTotal,
+      is_full_refund: isFullyRefunded,
+      service_fee_refunded_cents: attempt.service_fee_cents ?? 0,
+      retained_service_fee_cents: attempt.retained_service_fee_cents ?? null,
+      mollie_refund_id: attempt.mollie_refund_id ?? null,
+    },
   });
 
   return updated;
@@ -310,6 +321,16 @@ async function findMollieRefundForAttempt(paymentId, attemptId) {
   return [...page].find((r) => r.metadata?.refundAttemptId === attemptId) ?? null;
 }
 
+/**
+ * Refund & Resend spec (26 Nov 2026): "never treat timeout as failure". Only an answer from Mollie that refuses the request (4xx, not a
+ * timeout or rate limit) is a confirmed failure. Anything else leaves the refund pending: the Gift stays blocked, and the webhook, the
+ * reconcile sweep or Admin finds out what Mollie really did (a refund it did take is found back by our attempt id).
+ */
+export function isConfirmedMollieRejection(err) {
+  const code = Number(err?.statusCode);
+  return Number.isInteger(code) && code >= 400 && code < 500 && code !== 408 && code !== 429;
+}
+
 async function submitToMollie(instance, attempt, idempotencyKey) {
   let refund;
   try {
@@ -321,6 +342,14 @@ async function submitToMollie(instance, attempt, idempotencyKey) {
     });
   } catch (mollieErr) {
     console.error('[lg.refund] Mollie refund failed:', mollieErr);
+    if (!isConfirmedMollieRejection(mollieErr)) {
+      const { error } = await supabaseAdmin.from('gift_refund_attempts').update({ error_message: mollieErr.message?.slice(0, 500) ?? null }).eq('id', attempt.id);
+      if (error) console.error('[lg.refund] could not note the unclear Mollie answer:', error.message);
+      captureCriticalFailure(FAILURE_CATEGORY.PAYMENT, 'LG refund: Mollie answer unclear; the refund stays pending until reconciled', {
+        giftInstanceId: instance.id, refundAttemptId: attempt.id, error: mollieErr.message,
+      });
+      return currentInstanceState(instance.id);
+    }
     await failRefund(instance, attempt, mollieErr.message);
     throw serviceError('payment_provider_error', 'Refund could not be processed. The Gift stays locked until this is resolved.', 500);
   }
@@ -345,7 +374,7 @@ async function submitToMollie(instance, attempt, idempotencyKey) {
  * @param {number|null} [opts.amountCents] - pre-launch QA point 28 — omit for a full refund (backward compatible default); pass a smaller positive integer for a partial monetary refund (see resolveRefundAmount's own doc comment for why this never touches redeemable balance)
  * @returns {Promise<{ id: string, status: string, balance_cents: number|null, refunded_amount_cents: number|null, refunded_at: string|null, refund_lock: string|null }>}
  */
-export async function executeRefund(instanceId, { actorId, actorType, partnerId, reason, amountCents }) {
+export async function executeRefund(instanceId, { actorId, actorType, partnerId, reason, amountCents, serviceFeeRefundCents = 0, retainedServiceFeeCents = null }) {
   const instance = await getInstanceForRefund(instanceId);
   if (!instance) throw serviceError('not_found', 'Gift instance not found', 404);
 
@@ -355,13 +384,17 @@ export async function executeRefund(instanceId, { actorId, actorType, partnerId,
   }
 
   const refundAmount = resolveRefundAmount(instance, amountCents);
+  const serviceFee = Math.max(0, Number(serviceFeeRefundCents) || 0);
 
   // The partial unique index allows one open attempt per Gift, which settles two refunds started at once.
-  const { data: attempt, error: attemptErr } = await supabaseAdmin
-    .from('gift_refund_attempts')
-    .insert({ gift_instance_id: instanceId, amount_cents: refundAmount, status: REFUND_ATTEMPT_STATUS.PENDING, actor_id: actorId ?? null, actor_type: actorType ?? null, reason: reason ?? null })
-    .select('*')
-    .single();
+  const base = { gift_instance_id: instanceId, amount_cents: refundAmount + serviceFee, status: REFUND_ATTEMPT_STATUS.PENDING, actor_id: actorId ?? null, actor_type: actorType ?? null, reason: reason ?? null };
+  const feeColumns = { service_fee_cents: serviceFee, retained_service_fee_cents: retainedServiceFeeCents };
+  let { data: attempt, error: attemptErr } = await supabaseAdmin.from('gift_refund_attempts').insert({ ...base, ...feeColumns }).select('*').single();
+  if (attemptErr && MISSING_COLUMN.includes(attemptErr.code)) {
+    // Migration 246 not applied yet: a refund that returns the Gift service fee needs its column, a Gift-value-only refund does not.
+    if (serviceFee > 0) throw serviceError('refund_unavailable', 'Refunds that include the Gift service fee need migration 246.', 503);
+    ({ data: attempt, error: attemptErr } = await supabaseAdmin.from('gift_refund_attempts').insert(base).select('*').single());
+  }
   if (attemptErr) {
     if (attemptErr.code === '23505') throw serviceError('invalid_transition', 'A refund for this Gift is already pending or failed. Resolve that one first.', 409);
     throw attemptErr;
@@ -519,4 +552,43 @@ export async function releaseRefundLock(instanceId, { actorId, reason }) {
 
   await logRefundAudit(instance, AUDIT_ACTION.REFUND_LOCK_RELEASED, attempt ?? { id: null, amount_cents: null }, { actorId, actorType: ACTOR_TYPE.ADMIN, reason: reason.trim() });
   return released;
+}
+
+/**
+ * Refund & Resend spec: an unknown or delayed Mollie status keeps the Gift blocked and is reconciled. Called when Sale Detail is opened
+ * for a refund that has been pending for a while. Never throws: the page still opens when Mollie cannot be reached.
+ * @returns {Promise<boolean>} true when a reconcile ran (the caller reads again)
+ */
+export async function reconcileIfStale(instance, refundAttempts = [], now = Date.now()) {
+  if (instance?.refund_lock !== REFUND_LOCK.PENDING) return false;
+  const open = refundAttempts.find((a) => a.status === REFUND_ATTEMPT_STATUS.PENDING);
+  if (!open || now - new Date(open.created_at).getTime() < STALE_ATTEMPT_MS) return false;
+  try {
+    await reconcileRefund(instance.id);
+  } catch (err) {
+    console.error('[lg.refund] reconcile on read failed (the refund stays pending):', err.message);
+  }
+  return true;
+}
+
+/** Sweep for refunds still pending after a few minutes (runs with the five-minute scheduled-delivery trigger). */
+export async function reconcileStaleRefunds({ limit = 50 } = {}) {
+  const cutoff = new Date(Date.now() - STALE_ATTEMPT_MS).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from('gift_instances')
+    .select('id')
+    .eq('refund_lock', REFUND_LOCK.PENDING)
+    .lte('refund_locked_at', cutoff)
+    .limit(limit);
+  if (error) throw error;
+  let reconciled = 0;
+  for (const { id } of data ?? []) {
+    try {
+      await reconcileRefund(id);
+      reconciled += 1;
+    } catch (err) {
+      console.error('[lg.refund] reconcile sweep failed for', id, err.message);
+    }
+  }
+  return { checked: data?.length ?? 0, reconciled };
 }

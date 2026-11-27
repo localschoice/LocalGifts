@@ -3,7 +3,6 @@
 import { giftTitle } from '@/lib/giftTitle';
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Coins, Copy, Check, History, Wallet } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentLocation } from '@/hooks/useLocations';
 import { SaleDeliverySection } from '@/components/business/DeliveryRequests';
+import { SaleActions } from '@/components/business/SaleActions';
 import { useSaleDetail } from '@/hooks/useSales';
 import { saleGiftStatus, money } from '@/lib/constants/sales';
 import { GIFT_TYPE } from '@/lib/constants/gifts';
@@ -98,7 +98,6 @@ export default function SaleDetailPage() {
     : (giftTitle(sale.gift, locale) || t('sales.saleDetailTitle', 'Sale detail'));
   const card = fromIssuedVoucher(sale.voucher, locale);
   const typeLabel = voucherCopy(locale)(sale.type === GIFT_TYPE.VALUE ? 'preview.value_type' : 'preview.offer_type');
-  const { can_resend: canResend, can_refund: canRefund, refund_unavailable: refundUnavailable } = sale.actions ?? {};
   const recipient = sale.recipient_name || sale.recipient_email;
   // A Gift that is used up or refunded has no validity left to report.
   const validUntil = ['REDEEMED', 'REFUNDED'].includes(sale.voucher?.status) ? null : cardDate(sale.expires_at);
@@ -177,30 +176,10 @@ export default function SaleDetailPage() {
           <motion.p variants={fadeUp} className="text-xs text-muted-foreground">{t('sales.detail.deliveryFailedHint', 'The email with this Gift could not be delivered. The Gift itself stays valid.')}</motion.p>
         )}
 
-        {(canResend || canRefund) && (
-          <motion.div variants={fadeUp} className="flex flex-col gap-2 min-[400px]:flex-row" data-testid="sale-actions">
-            {canResend && (
-              <Button className="h-auto min-h-10 min-w-0 flex-1 whitespace-normal py-2" render={<Link href={`/business/sales/${sale.id}/delivery`} />} nativeButton={false}>
-                {t('sales.detail.resendGift', 'Resend Gift')}
-              </Button>
-            )}
-            {canRefund && (
-              <Button
-                variant="outline"
-                className="h-auto min-h-10 min-w-0 flex-1 whitespace-normal border-destructive py-2 text-destructive hover:bg-destructive/10"
-                render={<Link href={`/business/sales/${sale.id}/refund`} />}
-                nativeButton={false}
-              >
-                {t('sales.detail.refundGift', 'Refund Gift')}
-              </Button>
-            )}
-          </motion.div>
-        )}
-        {refundUnavailable && (
-          <motion.p variants={fadeUp} className="text-xs text-muted-foreground" data-testid="refund-unavailable">
-            {t(`sales.refundUnavailable.${refundUnavailable}`, t('sales.refundUnavailable.other', 'This Gift cannot be refunded.'))}
-          </motion.p>
-        )}
+        {/* Refund & Resend spec (26 Nov 2026): both buttons always in place, disabled ones grey with their reason beneath. */}
+        <motion.div variants={fadeUp} className="flex flex-col gap-2">
+          <SaleActions sale={sale} locationId={locationId} />
+        </motion.div>
 
         <motion.div variants={fadeUp}>
           <Button variant="outline" onClick={copySecureLink} className="h-auto min-h-10 w-full whitespace-normal py-2">

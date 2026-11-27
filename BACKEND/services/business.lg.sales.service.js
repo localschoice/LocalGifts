@@ -70,13 +70,16 @@
  * custom picker) are a frontend/later concern, not built here.
  */
 
+import { randomUUID } from 'node:crypto';
 import supabaseAdmin from '../config/supabaseAdmin.js';
-import { DELIVERY_CORRECTABLE_STATUSES, GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
+import { GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
 import { AUDIT_ACTION, ENTITY_TYPE } from '../constants/auditEvents.js';
-import { REFUND_ATTEMPT_STATUS, VOUCHER_STATUS } from '../constants/voucher.js';
+import { REFUND_ATTEMPT_STATUS } from '../constants/voucher.js';
 import { correctDelivery } from './lg.delivery.service.js';
 import { deriveDeliveryStatus } from './lg.deliveryStatus.js';
-import { checkRefundEligibility } from './lg.refund.service.js';
+import { checkRefundEligibility, reconcileIfStale } from './lg.refund.service.js';
+import { evaluateSaleActions, RESEND_COOLDOWN_MS, SALE_ACTION_REASON } from './lg.saleActions.service.js';
+import { logAuditEvent } from './audit.service.js';
 import { getCanonicalLgFinancialOverview } from './lg.financial.service.js';
 import { buildSaleJourney, resolveRedemptionStatus, summarizeRefund } from './lg.saleJourney.js';
 import { buildVoucherPayload, getVoucherSource } from './lg.voucher.service.js';
@@ -189,7 +192,7 @@ const SALE_DETAIL_FIELDS = `
   value_cents, balance_cents, price_paid_cents, expires_at,
   refunded_amount_cents, refunded_at, created_at, location_id,
   gift:gifts(title_nl, title_en),
-  payment:payments!gift_instances_payment_id_fkey(mollie_payment_id, paid_at)
+  payment:payments!gift_instances_payment_id_fkey(mollie_payment_id, paid_at, status, checkout_intent_id)
 `;
 
 /** The response is this list, not the row: a column added to the select later does not reach the business by accident. */
@@ -200,6 +203,7 @@ const SALE_RESPONSE_FIELDS = [
 
 const JOURNEY_AUDIT_ACTIONS = [
   AUDIT_ACTION.REFUND_ISSUED, AUDIT_ACTION.REFUND_FAILED, AUDIT_ACTION.GIFT_EMAIL_DELIVERED, AUDIT_ACTION.GIFT_EMAIL_FAILED,
+  AUDIT_ACTION.GIFT_RESEND_STARTED, AUDIT_ACTION.GIFT_RESENT, AUDIT_ACTION.GIFT_RESEND_FAILED,
 ];
 
 const rowsOf = (query) => query.then((r) => {
@@ -215,20 +219,77 @@ function saleDeliveryStatus(instance, audit) {
   return status === 'accepted_by_email_provider' && delivered ? 'delivered' : status;
 }
 
+/** The amounts stored with the order (Gift service, video, payment costs). Null for a Gift without a checkout intent. */
+async function readCheckoutAmounts(intentId) {
+  if (!intentId) return null;
+  const { data, error } = await supabaseAdmin
+    .from('lg_checkout_intents')
+    .select('amount_cents, service_fee_cents, video_fee_cents, payment_fee_cents')
+    .eq('id', intentId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ?? null;
+}
+
+/** When the last business resend started. Migration 246 adds the column; until then the journey's own start events tell. */
+async function readLastResendAt(instanceId, audit) {
+  const { data, error } = await supabaseAdmin.from('gift_instances').select('resend_requested_at').eq('id', instanceId).maybeSingle();
+  const fromColumn = error ? null : (data?.resend_requested_at ?? null);
+  const fromJourney = audit.filter((a) => a.action === AUDIT_ACTION.GIFT_RESEND_STARTED).map((a) => a.created_at).sort().at(-1) ?? null;
+  if (!fromColumn) return fromJourney;
+  if (!fromJourney) return fromColumn;
+  return new Date(fromColumn) > new Date(fromJourney) ? fromColumn : fromJourney;
+}
+
 /**
- * What this viewer can really do with this Gift right now, so the page shows only actions that will work. Mirrors the two controllers' role
- * rules and correctDelivery's own checks; those stay the enforcement.
+ * Everything the Sale Detail and the two actions read for one Gift of this location. Null when the Gift is not this location's.
+ * Pre-launch 50-point check #26: each read unwraps inside its own promise, so a failed read throws here and is never an empty history.
  */
-function saleActions(instance, voucher, eligibility, { role, refundPermission }) {
-  const mayResend = role === 'owner' || role === 'manager';
-  const mayRefund = role === 'owner' || (role === 'manager' && !!refundPermission);
-  const usable = voucher.status === VOUCHER_STATUS.ACTIVE || voucher.status === VOUCHER_STATUS.PARTIALLY_REDEEMED;
-  return {
-    can_resend: mayResend && usable && !!instance.is_gift && !!instance.recipient_email && DELIVERY_CORRECTABLE_STATUSES.includes(instance.status),
-    can_refund: mayRefund && eligibility.eligible,
-    // Why a viewer who may refund cannot refund this one. Null when the refund panel already says it, or the viewer has no refund rights.
-    refund_unavailable: mayRefund && !eligibility.eligible && !['refund_open', 'refunded'].includes(eligibility.code) ? eligibility.code : null,
-  };
+export async function readSaleRecords(instanceId, locationId) {
+  const { data: instance, error } = await supabaseAdmin
+    .from('gift_instances')
+    .select(SALE_DETAIL_FIELDS)
+    .eq('id', instanceId)
+    .eq('location_id', locationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!instance) return null;
+
+  const [redemptions, deliveryAttempts, refundAttempts, audit, voucherSource, eligibility, intent] = await Promise.all([
+    rowsOf(supabaseAdmin
+      .from('gift_redemptions')
+      .select('id, amount_cents, balance_before_cents, balance_after_cents, result, reject_reason, device, redeemed_at')
+      .eq('gift_instance_id', instanceId)
+      .order('redeemed_at', { ascending: false })),
+    rowsOf(supabaseAdmin
+      .from('gift_delivery_attempts')
+      .select('id, status, created_at')
+      .eq('gift_instance_id', instanceId)
+      .order('created_at', { ascending: false })),
+    rowsOf(supabaseAdmin
+      .from('gift_refund_attempts')
+      .select('*')
+      .eq('gift_instance_id', instanceId)
+      .order('created_at', { ascending: false })),
+    rowsOf(supabaseAdmin
+      .from('audit_events')
+      .select('action, reason, metadata, created_at')
+      .eq('entity_type', ENTITY_TYPE.GIFT_INSTANCE)
+      .eq('entity_id', instanceId)
+      .in('action', JOURNEY_AUDIT_ACTIONS)),
+    getVoucherSource(instanceId),
+    checkRefundEligibility({ ...instance }),
+    readCheckoutAmounts(instance.payment?.checkout_intent_id),
+  ]);
+  const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: false });
+  const lastResendAt = await readLastResendAt(instanceId, audit);
+  return { instance, redemptions, deliveryAttempts, refundAttempts, audit, voucher, eligibility, intent, lastResendAt };
+}
+
+/** The Refund & Resend evaluation (services/lg.saleActions.service.js) for these records and this viewer. */
+export function actionsFor(records, viewer = {}, now = new Date()) {
+  const { instance, voucher, redemptions, audit, intent, lastResendAt } = records;
+  return evaluateSaleActions({ instance, voucherStatus: voucher.status, redemptions, audit, intent, viewer, lastResendAt, now });
 }
 
 /**
@@ -239,7 +300,7 @@ function saleActions(instance, voucher, eligibility, { role, refundPermission })
  *   - `voucher`: the card as a non-holder sees it, from buildVoucherPayload. No Gift-code or QR, ever, and no gift_id for an older Gift
  *     whose id is its code. Same rule as the sender's view.
  *   - `timeline`, `refund`, `redemption_status`, `delivery_status`: lg.saleJourney.js. Delivery, redemption and refund stay three facts.
- *   - `actions`: see saleActions.
+ *   - `actions`: services/lg.saleActions.service.js, the same evaluation the resend and refund endpoints run again before acting.
  *
  * What it does not get: the private Gift message, the recipient's phone number, the raw delivery error, provider ids, or (below Owner/Manager,
  * who correct delivery) the recipient's email address.
@@ -255,44 +316,13 @@ function saleActions(instance, voucher, eligibility, { role, refundPermission })
  * @param {{role: string, refundPermission?: boolean}} viewer - from req.partner
  */
 export async function getSaleDetailForLocation(instanceId, locationId, viewer = {}) {
-  const { data: instance, error } = await supabaseAdmin
-    .from('gift_instances')
-    .select(SALE_DETAIL_FIELDS)
-    .eq('id', instanceId)
-    .eq('location_id', locationId)
-    .maybeSingle();
+  let records = await readSaleRecords(instanceId, locationId);
+  if (!records) return null;
 
-  if (error) throw error;
-  if (!instance) return null;
+  // A refund whose outcome is still unknown after a few minutes is asked about again when someone looks at it.
+  if (await reconcileIfStale(records.instance, records.refundAttempts)) records = await readSaleRecords(instanceId, locationId);
 
-  // Pre-launch 50-point check #26: each read unwraps inside its own promise, so a failed read throws here and is never an empty history.
-  const [redemptions, deliveryAttempts, refundAttempts, audit, voucherSource, eligibility] = await Promise.all([
-    rowsOf(supabaseAdmin
-      .from('gift_redemptions')
-      .select('id, amount_cents, balance_before_cents, balance_after_cents, result, reject_reason, device, redeemed_at')
-      .eq('gift_instance_id', instanceId)
-      .order('redeemed_at', { ascending: false })),
-    rowsOf(supabaseAdmin
-      .from('gift_delivery_attempts')
-      .select('id, status, created_at')
-      .eq('gift_instance_id', instanceId)
-      .order('created_at', { ascending: false })),
-    rowsOf(supabaseAdmin
-      .from('gift_refund_attempts')
-      .select('id, amount_cents, status, reason, resolved_by, created_at, resolved_at')
-      .eq('gift_instance_id', instanceId)
-      .order('created_at', { ascending: false })),
-    rowsOf(supabaseAdmin
-      .from('audit_events')
-      .select('action, reason, metadata, created_at')
-      .eq('entity_type', ENTITY_TYPE.GIFT_INSTANCE)
-      .eq('entity_id', instanceId)
-      .in('action', JOURNEY_AUDIT_ACTIONS)),
-    getVoucherSource(instanceId),
-    checkRefundEligibility({ ...instance }),
-  ]);
-
-  const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: false });
+  const { instance, redemptions, deliveryAttempts, refundAttempts, audit, voucher, eligibility } = records;
   const isValue = instance.type === 'value';
   const mayCorrectDelivery = viewer.role === 'owner' || viewer.role === 'manager';
 
@@ -310,7 +340,7 @@ export async function getSaleDetailForLocation(instanceId, locationId, viewer = 
     redemption_status: resolveRedemptionStatus(instance, redemptions),
     delivery_status: saleDeliveryStatus(instance, audit),
     refund_eligible: eligibility.eligible,
-    actions: saleActions(instance, voucher, eligibility, viewer),
+    actions: actionsFor(records, viewer),
   };
 }
 
@@ -335,4 +365,78 @@ export async function correctDeliveryForLocation(instanceId, locationId, actor, 
     actorId: actor.actorId,
     actorType: actor.actorType,
   });
+}
+
+// ─── Resend (Refund & Resend spec, 26 Nov 2026) ─────────────────────────────
+
+/** HTTP status per reason a resend or refund is refused. */
+export function refusalStatus(code) {
+  if (code === SALE_ACTION_REASON.NOT_AUTHORISED) return 403;
+  if (code === SALE_ACTION_REASON.COOLDOWN) return 429;
+  return 409;
+}
+
+function refused(code, message) {
+  const e = serviceError(code, message, refusalStatus(code));
+  e.reason = code;
+  return e;
+}
+
+/**
+ * Takes the five-minute cooldown with a compare-and-set on resend_requested_at, so of two requests at the same moment one sends.
+ * @returns {Promise<boolean|null>} true = this caller may send, false = another one just did, null = column not there yet (migration 246)
+ */
+async function claimResendSlot(instanceId, now) {
+  const { data: current, error: readErr } = await supabaseAdmin.from('gift_instances').select('resend_requested_at').eq('id', instanceId).maybeSingle();
+  if (readErr) return null;
+  const previous = current?.resend_requested_at ?? null;
+  if (previous && now.getTime() - new Date(previous).getTime() < RESEND_COOLDOWN_MS) return false;
+  let claim = supabaseAdmin.from('gift_instances').update({ resend_requested_at: now.toISOString() }).eq('id', instanceId);
+  claim = previous ? claim.eq('resend_requested_at', previous) : claim.is('resend_requested_at', null);
+  const { data, error } = await claim.select('id').maybeSingle();
+  if (error) return null;
+  return !!data;
+}
+
+/**
+ * "Cadeau opnieuw versturen": the same Gift email, to the original recipient, through the original channel. The Gift itself (ID, code/QR,
+ * owner, balance, expiry, card, message, video, Reveal) is not touched, and nothing is charged. Start and outcome go into the Gift Journey.
+ *
+ * @param {string} instanceId
+ * @param {string} locationId - from the route; the Gift must belong to it
+ * @param {{role: string, refundPermission?: boolean}} viewer
+ * @param {{actorId: string, actorType: string, partnerId: string}} actor
+ * @returns {Promise<{status: 'resent', resent_at: string}>}
+ */
+export async function resendGiftForLocation(instanceId, locationId, viewer, actor, now = new Date()) {
+  const records = await readSaleRecords(instanceId, locationId);
+  if (!records) throw serviceError('not_found', 'Gift instance not found', 404);
+
+  const actions = actionsFor(records, viewer, now);
+  if (!actions.can_resend) throw refused(actions.resend_unavailable, 'This Gift cannot be resent right now.');
+
+  const claimed = await claimResendSlot(instanceId, now);
+  if (claimed === false) throw refused(SALE_ACTION_REASON.COOLDOWN, 'This Gift was resent less than five minutes ago.');
+
+  const resendId = randomUUID();
+  const audit = (action, metadata = {}) => logAuditEvent({
+    partnerId: actor.partnerId,
+    entityType: ENTITY_TYPE.GIFT_INSTANCE,
+    entityId: instanceId,
+    action,
+    actorId: actor.actorId,
+    actorType: actor.actorType,
+    metadata: { resend_id: resendId, ...metadata },
+  });
+
+  await audit(AUDIT_ACTION.GIFT_RESEND_STARTED);
+  try {
+    const sent = await correctDelivery(instanceId, { actorId: actor.actorId, actorType: actor.actorType, partnerId: actor.partnerId, resendOnly: true });
+    await audit(AUDIT_ACTION.GIFT_RESENT, { delivery_attempt_id: sent.delivery_attempt_id ?? null });
+    return { status: 'resent', resent_at: new Date().toISOString() };
+  } catch (err) {
+    await audit(AUDIT_ACTION.GIFT_RESEND_FAILED, { delivery_attempt_id: err.deliveryAttemptId ?? null });
+    if (err.status && err.code !== 'delivery_failed') throw err;
+    throw serviceError('resend_failed', 'The Gift could not be resent.', 502);
+  }
 }

@@ -104,7 +104,7 @@ export function GiveMatchWhy({ match, locale, t, compact = false }) {
 }
 
 /** #72 (24 Nov 2026): the occasion results show the same V5 sentence subtly - a small red check and the sentence, no box and no chips. */
-export function GiveMatchLine({ match, locale }) {
+function GiveMatchLine({ match, locale }) {
   if (!match?.sentence) return null;
   return (
     <p className="flex items-start gap-1.5 text-[13px] leading-snug text-navy/80" data-testid="give3-why-line" data-rule={match.rule_id ?? undefined}>
@@ -115,7 +115,7 @@ export function GiveMatchLine({ match, locale }) {
 }
 
 /** #67: exactly one badge at the top-left of the image: "Perfect match" (2+ strong verified reasons) or "Found for you". */
-export function GiveMatchBadge({ match, t, reduce, small = false }) {
+function GiveMatchBadge({ match, t, reduce }) {
   const perfect = match?.badge === 'perfect';
   return (
     <motion.span
@@ -124,10 +124,10 @@ export function GiveMatchBadge({ match, t, reduce, small = false }) {
       initial={reduce ? false : { scale: 0.5, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={reduce ? { duration: 0 } : { scale: { ...SPRING_POP, delay: 0.25 }, opacity: { duration: 0.2, delay: 0.25 } }}
-      className={`absolute z-10 inline-flex items-center gap-1 rounded-full font-bold shadow ${small ? 'pointer-events-none left-2 top-2 max-w-[calc(100%-3rem)] rounded-xl px-2 py-0.5 text-[11px] leading-[1.2]' : 'left-3 top-3 px-3 py-1 text-xs'} ${perfect ? 'bg-primary text-primary-foreground ring-2 ring-white' : 'bg-white text-navy'}`}
+      className={`absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold shadow ${perfect ? 'bg-primary text-primary-foreground ring-2 ring-white' : 'bg-white text-navy'}`}
     >
       {perfect ? <Heart className="size-3.5 shrink-0 fill-current" aria-hidden="true" /> : <GiftIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
-      <span className={small ? '' : 'truncate'}>{perfect ? t('give3.why.perfect', 'Perfect match') : t('give3.why.found', 'Found for you')}</span>
+      <span className="truncate">{perfect ? t('give3.why.perfect', 'Perfect match') : t('give3.why.found', 'Found for you')}</span>
     </motion.span>
   );
 }

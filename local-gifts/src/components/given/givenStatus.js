@@ -4,6 +4,8 @@
  * Scheduled / Sending / Accepted by email provider / Delivery failed / Cancelled / Gift opened). The money outcomes (Used / Expired /
  * Refunded) are not delivery statuses and keep their own badges. `t` (optional) translates the label; without it the English text is used.
  */
+import { closedKindOfInstance } from '@/lib/voucher/closedStatus';
+
 const DELIVERY_BADGES = {
   ready_to_share: { label: 'Ready to share', className: 'bg-emerald-100 text-emerald-800' },
   scheduled: { label: 'Scheduled', className: 'bg-orange-100 text-orange-800' },
@@ -21,12 +23,15 @@ const MONEY_BADGES = {
   refunded: { label: 'Refunded', className: 'bg-rose-100 text-rose-800' },
   // ONE MASTER 13 Nov §10: partly spent Value is its own state, not "Sent" and not "Used".
   partially_redeemed: { label: 'Partly used', className: 'bg-amber-100 text-amber-900' },
+  // 27 Nov 2026 (client item 2): a voucher cancelled by LocalGifts (was shown as the raw word "cancelled").
+  cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground', key: 'mygifts.badge.cancelled' },
 };
 
 export function givenStatusBadge(item, t) {
   const tr = (key, fallback) => (t ? t(key, fallback) : fallback);
-  const money = MONEY_BADGES[item.status];
-  if (money) return { label: tr(`given.status.${item.status}`, money.label), className: money.className };
+  const status = closedKindOfInstance(item) === 'expired' ? 'expired' : item.status; // a passed validity date reads Expired right away
+  const money = MONEY_BADGES[status];
+  if (money) return { label: tr(money.key ?? `given.status.${status}`, money.label), className: money.className };
   // `schedule_cancelled_at` is the one place "Cancelled" is derived from for older payloads: `status` itself never changes on cancel.
   const key = item.delivery_status ?? (item.status === 'scheduled' && item.schedule_cancelled_at ? 'cancelled' : null);
   const delivery = key ? DELIVERY_BADGES[key] : null;

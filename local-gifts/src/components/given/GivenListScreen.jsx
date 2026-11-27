@@ -46,6 +46,7 @@ import { formatEuro, formatShortDate } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { givenStatusBadge } from './givenStatus';
 import { SendCountdown } from './SendCountdown';
+import { closedKindOfInstance } from '@/lib/voucher/closedStatus';
 import { useLocalization } from '@/providers/LocalizationProvider';
 
 export function GivenListScreen({ tab }) {
@@ -115,10 +116,13 @@ function GivenListCard({ item }) {
   const title = isOffer ? offerTitle : t('mygifts.value_title', '{amount} Gift Credit').replace('{amount}', formatEuro(item.value_cents ?? item.price_paid_cents));
   const badge = givenStatusBadge(item, t);
   const imageUrl = resolveGiftImageUrl({ type: item.type, value_cents: item.value_cents, image_url: item.gift?.image_url });
+  const closed = closedKindOfInstance(item); // 27 Nov 2026: expired / cancelled / refunded vouchers in grey
 
   return (
     <Link
       href={`/given/${item.id}`}
+      data-testid="given-card"
+      data-voucher-closed={closed ?? undefined}
       className="relative flex gap-3 overflow-hidden rounded-2xl bg-background p-2.5 shadow-sm ring-1 ring-black/5 transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
       {item.status === 'scheduled' && !item.schedule_cancelled_at && item.scheduled_at && (
@@ -126,8 +130,8 @@ function GivenListCard({ item }) {
       )}
       <div className="relative min-h-24 w-24 shrink-0 self-stretch overflow-hidden rounded-xl bg-muted">
         {isVoucherGift(item) ? (
-          <VoucherFill gift={item} businessName={item.location?.name} />
-        ) : imageUrl && <Image src={imageUrl} alt={title} fill sizes="96px" className="object-cover" unoptimized />}
+          <VoucherFill gift={item} businessName={item.location?.name} className={closed ? 'grayscale' : ''} />
+        ) : imageUrl && <Image src={imageUrl} alt={title} fill sizes="96px" className={`object-cover ${closed ? 'grayscale' : ''}`} unoptimized />}
       </div>
       <div className="min-w-0 flex-1 space-y-0.5 py-0.5 pr-14">
         <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.className}`} data-testid="given-status">{badge.label}</span>

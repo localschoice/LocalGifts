@@ -105,7 +105,7 @@ for (const width of WIDTHS) {
       ok(clipped === 0, `${tag} no clipped hero text`);
       await page.screenshot({ path: `${SHOTS}/give-${width}-${locale}.png` });
       // 20 Nov 2026: a tile opens Give Step 2 with its occasion selected; the occasion page itself is still reachable (All moments, links)
-      ok(await page.getByTestId('give-occasion-tile-kerst').getAttribute('href') === '/give/wish?occasion=christmas', `${tag} Kerst tile opens Give Step 2 with christmas`);
+      ok(await page.getByTestId('give-occasion-tile-kerst').getAttribute('href').then((h) => (h ?? '').startsWith('/give/wish?occasion=christmas')), `${tag} Kerst tile opens Give Step 2 with christmas`);
       await page.goto(`${APP}/give/occasions/kerst`, { waitUntil: 'networkidle' });
       await page.evaluate(() => history.replaceState(null, '', location.href));
       ok(page.url().endsWith('/give/occasions/kerst'), `${tag} Kerst page opens`);

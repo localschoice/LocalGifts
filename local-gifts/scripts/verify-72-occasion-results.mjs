@@ -1,7 +1,8 @@
-// #72 (client 24 Nov 2026): Give occasion-based results. Give Home occasion -> Step 2 with the occasion preselected (Step 1 skipped) ->
-// results in the Discover results layout (occasion title row + hero, Discover category tiles, Location / Filters / Sort pills,
-// "Beschikbaar voor jou" + "Alles bekijken", 2-column Discover GiftCards with type chip + price), the existing match badges and a subtle
-// red-check explanation; category + sort work on the matches; regular Give unchanged. Every API call is mocked in the browser.   APP=http://localhost:3100 node scripts/verify-72-occasion-results.mjs
+// #72 + Give results refinement (client 27 Nov 2026): Give Home occasion -> Step 2 with the occasion preselected (Step 1 skipped) -> the
+// ORIGINAL Give results layout (stepper, full-width Give result cards, category tabs, explore) with the occasion banner below the stepper,
+// no selection chips, no in-content back arrow / title row, "Beschikbaar voor jou (N)" with the real total, "Wijzig je keuzes" on every
+// width; the banner + count follow choices changed under "Wijzig je keuzes" (other occasion = its banner, no image = fallback, no
+// occasion = no banner). Regular Give unchanged. Every API call is mocked in the browser.   APP=http://localhost:3100 node scripts/verify-72-occasion-results.mjs
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -12,11 +13,11 @@ let pass = 0; let fail = 0; const fails = [];
 const ok = (c, m) => { if (c) pass += 1; else { fail += 1; fails.push(m); } };
 
 const o = (key, nl, en) => ({ key, label_nl: nl, label_en: en, icon_key: null });
-const mom = (key, nl, en, occ = []) => ({ key, code: key, label_nl: nl, label_en: en, icon_key: null, is_self: false, wishes: { primary: [], secondary: [] }, occasion_keys: occ, refinement_keys: [] });
+const mom = (key, nl, en, occ = []) => ({ key, code: key, label_nl: nl, label_en: en, icon_key: null, is_self: false, wishes: { primary: [], secondary: [] }, occasion_keys: occ, refinement_keys: occ });
 const TAX = {
   taxonomyVersion: '2026-11-24T00:00:00.000Z',
-  moments: [mom('holidays', 'Feestdagen', 'Holidays', ['christmas']), mom('just_because', 'Zomaar', 'Just Because')],
-  occasions: [o('christmas', 'Kerst', 'Christmas')],
+  moments: [mom('holidays', 'Feestdagen', 'Holidays', ['christmas']), mom('birthday', 'Verjaardag', 'Birthday', ['birthday']), mom('just_because', 'Zomaar', 'Just Because')],
+  occasions: [o('christmas', 'Kerst', 'Christmas'), o('birthday', 'Verjaardag', 'Birthday')],
   preferences: [{ ...o('all', 'Alles', 'Everything'), is_all: true }, { ...o('food', 'Eten & drinken', 'Food & Drink'), is_all: false }, { ...o('together', 'Samen genieten', 'Enjoy Together'), is_all: false }],
   goals: [], wish_categories: [], wishes: [], relationships: [], participant_options: [], refinement_groups: [], limits: { max_explicit_wishes: 5 },
   step2: { who: [o('for_two', 'Voor twee', 'For Two')], offer_groups: [], cuisines: [], diets: [], environment: [], accessibility: [], facilities: [], services: [], interest_offer_groups: {} },
@@ -42,6 +43,9 @@ const RESULTS = {
   top3_by_category: [catRow('eat_drink', 'Eten & Drinken', 'Eat & Drink', [G1]), catRow('services_care', 'Diensten & Zorg', 'Services & Care', [G2])],
   above_budget_alternative: null, empty_state_code: null, empty_state_actions: [], echo: {}, versions: {},
 };
+// total_matches follows the selected occasion, so a changed choice must change the number in the heading
+const TOTAL_FOR = { christmas: 12, birthday: 5 }; const TOTAL_NONE = 7;
+const PAGE_BDAY = { key: 'verjaardag', title: { nl: 'Verjaardagscadeaus', en: 'Birthday gifts' }, banner_title: { nl: 'Verjaardag', en: 'Birthday' }, banner_text: { nl: 'Verras iemand met een cadeau dat echt past.', en: 'Surprise someone with a gift that truly fits.' }, banner_image_url: null, countdown_days: null, gifts: [], categories: [] };
 const PAGE = { key: 'kerst', title: { nl: 'Kerstcadeaus', en: 'Christmas gifts' }, banner_title: { nl: 'Kerst', en: 'Christmas' }, banner_text: { nl: 'Verras iemand met een bijzonder cadeau voor kerst.', en: 'Surprise someone with a special gift for Christmas.' }, banner_image_url: '/give-home/banner-kerst.jpg', countdown_days: 31, gifts: [], categories: [] };
 const BUDGET = { minCents: 5001, maxCents: 10000, bandKey: '50_100' };
 
@@ -60,8 +64,9 @@ async function open({ width, locale, give = null }) {
     if (req.method() === 'OPTIONS') return json({});
     const p = url.pathname;
     if (p === '/api/lg/give/taxonomy3') return json(TAX);
-    if (p === '/api/lg/give/match3') { seen.match.push(Object.fromEntries(url.searchParams)); return json(RESULTS); }
+    if (p === '/api/lg/give/match3') { const qp = Object.fromEntries(url.searchParams); seen.match.push(qp); return json({ ...RESULTS, total_matches: TOTAL_FOR[qp.occasion] ?? TOTAL_NONE }); }
     if (p === '/api/lg/occasion-pages/kerst') return json({ occasion: PAGE, gifts: [] }); // the real API shape
+    if (p === '/api/lg/occasion-pages/verjaardag') return json({ occasion: PAGE_BDAY, gifts: [] });
     if (p.startsWith('/api/lg/cms')) return json({});
     if (p === '/api/categories') return json(CATS);
     if (p === '/api/business/me') return json({}, 401);
@@ -96,66 +101,79 @@ for (const locale of ['nl', 'en']) {
       ok((await store(page)).occasionPage == null, `${tag} a mismatching page key is ignored`);
       await ctx.close();
     }
-    // 2. results in the occasion layout
+    // 2. results: the original Give layout + the occasion banner
     {
       const { ctx, page, errs } = await open({ width, locale, give: { momentKey: 'holidays', occasionKey: 'christmas', occasionPage: 'kerst', budget: BUDGET, preferenceKeys: ['food', 'together'] } });
       await page.goto(`${APP}/give/review`, { waitUntil: 'networkidle' });
       await page.locator('[data-gift-id=g-1]').first().waitFor({ timeout: 20000 });
       await page.getByTestId('give3-occasion-hero').waitFor({ timeout: 10000 }).catch(() => {});
-      ok(await page.getByTestId('give3-occasion-hero').count() === 1, `${tag} occasion hero shown`);
-      ok((await page.getByTestId('occasion-title').innerText()).trim() === PAGE.title[locale], `${tag} title "${PAGE.title[locale]}"`);
+      const avail = locale === 'nl' ? 'Beschikbaar voor jou' : 'Available for you';
+      // structure: stepper, then the banner, then the results heading
+      const stepper = page.locator('nav[aria-label="Give flow progress"]');
+      ok(await stepper.count() === 1, `${tag} original Give stepper shown`);
+      ok(await page.getByTestId('give3-occasion-hero').count() === 1, `${tag} occasion banner shown`);
+      const sb = await stepper.boundingBox(); const hb = await page.getByTestId('give3-occasion-hero').boundingBox(); const hd = await page.getByTestId('give3-heading').boundingBox();
+      ok(sb && hb && hd && sb.y + sb.height <= hb.y + 1 && hb.y + hb.height <= hd.y + 1, `${tag} order: stepper > banner > results heading`);
       const banner = await page.getByTestId('occasion-banner').innerText();
-      ok(banner.includes(PAGE.banner_title[locale]) && banner.includes(PAGE.banner_text[locale]), `${tag} hero text is live HTML from the occasion page`);
-      ok(await page.getByTestId('occasion-banner').getAttribute('data-has-image') === 'true', `${tag} hero image`);
-      ok((await page.getByTestId('give3-heading').innerText()).trim() === (locale === 'nl' ? 'Beschikbaar voor jou' : 'Available for you'), `${tag} "${locale === 'nl' ? 'Beschikbaar voor jou' : 'Available for you'}"`);
+      ok(banner.includes(PAGE.banner_title[locale]) && banner.includes(PAGE.banner_text[locale]), `${tag} banner text is live HTML from the occasion page`);
+      ok(await page.getByTestId('occasion-banner').getAttribute('data-has-image') === 'true', `${tag} banner image + overlay`);
+      ok(await page.getByTestId('occasion-title').count() === 0 && await page.getByTestId('occasion-back').count() === 0, `${tag} no in-content title row / back arrow`);
+      // heading with the real total
+      ok((await page.getByTestId('give3-heading').innerText()).trim() === `${avail} (12)`, `${tag} "${avail} (12)" ("${(await page.getByTestId('give3-heading').innerText()).trim()}")`);
+      ok(await page.getByTestId('give3-heading').getAttribute('data-mode') === 'occasion', `${tag} occasion heading mode`);
+      // no selection chips; every choice via "Wijzig je keuzes"
+      ok(await page.getByTestId('give3-choices-row').count() === 0 && await page.getByTestId('give3-choices-panel').count() === 0 && await page.locator('[data-testid^=give3-chip-]').count() === 0, `${tag} no selection chips`);
+      const edit = page.getByTestId('give3-edit-m');
+      ok(await edit.isVisible() && (await edit.innerText()).trim() === (locale === 'nl' ? 'Wijzig je keuzes' : 'Change your choices') && await edit.getAttribute('href') === '/give/edit', `${tag} "Wijzig je keuzes" visible, links to the editor`);
+      ok(await page.getByTestId('give3-found').count() === 0 && await page.getByTestId('give3-banner').count() === 0, `${tag} no duplicate count banner`);
+      // original full-width Give result cards (no Discover tiles / grid)
+      ok(await page.locator('[data-testid^=give3-occ-]').count() === 0, `${tag} no Discover category tiles / pills / grid`);
+      ok(await page.getByTestId('give3-top-card').count() === 2 && await page.getByTestId('give3-card-link').count() > 0, `${tag} Give result cards`);
+      if (width < 768) {
+        const cb = await page.getByTestId('give3-top-card').first().boundingBox(); const tb = await page.getByTestId('give3-top').boundingBox();
+        ok(cb && tb && cb.width >= tb.width - 2, `${tag} cards are full width on a phone (${cb?.width} / ${tb?.width})`);
+      }
+      ok(await page.getByTestId('give3-filters').count() === 1, `${tag} original category tabs kept`);
+      { const n = await page.locator("[data-testid=give3-explore-card]:visible").count(); ok(n === 1, `${tag} "more to explore" kept (${n})`); }
+      // badges + match lines unchanged
       const c1 = page.locator('[data-gift-id=g-1]').first(); const c2 = page.locator('[data-gift-id=g-2]').first();
       ok(await c1.getByTestId('give3-match-badge').getAttribute('data-badge') === 'perfect', `${tag} existing match badge kept`);
       ok((await c1.getByTestId('give3-why-line').innerText()).trim() === D01.sentence[locale], `${tag} subtle explanation line`);
       const check = await c1.locator('[data-testid=give3-why-line] svg').evaluate((el) => getComputedStyle(el).color);
       ok(/lab\(\d+(\.\d+)? (4\d|[5-9]\d)/.test(check) || /rgb\((1[5-9]\d|2\d\d), \d{1,2}, \d{1,2}\)/.test(check), `${tag} small red checkmark (${check})`);
-      ok(await c1.getByTestId('give3-card-why').count() === 0 && await c1.getByTestId('give3-reason-badge').count() === 0, `${tag} no boxed explanation / chips in the occasion layout`);
       ok(await c2.getByTestId('give3-why-line').count() === 0 && await c2.getByTestId('give3-match-badge').count() === 1, `${tag} no explanation without a record; badge stays`);
-      ok(await page.getByTestId('give3-found').count() === 0 && await page.getByTestId('give3-banner').count() === 0, `${tag} the regular results banner is replaced by the hero`);
-      // Discover results layout
-      ok(await page.locator('nav[aria-label="Give flow progress"]').count() === 0, `${tag} no Give stepper`);
-      ok(await page.getByTestId('give3-choices-row').count() === 0 && await page.getByTestId('give3-choices-panel').count() === 0 && await page.getByTestId('give3-choices').count() === 0, `${tag} no "Jouw keuzes" blocks`);
-      ok(await page.getByTestId('give3-card-link').count() === 0, `${tag} no Give result cards ("Bekijk cadeau")`);
-      ok(await page.locator('[data-testid^=give3-occ-cat-]').count() === 4, `${tag} Discover category tiles`);
-      ok(await page.getByTestId('give3-occ-cat-experiences').isDisabled(), `${tag} a category without matches is disabled`);
-      ok(await page.getByTestId('give3-occ-filters').getAttribute('href') === '/give/edit', `${tag} Filters goes back to Step 2`);
-      ok((await page.getByTestId('give3-occ-location').innerText()).trim().length > 0, `${tag} location pill`);
-      ok((await page.getByTestId('give3-occ-all').innerText()).includes(locale === 'nl' ? 'Alles bekijken' : 'View all'), `${tag} "Alles bekijken"`);
-      const ids = () => page.locator('[data-testid=give3-occ-grid] > li').evaluateAll((els) => els.map((e) => e.dataset.giftId));
-      ok(JSON.stringify(await ids()) === '["g-1","g-2","g-3"]', `${tag} all matches once, API order (${await ids()})`);
-      const cardText = await c1.innerText();
-      ok(cardText.includes(locale === 'nl' ? 'Verrassing' : 'Surprise') && /75/.test(cardText) && cardText.includes('Restaurant De Markt'), `${tag} Discover GiftCard: type chip + price + business`);
-      const cols = await page.locator('[data-testid=give3-occ-grid] > li').evaluateAll((els) => new Set(els.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top))).size === 1 && els[0].getBoundingClientRect().left < els[1].getBoundingClientRect().left);
-      ok(cols, `${tag} grid shows at least 2 cards side by side`);
-      const bx = await c1.getByTestId('give3-match-badge').boundingBox(); const cx = await c1.boundingBox();
-      ok(bx && cx && bx.x >= cx.x && bx.x + bx.width <= cx.x + cx.width, `${tag} match badge fits inside the card`);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tag} no horizontal scroll`);
       await page.screenshot({ path: `${SHOTS}/occasion-results-${width}-${locale}.png`, fullPage: true });
-      // category tile filters the matches; tapping it again shows all
-      await page.getByTestId('give3-occ-cat-eat_drink').click();
-      ok(JSON.stringify(await ids()) === '["g-1"]', `${tag} category tile filters (${await ids()})`);
-      ok(await page.getByTestId('give3-occ-cat-eat_drink').getAttribute('aria-pressed') === 'true', `${tag} active tile pressed`);
-      await page.getByTestId('give3-occ-cat-eat_drink').click();
-      ok((await ids()).length === 3, `${tag} tapping the tile again shows all`);
-      // sorting
-      await page.getByTestId('give3-occ-sort').click();
-      await page.getByTestId('give3-occ-sort-price_asc').click();
-      ok(JSON.stringify(await ids()) === '["g-3","g-1","g-2"]', `${tag} sort price low-high (${await ids()})`);
-      await page.getByTestId('give3-occ-sort').click();
-      await page.getByTestId('give3-occ-sort-price_desc').click();
-      ok(JSON.stringify(await ids()) === '["g-2","g-1","g-3"]', `${tag} sort price high-low (${await ids()})`);
-      await page.getByTestId('give3-occ-cat-shops').click();
-      await page.getByTestId('give3-occ-all').click();
-      ok(JSON.stringify(await ids()) === '["g-1","g-2","g-3"]', `${tag} "Alles bekijken" clears category + sort`);
-      // the clicked Gift's match is kept for Gift detail (same as the Give card)
-      await c1.locator('a').first().click();
+
+      // change choices: another occasion -> its banner (no image = fallback) + new count
+      await edit.click();
+      await page.waitForURL(/\/give\/edit/, { timeout: 30000 }).catch(() => {});
+      await page.getByTestId('give1-moment-birthday').click();
+      await page.getByTestId('give-edit-refine-birthday').click();
+      await page.getByTestId('give-edit-apply').click();
+      await page.waitForURL(/\/give\/review/, { timeout: 30000 }).catch(() => {});
+      await page.getByTestId('give3-heading').waitFor({ timeout: 20000 }).catch(() => {});
+      await page.waitForFunction((t) => document.querySelector('[data-testid=give3-heading]')?.textContent.trim() === t, `${avail} (5)`, { timeout: 10000 }).catch(() => {});
+      ok((await page.getByTestId('give3-heading').innerText()).trim() === `${avail} (5)`, `${tag} count follows the new choices ("${(await page.getByTestId('give3-heading').innerText()).trim()}")`);
+      await page.getByTestId('occasion-banner').waitFor({ timeout: 10000 }).catch(() => {});
+      ok(await page.getByTestId('give3-occasion-hero').getAttribute('data-page') === 'verjaardag', `${tag} banner follows the new occasion`);
+      ok((await page.getByTestId('occasion-banner').innerText()).includes(PAGE_BDAY.banner_title[locale]), `${tag} new occasion's banner text`);
+      ok(await page.getByTestId('occasion-banner').getAttribute('data-has-image') === 'false', `${tag} banner fallback without an image`);
+      // no occasion -> no banner
+      await page.getByTestId('give3-edit-m').click();
+      await page.waitForURL(/\/give\/edit/, { timeout: 30000 }).catch(() => {});
+      await page.getByTestId('give-edit-refine-birthday').click();
+      await page.getByTestId('give-edit-apply').click();
+      await page.waitForURL(/\/give\/review/, { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction((t) => document.querySelector('[data-testid=give3-heading]')?.textContent.trim() === t, `${avail} (7)`, { timeout: 20000 }).catch(() => {});
+      ok((await page.getByTestId('give3-heading').innerText()).trim() === `${avail} (7)`, `${tag} count without an occasion`);
+      ok(await page.getByTestId('give3-occasion-hero').count() === 0 && await page.getByTestId('occasion-banner').count() === 0, `${tag} banner hidden when no occasion is selected`);
+
+      // the clicked Gift's match is kept for Gift detail
+      await page.locator('[data-gift-id=g-1]').first().getByTestId('give3-card-link').click();
       await page.waitForURL(/\/gift\/g-1/, { timeout: 45000 }).catch(() => {});
       ok(page.url().includes('/gift/g-1'), `${tag} card opens Gift detail (${page.url().replace(APP, '')})`);
       ok((await store(page)).selectedGiftId === 'g-1', `${tag} selected match stored for Gift detail`);
-      ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tag} no horizontal scroll`);
       ok(errs.length === 0, `${tag} results: no page errors ${errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }
@@ -168,7 +186,8 @@ for (const locale of ['nl', 'en']) {
       ok(await page.getByTestId('give3-heading').getAttribute('data-mode') !== 'occasion', `${tag} regular Give: own heading`);
       ok(await page.locator('[data-gift-id=g-1]').first().getByTestId('give3-card-why').count() === 1, `${tag} regular Give: boxed explanation`);
       ok(await page.locator('nav[aria-label="Give flow progress"]').count() === 1 && await page.getByTestId('give3-card-link').count() > 0, `${tag} regular Give: stepper + Give result cards`);
-      ok(await page.locator('[data-testid^=give3-occ-]').count() === 0, `${tag} regular Give: no occasion layout parts`);
+      ok(await page.getByTestId('give3-choices-row').count() + await page.getByTestId('give3-choices-panel').count() === 2, `${tag} regular Give: selection chips kept`);
+      ok(!/\(\d+\)/.test(await page.getByTestId('give3-heading').innerText()), `${tag} regular Give: heading unchanged`);
       const sub = width >= 1024 ? await page.getByTestId('give3-subtitle').innerText().catch(() => '') : '';
       ok(!/ {2}|near for|van voor|bij voor/.test(sub), `${tag} regular Give: subtitle has no empty place ("${sub}")`);
       if (width === 390) await page.screenshot({ path: `${SHOTS}/regular-results-${width}-${locale}.png`, fullPage: true });

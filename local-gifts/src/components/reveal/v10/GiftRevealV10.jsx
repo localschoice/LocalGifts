@@ -180,7 +180,7 @@ function Header() {
 
 function Shell({ children, testId }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white px-6 pb-[max(20px,env(safe-area-inset-bottom))]" data-testid={testId}>
+    <div className="theme-light mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white px-6 pb-[max(20px,env(safe-area-inset-bottom))]" data-testid={testId}>
       <Header />
       {children}
     </div>

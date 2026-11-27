@@ -195,7 +195,7 @@ export async function getInstanceForDeliveryCorrection(instanceId) {
     .from('gift_instances')
     .select(`
       id, status, is_gift, refund_lock, secure_token, sender_name, buyer_name, buyer_email, recipient_name, recipient_email, occasion,
-      delivery_attempts, location_id, location:locations(partner_id),
+      delivery_attempts, delivered_at, location_id, location:locations(partner_id),
       gift:gifts(title_nl, title_en), payment:payments!gift_instances_payment_id_fkey(locale)
     `)
     .eq('id', instanceId)
@@ -238,9 +238,13 @@ export async function getInstanceForDeliveryCorrection(instanceId) {
  * @param {string|null} opts.actorId - profiles.id of the acting Owner/Manager (null for a system/admin caller with no profile)
  * @param {string} opts.actorType - constants/auditEvents.js:ACTOR_TYPE
  * @param {string|null} [opts.partnerId] - for the audit trail; falls back to the instance's own location.partner_id
- * @returns {Promise<object>} the updated gift_instances row
+ * @param {boolean} [opts.resendOnly] - Refund & Resend spec (26 Nov 2026): the business "Cadeau opnieuw versturen". Same email to the
+ *   original recipient only (recipientEmail is ignored), and nothing about the Gift changes except the send record: delivered_at and the
+ *   status stay as they were (a failed delivery becomes delivered once this send works), and a failed resend keeps the last message id.
+ * @returns {Promise<object>} the updated gift_instances row, plus `delivery_attempt_id`. A failed send throws with `deliveryAttemptId`.
  */
-export async function correctDelivery(instanceId, { recipientEmail, actorId, actorType, partnerId } = {}) {
+export async function correctDelivery(instanceId, { recipientEmail: requestedEmail, actorId, actorType, partnerId, resendOnly = false } = {}) {
+  const recipientEmail = resendOnly ? null : requestedEmail;
   const instance = await getInstanceForDeliveryCorrection(instanceId);
   if (!instance) throw serviceError('not_found', 'Gift instance not found', 404);
 
@@ -290,14 +294,15 @@ export async function correctDelivery(instanceId, { recipientEmail, actorId, act
     sendError = emailErr;
   }
 
-  await supabaseAdmin.from('gift_delivery_attempts').insert({
+  const { data: attemptRow } = await supabaseAdmin.from('gift_delivery_attempts').insert({
     gift_instance_id: instanceId,
     recipient_email: targetEmail,
     previous_email: isCorrection ? previousEmail : null,
     status: sendError ? 'failed' : 'sent',
     error_message: sendError ? sendError.message?.slice(0, 500) ?? null : null,
     corrected_by: isCorrection ? (actorId ?? null) : null,
-  });
+  }).select('id').maybeSingle();
+  const deliveryAttemptId = attemptRow?.id ?? null;
 
   const updatePayload = {
     delivery_attempts: attempts + 1,
@@ -308,7 +313,11 @@ export async function correctDelivery(instanceId, { recipientEmail, actorId, act
     recipient_email_message_id: sendResult?.messageId ?? null,
   };
   if (isCorrection) updatePayload.recipient_email = targetEmail;
-  if (!staysPut) {
+  if (resendOnly) {
+    if (sendError) delete updatePayload.recipient_email_message_id;
+    if (!sendError && instance.status === GIFT_INSTANCE_STATUS.DELIVERY_FAILED) updatePayload.status = GIFT_INSTANCE_STATUS.DELIVERED;
+    if (!sendError && !instance.delivered_at) updatePayload.delivered_at = new Date().toISOString();
+  } else if (!staysPut) {
     updatePayload.status = sendError ? GIFT_INSTANCE_STATUS.DELIVERY_FAILED : GIFT_INSTANCE_STATUS.DELIVERED;
     if (!sendError) updatePayload.delivered_at = new Date().toISOString();
   }
@@ -344,9 +353,11 @@ export async function correctDelivery(instanceId, { recipientEmail, actorId, act
   }
 
   if (sendError) {
-    throw serviceError('delivery_failed', `Delivery ${isCorrection ? 'correction' : 'resend'} failed: ${sendError.message}`, 502);
+    const failure = serviceError('delivery_failed', `Delivery ${isCorrection ? 'correction' : 'resend'} failed: ${sendError.message}`, 502);
+    failure.deliveryAttemptId = deliveryAttemptId;
+    throw failure;
   }
-  return updated;
+  return { ...updated, delivery_attempt_id: deliveryAttemptId };
 }
 
 /**

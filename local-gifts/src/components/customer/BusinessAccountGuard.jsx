@@ -55,7 +55,8 @@
  * and a real choice, not a page that vanishes out from under them.
  */
 import { useQuery } from '@tanstack/react-query';
-import Image from 'next/image';
+import { BrandLogo } from '@/components/shared/BrandLogo';
+import { LOGO_WIDTH } from '@/lib/brandAssets';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { businessApi } from '@/services/api';
@@ -105,13 +106,14 @@ export function BusinessAccountGuard({ children }) {
           key="loading"
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="flex h-dvh items-center justify-center bg-background"
+          className="flex h-dvh items-center justify-center bg-background px-6"
         >
           <motion.div
             animate={{ scale: [1, 1.08, 1] }}
             transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={160} height={49} priority className="h-10 w-auto object-contain mix-blend-multiply" />
+            {/* 27 Nov 2026 brief: full-screen loading = the slogan logo at 240 px */}
+            <BrandLogo art="slogan" width={`min(${LOGO_WIDTH.loading}px, calc(100vw - 48px))`} testId="loading-logo" />
           </motion.div>
         </motion.div>
       ) : isBusiness ? (

@@ -18,7 +18,7 @@
  * `overall_rating`/`would_recommend`/`comment` are validated here now.
  */
 
-import { getReviewContext, submitReview } from '../services/lg.review.service.js';
+import { getReviewContext, submitReview, getLocationReviewAccess } from '../services/lg.review.service.js';
 import { getLatestRedemptionAt } from '../services/lg.customer.service.js';
 
 const COMMENT_MAX_LENGTH = 250;
@@ -125,6 +125,19 @@ export async function postReview(req, res) {
     return res.status(200).json({ status: 'success', message: 'Review submitted' });
   } catch (err) {
     console.error('[lg.review] postReview error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+// ─── GET /api/lg/locations/:id/review-access (client 27 Nov 2026) ─────────────
+/** Store Page "Schrijf een review": may the signed-in customer review this business, and with which review link. */
+export async function getLocationReviewAccessHandler(req, res) {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.id ?? '')) return res.status(404).json({ error: 'Location not found' });
+  try {
+    const result = await getLocationReviewAccess(req.params.id, req.customer?.customerId ?? null);
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error('[lg.review] getLocationReviewAccess error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 }

@@ -1,6 +1,7 @@
 import "./globals.css";
 import { QueryProvider } from "@/lib/query/QueryProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 // Review #13: no web fonts - the app uses the native system font stack defined in globals.css.
 
@@ -19,7 +20,12 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       className="h-full antialiased"
+      // The theme script below may add `dark` to <html> before React hydrates (consumer Light/Dark, lib/theme.js).
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <QueryProvider>{children}</QueryProvider>
         {/* Shadcn's Sonner-based Toaster (direct user request, 2026-09-07:

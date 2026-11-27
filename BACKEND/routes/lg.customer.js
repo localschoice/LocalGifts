@@ -16,6 +16,7 @@
  * Routes:
  *   GET   /api/lg/me/gifts                              → My Gifts (Active/Used tabs)
  *   GET   /api/lg/me/gifts/:instanceId                   → single owned gift (Detail + Use, TASK 27)
+ *   GET   /api/lg/me/gifts/:instanceId/voucher-download  → the voucher for a card download, 410/409 when it can no longer be saved
  *   GET   /api/lg/me/given                               → Given (sent gifts)
  *   GET   /api/lg/me/given/:instanceId                   → single Given gift (Detail, TASK 28)
  *   POST  /api/lg/me/gifts/:instanceId/resend            → resend/correct delivery (TASK 28, Idempotency-Key required)
@@ -42,7 +43,7 @@ import { requireCustomerAuth } from '../middleware/requireCustomerAuth.js';
 import { requireIdempotencyKey } from '../middleware/requireIdempotencyKey.js';
 import { IDEMPOTENT_COMMAND } from '../constants/idempotency.js';
 import {
-  getMyGifts, getMyGiftDetail, postGiftReaction, getGiven, getGivenDetail,
+  getMyGifts, getMyGiftDetail, getMyGiftVoucherDownload, postGiftReaction, getGiven, getGivenDetail,
   resendOrCorrectDelivery, rescheduleGift, cancelScheduledDelivery,
   claimReceivedGift, patchProfile, getSettings, patchSettings,
   getMyCards, getMyCardDetail, claimReceivedCard,
@@ -63,6 +64,7 @@ router.use(requireCustomerAuth);
 
 router.get('/me/gifts', getMyGifts);
 router.get('/me/gifts/:instanceId', getMyGiftDetail); // TASK 27, Part A
+router.get('/me/gifts/:instanceId/voucher-download', getMyGiftVoucherDownload); // 27 Nov 2026: current status checked on every card download
 router.post('/me/gifts/:instanceId/reaction', postGiftReaction); // Review #1 - recipient reaction
 router.get('/me/given', getGiven);
 router.get('/me/given/:instanceId', getGivenDetail); // TASK 28, Part A

@@ -1,6 +1,6 @@
 // "How LocalGifts works" (client pack How_It_Works_MASTER_V4, 26 Nov 2026): the dedicated page (hero, three step cards, Gift Reveal
-// strip with the example video, four benefits, closing CTAs) and the homepage three-step section that links to it. NL + EN copy word
-// for word, Discover / Give links, video playback, layout at 320 / 390 / 1280 px, no horizontal scroll, no page errors. API mocked.
+// strip opening the demo Gift Reveal, four benefits, closing CTAs) and the homepage three-step section that links to it. NL + EN copy word
+// for word, Discover / Give links, demo Reveal link, layout at 320 / 390 / 1280 px, no horizontal scroll, no page errors. API mocked.
 //   APP=http://localhost:3100 node scripts/verify-how-it-works.mjs
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -114,16 +114,14 @@ for (const locale of ['nl', 'en']) {
       ok(clipped.length === 0, `${tag} no clipped text ${JSON.stringify(clipped)}`);
       ok(await noHScroll(page), `${tag} no horizontal scroll`);
       await page.screenshot({ path: `${SHOTS}/page-${width}-${locale}.png`, fullPage: true });
-      // example video plays and closes
+      // Gift Reveal strip opens the interactive demo Reveal (27 Nov: the brand page's Reveal is the example)
+      ok(await page.getByTestId('hiw-reveal-cta').getAttribute('href') === '/demo-reveal', `${tag} Watch the Gift Reveal links to /demo-reveal`);
+      ok(await page.getByTestId('hiw-reveal-phone').getAttribute('href') === '/demo-reveal', `${tag} Reveal image links to /demo-reveal`);
+      const imgOk = await page.getByTestId('hiw-reveal-phone').locator('img').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false);
+      ok(imgOk, `${tag} Reveal example image loads`);
       await page.getByTestId('hiw-reveal-cta').click();
-      await page.getByTestId('pf-example-video').waitFor({ timeout: 5000 }).catch(() => {});
-      ok(await page.getByTestId('pf-example-player').count() === 1, `${tag} Watch the Gift Reveal opens the example video`);
-      const src = await page.getByTestId('pf-example-player').getAttribute('src').catch(() => '');
-      ok(src === '/reveal/gift-reveal-example.mp4', `${tag} plays the existing example video (${src})`);
-      const playing = await page.waitForFunction(() => { const v = document.querySelector('[data-testid=pf-example-player]'); return v && v.currentTime > 0.2; }, null, { timeout: 8000 }).then(() => true).catch(() => false);
-      ok(playing, `${tag} video actually plays`);
-      await page.getByTestId('pf-example-close').click();
-      ok(await page.getByTestId('pf-example-video').count() === 0, `${tag} video closes`);
+      await page.waitForURL('**/demo-reveal', { timeout: 10000 }).catch(() => {});
+      ok(new URL(page.url()).pathname === '/demo-reveal', `${tag} click opens the demo Reveal (${page.url()})`);
       ok(errs.length === 0, `${tag} page: no page errors ${errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }

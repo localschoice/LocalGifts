@@ -27,7 +27,7 @@ export function GiveEntryScreen() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           data-testid="give-hero"
-          className="relative -mx-4 min-h-[280px] overflow-hidden bg-[#FCEEE3] sm:min-h-[340px] lg:mx-0 lg:min-h-[420px] lg:rounded-3xl lg:ring-1 lg:ring-black/5"
+          className="theme-light relative -mx-4 min-h-[280px] overflow-hidden bg-[#FCEEE3] sm:min-h-[340px] lg:mx-0 lg:min-h-[420px] lg:rounded-3xl lg:ring-1 lg:ring-black/5"
         >
           <Image
             src="/give-home/hero-box.jpg"
@@ -65,7 +65,7 @@ export function GiveEntryScreen() {
       </div>
 
       {/* The supplied red ribbon, full width at the bottom of the content; the bottom padding keeps it just above the fixed bottom nav. */}
-      <div className="relative mt-4 aspect-[1536/166] w-full lg:mt-8 lg:aspect-auto lg:h-24" data-testid="give-ribbon" aria-hidden="true">
+      <div className="relative mt-4 aspect-[1536/166] w-full lg:mt-8 lg:aspect-auto lg:h-24 dark:hidden" data-testid="give-ribbon" aria-hidden="true">
         <Image src="/give-home/ribbon.jpg" alt="" fill sizes="100vw" className="object-cover mix-blend-multiply" />
       </div>
       <div className="h-20 lg:h-6" aria-hidden="true" />

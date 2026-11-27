@@ -1148,9 +1148,10 @@ function RevealPageHeader({ data, t, onPlayVideo }) {
 function GiftMediaCard({ imageUrl, title, badgeLabel, gift, voucher, locale, t }) {
   const businessName = gift.location?.name;
   const cityName = gift.location?.city?.name;
+  const { token } = useParams(); // 27 Nov 2026: a download through the Gift link re-checks the status with this token
   return (
     <div className="mx-auto w-full max-w-lg px-6">
-      {voucher ? <IssuedVoucherCard voucher={voucher} locale={locale} /> : (
+      {voucher ? <IssuedVoucherCard voucher={voucher} locale={locale} downloadSource={token ? { revealToken: token } : undefined} /> : (
         <div className="relative aspect-4/3 w-full overflow-hidden rounded-3xl bg-muted">
           {isVoucherGift(gift) ? (
             <VoucherFill gift={gift} businessName={gift.location?.name} locale={locale} />

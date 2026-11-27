@@ -188,3 +188,48 @@ export async function submitReview(token, {
   if (!data) return 'already_submitted'; // lost the race between the SELECT above and this UPDATE
   return data;
 }
+
+/**
+ * Store Page "Schrijf een review" (client 27 Nov 2026, item 3): LocalGifts reviews stay verified (only someone who used a Gift here can
+ * write one), but the way in no longer waits for the emailed invite or a fully used Gift. For the signed-in customer:
+ *   sign_in       not signed in;
+ *   no_used_gift  no Gift of theirs has been used at this business (partly or fully, not refunded);
+ *   can_review    an open review for one of those Gifts (created now when the used Gift has none yet, e.g. a partly used Value Gift);
+ *   reviewed      every used Gift here is already reviewed.
+ * The review row created here does not send the invite email (that still follows a full use, jobs/lgReviewInvites.js).
+ * @returns {Promise<{ state: string, review_token?: string }>}
+ */
+export async function getLocationReviewAccess(locationId, customerId) {
+  if (!customerId) return { state: 'sign_in' };
+  const { data: instances, error } = await supabaseAdmin
+    .from('gift_instances')
+    .select('id, location_id, status, refund_lock, is_gift, buyer_profile_id, recipient_profile_id')
+    .eq('location_id', locationId)
+    .in('status', [GIFT_INSTANCE_STATUS.PARTIALLY_REDEEMED, GIFT_INSTANCE_STATUS.REDEEMED])
+    .or(`and(is_gift.eq.false,buyer_profile_id.eq.${customerId}),recipient_profile_id.eq.${customerId}`);
+  if (error) throw error;
+  // the holder only: the recipient, or the buyer of a Gift for themselves (same rule as My Gifts)
+  const used = (instances ?? []).filter((i) => !i.refund_lock && (i.recipient_profile_id === customerId || (!i.is_gift && i.buyer_profile_id === customerId)));
+  if (!used.length) return { state: 'no_used_gift' };
+
+  const { data: reviews, error: revErr } = await supabaseAdmin
+    .from('gift_reviews')
+    .select('gift_instance_id, review_token, submitted_at')
+    .in('gift_instance_id', used.map((i) => i.id));
+  if (revErr) throw revErr;
+  const open = (reviews ?? []).find((r) => !r.submitted_at);
+  if (open) return { state: 'can_review', review_token: open.review_token };
+
+  const reviewed = new Set((reviews ?? []).map((r) => r.gift_instance_id));
+  const missing = used.find((i) => !reviewed.has(i.id));
+  if (!missing) return { state: 'reviewed' };
+  const token = nanoid(24);
+  const { error: insErr } = await supabaseAdmin.from('gift_reviews').insert({ gift_instance_id: missing.id, location_id: locationId, review_token: token });
+  if (insErr) {
+    if (insErr.code !== '23505') throw insErr;
+    // created at the same moment by a redemption: use that row
+    const { data: row } = await supabaseAdmin.from('gift_reviews').select('review_token, submitted_at').eq('gift_instance_id', missing.id).maybeSingle();
+    return row && !row.submitted_at ? { state: 'can_review', review_token: row.review_token } : { state: 'reviewed' };
+  }
+  return { state: 'can_review', review_token: token };
+}

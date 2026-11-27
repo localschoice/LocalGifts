@@ -11,6 +11,7 @@ import { notifyExpiringPasses } from './expiringPasses.js';
 import { notifyMatchingCustomers } from './matchingNotifications.js';
 import { recomputeEngagement } from './recomputeEngagement.js';
 import { deliverScheduledGifts } from './lgScheduledDelivery.js';
+import { reconcileStaleRefunds } from '../services/lg.refund.service.js';
 import { sendLgWeeklySummaries } from './lgWeeklySummary.js';
 import { sendUnopenedGiftReminders } from './lgUnopenedReminder.js';
 import { sendBusinessUpdateDigests } from './lgBusinessUpdateDigest.js';
@@ -67,6 +68,9 @@ export function startJobs() {
     console.log('[jobs] Running Localgifts scheduled-delivery sweep...');
     deliverScheduledGifts().catch((err) =>
       console.error('[jobs] deliverScheduledGifts error:', err)
+    );
+    reconcileStaleRefunds().catch((err) =>
+      console.error('[jobs] reconcileStaleRefunds error:', err)
     );
   });
 

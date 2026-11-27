@@ -20,7 +20,11 @@ check('EN persists to next page', (await p.getAttribute('[data-testid="lang-togg
 await p.reload({ waitUntil: 'networkidle' });
 check('EN persists after reload', (await p.getAttribute('[data-testid="lang-toggle-en"]', 'aria-pressed')) === 'true');
 await p.goto(base + '/discover', { waitUntil: 'networkidle' });
-check('toggle on Discover (TopNav)', await p.locator('[data-testid="lang-toggle-nl"]').first().isVisible());
+// 27 Nov 2026: the consumer header has no NL|EN switch any more; the language lives only in the menu panel.
+check('no language switch in the Discover header', await p.locator('[data-testid=consumer-header] [data-testid="lang-toggle-nl"]').count() === 0);
+await p.locator('[data-testid=nav-menu]').click();
+await p.locator('[data-testid=menu-language]').waitFor({ timeout: 5000 }).catch(() => {});
+check('language switch in the menu (Discover)', await p.locator('[data-testid=menu-language]').isVisible());
 await p.screenshot({ path: process.env.SHOT || 'lang-discover.png' });
 console.log(`${ok} passed, ${bad} failed`);
 await b.close();

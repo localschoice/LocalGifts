@@ -19,17 +19,21 @@ const DOT = {
   muted: { icon: Clock, dot: 'bg-muted text-muted-foreground', label: 'text-navy' },
 };
 
+// Refund & Resend spec (26 Nov 2026) visual: a finished resend or refund is a green dot, a pending one grey, a failure red.
 const EVENT_STYLE = {
   purchased: { ...DOT.done, icon: ShoppingBag },
+  resend_started: { ...DOT.muted, icon: Mail },
+  resent: { ...DOT.done, icon: Mail },
+  resend_failed: DOT.bad,
   delivery_sent: DOT.sent,
   delivery_failed: DOT.bad,
   expired: DOT.muted,
   cancelled: DOT.muted,
-  refund_pending: DOT.pending,
+  refund_pending: DOT.muted,
   refund_failed: DOT.bad,
   refund_cancelled: DOT.muted,
   partially_refunded: DOT.refunded,
-  refunded: DOT.refunded,
+  refunded: { ...DOT.done, icon: RotateCcw },
 };
 
 export function SaleTimeline({ events }) {
@@ -46,6 +50,9 @@ export function SaleTimeline({ events }) {
           const last = index === events.length - 1;
           const amount = event.amount_cents != null ? money(event.amount_cents, locale) : null;
           const isRedemption = event.type === 'partially_redeemed' || event.type === 'redeemed';
+          // The spec's journey: the outcome carries "Retour: € 50,00 | Gift service: € 1,99"; a start or failure only its moment.
+          const isRefundOutcome = event.type === 'refunded' || event.type === 'partially_refunded';
+          const isRefundStep = event.type === 'refund_pending' || event.type === 'refund_failed' || event.type === 'refund_cancelled';
           return (
             <li key={event.key} data-event={event.type} className={`relative flex gap-3 ${last ? '' : 'pb-4'}`}>
               {!last && <span aria-hidden="true" className="absolute left-4 top-8 h-[calc(100%-2rem)] w-px -translate-x-1/2 bg-border" />}
@@ -58,7 +65,14 @@ export function SaleTimeline({ events }) {
                 {isRedemption && amount && (
                   <p className="mt-0.5 text-sm text-navy">{fill(t('sales.journey.redeemedAmount', '{amount} redeemed · {balance} remaining'), { amount, balance: money(event.balance_after_cents, locale) })}</p>
                 )}
-                {!isRedemption && amount && <p className="mt-0.5 text-sm text-navy">{amount}</p>}
+                {isRefundOutcome && amount && (
+                  <p className="mt-0.5 text-xs text-muted-foreground" data-testid="journey-refund-detail">
+                    {[fill(t('sales.journey.refundAmount', 'Refunded: {amount}'), { amount }),
+                      event.retained_service_fee_cents > 0 ? fill(t('sales.journey.retainedService', 'Gift service: {amount}'), { amount: money(event.retained_service_fee_cents, locale) }) : null,
+                    ].filter(Boolean).join(' | ')}
+                  </p>
+                )}
+                {!isRedemption && !isRefundOutcome && !isRefundStep && amount && <p className="mt-0.5 text-sm text-navy">{amount}</p>}
               </div>
             </li>
           );
@@ -120,7 +134,8 @@ export function SaleRefundPanel({ refund }) {
       <dl className="mt-3 grid grid-cols-1 gap-3 border-t border-current/10 pt-3 min-[360px]:grid-cols-2">
         <Fact icon={CreditCard} label={open ? t('sales.refundPanel.requestedAmount', 'Amount') : t('sales.refundPanel.amount', 'Refunded amount')}>{amount}</Fact>
         {date && <Fact icon={CalendarDays} label={open ? t('sales.refundPanel.requestedAt', 'Requested on') : t('sales.refundPanel.date', 'Refund date')}>{date}</Fact>}
-        <Fact icon={ClipboardList} label={t('sales.refundPanel.reason', 'Reason')}>{refund.reason || t('sales.refundPanel.noReason', 'No reason recorded')}</Fact>
+        {/* The spec's confirmation asks no reason, so a refund without one simply shows none. */}
+        {refund.reason && <Fact icon={ClipboardList} label={t('sales.refundPanel.reason', 'Reason')}>{refund.reason}</Fact>}
       </dl>
     </section>
   );

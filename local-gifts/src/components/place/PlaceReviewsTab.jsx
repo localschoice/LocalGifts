@@ -10,20 +10,19 @@
  * Atmosphere category chips (gift_reviews has no per-aspect tagging in this
  * schema — fabricating categories would misrepresent real data as
  * structured when it isn't) and no per-review photo thumbnails (reviews
- * carry no photo attachments here). No "Write a review" button — this app
- * only ever lets a customer review via a tokenized link sent after
- * redemption (/gifts/review/[reviewToken]), there is no open-ended
- * "write a review from the business page" flow to link to, and a dead CTA
- * is worse than none.
+ * carry no photo attachments here). "Write a review" (27 Nov 2026) opens the
+ * tokenized review form of a Gift the visitor used here (WriteReviewButton).
  *
  * UXUI pack visual pass (Place mock "Reviews"): big score + stars on the
  * left, 5-to-1 distribution bars with percentages on the right (always
  * side by side, phone included), and the review list as plain divided
  * entries instead of boxed cards.
  */
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Star } from 'lucide-react';
 import { GoogleReviews } from './GoogleReviews';
+import { WriteReviewButton } from './WriteReviewButton';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { formatLongDate } from '@/lib/formatCustomer';
 
@@ -132,15 +131,66 @@ function LocalGiftsReviews({ place, rating, sortedReviews, reviewCountsByStar, r
   );
 }
 
-/** Reviews tab: Google reviews of a linked listing (18 Nov 2026) above the LocalGifts reviews. */
+/**
+ * Reviews tab (client 27 Nov 2026, item 3). While the business has no published LocalGifts review, Google's reviews show directly;
+ * from its first published LocalGifts review on, two tabs in this order: Google | LocalGifts, each with its own rating and reviews.
+ * Without Google only the LocalGifts reviews (or their empty state). "Schrijf een review" stays available in every case.
+ */
 export function PlaceReviewsTab(props) {
+  const { t } = useLocalization();
+  const [source, setSource] = useState('google');
   const google = props.place?.google_rating;
   const hasGoogle = !!(google?.rating && google?.count);
-  if (hasGoogle && !props.rating) return <GoogleReviews google={google} />;
+  const lgCount = props.place?.rating_count ?? 0;
+  const write = <WriteReviewButton placeId={props.place?.id} placeName={props.place?.name} />;
+
+  if (!hasGoogle || lgCount === 0) {
+    return (
+      <div className="space-y-6">
+        {hasGoogle ? <GoogleReviews google={google} /> : <LocalGiftsReviews {...props} />}
+        {write}
+      </div>
+    );
+  }
+
+  const tabs = [
+    { value: 'google', label: t('sp.reviews.tab_google', 'Google') },
+    { value: 'lg', label: t('sp.reviews.tab_lg', 'LocalGifts') },
+  ];
+  function onKey(e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next = source === 'google' ? 'lg' : 'google';
+    setSource(next);
+    document.getElementById(`reviews-source-${next}`)?.focus();
+  }
   return (
-    <div className="space-y-6">
-      {hasGoogle && <GoogleReviews google={google} />}
-      <LocalGiftsReviews {...props} />
+    <div className="space-y-5">
+      <div role="tablist" aria-label={t('place.tabs.reviews', 'Reviews')} onKeyDown={onKey} className="inline-flex rounded-full border border-border bg-muted/50 p-1" data-testid="reviews-source-tabs">
+        {tabs.map((tab) => {
+          const active = source === tab.value;
+          return (
+            <button
+              key={tab.value}
+              id={`reviews-source-${tab.value}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls="reviews-source-panel"
+              tabIndex={active ? 0 : -1}
+              onClick={() => setSource(tab.value)}
+              className={`min-h-9 rounded-full px-4 text-sm font-bold transition-colors ${active ? 'bg-background text-navy shadow-sm' : 'text-muted-foreground hover:text-navy'}`}
+              data-testid={`reviews-source-tab-${tab.value}`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+      <div id="reviews-source-panel" role="tabpanel" aria-labelledby={`reviews-source-${source}`}>
+        {source === 'google' ? <GoogleReviews google={google} /> : <LocalGiftsReviews {...props} />}
+      </div>
+      {write}
     </div>
   );
 }
