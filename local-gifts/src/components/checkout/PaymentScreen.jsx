@@ -56,6 +56,8 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { useOccasions } from '@/hooks/useOccasions';
 import { track, useTrackOnce } from '@/lib/tracking';
 import { RevealPreviewOverlay } from './RevealPreviewOverlay';
+import { SelfReceiveReview } from './SelfReceiveReview';
+import { rememberSkippedCard } from '@/lib/checkoutSkippedCard';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -137,7 +139,10 @@ export function PaymentScreen() {
   // #65: the buyer's own details are a row with "Wijzigen" like the others; the fields open when they are still empty or wrong.
   const [buyerEditing, setBuyerEditing] = useState(false);
   const { session } = useCustomerAuth();
-  const { status, intent, resume } = useResumeCheckoutIntent(giftId);
+  const { status, intent: resumedIntent, resume } = useResumeCheckoutIntent(giftId);
+  // 30 Nov 2026 (brief 02): saves made on this page itself (Gift Reveal removed, Reveal recipient typed) replace the resumed intent
+  const [savedIntent, setSavedIntent] = useState(null);
+  const intent = savedIntent && savedIntent.intent_id === resumedIntent?.intent_id ? savedIntent : resumedIntent;
 
   useEffect(() => {
     resume();
@@ -153,9 +158,16 @@ export function PaymentScreen() {
   const [buyerEmail, setBuyerEmail] = useState(null); // null = not yet seeded
   const [buyerName, setBuyerName] = useState(null);
   const [seededFor, setSeededFor] = useState(null);
+  // Receive Yourself + Gift Reveal (brief 02): who gets the Reveal by email, typed on this page
+  const [revealName, setRevealName] = useState('');
+  const [revealEmail, setRevealEmail] = useState('');
+  const [revealErrors, setRevealErrors] = useState({});
+  const [revealBusy, setRevealBusy] = useState(null); // 'remove' | 'add' while that action runs
   if (intent && intent.intent_id !== seededFor) {
     setBuyerEmail(intent.buyer_email || session?.user?.email || '');
     setBuyerName(intent.buyer_name || session?.user?.user_metadata?.name || session?.user?.user_metadata?.full_name || '');
+    setRevealName(intent.reveal_recipient_name ?? '');
+    setRevealEmail(intent.reveal_recipient_email ?? '');
     setSeededFor(intent.intent_id);
   }
 
@@ -196,6 +208,62 @@ export function PaymentScreen() {
   useTrackOnce('payment_step_viewed', { gift_id: giftId }, status === 'ready'); // tracking option B
   if (status === 'missing') return null;
 
+  // One PATCH with the intent's own current values plus `extra` (the endpoint replaces the personalise shape; card fields, sender and the
+  // personalisation choice are kept when left out).
+  function patchBody(current, extra = {}) {
+    return {
+      gift_id: giftId,
+      is_gift: current.is_gift,
+      recipient_name: current.recipient_name,
+      recipient_email: current.recipient_email,
+      personal_message: current.personal_message,
+      video_message_url: current.video_message_url,
+      occasion: current.occasion,
+      delivery_mode: current.delivery_mode,
+      scheduled_at: current.scheduled_at,
+      ...extra,
+    };
+  }
+  const selfRevealOn = !!intent && !intent.is_gift && (intent.personalisation_mode === 'guided' || intent.personalisation_mode === 'editor') && intent.card_enabled !== false;
+  const revealFieldErrors = () => {
+    const errs = {};
+    if (!revealName.trim()) errs.name = t('srv.err_name', 'Fill in the name of the person who gets the Gift Reveal.');
+    if (!EMAIL_RE.test(revealEmail.trim())) errs.email = t('srv.err_email', 'Enter a valid email address for the Gift Reveal.');
+    return errs;
+  };
+  const revealChanged = (current) => selfRevealOn && (revealName.trim() !== (current.reveal_recipient_name ?? '') || revealEmail.trim().toLowerCase() !== (current.reveal_recipient_email ?? ''));
+  // Saved when a field loses focus, so "Bewerken" / "Bekijken" and a reload keep what was typed (an invalid email waits for a valid one).
+  async function saveRevealRecipient() {
+    if (!intent || !revealChanged(intent)) return;
+    const email = revealEmail.trim();
+    if (email && !EMAIL_RE.test(email)) return;
+    try {
+      const res = await lgCustomerApi.updateCheckoutIntent(intent.intent_id, patchBody(intent, { reveal_recipient_name: revealName.trim(), reveal_recipient_email: email }));
+      setSavedIntent(res.data);
+      setRevealErrors((e) => ({ ...e, save: undefined }));
+    } catch {
+      setRevealErrors((e) => ({ ...e, save: t('srv.err_save', 'Could not save the Gift Reveal details, please try again.') }));
+    }
+  }
+  // "Verwijderen": back to a purchase without Gift Reveal (the server clears card, message, video and the Reveal recipient). The typed card
+  // is kept for this browser session, so "Gift Reveal toevoegen" brings it back.
+  async function removeReveal() {
+    if (!intent || revealBusy) return;
+    setRevealBusy('remove');
+    rememberSkippedCard(intent.intent_id, { personalMessage: intent.personal_message ?? '', videoMessageUrl: intent.video_message_url ?? '' });
+    try {
+      const res = await lgCustomerApi.updateCheckoutIntent(intent.intent_id, patchBody(intent, { personalisation_mode: 'none', card_enabled: false, personal_message: null, video_message_url: null }));
+      setSavedIntent(res.data);
+      setRevealErrors({});
+    } catch {
+      setRevealErrors({ save: t('srv.err_save', 'Could not save the Gift Reveal details, please try again.') });
+    } finally {
+      setRevealBusy(null);
+    }
+  }
+  // "Gift Reveal toevoegen" / "Bewerken": Step 2 (the existing occasion + message editor); its Doorgaan returns to this page.
+  const selfEditorHref = (step) => `/checkout/${giftId}/personalise/self?flow=${intent?.personalisation_mode === 'guided' ? 'guided' : 'editor'}&step=${step}`;
+
   async function handlePay() {
     if (submittedRef.current) return;
     track('pay_clicked', { gift_id: giftId, method }); // tracking option B
@@ -211,6 +279,14 @@ export function PaymentScreen() {
       return;
     }
     setEmailError(null);
+    if (selfRevealOn) {
+      const errs = revealFieldErrors();
+      setRevealErrors(errs);
+      if (Object.keys(errs).length) {
+        document.getElementById(errs.name ? 'revealRecipientName' : 'revealRecipientEmail')?.focus();
+        return;
+      }
+    }
     if (!termsAccepted) {
       setTermsError(true);
       return;
@@ -221,20 +297,12 @@ export function PaymentScreen() {
 
     try {
       let current = intent;
-      if (email !== (intent.buyer_email || '') || name !== (intent.buyer_name || '')) {
-        const res = await lgCustomerApi.updateCheckoutIntent(intent.intent_id, {
-          gift_id: giftId,
-          is_gift: intent.is_gift,
-          recipient_name: intent.recipient_name,
-          recipient_email: intent.recipient_email,
-          personal_message: intent.personal_message,
-          video_message_url: intent.video_message_url,
-          occasion: intent.occasion,
-          delivery_mode: intent.delivery_mode,
-          scheduled_at: intent.scheduled_at,
+      if (email !== (intent.buyer_email || '') || name !== (intent.buyer_name || '') || revealChanged(intent)) {
+        const res = await lgCustomerApi.updateCheckoutIntent(intent.intent_id, patchBody(intent, {
           buyer_email: email,
           buyer_name: name,
-        });
+          ...(selfRevealOn ? { reveal_recipient_name: revealName.trim(), reveal_recipient_email: revealEmail.trim() } : {}),
+        }));
         current = res.data;
       }
 
@@ -264,6 +332,10 @@ export function PaymentScreen() {
       }
       if (errCode === 'recipient_email_not_confirmed') {
         router.push(`${personaliseUrl(giftId, intent)}?confirm_recipient=1`);
+        return;
+      }
+      if (errCode === 'reveal_recipient_required') {
+        setRevealErrors(revealFieldErrors());
         return;
       }
       if (errCode === 'occasion_required') {
@@ -399,6 +471,9 @@ export function PaymentScreen() {
   // Checkout V7 "Gelegenheid & voorkant": the card front's main message (two lines), when the buyer set or kept one
   const frontLine = (intent?.card_copy?.front?.headline ?? []).filter(Boolean).join(' ').trim() || null;
   const buyerOk = EMAIL_RE.test((buyerEmail ?? '').trim());
+  // Checkout brief 02 (30 Nov 2026): Zelf ontvangen has its own Step 3 (SelfReceiveReview): the confirmation, the optional Gift Reveal and
+  // its recipient, no separate card tile. A self-purchase from before the 23 Nov purchase flow (no flow) keeps the older rows.
+  const selfJourney = !!intent && !intent.is_gift && isFlow(flow);
   const showBuyerFields = buyerEditing || !buyerOk;
 
   return (
@@ -409,7 +484,7 @@ export function PaymentScreen() {
           open={revealOpen}
           onClose={() => setRevealOpen(false)}
           onEdit={() => { setRevealOpen(false); router.push(cardHref); }}
-          form={{ recipientName: intent.recipient_name ?? '', personalMessage: intent.personal_message ?? '', videoMessageUrl: intent.video_message_url ?? '' }}
+          form={{ recipientName: intent.is_gift ? (intent.recipient_name ?? '') : revealName.trim(), personalMessage: intent.personal_message ?? '', videoMessageUrl: intent.video_message_url ?? '' }}
           gift={gift}
           creditCents={intent.selected_value_cents ?? null}
           occasionRow={occasionRow}
@@ -442,9 +517,12 @@ export function PaymentScreen() {
             {stepperSteps.length > 1 && <div className="mb-3 flex justify-center lg:hidden"><CheckoutStepper current="payment" steps={stepperSteps} /></div>}
             {/* Checkout V7 (24 Nov 2026): progress markers only (no "Step 3 of 3" line), then the page's own title + subtitle */}
             <h1 data-testid="pay-title" className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy lg:text-[26px] lg:leading-tight">
-              {t('pf.pay.title', 'Your gift is almost ready.')}
+              {selfJourney ? (
+                /* brief 02 mock-up (page 5): "Bijna klaar!" with the red underline under "klaar!" */
+                <>{t('srv.title_a', 'Almost')} <span className="underline decoration-primary decoration-[3px] underline-offset-[6px]">{t('srv.title_b', 'done!')}</span></>
+              ) : t('pf.pay.title', 'Your gift is almost ready.')}
             </h1>
-            <p className="mt-1 text-[15px] text-muted-foreground" data-testid="pay-subtitle">{t('pf.pay.subtitle', 'Preview, review and pay for your gift.')}</p>
+            <p className="mt-1 text-[15px] text-muted-foreground" data-testid="pay-subtitle">{selfJourney ? t('srv.subtitle', 'Review, check and pay for your gift.') : t('pf.pay.subtitle', 'Preview, review and pay for your gift.')}</p>
           </div>
         </div>
 
@@ -455,7 +533,31 @@ export function PaymentScreen() {
             <ReviewGiftCard gift={gift} recipientName={recipientName} t={t} locale={locale} />
 
             {/* Checkout V7: the optional full Gift Reveal preview, right below the gift (not a separate step); closing it keeps everything. */}
-            {canPreviewReveal && (
+            {selfJourney && (
+              <SelfReceiveReview
+                t={t}
+                hasReveal={selfRevealOn}
+                occasionLabel={occasionLabel}
+                frontLine={frontLine}
+                message={intent.personal_message}
+                hasVideo={hasVideo}
+                onChangePurchase={() => router.push(giftPageHref)}
+                onAdd={() => { setRevealBusy('add'); router.push(selfEditorHref('occasion')); }}
+                adding={revealBusy === 'add'}
+                onPreview={() => setRevealOpen(true)}
+                onEdit={() => router.push(selfEditorHref('occasion'))}
+                onRemove={removeReveal}
+                removing={revealBusy === 'remove'}
+                revealName={revealName}
+                revealEmail={revealEmail}
+                onRevealName={(v) => { setRevealName(v); setRevealErrors((e) => ({ ...e, name: undefined })); }}
+                onRevealEmail={(v) => { setRevealEmail(v); setRevealErrors((e) => ({ ...e, email: undefined })); }}
+                onRevealBlur={saveRevealRecipient}
+                errors={revealErrors}
+              />
+            )}
+
+            {canPreviewReveal && !selfJourney && (
               <button
                 type="button"
                 onClick={() => setRevealOpen(true)}
@@ -473,8 +575,8 @@ export function PaymentScreen() {
             )}
 
             <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="divide-y divide-border rounded-2xl border border-border bg-card px-4" data-testid="pay-review">
-              {/* Ontvanger & bezorging (a purchase for yourself: "Voor jezelf") */}
-              <div data-testid="pay-row-recipient">
+              {/* Ontvanger & bezorging (a purchase for yourself: "Voor jezelf"); Zelf ontvangen shows its own block above instead */}
+              {!selfJourney && <div data-testid="pay-row-recipient">
                 <ReviewRow icon={DeliveryIcon} label={intent?.is_gift ? t('pf.pay.row_recipient', 'Recipient & delivery') : isFlow(flow) ? t('pf.pay.self_receive', 'Receive it yourself') : t('giftflow.pay.self', 'For yourself')} onEdit={() => router.push(intent?.is_gift ? recipientHref : selfNoReveal ? giftPageHref : editHref)} editLabel={changeLabel}>
                   {intent?.is_gift && (
                     <p data-testid="review-delivery-title" className="break-words">
@@ -484,10 +586,10 @@ export function PaymentScreen() {
                   <p data-testid={intent?.is_gift ? `review-delivery-${intent.delivery_mode}` : 'review-delivery-self'}>{deliveryLine}</p>
                   {intent?.is_gift && intent.delivery_mode === 'scheduled' && intent.scheduled_at && <DeliveryBatchNote scheduledAt={intent.scheduled_at} className="mt-2" />}
                 </ReviewRow>
-              </div>
+              </div>}
 
               {/* 23 Nov 2026: a purchase without Gift Reveal says so; choosing again happens on the Gift page (its one popup). */}
-              {flow === 'none' && (
+              {flow === 'none' && !selfJourney && (
                 <div data-testid="pay-row-reveal-none">
                   <ReviewRow icon={Mail} label={t('pf.pay.reveal_row', 'Gift Reveal')} onEdit={() => router.push(giftPageHref)} editLabel={changeLabel}>
                     <p data-testid="review-reveal-none">{t('pf.pay.reveal_none', 'Without Gift Reveal')}</p>
@@ -496,7 +598,7 @@ export function PaymentScreen() {
               )}
 
               {/* Persoonlijke kaart (Wrapped: the story); Self Receive with a Gift Reveal has it too */}
-              {withReveal && (
+              {withReveal && !selfJourney && (
                 <div data-testid="pay-row-card" className="divide-y divide-border">
                   {isWrapped || !cardOn ? (
                     <ReviewRow icon={Mail} label={isWrapped ? cardLabel : t('giftflow.pay.card', 'Personal card')} onEdit={() => router.push(cardHref)} editLabel={changeLabel}>

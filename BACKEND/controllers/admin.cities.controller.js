@@ -12,7 +12,7 @@ export const getCities = async (req, res, next) => {
 
 export const createCity = async (req, res, next) => {
   try {
-    const { name, area_id, coordinates } = req.body;
+    const { name, area_id, coordinates, municipality } = req.body;
 
     if (!name?.trim()) {
       return res.status(400).json({ error: 'Name is required' });
@@ -21,7 +21,7 @@ export const createCity = async (req, res, next) => {
       return res.status(400).json({ error: 'area_id is required' });
     }
 
-    const city = await citiesService.create({ name: name.trim(), area_id, coordinates });
+    const city = await citiesService.create({ name: name.trim(), area_id, coordinates, municipality });
     res.status(201).json(city);
   } catch (error) {
     if (error.code === '23505') {
@@ -34,7 +34,7 @@ export const createCity = async (req, res, next) => {
 export const updateCity = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, area_id, coordinates } = req.body;
+    const { name, area_id, coordinates, municipality } = req.body;
 
     if (!name?.trim()) {
       return res.status(400).json({ error: 'Name is required' });
@@ -43,7 +43,7 @@ export const updateCity = async (req, res, next) => {
       return res.status(400).json({ error: 'area_id is required' });
     }
 
-    const city = await citiesService.update(id, { name: name.trim(), area_id, coordinates });
+    const city = await citiesService.update(id, { name: name.trim(), area_id, coordinates, municipality });
     res.status(200).json(city);
   } catch (error) {
     if (error.code === '23505') {

@@ -1,48 +1,26 @@
 'use client';
 
 /**
- * The small phone screens on the public pages, rendered live so they follow the NL/EN switch. Their text is the handoff's
- * website.demo.* strings (split on " · "). Demonstration only: DEMO-1234 is not redeemable and the QR pattern below is decorative, so
- * it cannot be scanned as a real Gift.
+ * The small phone screens on the public pages, rendered live so they follow the NL/EN switch. Their text is the website.demo.* strings
+ * (split on " · ").
+ *
+ * Business demo update (30 Nov 2026): every screen shows the same example Gift of "Lunchplek, Haarlem", drawn with the real voucher
+ * front (VoucherCardFront, as on the Gift page) and the layout of the real "use your Gift" screen (QR card, gift code pill).
+ * Choice = golden EUR 50, Surprise = green "Lunch voor 2" with no t.w.v. The QR encodes a plain "example, not a valid Gift" text and
+ * DEMO-0000 uses characters outside the gift-code alphabet (no 0 / O), so neither can ever match a real Gift at a scanner.
  */
 import Image from 'next/image';
-import { Check, Circle } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { VoucherCardFront } from '@/components/voucher/VoucherCardFront';
 
-const QR_SIZE = 21;
+const DEMO_CODE = 'DEMO-0000';
 
-function isFinder(x, y) {
-  const near = (v) => v < 7 || v >= QR_SIZE - 7;
-  return near(x) && near(y) && !(x >= QR_SIZE - 7 && y >= QR_SIZE - 7);
-}
-
-function finderCell(x, y) {
-  const fx = x < 7 ? x : x - (QR_SIZE - 7);
-  const fy = y < 7 ? y : y - (QR_SIZE - 7);
-  const edge = fx === 0 || fx === 6 || fy === 0 || fy === 6;
-  const core = fx >= 2 && fx <= 4 && fy >= 2 && fy <= 4;
-  return edge || core;
-}
-
-const QR_CELLS = Array.from({ length: QR_SIZE * QR_SIZE }, (_, i) => {
-  const x = i % QR_SIZE;
-  const y = Math.floor(i / QR_SIZE);
-  const on = isFinder(x, y) ? finderCell(x, y) : (x * 7 + y * 13 + x * y) % 3 === 0;
-  return on ? `M${x} ${y}h1v1h-1z` : '';
-}).join('');
-
-function DemoQr() {
-  return (
-    <svg viewBox={`0 0 ${QR_SIZE} ${QR_SIZE}`} className="mx-auto w-[62%]" aria-hidden="true">
-      <path d={QR_CELLS} />
-    </svg>
-  );
-}
-
-function Frame({ children }) {
+function Frame({ children, screen }) {
   // The outer element is the container, so every cqw inside (the corners included) scales with the phone, not the viewport.
+  // theme-light: the phone shows the app screen as designed, also on a dark page.
   return (
-    <div className="mx-auto w-full max-w-[210px] [container-type:inline-size]" data-testid="demo-phone">
+    <div className="theme-light mx-auto w-full max-w-[210px] [container-type:inline-size]" data-testid="demo-phone" data-screen={screen}>
       <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[11cqw] border-[3px] border-neutral-900 bg-white shadow-lg">
         <span className="absolute left-1/2 top-[1.5%] z-10 h-[1.5%] w-[34%] -translate-x-1/2 rounded-full bg-neutral-900" aria-hidden="true" />
         <div className="flex h-full flex-col px-[7cqw] pb-[7cqw] pt-[11cqw] text-center text-neutral-900">
@@ -58,64 +36,62 @@ function Cta({ children }) {
   return <span className="mt-auto block rounded-[3cqw] bg-primary px-[2cqw] py-[3.5cqw] text-[6.5cqw] font-semibold leading-tight text-white">{children}</span>;
 }
 
-function Photo({ src }) {
-  return (
-    <span className="relative mt-[4cqw] block aspect-[5/4] w-full overflow-hidden rounded-[4cqw]">
-      <Image src={src} alt="" fill sizes="210px" loading="lazy" className="object-cover" />
-    </span>
-  );
-}
-
-function Tick() {
-  return (
-    <span className="mx-auto mt-[12cqw] flex size-[26cqw] items-center justify-center rounded-full bg-emerald-600 text-white">
-      <Check className="size-[15cqw]" strokeWidth={3} aria-hidden="true" />
-    </span>
-  );
-}
-
-const Big = ({ children }) => <p className="mt-[4cqw] text-[9cqw] font-bold leading-tight">{children}</p>;
+const Big = ({ children }) => <p className="mt-[5cqw] text-[9cqw] font-bold leading-tight">{children}</p>;
 const Small = ({ children }) => <p className="mt-[1cqw] text-[6.5cqw] leading-tight text-neutral-500">{children}</p>;
 
-/** @param {{ screen: 'purchase'|'received'|'redeemed'|'selection'|'waiting'|'redeemedValue'|'valueGift' }} props */
-export function DemoPhone({ screen }) {
-  const { t } = useLocalization();
-  const parts = (key) => t(key, '').split(' · ');
+/** The two example Gifts, in the shape VoucherCardFront draws (lib/voucher/model). */
+export function demoVoucher(kind, title) {
+  if (kind === 'value') return { type: 'value', businessName: 'Lunchplek', city: 'Haarlem', originalCents: 5000, theme: 'yellow' };
+  return { type: 'offer', businessName: 'Lunchplek', city: 'Haarlem', title, theme: 'green', imageUrl: '/business-home/demo-lunch.jpg', referenceValueCents: null };
+}
 
-  if (screen === 'purchase') {
-    const [title, business, cta] = parts('website.demo.001');
-    return <Frame><Photo src="/coming-soon/card-dinner.jpg" /><Big>{title}</Big><Small>{business}</Small><Cta>{cta}</Cta></Frame>;
+function Voucher({ card, locale }) {
+  return <div className="mt-[6cqw]" data-testid="demo-voucher" data-kind={card.type}><VoucherCardFront card={card} locale={locale} className="shadow-sm" /></div>;
+}
+
+/** @param {{ screen: 'choice'|'surprise'|'redeem'|'redeemed' }} props */
+export function DemoPhone({ screen }) {
+  const { t, locale } = useLocalization();
+  const parts = (key) => t(key, '').split(' · ');
+  const [giftTitle, business, chooseCta] = parts('website.demo.009');
+
+  if (screen === 'choice') {
+    const [name, city, cta] = parts('website.demo.008');
+    return <Frame screen={screen}><Voucher card={demoVoucher('value')} locale={locale} /><Big>{name}</Big><Small>{city}</Small><Cta>{cta}</Cta></Frame>;
   }
-  if (screen === 'received') {
-    const [title, business, show, code, status, cta] = parts('website.demo.002');
+  if (screen === 'redeem') {
+    const [headline, place, city, showStaff, orCode, qrAlt, codeAlt] = parts('website.demo.010');
     return (
-      <Frame>
-        <Big>{title}</Big><Small>{business}</Small><Small>{show}</Small>
-        <span className="mt-[3cqw] block"><DemoQr /></span>
-        <p className="mt-[3cqw] text-[7.5cqw] font-bold">{code}</p>
-        <p className="mt-[1cqw] flex items-center justify-center gap-[1.5cqw] text-[6.5cqw] font-semibold text-emerald-700">
-          <Circle className="size-[4cqw] fill-current" aria-hidden="true" />{status}
-        </p>
-        <Cta>{cta}</Cta>
+      <Frame screen={screen}>
+        <p className="mt-[4cqw] text-[7cqw] font-extrabold leading-tight tracking-tight text-navy">{headline}</p>
+        <p className="mt-[1.5cqw] text-[5cqw] leading-tight text-neutral-500">{place} · {city}</p>
+        <div className="mt-[4cqw] flex flex-col items-center rounded-[6cqw] bg-muted px-[4cqw] pb-[3.5cqw] pt-[4cqw]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG */}
+          <img src="/business-home/demo-qr.svg" alt={qrAlt} className="w-[62%] rounded-[3cqw] bg-white p-[2.5cqw]" data-testid="demo-qr" />
+          <p className="mt-[3cqw] text-[3.9cqw] font-bold uppercase leading-snug tracking-wide text-muted-foreground">{showStaff}</p>
+        </div>
+        <p className="mt-[4.5cqw] text-[5.2cqw] font-bold text-navy">{orCode}</p>
+        <div className="mt-[2.5cqw] flex items-center justify-center gap-[3cqw] rounded-[4cqw] bg-accent px-[4cqw] py-[3cqw]">
+          <span className="font-mono text-[6.4cqw] font-extrabold tracking-widest text-primary" aria-label={codeAlt} data-testid="demo-code">{DEMO_CODE}</span>
+          <Copy className="size-[5cqw] shrink-0 text-primary" aria-hidden="true" />
+        </div>
       </Frame>
     );
   }
   if (screen === 'redeemed') {
-    const [headline, title, business, cta] = parts('website.demo.003');
-    return <Frame><Tick /><Big>{headline}</Big><p className="mt-[5cqw] text-[8cqw] font-semibold leading-tight">{title}</p><Small>{business}</Small><Cta>{cta}</Cta></Frame>;
+    const [headline, title, place, city, cta] = parts('website.demo.011');
+    return (
+      <Frame screen={screen}>
+        <span className="mx-auto mt-[12cqw] flex size-[26cqw] items-center justify-center rounded-full bg-emerald-500 text-white">
+          <Check className="size-[15cqw]" strokeWidth={3} aria-hidden="true" />
+        </span>
+        <p className="mt-[7cqw] text-[9cqw] font-extrabold leading-tight tracking-tight text-navy">{headline}</p>
+        <p className="mt-[6cqw] text-[8cqw] font-semibold leading-tight">{title}</p>
+        <Small>{place} · {city}</Small>
+        <Cta>{cta}</Cta>
+      </Frame>
+    );
   }
-  if (screen === 'selection') {
-    const [title, business, price, cta] = parts('website.demo.004');
-    return <Frame><Photo src="/website/demo-bouquet.jpg" /><Big>{title}</Big><Small>{business}</Small><p className="mt-[2cqw] text-[9cqw] font-bold">{price}</p><Cta>{cta}</Cta></Frame>;
-  }
-  if (screen === 'waiting') {
-    const [headline, cta] = parts('website.demo.005');
-    return <Frame><Photo src="/home/help-gift.jpg" /><Big>{headline}</Big><Cta>{cta}</Cta></Frame>;
-  }
-  if (screen === 'redeemedValue') {
-    const [headline, amount, note] = parts('website.demo.006');
-    return <Frame><Tick /><Big>{headline}</Big><p className="mt-[6cqw] text-[12cqw] font-bold">{amount}</p><Small>{note}</Small></Frame>;
-  }
-  const [business, amount, kind, cta] = parts('website.demo.007');
-  return <Frame><Photo src="/coming-soon/card-local.jpg" /><Big>{business}</Big><p className="mt-[1cqw] text-[12cqw] font-bold leading-tight">{amount}</p><Small>{kind}</Small><Cta>{cta}</Cta></Frame>;
+  // 'surprise' (also step 1, "Select", of the three-step demo)
+  return <Frame screen="surprise"><Voucher card={demoVoucher('offer', giftTitle)} locale={locale} /><Big>{giftTitle}</Big><Small>{business}</Small><Cta>{chooseCta}</Cta></Frame>;
 }

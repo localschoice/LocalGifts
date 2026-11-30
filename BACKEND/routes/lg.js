@@ -46,7 +46,8 @@ import { postEarlyAccess, getEarlyAccessUnsubscribe, postLocalTip } from '../con
 import { getPublicWebsitePhase } from '../controllers/websitePhase.controller.js';
 import { publicFormThrottle } from '../middleware/publicFormThrottle.js';
 import { getGiftTerms } from '../controllers/lg.public.controller.js';
-import { getDiscoverGifts, getDiscoverPlaces, getReferenceLocation, getCities, getMarketingQR, getGiftDetail, getLocationPage, getReveal, getRevealTeaser, getRevealShare, getRevealVoucherDownload } from '../controllers/lg.public.controller.js';
+import { getRegionsHandler } from '../controllers/lg.regions.controller.js';
+import { getDiscoverGifts, getDiscoverPlaces, getReferenceLocation, getCities, getMarketingQR, getGiftDetail, getLocationPage, getReveal, getRevealTeaser, getRevealShare, markRevealShareOpenedHandler, getRevealVoucherDownload } from '../controllers/lg.public.controller.js';
 import {
   createCheckoutIntent,
   updateCheckoutIntent,
@@ -78,10 +79,14 @@ import { resolveUploadActor, startVideoUpload, completeVideoUpload } from '../se
 import * as homeDelivery from '../controllers/lg.homeDelivery.controller.js';
 import * as occasionPages from '../controllers/lg.occasionPages.controller.js';
 import * as homeCarousels from '../controllers/lg.homeCarousels.controller.js';
+import * as discoverThemes from '../controllers/lg.discoverThemes.controller.js';
 import { memoryRateLimit } from '../middleware/memoryRateLimit.js';
+import { getRevealRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
 
 const router = Router();
 const deliveryBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
+// Additional task #3 (30 Nov): the Gift link's QR screen polls every few seconds while visible (~150 calls per 10 minutes per tab).
+const redemptionStatusBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 600 });
 
 // LocalGifts 1.0 section 7 (Video). The video no longer passes through this server (the API runs as a serverless function with a ~4.5 MB request
 // cap, so a real video could never reach it): the browser uploads straight to private storage with a single-use signed link, then asks us to
@@ -108,8 +113,12 @@ router.get('/occasion-pages', occasionPages.listPublic);
 router.get('/occasion-pages/:key', occasionPages.getPublic);
 // #37 (migration 238): the two homepage Gift carousels (seasonal by Amsterdam date + evergreen), eligible LIVE Gifts in Admin order.
 router.get('/home/carousels', homeCarousels.getPublic);
+// Discover theme circles (migration 251): published themes of the selected region, only posts whose Gift is LIVE.
+router.get('/discover/themes', discoverThemes.getPublic);
 router.get('/places', getDiscoverPlaces);
 router.get('/reference-location', getReferenceLocation);
+// Nationwide regions + places for the location selector (migration 252): region on/off is Admin's areas toggle.
+router.get('/regions', getRegionsHandler);
 // UXUI pack §15 ("Profile") — the real "Haarlem & Coast" city list for
 // Preferences' location picker.
 router.get('/cities', getCities);
@@ -201,8 +210,10 @@ router.post('/reveal/:secure_token/delivery', deliveryBrake, homeDelivery.create
 router.post('/reveal/:secure_token/delivery/cancel', deliveryBrake, homeDelivery.cancelRecipientRequest); // answer 14: recipient cancels while still waiting
 router.get('/reveal/:secure_token/delivery/address', deliveryBrake, homeDelivery.lookupRecipientAddress);
 router.get('/reveal/:secure_token/teaser', getRevealTeaser);
+router.get('/reveal/:secure_token/redemption-status', redemptionStatusBrake, getRevealRedemptionStatus); // additional task #3: success screen on the customer's phone
 router.get('/reveal/:secure_token/voucher-download', getRevealVoucherDownload); // 27 Nov 2026: current status checked on every card download
 router.get('/reveal-share/:share_token', getRevealShare); // 23 Nov 2026: Self Receive Reveal-only link (no QR / code / claim)
+router.post('/reveal-share/:share_token/opened', markRevealShareOpenedHandler); // 30 Nov 2026: Reveal recipient opened the emailed link (Reveal only)
 router.get('/reveal/:secure_token', getReveal);
 
 router.get('/reviews/:review_token', getReview);

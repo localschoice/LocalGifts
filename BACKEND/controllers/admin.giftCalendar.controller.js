@@ -4,7 +4,7 @@
  * Review-doc item 7 ("Gift Calendar") — direct user request: "create a
  * place in admin they can add or remove dates like the Holidays."
  */
-import { adminListHolidays, adminCreateHoliday, adminUpdateHoliday, adminRemoveHoliday } from '../services/giftCalendar.service.js';
+import { adminListHolidays, adminCreateHoliday, adminUpdateHoliday, adminRemoveHoliday, adminAnnualDateGaps } from '../services/giftCalendar.service.js';
 
 const RULE_TYPES = ['fixed_date', 'nth_weekday', 'easter_offset', 'explicit_dates'];
 
@@ -89,6 +89,16 @@ export async function removeHoliday(req, res) {
     return res.status(204).send();
   } catch (err) {
     console.error('[admin.giftCalendar] removeHoliday error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+/** GET /api/admin/calendar-holidays/date-gaps - occasions without a date for this year (and, from 1 September, next year). */
+export async function annualDateGaps(req, res) {
+  try {
+    return res.status(200).json(await adminAnnualDateGaps());
+  } catch (err) {
+    console.error('[admin.giftCalendar] annualDateGaps error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 }

@@ -27,11 +27,15 @@ export function useMyGiftsQuery(tab, filter = 'active') {
   });
 }
 
-export function useMyGiftDetailQuery(instanceId, { live = false } = {}) {
+// Additional task #3 (30 Nov 2026): a QR screen that runs hooks/useRedemptionWatch.js passes `watched: true`. The watch is then the live
+// mechanism and this query must not refetch on focus by itself: it would swap the QR screen for the Used state before the watch shows
+// the success screen. The screen invalidates this query itself once the customer continues.
+export function useMyGiftDetailQuery(instanceId, { live = false, watched = false } = {}) {
   return useQuery({
     queryKey: ['my-gift-detail', instanceId],
     queryFn: () => lgCustomerApi.myGiftDetail(instanceId).then((res) => res.data),
     enabled: !!instanceId,
     staleTime: live ? 0 : 30_000,
+    ...(watched ? { refetchOnWindowFocus: false } : {}),
   });
 }

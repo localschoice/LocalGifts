@@ -1,5 +1,5 @@
-// Brand pages (client pack MASTER V12, 24 Nov 2026). Hrefs in homepage-card order: 1 "Het concept" -> Ons verhaal,
-// 2 "Voor iedereen" -> Om te geven én te beleven, 3 "Geef het op jouw manier" -> Geef het op jouw manier.
+// Brand pages (client pack MASTER V12, 24 Nov 2026; renamed 30 Nov 2026, URLs kept). Hrefs in homepage-card order: 1 "Het concept",
+// 2 "Voor ieder moment", 3 "Maak iemands dag".
 export const BRAND_PAGE_HREFS = ['/ons-verhaal', '/om-te-geven-en-te-beleven', '/geef-het-op-jouw-manier'];
 
 // Discover's existing category deep link (useDiscoverUrlSync reads ?category= and ?subcategories=); the empty subcategories param

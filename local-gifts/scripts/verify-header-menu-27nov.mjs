@@ -1,11 +1,12 @@
 // Header, navigation & logos (client brief LocalGifts_Header_Navigation_and_Logos_FINAL, 27 Nov 2026). API mocked, nothing leaves localhost.
-//   - consumer header at 320 / 375 / 390 / 1280: logo visible width (30% of the phone width, 117 px at 390), five controls, 44 x 44 targets,
+//   - consumer header at 320 / 375 / 390 / 1280: logo visible width (30% of the phone width, 117 px at 390; 30 Nov: 26% below 340 px and
+//     28% below 390 px so the location pill fits), logo | location pill | calendar | menu (30 Nov "Header refinement"), 44 x 44 targets,
 //     no overlap, no horizontal scroll, header height kept, no NL | EN switch in the header
 //   - location labels: none / city / region / several ("Zandvoort +2", then "Haarlem +1" after removing Zandvoort) / nationwide / long name
 //   - menu panel NL + EN: both groups collapsed, independent expand, featured tip row above For businesses (pale pink, red pin, chevron),
 //     Business Center outbound arrow, exact labels and destinations, slide timing, reduced motion, focus in / trap / return, scroll lock,
 //     every close method (X, backdrop, Escape, Back, destination), rapid taps navigate once, language switch inside the open panel
-//   - Light/Dark toggle: switches, persists across pages and reload, applied before the first frame (no flash), business routes stay light
+//   - Light/Dark switch (30 Nov: a row in the menu panel): switches, persists across pages and reload, no flash, business routes stay light
 //   - logos: sign-in 168 px, full-screen loading 240 px (320 and 390), Business header 125 px at 390
 //   APP=http://localhost:3100 node scripts/verify-header-menu-27nov.mjs
 import { mkdirSync } from 'node:fs';
@@ -20,16 +21,16 @@ const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 
 const L = {
   nl: {
-    how: 'Hoe werkt LocalGifts?', about: 'Over LocalGifts', story: 'Ons verhaal', giveExp: 'Om te geven én te beleven', yourWay: 'Geef het op jouw manier',
+    how: 'Hoe werkt LocalGifts?', about: 'Over LocalGifts', story: 'Het concept', giveExp: 'Voor ieder moment', yourWay: 'Maak iemands dag',
     tip: 'Tip een lokale favoriet', business: 'Voor ondernemers', bizHow: 'Hoe het werkt voor ondernemers', bizPricing: 'Tarieven & voordelen', bizPartner: 'Word partner',
-    bc: 'Business Center', faq: 'Veelgestelde vragen', help: 'Hulp & contact', lang: 'Taal', terms: 'Voorwaarden', privacy: 'Privacy', cookies: 'Cookies',
+    bc: 'Business Center', faq: 'Veelgestelde vragen', help: 'Hulp & contact', lang: 'Taal', darkMode: 'Donkere modus', terms: 'Voorwaarden', privacy: 'Privacy', cookies: 'Cookies',
     none: 'Locatie', region: 'Regio Haarlem', nation: 'Heel Nederland',
   },
   en: {
-    how: 'How does LocalGifts work?', about: 'About LocalGifts', story: 'Our story', giveExp: 'To give and to experience', yourWay: 'Give it your way',
-    tip: 'Recommend a local favourite', business: 'For businesses', bizHow: 'How it works for businesses', bizPricing: 'Pricing & benefits', bizPartner: 'Become a partner',
-    bc: 'Business Center', faq: 'Frequently asked questions', help: 'Help & contact', lang: 'Language', terms: 'Terms & Conditions', privacy: 'Privacy', cookies: 'Cookies',
-    none: 'Location', region: 'Haarlem region', nation: 'Netherlands',
+    how: 'How does LocalGifts work?', about: 'About LocalGifts', story: 'The concept', giveExp: 'For every moment', yourWay: 'Make someone’s day',
+    tip: 'Suggest a Local Favourite', business: 'For businesses', bizHow: 'How it works for businesses', bizPricing: 'Pricing & benefits', bizPartner: 'Become a partner',
+    bc: 'Business Center', faq: 'Frequently asked questions', help: 'Help & contact', lang: 'Language', darkMode: 'Dark mode', terms: 'Terms & Conditions', privacy: 'Privacy', cookies: 'Cookies',
+    none: 'Location', region: 'Haarlem Area', nation: 'Netherlands',
   },
 };
 const HREFS = {
@@ -51,7 +52,7 @@ async function open({ width, locale = 'nl', point = { label: 'Haarlem', lat: 52.
     sessionStorage.setItem('__seeded', '1');
     localStorage.setItem('lg_locale', l); sessionStorage.setItem('lg-intro-seen', '1'); localStorage.setItem('lg-onboarding-seen', '1');
     if (th) localStorage.setItem('lg-theme', th); else localStorage.removeItem('lg-theme');
-    if (p !== undefined) sessionStorage.setItem('lg-discover-filters', JSON.stringify({ state: { referencePoint: p, defaultReferencePoint: p ?? { label: 'Haarlem', lat: 52.38, lng: 4.64 } }, version: 3 }));
+    if (p !== undefined) sessionStorage.setItem('lg-discover-filters', JSON.stringify({ state: { referencePoint: p, defaultReferencePoint: p ?? { label: 'Haarlem', lat: 52.38, lng: 4.64 } }, version: 4 }));
     if (s) localStorage.setItem('sb-slcihhzhwbodncrxnohi-auth-token', JSON.stringify(s));
   }, { l: locale, p: point, th: theme, s: signedIn ? SESSION : null });
   await ctx.addInitScript(() => {
@@ -102,12 +103,12 @@ for (const width of [320, 375, 390, 1280]) {
     const { ctx, page, errs } = await open({ width, locale, point: { label: 'Zandvoort', places: ['Zandvoort', 'Haarlem', 'Bloemendaal'], lat: 52.37, lng: 4.53 } });
     await gotoHome(page);
     const logo = await box(page, '[data-testid=nav-logo-art]');
-    const expected = width >= 1024 ? 140 : Math.min(width * 0.3, 117);
+    const expected = width >= 1024 ? 140 : width < 340 ? width * 0.26 : width < 390 ? width * 0.28 : Math.min(width * 0.3, 117);
     ok(logo && near(logo.width, expected), `${tag} logo visible width ${logo?.width} (want ${expected})`);
     if (width === 390) ok(logo && near(logo.width, 117), `${tag} logo 117 px at 390`);
     const header = await box(page, '[data-testid=consumer-header]');
     ok(header && near(header.height, width >= 1024 ? 64 : 56, 1), `${tag} header height kept (${header?.height})`);
-    const ids = ['nav-calendar', 'nav-theme-toggle', 'nav-location-pill', 'nav-menu'];
+    const ids = ['nav-location-pill', 'nav-calendar', 'nav-menu'];
     const boxes = [];
     for (const id of ids) {
       const b = await box(page, `[data-testid=${id}]`);
@@ -116,16 +117,18 @@ for (const width of [320, 375, 390, 1280]) {
       boxes.push(b);
     }
     const order = [logo, ...boxes].map((b) => b?.x ?? 0);
-    ok(order.every((x, i) => i === 0 || x > order[i - 1]), `${tag} order logo, calendar, theme, location, menu`);
+    ok(order.every((x, i) => i === 0 || x > order[i - 1]), `${tag} order logo, location, calendar, menu`);
+    ok(await page.locator('[data-testid=consumer-header] [data-testid=nav-theme-toggle], [data-testid=consumer-header] [data-testid=menu-theme-toggle]').count() === 0, `${tag} no Light/Dark toggle in the header`);
     const overlaps = [logo, ...boxes].some((a, i, arr) => arr.some((b, j) => j > i && a && b && a.x + a.width > b.x + 0.5 && b.x + b.width > a.x + 0.5));
     ok(!overlaps, `${tag} no control overlaps another`);
     ok(await page.locator('[data-testid=consumer-header] [data-testid^=lang-toggle]').count() === 0, `${tag} no NL|EN switch in the header`);
     const lbl = await label(page);
     ok(lbl.name?.startsWith('Zandvo') && lbl.extra === '+2', `${tag} "Zandvoort +2" label (${lbl.name} ${lbl.extra})`);
     ok(lbl.aria.includes('Zandvoort, Haarlem, Bloemendaal'), `${tag} full location list in aria-label (${lbl.aria})`);
-    const pinAbove = await page.evaluate(() => { const a = document.querySelector('[data-testid=nav-location-pill]'); const pin = a.querySelector('svg').getBoundingClientRect(); const t = a.querySelector('[data-testid=nav-location-label]').getBoundingClientRect(); const cs = getComputedStyle(a); return { above: pin.bottom <= t.top + 1, border: cs.borderTopWidth, shadow: cs.boxShadow, chevrons: a.querySelectorAll('svg').length }; });
-    ok(pinAbove.above, `${tag} red pin above the label`);
-    ok(pinAbove.border === '0px' && pinAbove.shadow === 'none' && pinAbove.chevrons === 1, `${tag} location has no border / shadow / arrow`);
+    // 30 Nov: a compact rounded pill, red pin left of the label, dropdown chevron right of it
+    const pill = await page.evaluate(() => { const a = document.querySelector('[data-testid=nav-location-pill]'); const [pin, chev] = [...a.querySelectorAll('svg')].map((s) => s.getBoundingClientRect()); const t = a.querySelector('[data-testid=nav-location-label]').getBoundingClientRect(); const cs = getComputedStyle(a.querySelector('[data-testid=nav-location-chip]')); return { row: pin.right <= t.left + 1 && chev && t.right <= chev.left + 1, radius: parseFloat(cs.borderTopLeftRadius), svgs: a.querySelectorAll('svg').length }; });
+    ok(pill.row && pill.svgs === 2, `${tag} pin, label, chevron in one row`);
+    ok(pill.radius >= 14, `${tag} location pill rounded (${pill.radius})`);
     ok(await noHScroll(page), `${tag} no horizontal scroll`);
     await page.screenshot({ path: `${SHOTS}/header-${locale}-${width}.png`, clip: { x: 0, y: 0, width, height: 72 } });
     ok(errs.length === 0, `${tag} no page errors (${errs.join(' | ')})`);
@@ -210,8 +213,9 @@ for (const locale of ['nl', 'en']) {
     ok(await txt('menu-faq') === T.faq, `${tag} "${T.faq}"`);
     ok(await txt('menu-help') === T.help, `${tag} "${T.help}"`);
     ok((await txt('menu-language')).startsWith(T.lang), `${tag} "${T.lang}" row`);
+    ok((await txt('menu-theme-toggle')).startsWith(T.darkMode), `${tag} "${T.darkMode}" row (30 Nov: Light/Dark in the menu)`);
     ok(await txt('menu-legal') === `${T.terms} · ${T.privacy} · ${T.cookies}`, `${tag} legal row "${await txt('menu-legal')}"`);
-    const order = await page.evaluate(() => ['menu-how', 'menu-group-about', 'menu-tip', 'menu-group-business', 'menu-business-center', 'menu-faq', 'menu-help', 'menu-language', 'menu-legal'].map((id) => document.querySelector(`[data-testid=${id}]`).getBoundingClientRect().top));
+    const order = await page.evaluate(() => ['menu-how', 'menu-group-about', 'menu-tip', 'menu-group-business', 'menu-business-center', 'menu-faq', 'menu-help', 'menu-theme-toggle', 'menu-language', 'menu-legal'].map((id) => document.querySelector(`[data-testid=${id}]`).getBoundingClientRect().top));
     ok(order.every((y, i) => i === 0 || y > order[i - 1]), `${tag} rows in the brief's order`);
     const tip = await page.evaluate(() => {
       const el = document.querySelector('[data-testid=menu-tip]'); const cs = getComputedStyle(el); const svgs = el.querySelectorAll('svg');
@@ -315,15 +319,17 @@ for (const locale of ['nl', 'en']) {
   await gotoHome(page);
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
   ok(!(await isDark()), `${locale} theme defaults to light`);
-  const t = page.getByTestId('nav-theme-toggle');
-  ok(await t.getAttribute('aria-pressed') === 'false', `${locale} toggle not pressed in light`);
+  await openMenu(page);
+  const t = page.getByTestId('menu-theme-toggle');
+  ok(await t.getAttribute('aria-checked') === 'false', `${locale} switch off in light`);
   await t.click(); await page.waitForTimeout(400);
   ok(await isDark(), `${locale} toggle switches to dark`);
   ok(await page.evaluate(() => localStorage.getItem('lg-theme')) === 'dark', `${locale} choice saved`);
-  ok(await t.getAttribute('aria-pressed') === 'true', `${locale} toggle pressed in dark`);
+  ok(await t.getAttribute('aria-checked') === 'true', `${locale} switch on in dark`);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   ok(bg !== 'rgb(255, 255, 255)', `${locale} dark page background (${bg})`);
-  ok(await page.getByTestId('nav-theme-toggle').isVisible(), `${locale} toggle visible in dark`);
+  ok(await page.getByTestId('consumer-menu').isVisible() && await t.isVisible(), `${locale} menu stays open, switch visible in dark`);
+  await page.keyboard.press('Escape'); await menuGone(page);
   await page.screenshot({ path: `${SHOTS}/theme-dark-home-${locale}.png` });
   // logo art follows the theme
   const art = await page.evaluate(() => { const s = document.querySelector('[data-testid=nav-logo-art]'); return [...s.querySelectorAll('img')].filter((i) => i.offsetWidth > 0).map((i) => i.getAttribute('src')); });
@@ -345,7 +351,8 @@ for (const locale of ['nl', 'en']) {
   // back to the consumer app: dark again, then switch back to light and reload
   await gotoHome(page);
   ok(await isDark(), `${locale} back in the consumer app = dark`);
-  await page.getByTestId('nav-theme-toggle').click(); await page.waitForTimeout(400);
+  await openMenu(page);
+  await page.getByTestId('menu-theme-toggle').click(); await page.waitForTimeout(400);
   ok(!(await isDark()), `${locale} toggle back to light`);
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.getByTestId('consumer-header').waitFor();
   ok(!(await isDark()) && await page.evaluate(() => window.__darkAtFirstFrame === false), `${locale} light persists after reload, no dark flash`);
@@ -357,10 +364,10 @@ for (const locale of ['nl', 'en']) {
   const { ctx, page } = await open({ width: 320, theme: 'dark' });
   await gotoHome(page);
   ok(await page.evaluate(() => document.documentElement.classList.contains('dark')), '320 dark from saved choice');
-  const b = await box(page, '[data-testid=nav-theme-toggle]');
-  ok(b && b.width >= 43.5 && b.x + b.width <= 320, '320 dark: toggle visible, 44 px');
   await page.screenshot({ path: `${SHOTS}/header-dark-320.png`, clip: { x: 0, y: 0, width: 320, height: 72 } });
   await openMenu(page);
+  const b = await box(page, '[data-testid=menu-theme-toggle]');
+  ok(b && b.height >= 43.5 && b.x + b.width <= 320, '320 dark: menu Light/Dark row visible, 44 px high');
   await page.getByTestId('menu-group-about').click(); await page.getByTestId('menu-group-business').click(); await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/menu-dark-320-expanded.png` });
   await ctx.close();
@@ -389,7 +396,8 @@ for (const width of [320, 390]) {
   ok(b && near(b.x + b.width / 2, width / 2, 1.5), `loading ${width}px logo centred`);
   await page.screenshot({ path: `${SHOTS}/loading-${width}.png` });
   await page.getByTestId('consumer-header').waitFor({ timeout: 60000 });
-  ok(await page.getByTestId('loading-logo').count() === 0, `loading ${width}px content shown as soon as ready`);
+  // the loader crossfades out over 0.25 s on top of the already mounted page (BusinessAccountGuard), so allow that fade
+  ok(await page.getByTestId('loading-logo').first().waitFor({ state: 'detached', timeout: 1500 }).then(() => true, () => false), `loading ${width}px content shown as soon as ready`);
   await ctx.close();
 }
 // Business header logo: the real Business Home header with a mocked live business session

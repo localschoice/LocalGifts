@@ -114,6 +114,10 @@ function TipsTab() {
               {Object.entries(TIP_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
+          {r.address && <p className="mt-1 text-xs text-muted-fg">{r.address}</p>}
+          {r.google_place_id && (
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.business_name)}&query_place_id=${encodeURIComponent(r.google_place_id)}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-primary hover:underline">Picked from Google · open in Google Maps</a>
+          )}
           {r.reason && <p className="mt-2 text-sm text-charcoal">{r.reason}</p>}
           {r.website_or_social && <p className="mt-1 break-all text-xs text-muted-fg">{r.website_or_social}</p>}
         </div>

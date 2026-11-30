@@ -1,4 +1,5 @@
 import supabaseAdmin from '../config/supabaseAdmin.js';
+import { clearRegionsCache } from './lg.regions.service.js';
 
 const DIACRITICS_RE = new RegExp('[\\u0300-\\u036f]', 'g');
 const slugify = (value) =>
@@ -19,26 +20,40 @@ export const getAll = async () => {
   return data ?? [];
 };
 
-export const create = async ({ name, coordinates }) => {
+// Migration 252: a region has an NL and an EN name (`name` = the NL name, what Locals Choice shows). name_nl / name_en are only written
+// when given, so this keeps working before 252 is applied. The slug is set once on create and never changed afterwards: LC's live area
+// and other references use it.
+const nameFields = ({ name, name_nl, name_en }) => {
+  const nl = (name_nl ?? name ?? '').trim();
+  const out = { name: nl };
+  if (name_nl !== undefined) out.name_nl = nl;
+  if (name_en !== undefined) out.name_en = (name_en ?? '').trim() || nl;
+  return out;
+};
+
+export const create = async ({ name, name_nl, name_en, coordinates }) => {
+  const fields = nameFields({ name, name_nl, name_en });
   const { data, error } = await supabaseAdmin
     .from('areas')
-    .insert({ name, slug: slugify(name), coordinates: coordinates ?? null })
+    .insert({ ...fields, slug: slugify(name_en || fields.name), is_active: false, coordinates: coordinates ?? null })
     .select()
     .single();
 
   if (error) throw error;
+  clearRegionsCache();
   return data;
 };
 
-export const update = async (id, { name, coordinates }) => {
+export const update = async (id, { name, name_nl, name_en, coordinates }) => {
   const { data, error } = await supabaseAdmin
     .from('areas')
-    .update({ name, slug: slugify(name), coordinates: coordinates ?? null })
+    .update({ ...nameFields({ name, name_nl, name_en }), coordinates: coordinates ?? null })
     .eq('id', id)
     .select()
     .single();
 
   if (error) throw error;
+  clearRegionsCache();
   return data;
 };
 
@@ -60,6 +75,7 @@ export const toggle = async (id) => {
     .single();
 
   if (error) throw error;
+  clearRegionsCache(); // switching a region on makes it and its places selectable at once
   return data;
 };
 
@@ -70,4 +86,5 @@ export const remove = async (id) => {
     .eq('id', id);
 
   if (error) throw error;
+  clearRegionsCache();
 };

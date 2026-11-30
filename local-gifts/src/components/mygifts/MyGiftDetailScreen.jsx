@@ -32,6 +32,9 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { Check, CheckCircle2, ChevronRight, MapPin, QrCode, Users, Star } from 'lucide-react';
 import { useMyGiftDetailQuery } from '@/hooks/useMyGifts';
+import { useRedemptionWatch } from '@/hooks/useRedemptionWatch';
+import { RedemptionSuccess } from '@/components/redeemConfirm/RedemptionSuccess';
+import { useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/customer/PageHeader';
 import { GiftReaction } from '@/components/mygifts/GiftReaction';
 import { GiftAvailabilityNotice, worstAvailability } from '@/components/shared/GiftAvailabilityNotice';
@@ -52,8 +55,30 @@ const USABLE_STATUSES = ['active', 'delivered', 'partially_redeemed'];
 export function MyGiftDetailScreen() {
   const { instanceId } = useParams();
   const router = useRouter();
-  const { t } = useLocalization();
-  const { data, isLoading, isError } = useMyGiftDetailQuery(instanceId);
+  const { t, locale } = useLocalization();
+  const queryClient = useQueryClient();
+  const { data, isLoading, isError } = useMyGiftDetailQuery(instanceId, { watched: true });
+  // Additional task #3 (30 Nov 2026): the voucher card's back shows the QR / code here, so a redemption staff commit while this page is
+  // open shows the success screen and then the updated journey (see UseGiftScreen.jsx / hooks/useRedemptionWatch.js).
+  const qrShown = !!data && USABLE_STATUSES.includes(data.status) && !!data.qr_code_base64
+    && !(data.voucher && !['ACTIVE', 'PARTIALLY_REDEEMED'].includes(data.voucher.status));
+  const { event, dismiss } = useRedemptionWatch({ instanceId, enabled: qrShown, initialCount: Array.isArray(data?.redemptions) ? data.redemptions.length : null });
+  const redeemedOverlay = event && data ? (
+    <RedemptionSuccess
+      event={event}
+      gift={data}
+      locale={locale}
+      role={data.role ?? (data.is_gift ? 'received' : 'self')}
+      onFinish={async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['my-gift-detail', instanceId] }),
+          queryClient.invalidateQueries({ queryKey: ['my-gifts'] }),
+        ]);
+        dismiss();
+        requestAnimationFrame(() => document.querySelector('[data-testid="gift-journey"]')?.scrollIntoView({ block: 'start' }));
+      }}
+    />
+  ) : null;
 
   if (isLoading) {
     return (
@@ -77,10 +102,12 @@ export function MyGiftDetailScreen() {
   // 27 Nov 2026 (client item 2): the voucher's current status wins, so a Gift whose date passed before the expiry job ran, or one
   // cancelled by LocalGifts, is shown as closed (grey, no download) and not as an active Gift.
   const closed = closedKindOfInstance(data) ?? (data.voucher ? closedKindOfCard(fromIssuedVoucher(data.voucher, 'nl')) : null);
-  if (closed === 'expired') return <ExpiredView data={data} onBack={() => router.back()} t={t} />;
-  if (closed === 'refunded' || closed === 'cancelled') return <RefundedView data={data} kind={closed} onBack={() => router.back()} t={t} />;
-  if (data.status === 'redeemed') return <UsedView data={data} onBack={() => router.back()} t={t} />;
-  return <ActiveDetailView data={data} onBack={() => router.back()} t={t} />;
+  let view;
+  if (closed === 'expired') view = <ExpiredView data={data} onBack={() => router.back()} t={t} />;
+  else if (closed === 'refunded' || closed === 'cancelled') view = <RefundedView data={data} kind={closed} onBack={() => router.back()} t={t} />;
+  else if (data.status === 'redeemed') view = <UsedView data={data} onBack={() => router.back()} t={t} />;
+  else view = <ActiveDetailView data={data} onBack={() => router.back()} t={t} />;
+  return <>{view}{redeemedOverlay}</>;
 }
 
 // ─── Active / Delivered / Partially redeemed (019/021) ──────────────────────

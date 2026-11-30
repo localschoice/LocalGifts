@@ -22,11 +22,12 @@ const T = {
     benefits: [['Zelf kiezen', 'Een tegoed om zelf te besteden, ook in delen.'], ['Verrassing', 'Een specifiek cadeau of een bijzondere ervaring.'],
       ['Voor jezelf of een ander', 'Zelf ontvangen, samen genieten of cadeau versturen.'], ['Flexibel gebruiken', 'In de zaak, afhalen, bezorgen of aan huis, afhankelijk van de Gift.']],
     closing: ['Bijzondere cadeaus. Gewoon dichtbij.', 'Ontdek Gifts', 'Help mij kiezen'],
-    home: { label: 'HOE LOCALGIFTS WERKT', title: 'Drie simpele stappen van ontdekken tot genieten.', sub: 'Bijzondere cadeaus van lokale ondernemers. Voor jezelf, voor iemand anders of om samen van te genieten.',
-      steps: [['01 / Ontdekken', 'Vind iets dat echt past.', 'Ontdek verrassende cadeaus van lokale ondernemers. Zoek zelf of laat LocalGifts je helpen kiezen.'],
-        ['02 / Kiezen', 'Geef het op jouw manier.', 'Kies iets voor jezelf, voor iemand anders of om samen te beleven. Maak het desgewenst persoonlijk en betaal veilig online.'],
-        ['03 / Genieten', 'Het mooiste komt nog.', 'Ontvang je Gift digitaal of verras iemand met een persoonlijke Gift Reveal. Daarna is het tijd om te genieten.']],
-      cta: 'Zo werkt LocalGifts' },
+    // homepage section: client's Homepage 6 blocks V3 (30 Nov 2026), no uppercase label any more
+    home: { title: 'Zo simpel werkt LocalGifts.', sub: 'Voor jezelf, voor een ander of om samen te genieten.',
+      steps: [['01 / Ontdek', 'Vind jouw ideale Gift.', 'Ontdek lokale winkels, horeca, ervaringen en diensten. Zoek zelf of laat LocalGifts je helpen kiezen.'],
+        ['02 / Koop & geef', 'Jouw cadeau, jouw manier.', 'Ontvang de Gift zelf of verstuur deze naar iemand anders. Voeg eventueel een kaart of video toe. Betaal veilig online. Verstuur direct of plan de verzending.'],
+        ['03 / Beleef', 'Van digitaal cadeau naar echt genieten.', 'Gebruik je digitale Gift eenvoudig bij de betreffende ondernemer. Geniet zelf, verras een ander of beleef het samen.']],
+      cta: 'Zo werkt LocalGifts', noLabel: 'HOE LOCALGIFTS WERKT' },
   },
   en: {
     pill: 'How LocalGifts works', title: 'Discover. Choose. Enjoy.', sub: 'Special gifts from local businesses.',
@@ -38,11 +39,11 @@ const T = {
     benefits: [['Choice', 'Credit to spend as you wish, even across multiple visits.'], ['Surprise', 'A specific gift or a memorable experience.'],
       ['For yourself or someone else', 'Receive it yourself, enjoy it together or send it as a gift.'], ['Flexible ways to enjoy', 'At the business, pickup, delivery or at your location, depending on the Gift.']],
     closing: ['Special gifts. Close to home.', 'Explore Gifts', 'Help me choose'],
-    home: { label: 'HOW LOCALGIFTS WORKS', title: 'Three simple steps to a special moment.', sub: 'Discover special gifts from local businesses. Treat yourself, surprise someone or enjoy a moment together.',
-      steps: [['01 / Discover', 'Find something that feels just right.', 'Discover unexpected gifts from local businesses. Browse for inspiration or let LocalGifts help you choose.'],
-        ['02 / Choose', 'Make it your own.', 'Choose a treat for yourself, a gift for someone else or something to enjoy together. Add a personal touch if you like and pay securely online.'],
-        ['03 / Enjoy', 'The best is yet to come.', 'Receive your digital Gift or surprise someone with a personal Gift Reveal. Then enjoy the moment.']],
-      cta: 'How LocalGifts works' },
+    home: { title: "It's that simple with LocalGifts.", sub: 'For yourself, for someone else or to enjoy together.',
+      steps: [['01 / Discover', 'Find your perfect Gift.', 'Discover local shops, food & drink, experiences and services. Explore on your own or let LocalGifts help you find the perfect match.'],
+        ['02 / Buy & give', 'Your Gift, your way.', 'Receive the Gift yourself or send it to someone else. Add a personal card or video if you wish. Pay securely online. Send instantly or schedule delivery.'],
+        ['03 / Enjoy', 'From digital Gift to real-life experiences.', 'Simply redeem your digital Gift at the participating business. Treat yourself, surprise someone else or enjoy it together.']],
+      cta: 'How LocalGifts works', noLabel: 'HOW LOCALGIFTS WORKS' },
   },
 };
 const norm = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -132,7 +133,8 @@ for (const locale of ['nl', 'en']) {
       await page.getByTestId('home-how').waitFor({ timeout: 30000 });
       await page.waitForFunction((l) => document.documentElement.lang === l, locale, { timeout: 10000 }).catch(() => {});
       const sec = norm(await page.getByTestId('home-how').innerText());
-      ok([L.home.label, L.home.title, L.home.sub, L.home.cta].every((x) => sec.toUpperCase().includes(x.toUpperCase())), `${tag} home section intro + CTA (${sec.slice(0, 160)})`);
+      ok([L.home.title, L.home.sub, L.home.cta].every((x) => sec.toUpperCase().includes(x.toUpperCase())), `${tag} home section intro + CTA (${sec.slice(0, 160)})`);
+      ok(!sec.startsWith(L.home.noLabel), `${tag} home section: no uppercase label above the title`);
       const cards = page.getByTestId('home-how-step');
       ok(await cards.count() === 3, `${tag} home: three steps`);
       for (let i = 0; i < 3; i += 1) {

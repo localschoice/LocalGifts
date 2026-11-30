@@ -40,11 +40,18 @@
  * Gift service + total. Opening a block only adds its body; nothing else changes size. Every line comes from the Gift's own saved data:
  * modes (usage_options, else the business-wide setting), reservation + person count (the Gift Maker's "For N people. Reservation
  * required." line, lib/offerDetails.js), ordered inclusions, validity, redemption rule, saved extra terms, and the Store Page menu photos.
+ *
+ * Gift page refinement (client brief 30 Nov 2026): smaller photo arrows + counter; the Like sits beside the title; no pink price / amount
+ * panel and no repeated type label (the type badge stays on the photo); "Choose an amount" without a price range, compact amount buttons
+ * (light pink + red outline + check when selected); redemption + validity on one line; the information blocks as one flat section with
+ * small red icons and subtle dividers (only "Where to use" keeps its subtitle, the enabled modes); a lighter sticky bar with the two
+ * actions side by side, a short ownership line under each and "Total to pay" with "Including €x Gift service" under the label. The page
+ * reserves exactly the bar's measured height at the bottom, so the bar never covers content.
  */
 import { SavedForBanner } from '@/components/favorites/SavedForBanner';
 import { PhotoViewer } from '@/components/shared/PhotoViewer';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { splitConditions } from '@/components/shared/ConditionList';
 import Link from 'next/link';
@@ -52,7 +59,7 @@ import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import {
   Heart, Share2, Calendar, CheckCircle2, Store, Home, ChevronRight, ChevronLeft,
-  ImageOff, Check, AlertCircle, Gift, CreditCard, ShieldCheck, Loader2, MapPin, ShoppingBag, Truck, Utensils,
+  ImageOff, Check, AlertCircle, Info, Gift, CreditCard, ShieldCheck, Loader2, MapPin, ShoppingBag, Truck, Utensils,
 } from 'lucide-react';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useDiscoverStore } from '@/stores/discoverStore';
@@ -71,8 +78,7 @@ import { MIN_GIFT_VALIDITY_DAYS } from '@/lib/constants/gifts';
 import { useTrackOnce } from '@/lib/tracking';
 import { useGive3Store } from '@/stores/give3Store';
 import { GiveMatchWhy } from '@/components/give3/Give3ResultCard';
-import { PurchaseOptionsPopup } from '@/components/checkout/PurchaseOptionsPopup';
-import { GIFT_SERVICE_FEE_CENTS, isMultiPersonSurprise } from '@/lib/constants/purchaseFlow';
+import { GIFT_SERVICE_FEE_CENTS } from '@/lib/constants/purchaseFlow';
 import { InfoPanel, InfoLinkCard } from '@/components/shared/InfoPanel';
 import { GiftMenuCarousel, useGiftMenuPhotos } from '@/components/gift/GiftMenuCarousel';
 import { parseOfferConditions, reservationStatus } from '@/lib/offerDetails';
@@ -164,20 +170,22 @@ function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels }) {
           <button
             type="button"
             onClick={() => step(-1)}
-            aria-label="Previous photo"
-            className="absolute left-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+            aria-label={labels?.prev ?? 'Previous photo'}
+            className="absolute left-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/55 before:absolute before:-inset-2.5 before:content-['']"
+            data-testid="gift-photo-prev"
           >
-            <ChevronLeft className="size-4" />
+            <ChevronLeft className="size-3.5" />
           </button>
           <button
             type="button"
             onClick={() => step(1)}
-            aria-label="Next photo"
-            className="absolute right-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+            aria-label={labels?.next ?? 'Next photo'}
+            className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/55 before:absolute before:-inset-2.5 before:content-['']"
+            data-testid="gift-photo-next"
           >
-            <ChevronRight className="size-4" />
+            <ChevronRight className="size-3.5" />
           </button>
-          <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm" data-testid="gift-photo-counter">
+          <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white backdrop-blur-sm" data-testid="gift-photo-counter">
             {index + 1}/{gallery.length}
           </span>
         </>
@@ -215,20 +223,21 @@ function getAvailability(gift) {
 /**
  * Universal Purchase Flow (client brief 23 Nov 2026, mock 01): the two purchase options side by side, each with its ownership explanation.
  * Left "Zelf ontvangen" (white, red border) = the buyer keeps and manages the Gift; right "Cadeau versturen" (solid red) = the recipient
- * owns it. Both open the ONE personalisation popup (PurchaseOptionsPopup) for that option. Both are unusable until a Value Gift has a valid
+ * owns it. Checkout brief 02 (30 Nov 2026): no popup; Zelf ontvangen goes straight to checkout (Step 3), where a Gift Reveal can be added. Both are unusable until a Value Gift has a valid
  * amount; while the checkout opens both lock so a double tap never starts two checkouts.
  */
-function CtaPair({ t, disabled, unavailableLabel, going, onGo, withHints = false, selfHref = null, giveHref = null, selfHint = null, onDisabledTap = null }) {
+function CtaPair({ t, disabled, unavailableLabel, going, onGo, withHints = false, selfHref = null, giveHref = null, onDisabledTap = null }) {
   if (unavailableLabel) {
     return <Button disabled className="h-13 w-full rounded-2xl text-base font-bold opacity-50" data-testid="gift-cta-unavailable">{unavailableLabel}</Button>;
   }
   const locked = disabled || !!going;
   // Labels wrap instead of being cut off ("Cadeau verstu…" at 320 px); short phones (<= 700 px high) get a lower button and smaller hints so
   // the fixed bar keeps all its content (both actions, both ownership lines, Gift service + total) without covering half the screen.
-  const base = 'relative flex min-h-13 w-full min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 py-1 text-[14px] font-bold leading-tight transition-colors duration-200 min-[360px]:text-[15px] [@media(max-height:700px)]:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
+  // 30 Nov 2026: a lower, flatter button (no drop shadow) and one short ownership line each.
+  const base = 'relative flex min-h-12 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 text-[14px] font-bold leading-tight transition-colors duration-200 min-[360px]:text-[15px] [@media(max-height:700px)]:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
   // Gift Page V2: a Gift that only waits for the delivery postcode stays tappable, to open "Waar te gebruiken" where the check now lives.
   const off = `${onDisabledTap ? '' : 'pointer-events-none '}border-transparent bg-muted text-muted-foreground`;
-  const item = (kind, label, on, hint, strong, href) => (
+  const item = (kind, label, on, hint, href) => (
     <div className="min-w-0 flex-1">
       <button
         type="button"
@@ -242,30 +251,63 @@ function CtaPair({ t, disabled, unavailableLabel, going, onGo, withHints = false
         <span className="min-w-0 text-center">{label}</span>
       </button>
       {withHints && (
-        <p className="mt-1.5 px-0.5 text-center text-[11px] leading-snug text-navy/80 [@media(max-height:700px)]:mt-1 [@media(max-height:700px)]:text-[10px] [@media(max-height:700px)]:leading-tight" data-testid={`gift-cta-${kind}-hint`}>
-          {hint} <strong className="font-bold text-navy">{strong}</strong>
+        <p className="mt-1 px-0.5 text-center text-[11px] leading-snug text-navy/80 min-[360px]:text-xs [@media(max-height:700px)]:text-[10px] [@media(max-height:700px)]:leading-tight" data-testid={`gift-cta-${kind}-hint`}>
+          {hint}
         </p>
       )}
     </div>
   );
   return (
     <div className="flex items-start gap-2.5" aria-busy={!!going}>
-      {item('self', t('pf.cta.self', 'Receive it yourself'), 'border-2 border-primary bg-background text-primary hover:bg-accent/50', selfHint ?? t('pf.cta.self_hint', ''), t('pf.cta.self_hint_strong', ''), selfHref)}
-      {item('give', t('pf.cta.send', 'Send as a gift'), 'border-2 border-primary bg-primary text-primary-foreground shadow-md hover:bg-primary/90', t('pf.cta.send_hint', ''), t('pf.cta.send_hint_strong', ''), giveHref)}
+      {item('self', t('gp.cta.self', 'Receive yourself'), 'border-2 border-primary bg-background text-primary hover:bg-accent/50', t('gp.cta.self_hint', 'You manage the Gift.'), selfHref)}
+      {item('give', t('gp.cta.send', 'Send a Gift'), 'border-2 border-primary bg-primary text-primary-foreground hover:bg-primary/90', t('gp.cta.send_hint', 'The recipient manages the Gift.'), giveHref)}
     </div>
   );
 }
 
-/** The mandatory Gift Service disclosed before checkout (brief correction 01: "disclose €1.99 and show €101.99 payable before video"). */
-function ServiceTotal({ t, priceCents }) {
+/** The mandatory Gift Service disclosed before checkout (brief correction 01: "disclose €1.99 and show €101.99 payable before video").
+ * 30 Nov 2026: "Total to pay" leads, the Gift service sits in smaller text under the label; both amounts come from the Gift's price and
+ * the shared fee constant (never example values). */
+function ServiceTotal({ t, priceCents, idSuffix }) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoRef = useRef(null);
+  // The ⓘ popover closes on Escape and on a tap / click outside it.
+  useEffect(() => {
+    if (!infoOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setInfoOpen(false); infoRef.current?.querySelector('button')?.focus(); } };
+    const onDown = (e) => { if (!infoRef.current?.contains(e.target)) setInfoOpen(false); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
+  }, [infoOpen]);
   if (priceCents == null) return null;
+  const [before, after = ''] = t('gp.total_incl', 'Including {fee} Gift service').split('{fee}');
+  const popId = `gift-service-info-${idSuffix}`;
   return (
-    <div className="flex items-end justify-between gap-3 px-1" data-testid="gift-service-total">
+    <div className="flex items-center justify-between gap-3 px-1" data-testid="gift-service-total">
       <div className="min-w-0">
-        <p className="text-[13px] font-bold leading-snug text-navy [@media(max-height:700px)]:text-[12px]">{t('pf.service', 'Gift service')} <span data-testid="gift-service-fee">{formatEuro(GIFT_SERVICE_FEE_CENTS)}</span></p>
-        <p className="text-[13px] leading-snug text-navy/80 [@media(max-height:700px)]:text-[12px]">{t('pf.total_to_pay', 'Total to pay')}</p>
+        <p className="text-[15px] font-bold leading-snug text-navy [@media(max-height:700px)]:text-[14px]" data-testid="gift-total-label">{t('gp.total', 'Total to pay')}</p>
+        <div ref={infoRef} className="relative flex items-center gap-1">
+          <p className="text-xs leading-snug text-muted-foreground [@media(max-height:700px)]:text-[11px]" data-testid="gift-service-line">{before}<span data-testid="gift-service-fee">{formatEuro(GIFT_SERVICE_FEE_CENTS)}</span>{after}</p>
+          <button
+            type="button"
+            onClick={() => setInfoOpen((o) => !o)}
+            aria-expanded={infoOpen}
+            aria-controls={popId}
+            aria-label={t('gp.service_info.label', 'What is the Gift service?')}
+            className="relative flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary before:absolute before:-inset-2.5 before:content-['']"
+            data-testid="gift-service-info"
+          >
+            <Info className="size-4" aria-hidden="true" />
+          </button>
+          {infoOpen && (
+            <div id={popId} role="tooltip" className="absolute bottom-full left-0 z-30 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3 text-xs leading-snug text-popover-foreground shadow-lg" data-testid="gift-service-info-pop">
+              {t('gp.service_info.text', 'The Gift service covers the digital delivery of your Gift, the Gift Reveal and secure online payment.')}
+            </div>
+          )}
+        </div>
       </div>
-      <p className="text-xl font-extrabold text-primary [@media(max-height:700px)]:text-lg" data-testid="gift-total-to-pay">{formatEuro(priceCents + GIFT_SERVICE_FEE_CENTS)}</p>
+      <p className="shrink-0 text-2xl font-extrabold leading-none text-primary [@media(max-height:700px)]:text-xl" data-testid="gift-total-to-pay">{formatEuro(priceCents + GIFT_SERVICE_FEE_CENTS)}</p>
     </div>
   );
 }
@@ -300,10 +342,20 @@ export default function GiftDetailPage() {
   // 26 Oct review (item 6): "Who is this Gift for?" is chosen on the detail page; one "Choose this Gift" button then goes on to checkout.
   // UI-C03 (16 Nov): two direct actions in the sticky bar; `going` locks both while the first tap navigates (no duplicate orders).
   const [going, setGoing] = useState(null);
-  const [popupMode, setPopupMode] = useState(null); // 'self' | 'send' while the purchase popup is open
   // Gift Page V2: the four information blocks, all closed by default, each opens on its own (several may be open).
   const [openPanels, setOpenPanels] = useState(() => new Set());
   const togglePanel = (key) => setOpenPanels((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  // 30 Nov 2026: the page reserves exactly the sticky bar's height (+ a small gap), so the bar never covers the last content.
+  const barRef = useRef(null);
+  const [barHeight, setBarHeight] = useState(null);
+  const hasGift = !!gift;
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setBarHeight(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasGift]);
 
   // Hooks must run on every render, so this sits above the loading/error/not-found early returns
   // below (it used to be called after them, which crashed the page with "Rendered more hooks
@@ -422,7 +474,6 @@ export default function GiftDetailPage() {
   const priceCents = isFlexible
     ? (selectedAmountCents ? selectedAmountCents + markupCents : null)
     : gift.price_cents;
-  const fromPriceCents = gift.price_cents + markupCents;
   function handleCtaClick(e) {
     if (isUnavailable) {
       e.preventDefault();
@@ -451,8 +502,6 @@ export default function GiftDetailPage() {
       } }))
       : (voucherButtons ?? []).map((v) => ({ key: v.id, cents: v.value_cents, selected: v.id === gift.id, onSelect: () => { if (v.id !== gift.id) router.replace(`/gift/${v.id}`, { scroll: false }); } })))
     : [];
-  const chipCents = amountChips.map((c) => c.cents).filter((c) => c != null);
-  const rangeLabel = chipCents.length > 1 ? `${formatEuro(Math.min(...chipCents))} – ${formatEuro(Math.max(...chipCents))}` : null;
   // Validity: at least 24 calendar months (computeGiftExpiry). Shown as "2 jaar geldig", never as a day count.
   const validMonths = Math.round(validDays / 30.44);
   const period = validMonths % 12 === 0
@@ -501,9 +550,6 @@ export default function GiftDetailPage() {
     // only when the requirement is not already in the saved terms shown below (no duplicate line)
     ...(reservation.fromPrefix ? [t('gp.terms.reservation', 'Reservation required.')] : []),
   ];
-  // Purchase hint: "enjoy together" only with Together approved for this Gift; never inferred from the person count.
-  // Gift Page V2: the together clause only for an Admin-approved Together classification
-  const selfHint = gift.together_approved === true ? t('pf.cta.self_hint', '') : t('gp.self_hint_plain', 'For personal use.');
   const needsPostcode = !!homeDelivery && !deliveryPc4 && !isUnavailable && !(isFlexible && !selectedAmountCents);
   function openWhereForPostcode() {
     setOpenPanels((prev) => new Set(prev).add('where'));
@@ -518,7 +564,7 @@ export default function GiftDetailPage() {
       onClick={() => toggle().catch(() => {})}
       aria-pressed={isFavorited}
       aria-label={isFavorited ? t('place.header.remove_favorite', 'Remove from favorites') : t('place.header.save_favorite', 'Save to favorites')}
-      className="flex size-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-background/60 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="-mr-2 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       data-testid="gift-like"
     >
       <Heart className={`size-6 ${isFavorited ? 'fill-primary' : ''}`} aria-hidden="true" />
@@ -548,7 +594,6 @@ export default function GiftDetailPage() {
       unavailableLabel={isUnavailable ? ctaLabel : null}
       going={going}
       withHints
-      selfHint={selfHint}
       onDisabledTap={needsPostcode ? openWhereForPostcode : null}
       // the checkout route each option leads to (the popup adds its choice as ?flow=): Gift, amount and delivery postcode
       selfHref={ctaDisabled ? null : `/checkout/${gift.id}/personalise/self${checkoutQuery}`}
@@ -556,28 +601,18 @@ export default function GiftDetailPage() {
       onGo={(kind, e) => {
         handleCtaClick(e);
         if (e.defaultPrevented) return;
-        // #24 (24 Nov 2026): Cadeau versturen opens the personalization directly; Zelf ontvangen asks first only for a Surprise Gift
-        // for several people (the one case where showing a Gift Reveal to others makes sense); every other self-purchase goes to checkout.
+        // Checkout brief 02 (30 Nov 2026): Cadeau versturen opens the personalization directly; Zelf ontvangen ALWAYS goes straight to
+        // checkout (Step 3) without a popup - a Gift Reveal is an optional addition offered there.
         if (kind === 'give') { setGoing('give'); router.push(checkoutHref('give', 'editor')); return; }
-        if (isMultiPersonSurprise(gift)) { setPopupMode('self'); return; }
         setGoing('self');
         router.push(checkoutHref('self', 'none'));
       }}
     />
   );
-  const serviceTotal = !isUnavailable ? <ServiceTotal t={t} priceCents={priceCents} /> : null;
-  const popup = (
-    <PurchaseOptionsPopup
-      open={!!popupMode}
-      mode="self"
-      busy={going}
-      onClose={() => setPopupMode(null)}
-      onChoose={(flow) => { setGoing(flow); router.push(checkoutHref('self', flow)); }}
-    />
-  );
+  const serviceTotal = (where) => (!isUnavailable && priceCents != null ? <ServiceTotal t={t} priceCents={priceCents} idSuffix={where} /> : null);
 
   return (
-    <div className="bg-background pb-60 lg:pb-12">
+    <div className="bg-background pb-60 lg:!pb-12" style={barHeight ? { paddingBottom: Math.ceil(barHeight) + 16 } : undefined} data-testid="gift-page">
       <PageHeader
         onBack={() => router.back()}
         right={
@@ -655,41 +690,29 @@ export default function GiftDetailPage() {
                 {cityName && <span>· {cityName}</span>}
               </p>
             )}
-            <div className="mt-1 flex items-start justify-between gap-4">
-              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-3xl" data-testid="gift-title">{heading}</h1>
-              {isFlexible && (
-                <p className="hidden shrink-0 rounded-2xl bg-accent px-4 py-2 text-2xl font-black text-primary lg:block">
-                  {!selectedAmountCents ? (noAmounts ? '' : <span className="text-xl">{`${t('gift.detail.from', 'From')} ${formatEuro(fromPriceCents)}`}</span>) : formatEuro(priceCents)}
-                </p>
-              )}
+            <div className="mt-1 flex items-start justify-between gap-3" data-testid="gift-title-row">
+              <h1 className="min-w-0 text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-3xl" data-testid="gift-title">{heading}</h1>
+              {likeButton}
             </div>
             {worthCents != null && <p className="mt-0.5 text-[14px] font-bold text-navy" data-testid="gift-worth">{t('gp.worth', 'Worth {amount}').replace('{amount}', formatEuro(worthCents))}</p>}
             {subline && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[14px] leading-snug text-navy/80" data-testid="gift-description">{subline}</p>}
             {giveMatch && <div className="mt-3" data-testid="gift-give-match"><GiveMatchWhy match={giveMatch} locale={locale} t={t} /></div>}
           </div>
 
-          {/* 5. Price block: price, person count, type and the one Like (Offer / one amount); amount selector + Like (several amounts) */}
+          {/* 5. Price (Offer / one amount) or the amount buttons (several amounts). 30 Nov 2026: no pink panel, no repeated type label
+              (the badge on the photo carries it), the Like moved beside the title. */}
           {isOffer && (
-            <section className="flex items-center gap-3 rounded-2xl bg-accent py-3 pl-5 pr-2" data-testid="gift-price-box">
-              <div className="min-w-0 flex-1">
-                <p className="text-[32px] font-extrabold leading-none text-navy" data-testid="gift-price">{formatEuro(priceCents)}</p>
-                {peopleCount != null && (
-                  <p className="mt-1 text-xs font-medium text-navy/75" data-testid="gift-persons">
-                    {peopleCount === 1 ? t('gp.persons_one', 'For 1 person') : t('gp.persons', 'For {n} people').replace('{n}', peopleCount)}
-                  </p>
-                )}
-              </div>
-              <span className="h-10 w-px shrink-0 bg-primary/40" aria-hidden="true" />
-              <p className="shrink-0 text-[17px] font-bold text-primary" data-testid="gift-price-type">{typeLabel}</p>
-              {likeButton}
+            <section className="flex items-baseline gap-2.5" data-testid="gift-price-box">
+              <p className="text-[28px] font-extrabold leading-none text-navy" data-testid="gift-price">{formatEuro(priceCents)}</p>
+              {peopleCount != null && (
+                <p className="text-[13px] font-medium text-navy/75" data-testid="gift-persons">
+                  {peopleCount === 1 ? t('gp.persons_one', 'For 1 person') : t('gp.persons', 'For {n} people').replace('{n}', peopleCount)}
+                </p>
+              )}
             </section>
           )}
           {noAmounts && (
             <>
-              <section className="flex items-center justify-end gap-3 rounded-2xl bg-accent py-2 pl-5 pr-2" data-testid="gift-price-box">
-                <p className="text-[17px] font-bold text-primary" data-testid="gift-price-type">{typeLabel}</p>
-                {likeButton}
-              </section>
               <p role="status" className="flex items-start gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-navy" data-testid="gift-no-amounts">
                 <AlertCircle className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 {t('gift.a2.no_amounts', "This Gift can't be bought right now: the business hasn't set any amounts yet.")}
@@ -697,26 +720,15 @@ export default function GiftDetailPage() {
             </>
           )}
           {!isOffer && amountChips.length === 1 && (
-            <section className="flex items-center gap-3 rounded-2xl bg-accent py-3 pl-5 pr-2" data-testid="voucher-amount-fixed">
-              <p className="min-w-0 flex-1 text-[32px] font-extrabold leading-none text-navy" data-testid={`amount-${amountChips[0].cents}`}>{formatEuro(amountChips[0].cents)}</p>
-              <span className="h-10 w-px shrink-0 bg-primary/40" aria-hidden="true" />
-              <p className="shrink-0 text-[17px] font-bold text-primary" data-testid="gift-price-type">{typeLabel}</p>
-              {likeButton}
+            <section data-testid="voucher-amount-fixed">
+              <p className="text-[28px] font-extrabold leading-none text-navy" data-testid={`amount-${amountChips[0].cents}`}>{formatEuro(amountChips[0].cents)}</p>
             </section>
           )}
           {!isOffer && amountChips.length > 1 && (
-            <section className="rounded-2xl bg-accent px-3 pb-3.5 pt-2 min-[360px]:px-4" data-testid="voucher-amounts">
-              {/* Same layout as the other price blocks: heading (+ range) | divider | type | Like. The type was screen-reader only before. */}
-              <div className="flex items-center gap-2 min-[360px]:gap-3">
-                <div className="min-w-0 flex-1">
-                  <h2 className="whitespace-nowrap text-[15px] font-extrabold leading-tight text-navy min-[360px]:text-lg">{t('gift.a2.choose_amount', 'Choose an amount')}</h2>
-                  {rangeLabel && <p className="mt-0.5 whitespace-nowrap text-xs font-bold text-navy/75" data-testid="amount-range">{rangeLabel}</p>}
-                </div>
-                <span className="hidden h-9 w-px shrink-0 bg-primary/40 min-[360px]:block" aria-hidden="true" />
-                <p className="shrink-0 text-[14px] font-bold text-primary min-[360px]:text-[17px]" data-testid="gift-price-type">{typeLabel}</p>
-                {likeButton}
-              </div>
-              <div role="radiogroup" aria-label={t('gift.a2.choose_amount', 'Choose an amount')} className="mt-1 grid grid-cols-4 gap-2">
+            <section className="pt-1" data-testid="voucher-amounts">
+              {/* 30 Nov 2026: plain heading (the amounts below say the range), compact buttons: light pink + red outline + check when selected */}
+              <h2 className="text-lg font-extrabold leading-tight text-navy">{t('gift.a2.choose_amount', 'Choose an amount')}</h2>
+              <div role="radiogroup" aria-label={t('gift.a2.choose_amount', 'Choose an amount')} className={`mt-2 grid gap-2 ${amountChips.length >= 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
                 {amountChips.map((chip) => (
                   <button
                     key={chip.key}
@@ -724,12 +736,13 @@ export default function GiftDetailPage() {
                     role="radio"
                     aria-checked={chip.selected}
                     onClick={chip.onSelect}
-                    className={`relative flex h-12 items-center justify-center rounded-xl border bg-background px-1 text-base font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                      chip.selected ? 'border-2 border-primary text-primary' : 'border-border text-navy hover:bg-muted/40'
+                    className={`flex h-11 min-w-0 items-center justify-center gap-1 rounded-xl border-[1.5px] px-1 text-[15px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                      chip.selected ? 'border-primary bg-accent text-primary' : 'border-border bg-background text-navy hover:border-primary/40'
                     }`}
+                    data-testid="amount-chip"
                   >
-                    {chip.selected && <Check className="absolute right-1 top-1 size-3 stroke-[3]" aria-hidden="true" />}
                     <span data-testid={`amount-${chip.cents}`}>{formatEuro(chip.cents)}</span>
+                    {chip.selected && <Check className="size-3.5 shrink-0 stroke-[3]" aria-hidden="true" data-testid="amount-check" />}
                   </button>
                 ))}
               </div>
@@ -741,19 +754,21 @@ export default function GiftDetailPage() {
             </section>
           )}
 
-          {/* 6. Redemption + validity */}
-          <div className="grid grid-cols-2 gap-2" data-testid="gift-chips">
-            {quickFacts.map((f) => (
-              <div key={f.key} className="flex items-center justify-center gap-2 rounded-xl bg-muted/70 px-2 py-2.5 text-center" data-testid="gift-fact">
-                <f.icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          {/* 6-11. One flat section with subtle dividers (30 Nov 2026): redemption + validity on one line, then the independent blocks
+              (closed by default) and the Store Page link, each a small red icon + title + chevron. */}
+          <div className="divide-y divide-border/70 border-y border-border/70" data-testid="gift-info-section">
+          <div className="flex items-stretch py-2.5" data-testid="gift-chips">
+            {quickFacts.map((f, i) => (
+              <div key={f.key} className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 text-center ${i > 0 ? 'border-l border-border/70' : ''}`} data-testid="gift-fact">
+                <f.icon className="size-[18px] shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
                 <span className="text-[13px] font-bold leading-tight text-navy">{f.label}</span>
               </div>
             ))}
           </div>
 
-          {/* 7-11. Four independent blocks, closed by default, then the Store Page link (Store Page card style) */}
-          <div className="space-y-2.5" data-testid="gift-panels">
+          <div className="divide-y divide-border/70" data-testid="gift-panels">
             <InfoPanel
+              variant="flat"
               id="where" idPrefix="gift-panel" icon={MapPin}
               title={t('gp.where.title', 'Where to use')}
               sub={modes.map(modeLabel).join(' · ')}
@@ -784,9 +799,9 @@ export default function GiftDetailPage() {
 
             {whatYouGet.length > 0 && (
               <InfoPanel
-                id="included" idPrefix="gift-panel" icon={Store}
+                variant="flat"
+                id="included" idPrefix="gift-panel" icon={Gift}
                 title={t('gift.a2.what_you_get', 'What you get')}
-                sub={t('gp.included.sub', 'See what this Gift includes.')}
                 open={openPanels.has('included')} onToggle={togglePanel}
               >
                 <ul className="space-y-1 text-[13px] leading-snug text-navy/80" data-testid="gift-what-you-get">
@@ -798,9 +813,9 @@ export default function GiftDetailPage() {
             )}
 
             <InfoPanel
+              variant="flat"
               id="terms" idPrefix="gift-panel" testId="gift-terms" bodyTestId="gift-terms-body" icon={ShieldCheck}
               title={t('gift.a2.all_terms', 'All terms')}
-              sub={t('gp.terms.sub', 'View the terms of this Gift.')}
               open={openPanels.has('terms')} onToggle={togglePanel}
             >
               <TermsBody lines={termLines} conditions={extraTerms} />
@@ -808,9 +823,9 @@ export default function GiftDetailPage() {
 
             {menuPhotos.length > 0 && (
               <InfoPanel
+                variant="flat"
                 id="menu" idPrefix="gift-panel" icon={Utensils}
                 title={t('gp.menu.title', 'Menu & Prices')}
-                sub={t('gp.menu.sub', 'View the menu, prices and all photos.')}
                 open={openPanels.has('menu')} onToggle={togglePanel}
               >
                 <GiftMenuCarousel photos={menuPhotos} t={t} viewerLabels={viewerLabels} />
@@ -819,20 +834,21 @@ export default function GiftDetailPage() {
 
             {gift.location?.id && (
               <InfoLinkCard
+                variant="flat"
                 href={`/place/${gift.location.id}`}
                 icon={Store}
                 title={t('gift.a2.view_place', 'View {name}').replace('{name}', placeName ?? '')}
-                sub={t('gp.place.sub', 'Address, reviews and more.')}
                 testId="gift-view-place"
               />
             )}
+          </div>
           </div>
 
           {/* Desktop: the same two actions as the phone bar. */}
           <div className="hidden space-y-3 pt-1 lg:block" data-testid="gift-cta-desktop">
             {ctaPair}
             {ctaSub && <p className="text-center text-xs text-muted-foreground">{ctaSub}</p>}
-            {serviceTotal && <div className="border-t border-border pt-3">{serviceTotal}</div>}
+            {serviceTotal('desktop') && <div className="border-t border-border pt-3">{serviceTotal('desktop')}</div>}
           </div>
         </div>
 
@@ -860,12 +876,11 @@ export default function GiftDetailPage() {
 
       {/* 10. Sticky bar (23 Nov 2026 purchase flow): "Zelf ontvangen" + "Cadeau versturen" with their ownership line, then the Gift Service
           and the total to pay. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 lg:hidden [@media(max-height:700px)]:px-3 [@media(max-height:700px)]:pb-[max(6px,env(safe-area-inset-bottom))] [@media(max-height:700px)]:pt-2" data-testid="gift-cta">
+      <div ref={barRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] lg:hidden [@media(max-height:700px)]:px-3 [@media(max-height:700px)]:pb-[max(6px,env(safe-area-inset-bottom))] [@media(max-height:700px)]:pt-2" data-testid="gift-cta">
         {ctaPair}
         {ctaSub && <p className="mt-1 truncate text-center text-xs text-navy/80" data-testid="gift-cta-sub">{ctaSub}</p>}
-        {serviceTotal && <div className="mt-2 border-t border-border pt-2 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:pt-1">{serviceTotal}</div>}
+        {serviceTotal('bar') && <div className="mt-2 border-t border-border/70 pt-2 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:pt-1">{serviceTotal('bar')}</div>}
       </div>
-      {popup}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import supabaseAdmin from '../config/supabaseAdmin.js';
+import { fetchAllRows } from '../lib/supabasePaging.js';
+import { clearRegionsCache } from './lg.regions.service.js';
 
 const DIACRITICS_RE = new RegExp('[\\u0300-\\u036f]', 'g');
 const slugify = (value) =>
@@ -9,42 +11,47 @@ const slugify = (value) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 
+// Every place (migration 252 holds ~1600, more than PostgREST's 1000-row page), sorted by region, then name.
 export const getAll = async ({ area_id } = {}) => {
-  let query = supabaseAdmin
-    .from('cities')
-    .select('*')
-    .order('area_id')
-    .order('name');
-
-  if (area_id) {
-    query = query.eq('area_id', area_id);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data ?? [];
+  const rows = await fetchAllRows(() => {
+    let query = supabaseAdmin.from('cities').select('*');
+    if (area_id) query = query.eq('area_id', area_id);
+    return query;
+  });
+  return rows.sort((a, b) => String(a.area_id).localeCompare(String(b.area_id)) || String(a.name).localeCompare(String(b.name), 'nl'));
 };
 
-export const create = async ({ name, area_id, coordinates }) => {
+// `municipality` (migration 252) is only written when given, so this keeps working before 252 is applied.
+const placeFields = ({ name, area_id, coordinates, municipality }) => ({
+  name,
+  slug: slugify(name),
+  area_id,
+  coordinates: coordinates ?? null,
+  ...(municipality !== undefined ? { municipality: municipality?.trim() || null } : {}),
+});
+
+export const create = async (fields) => {
   const { data, error } = await supabaseAdmin
     .from('cities')
-    .insert({ name, slug: slugify(name), area_id, coordinates: coordinates ?? null })
+    .insert(placeFields(fields))
     .select()
     .single();
 
   if (error) throw error;
+  clearRegionsCache();
   return data;
 };
 
-export const update = async (id, { name, area_id, coordinates }) => {
+export const update = async (id, fields) => {
   const { data, error } = await supabaseAdmin
     .from('cities')
-    .update({ name, slug: slugify(name), area_id, coordinates: coordinates ?? null })
+    .update(placeFields(fields))
     .eq('id', id)
     .select()
     .single();
 
   if (error) throw error;
+  clearRegionsCache();
   return data;
 };
 
@@ -66,6 +73,7 @@ export const toggle = async (id) => {
     .single();
 
   if (error) throw error;
+  clearRegionsCache();
   return data;
 };
 
@@ -76,4 +84,5 @@ export const remove = async (id) => {
     .eq('id', id);
 
   if (error) throw error;
+  clearRegionsCache();
 };

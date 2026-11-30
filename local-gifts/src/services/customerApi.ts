@@ -68,8 +68,12 @@ export const lgCustomerApi = {
   occasionPage: (key, params) => customerApiClient.get(`/api/lg/occasion-pages/${encodeURIComponent(key)}`, { params }),
   // #37 (migration 238): the two homepage Gift carousels { seasonal, evergreen }, each null when hidden.
   homeCarousels: (params) => customerApiClient.get('/api/lg/home/carousels', { params }),
+  // Discover theme circles (migration 251): published themes of the selected region with their available posts.
+  discoverThemes: (params) => customerApiClient.get('/api/lg/discover/themes', { params }),
   discoverPlaces: (params) => customerApiClient.get('/api/lg/places', { params }),
   referenceLocation: () => customerApiClient.get('/api/lg/reference-location'),
+  // Nationwide regions with their places (30 Nov 2026, migration 252): the location selector.
+  regions: () => customerApiClient.get('/api/lg/regions'),
   // UXUI pack §15 ("Profile") — Preferences (location + interests).
   cities: () => customerApiClient.get('/api/lg/cities'),
   preferences: () => customerApiClient.get('/api/lg/me/preferences'),
@@ -134,6 +138,7 @@ export const lgCustomerApi = {
   // TASK 20 — Identity & Ownership (requireCustomerAuth-gated on the backend)
   myGifts: (params) => customerApiClient.get('/api/lg/me/gifts', { params }),
   myGiftDetail: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}`), // TASK 27, Part A
+  myGiftRedemptionStatus: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}/redemption-status`), // additional task #3 (30 Nov): polled while the QR is shown
   myGiftVoucherDownload: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}/voucher-download`), // 27 Nov 2026: status checked before every card download
   given: (params) => customerApiClient.get('/api/lg/me/given', { params }),
   givenDetail: (instanceId) => customerApiClient.get(`/api/lg/me/given/${instanceId}`), // TASK 28, Part A
@@ -182,6 +187,7 @@ export const lgCustomerApi = {
 
   // Reveal (guest-accessible, no auth attached even if signed in)
   reveal: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}`),
+  revealRedemptionStatus: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/redemption-status`), // additional task #3 (30 Nov)
   revealVoucherDownload: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/voucher-download`), // 27 Nov 2026: same check through a Gift link
   // Voucher Strategy 1.0: the purchase-specific terms page. Needs no account.
   giftTerms: (termsToken) => customerApiClient.get(`/api/lg/gift-terms/${termsToken}`),
@@ -191,6 +197,8 @@ export const lgCustomerApi = {
   revealTeaser: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/teaser`),
   // 23 Nov 2026 purchase flow: a Self Receive Gift's Reveal-only share link (the Reveal, never the QR / Gift code / ownership).
   revealShare: (shareToken) => customerApiClient.get(`/api/lg/reveal-share/${encodeURIComponent(shareToken)}`),
+  // 30 Nov 2026: the Reveal recipient opened the emailed link (marks the Reveal only, never the Gift)
+  revealShareOpened: (shareToken) => customerApiClient.post(`/api/lg/reveal-share/${encodeURIComponent(shareToken)}/opened`),
   // Home Delivery (migration 227): the recipient's delivery request through the original Gift link (no account needed).
   revealDelivery: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/delivery`),
   createRevealDelivery: (secureToken, body) => customerApiClient.post(`/api/lg/reveal/${secureToken}/delivery`, body),

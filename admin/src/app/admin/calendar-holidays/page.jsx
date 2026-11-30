@@ -19,7 +19,9 @@ import {
   useCreateGiftCalendarHoliday,
   useUpdateGiftCalendarHoliday,
   useRemoveGiftCalendarHoliday,
+  useCalendarDateGaps,
 } from "@/hooks/useGiftCalendarHolidays";
+import CalendarDateGapsBanner from "@/components/admin/CalendarDateGapsBanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -207,7 +209,11 @@ function baseRuleSummary(holiday) {
     case "fixed_date": return `${holiday.rule_month}/${holiday.rule_day} every year`;
     case "nth_weekday": return `${WEEKDAYS.find((w) => w.value === holiday.rule_weekday)?.label ?? "?"} #${holiday.rule_nth} of month ${holiday.rule_month}`;
     case "easter_offset": return `Easter ${holiday.rule_easter_offset > 0 ? "+" : ""}${holiday.rule_easter_offset} day(s)`;
-    case "explicit_dates": return `Specific dates (${Object.keys(holiday.explicit_dates ?? {}).length} year(s) set)`;
+    case "explicit_dates": {
+      // LG.pdf point 4 (30 Nov 2026): which years already have a date, so a missing year is visible at a glance
+      const years = Object.keys(holiday.explicit_dates ?? {}).filter((y) => /^\d{4}$/.test(y)).sort();
+      return years.length ? `Specific dates: ${years.join(", ")}` : "Specific dates: none yet";
+    }
     default: return "—";
   }
 }
@@ -217,6 +223,9 @@ export default function GiftCalendarHolidaysPage() {
   const createHoliday = useCreateGiftCalendarHoliday();
   const updateHoliday = useUpdateGiftCalendarHoliday();
   const removeHoliday = useRemoveGiftCalendarHoliday();
+  // LG.pdf point 4 (30 Nov 2026): missing yearly dates, per holiday
+  const { data: gaps } = useCalendarDateGaps();
+  const missingById = new Map((gaps?.items ?? []).map((g) => [g.id, g.missing_years]));
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
@@ -257,6 +266,7 @@ export default function GiftCalendarHolidaysPage() {
         }
       />
       <div className="space-y-4 p-6">
+      <CalendarDateGapsBanner showLink={false} />
       {isLoading ? (
         <div className="flex justify-center py-16"><Loader2 size={20} className="animate-spin text-muted-fg" /></div>
       ) : (
@@ -280,7 +290,14 @@ export default function GiftCalendarHolidaysPage() {
                   <p className="text-xs text-muted-fg">{holiday.name_nl}</p>
                 </td>
                 <td className="px-3 py-2.5 text-muted-fg">{holiday.country_code}</td>
-                <td className="px-3 py-2.5 text-muted-fg">{ruleSummary(holiday)}</td>
+                <td className="px-3 py-2.5 text-muted-fg">
+                  {ruleSummary(holiday)}
+                  {missingById.has(holiday.id) && (
+                    <span className="ml-2 inline-block rounded-full border border-gold/50 bg-gold/10 px-2 py-0.5 text-[11px] font-medium text-charcoal" data-testid="holiday-date-missing">
+                      {`Date missing for ${missingById.get(holiday.id).join(", ")}`}
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-2.5">
                   {holiday.is_default ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-700">Default on</span> : holiday.in_catalogue === false ? <span className="text-xs text-muted-fg">Followers only</span> : <span className="text-xs text-muted-fg">Opt-in</span>}
                 </td>

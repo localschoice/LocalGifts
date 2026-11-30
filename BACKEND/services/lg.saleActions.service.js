@@ -21,11 +21,14 @@
  * 14th calendar day after the purchase day. When that day is a Saturday, Sunday or a recognised Dutch public holiday (Algemene
  * termijnenwet, plus Good Friday), the period runs to the end of the next working day.
  *
- * Refund amount (spec section 04): the Gift value actually paid is always returned. The Gift service fee (lg_checkout_intents.service_fee_cents,
- * EUR 1.99 since 23 Nov) is kept by LocalGifts when the Gift Reveal was delivered, and returned when it was not. "Delivered" = the email
+ * Refund amount (client answer 8, 30 Nov 2026, replaces spec section 04): every amount comes from the order as it was paid
+ * (lg_checkout_intents), never a constant. Returned in full: the Gift value and the extra payment costs (no payment or cancellation fee is
+ * charged). The Gift service fee is kept by LocalGifts only when the Gift Reveal was delivered; the paid video fee only when the video was
+ * delivered with it (the Gift carries a video and the Reveal was delivered). Otherwise those fees are returned too. "Delivered" = the email
  * provider confirmed delivery of a Gift email for this Gift (Resend `email.delivered`, an audit_events row written by
- * resendWebhook.service.js), or the recipient opened the Gift (revealed_at), which proves it arrived. Sending alone is not delivery.
- * The video fee and the extra payment costs are not refunded (existing policy, constants/paymentFees.js), and are shown as kept.
+ * resendWebhook.service.js), or the recipient opened the Gift (revealed_at, answer 9: opening confirms receipt, but is not required).
+ * Sending alone is not delivery, and a sender's preview never sets revealed_at. A kept fee is LocalGifts' money, never the business's
+ * (answer 7): only the Gift value counts toward gift_instances.refunded_amount_cents and the payouts.
  */
 
 import { computeEasterSunday } from '../lib/holidayRules.js';
@@ -134,20 +137,25 @@ export function isRevealDelivered(instance, audit = []) {
 }
 
 /**
- * What a standard refund returns, from the amounts stored at purchase. Never a constant: an order without a Gift service fee keeps none.
+ * What a standard refund returns, from the amounts stored at purchase. Never a constant: an order without a fee keeps none.
  *
- * @param {object} instance - price_paid_cents, refunded_amount_cents
+ * @param {object} instance - price_paid_cents, refunded_amount_cents, video_message_url
  * @param {object|null} intent - lg_checkout_intents amounts (amount_cents, service_fee_cents, video_fee_cents, payment_fee_cents)
  * @param {boolean} revealDelivered
  */
 export function computeRefundQuote(instance, intent, revealDelivered) {
   const giftValue = Math.max(0, (instance.price_paid_cents ?? 0) - (instance.refunded_amount_cents ?? 0));
-  const serviceFee = intent?.service_fee_cents ?? 0;
-  const videoFee = intent?.video_fee_cents ?? 0;
-  const paymentFee = intent?.payment_fee_cents ?? 0;
+  const serviceFee = Math.max(0, intent?.service_fee_cents ?? 0);
+  const videoFee = Math.max(0, intent?.video_fee_cents ?? 0);
+  const paymentFee = Math.max(0, intent?.payment_fee_cents ?? 0);
+  const videoDelivered = revealDelivered && !!instance.video_message_url;
   const retainedService = revealDelivered ? serviceFee : 0;
+  const retainedVideo = videoDelivered ? videoFee : 0;
   const serviceRefund = serviceFee - retainedService;
+  const videoRefund = videoFee - retainedVideo;
   const paid = intent?.amount_cents ?? (instance.price_paid_cents ?? 0) + serviceFee + videoFee + paymentFee;
+  // Never more than was paid (an earlier partial refund already took part of it).
+  const refund = Math.max(0, Math.min(giftValue + serviceRefund + videoRefund + paymentFee, paid - retainedService - retainedVideo));
   return {
     paid_cents: paid,
     gift_value_cents: giftValue,
@@ -155,9 +163,13 @@ export function computeRefundQuote(instance, intent, revealDelivered) {
     service_fee_refund_cents: serviceRefund,
     retained_gift_service_fee_cents: retainedService,
     video_fee_cents: videoFee,
+    video_fee_refund_cents: videoRefund,
+    retained_video_fee_cents: retainedVideo,
     payment_fee_cents: paymentFee,
-    refund_cents: giftValue + serviceRefund,
+    payment_fee_refund_cents: paymentFee,
+    refund_cents: refund,
     reveal_delivered: revealDelivered,
+    video_delivered: videoDelivered,
   };
 }
 

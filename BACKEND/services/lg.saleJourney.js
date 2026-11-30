@@ -26,6 +26,11 @@
 import { AUDIT_ACTION } from '../constants/auditEvents.js';
 import { REFUND_ATTEMPT_STATUS, REFUND_LOCK, VOUCHER_STATUS } from '../constants/voucher.js';
 
+/** The part of a refund attempt's amount that is LocalGifts' fees (Gift service, video, payment costs), not the business's Gift value. */
+export function feeCentsOf(attempt) {
+  return (attempt?.service_fee_cents ?? 0) + (attempt?.video_fee_cents ?? 0) + (attempt?.payment_fee_cents ?? 0);
+}
+
 /** Two moments this close are one moment: an immediate Gift is issued in the same webhook call that records its purchase. */
 const SAME_MOMENT_MS = 60 * 1000;
 
@@ -49,13 +54,15 @@ function refundEvents(instance, refundAttempts, audit) {
     const started = !(attempt.status === REFUND_ATTEMPT_STATUS.RELEASED && !attempt.resolved_by);
     if (started) events.push({ key: `refund-start-${attempt.id}`, type: 'refund_pending', at: attempt.created_at, amount_cents });
     if (attempt.status === REFUND_ATTEMPT_STATUS.COMPLETED) {
-      const giftPart = amount_cents - (attempt.service_fee_cents ?? 0);
+      const giftPart = amount_cents - feeCentsOf(attempt);
       refundedTotal += giftPart;
       const type = refundedTotal >= instance.price_paid_cents ? 'refunded' : 'partially_refunded';
       const retained = attempt.retained_service_fee_cents;
+      const retainedVideo = attempt.retained_video_fee_cents;
       events.push({
         key: `refund-${attempt.id}`, type, at: attempt.resolved_at, amount_cents, provider_confirmed: true,
         ...(retained != null ? { retained_service_fee_cents: retained } : {}),
+        ...(retainedVideo ? { retained_video_fee_cents: retainedVideo } : {}),
       });
     } else if (attempt.status === REFUND_ATTEMPT_STATUS.RELEASED && attempt.resolved_by) {
       // A release without a person is housekeeping: nothing ever reached Mollie.
@@ -202,11 +209,12 @@ export function summarizeRefund(instance, refundAttempts, audit) {
   const completed = byNewest.find((a) => a.status === REFUND_ATTEMPT_STATUS.COMPLETED);
   const issued = audit.filter((a) => a.action === AUDIT_ACTION.REFUND_ISSUED).sort((a, b) => time(b.created_at) - time(a.created_at))[0];
   // What went back to the buyer: the Gift value plus any Gift service fee returned with it (Refund & Resend spec).
-  const feesReturned = refundAttempts.filter((a) => a.status === REFUND_ATTEMPT_STATUS.COMPLETED).reduce((sum, a) => sum + (a.service_fee_cents ?? 0), 0);
+  const feesReturned = refundAttempts.filter((a) => a.status === REFUND_ATTEMPT_STATUS.COMPLETED).reduce((sum, a) => sum + feeCentsOf(a), 0);
   return {
     state: instance.status === 'refunded' ? 'completed' : 'partial',
     amount_cents: refunded + feesReturned,
     ...(completed?.retained_service_fee_cents != null ? { retained_service_fee_cents: completed.retained_service_fee_cents } : {}),
+    ...(completed?.retained_video_fee_cents ? { retained_video_fee_cents: completed.retained_video_fee_cents } : {}),
     at: completed?.resolved_at ?? instance.refunded_at ?? null,
     reason: completed?.reason ?? issued?.reason ?? null,
     provider_confirmed: !!completed,

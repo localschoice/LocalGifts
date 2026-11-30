@@ -11,6 +11,7 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGiveStore } from '@/stores/giveStore';
 import { MarqueeText } from '@/components/shared/MarqueeText';
 import { cn } from '@/lib/utils';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
 
 export function GiveLocationHeader({ className }) {
   const { t } = useLocalization();
@@ -27,7 +28,7 @@ export function GiveLocationHeader({ className }) {
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
             <MapPin className="size-3.5" aria-hidden="true" />
           </span>
-          <MarqueeText text={referencePoint?.label ?? t('give.basics.location_loading', 'Setting location…')} />
+          <MarqueeText text={selectionDisplayLabel(referencePoint, t) ?? t('give.basics.location_loading', 'Setting location…')} />
         </span>
         <button
           type="button"

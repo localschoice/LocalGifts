@@ -31,6 +31,12 @@ export function RefundAttemptsList({ attempts }) {
         <div key={a.id} className="flex items-start justify-between gap-4 border-b border-border py-2 text-xs last:border-0">
           <div className="min-w-0">
             <p className={`font-medium ${ATTEMPT_STYLE[a.status] ?? "text-charcoal"}`}>{ATTEMPT_LABEL[a.status] ?? a.status} · {euros(a.amount_cents)}</p>
+            {/* Client answers 7/8 (30 Nov 2026): what of the fees went back, and what LocalGifts kept. Kept fees are LocalGifts' money. */}
+            {(a.service_fee_cents > 0 || a.video_fee_cents > 0 || a.payment_fee_cents > 0) && (
+              <p className="text-muted-fg">Fees refunded: {euros((a.service_fee_cents ?? 0) + (a.video_fee_cents ?? 0) + (a.payment_fee_cents ?? 0))}</p>
+            )}
+            {a.retained_service_fee_cents > 0 && <p className="text-muted-fg">Retained Gift service fee: {euros(a.retained_service_fee_cents)}</p>}
+            {a.retained_video_fee_cents > 0 && <p className="text-muted-fg">Retained Gift service fee – video: {euros(a.retained_video_fee_cents)}</p>}
             {a.reason && <p className="text-muted-fg">Reason: {a.reason}</p>}
             {a.error_message && <p className="break-words text-destructive">{a.error_message}</p>}
             {a.resolution_reason && <p className="text-muted-fg">Resolution: {a.resolution_reason}</p>}

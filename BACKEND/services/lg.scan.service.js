@@ -393,23 +393,20 @@ async function finishSuccessfulRedemption({ instance, updatedInstance, newStatus
 
   // Post-redemption side effects — fire-and-forget, never block the staff
   // response (brief §9: review is separate from redemption).
-  if (newStatus === GIFT_INSTANCE_STATUS.REDEEMED) {
-    notifyRedeemed(updatedInstance);
-    queueReviewInvite(updatedInstance);
-  }
+  if (newStatus === GIFT_INSTANCE_STATUS.REDEEMED) notifyRedeemed(updatedInstance);
+  // Client answer 5 (30 Nov 2026): the review invitation follows the 1st successful redemption, partial or full, and the 3rd, 5th, ...
+  // queueReviewInvite counts the successful redemptions itself and does nothing on the others.
+  queueReviewInvite(updatedInstance);
 
   // Review #22/#39 - a PARTIAL redemption of a Value Gift tells the holder what was used and what is left.
-  // (A full redemption already gets the review invitation instead.)
   if (newStatus === GIFT_INSTANCE_STATUS.PARTIALLY_REDEEMED && instance.type === 'value' && amount_cents > 0) {
     notifyBalanceUpdate(updatedInstance, amount_cents);
   }
 
   // gift.redeemed merchant notification (Phase 3, TASK 8) — fired on EVERY
   // committed redemption, partial or full, not just the terminal 'redeemed'
-  // status the two calls above gate on. Rationale: those two are about the
-  // RECEIVER's journey ending (review invite only makes sense once there's
-  // nothing left to redeem) — this one is about the MERCHANT's register
-  // seeing real activity, and a partial redemption is just as real a
+  // status the redeemed email above gates on. This one is about the
+  // MERCHANT's register seeing real activity, and a partial redemption is just as real a
   // "gift.redeemed" event at the counter as a full one (mirrors how
   // gift_redemptions itself logs every success regardless of resulting
   // status). Wired once here — both redemption entry points (public +

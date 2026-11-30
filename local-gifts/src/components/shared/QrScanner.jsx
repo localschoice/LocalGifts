@@ -1,26 +1,17 @@
 'use client';
 
 /**
- * Camera QR scanning (rule 51) — `html5-qrcode`, the same library already
- * used for this exact purpose in `admin/` (LC Business OS's own
- * `src/app/business/lg/redeem/page.jsx`, a full-session-only precursor to
- * this task) — matched deliberately rather than picking a different
- * library, per the brief's own instruction to check for prior art first.
- * Camera start/stop lifecycle (including the generation-guard against
- * stop/start races and the direct-stream-track fallback stop on unmount)
- * is ported from that same file's hard-won handling, not re-derived from
- * scratch.
+ * Camera QR scanning for the staff Redeem screen (rule 51). Camera + decoding live in `lib/qrScan/cameraScan.js` (30 Nov 2026,
+ * Additional tasks #2): html5-qrcode's own camera loop asked for a 640x480 picture and decoded a ~240 px copy of it, so a Gift QR on a
+ * customer's phone only read when held very close, while the phone's normal camera read it at once. The ZXing decoder html5-qrcode
+ * ships is still the decoder on iOS; the browser's BarcodeDetector is used where it supports QR.
  *
- * On a decoded value, calls `onCode(code)` with the extracted
- * `gift_id_public` — the recipient's QR encodes a full
- * `.../redeem/<gift_id_public>` URL (`BACKEND/lib/qr.js`), not the bare
- * id, so this extracts the trailing path segment rather than trusting the
- * whole scanned string, same parsing the admin/ precedent and the public
- * customer-facing scan page both already use.
+ * On a decoded value, calls `onCode(code)` with the credential: the voucher QR encodes a full `.../gifts/redeem/<token>` URL
+ * (`BACKEND/lib/qr.js`), so the trailing path segment is taken rather than the whole scanned string.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Camera } from 'lucide-react';
+import { openCamera, createFrameDecoder, stopStream, cameraErrorReason } from '@/lib/qrScan/cameraScan';
 
 export function extractGiftIdPublic(input) {
   const text = input.trim();
@@ -42,111 +33,82 @@ const DEFAULT_LABELS = {
   cameraRetry: 'Try again',
 };
 
+const SCAN_INTERVAL_MS = 120;
+
 export function QrScanner({ onCode, active, labels: labelsIn }) {
   const labels = { ...DEFAULT_LABELS, ...labelsIn };
   const [cameraError, setCameraError] = useState(null);
-  const scannerRef = useRef(null);
-  const startPromiseRef = useRef(null);
-  const processingRef = useRef(false);
-  const generationRef = useRef(0);
-  const pendingStopRef = useRef(Promise.resolve());
+  const [attempt, setAttempt] = useState(0); // Try again: the error card replaced the video, so the effect starts a fresh camera
+  const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const timerRef = useRef(null);
+  const generationRef = useRef(0);
+  const onCodeRef = useRef(onCode);
+  useEffect(() => {
+    onCodeRef.current = onCode;
+  }, [onCode]);
 
   const stopScanner = useCallback(() => {
-    const s = scannerRef.current;
-    const sp = startPromiseRef.current;
-    scannerRef.current = null;
-    startPromiseRef.current = null;
-
-    const stream = streamRef.current;
+    generationRef.current += 1;
+    clearTimeout(timerRef.current);
+    timerRef.current = null;
+    stopStream(streamRef.current);
     streamRef.current = null;
-    if (stream) {
-      try {
-        stream.getTracks().forEach((t) => t.stop());
-      } catch {
-        /* already stopped */
-      }
-    }
-
-    if (!s) return;
-    pendingStopRef.current = (async () => {
-      if (sp)
-        try {
-          await sp;
-        } catch {
-          /* start never resolved */
-        }
-      try {
-        await s.stop();
-      } catch {
-        /* already stopped */
-      }
-      try {
-        s.clear();
-      } catch {
-        /* nothing to clear */
-      }
-    })();
+    if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
   const startScanner = useCallback(async () => {
-    const gen = ++generationRef.current;
+    stopScanner();
+    const gen = generationRef.current;
     setCameraError(null);
-    await pendingStopRef.current;
-    if (gen !== generationRef.current) return;
-
-    processingRef.current = false;
-    // #69: QR only (less work per frame), and the phone's own barcode detector where the browser has one (Android Chrome), which
-    // reads a QR on a phone screen much more reliably than the JS decoder alone.
-    const scanner = new Html5Qrcode('lg-redeem-qr-reader', {
-      verbose: false,
-      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-    });
-    scannerRef.current = scanner;
-
-    const sp = scanner.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1 },
-      async (decodedText) => {
-        if (processingRef.current) return;
-        const code = extractGiftIdPublic(decodedText);
-        if (!code) return;
-        processingRef.current = true;
-        await stopScanner();
-        onCode(code);
-      },
-      () => {} // silent per-frame errors — normal when no QR is in frame
-    );
-    startPromiseRef.current = sp;
+    const video = videoRef.current;
+    if (!video) return;
     try {
-      await sp;
-      if (gen !== generationRef.current) return;
-      const videoEl = document.getElementById('lg-redeem-qr-reader')?.querySelector('video');
-      streamRef.current = videoEl?.srcObject ?? null;
+      const stream = await openCamera(video, () => gen === generationRef.current);
+      if (gen !== generationRef.current) return stopStream(stream);
+      streamRef.current = stream;
+      const decoder = await createFrameDecoder(video);
+      const tick = async () => {
+        if (gen !== generationRef.current) return;
+        let text = null;
+        try {
+          text = await decoder.decodeOnce();
+        } catch {
+          text = null;
+        }
+        if (gen !== generationRef.current) return;
+        const code = text ? extractGiftIdPublic(text) : null;
+        if (code) {
+          stopScanner(); // one read per scan: the camera stays off until the page turns it on again
+          onCodeRef.current(code);
+          return;
+        }
+        timerRef.current = setTimeout(tick, SCAN_INTERVAL_MS);
+      };
+      tick();
     } catch (err) {
       if (gen !== generationRef.current) return;
-      const text = `${err?.name ?? ''} ${err?.message ?? err ?? ''}`.toLowerCase();
-      setCameraError(!window.isSecureContext ? 'https' : /permission|notallowed|denied/.test(text) ? 'permission' : 'unavailable');
+      setCameraError(cameraErrorReason(err));
     }
-  }, [onCode, stopScanner]);
+  }, [stopScanner]);
 
   useEffect(() => {
     if (!active) return;
-    // startScanner is async and only ever calls setCameraError on a real
-    // camera failure (permission denied, insecure context, etc.) — a
-    // genuine external-system (camera hardware) failure being reflected
-    // into state, not a derived-from-props value the lint rule's "you
-    // might not need an effect" guidance is actually aimed at. Same
-    // camera-lifecycle shape as the admin/ precedent this file ports.
+    // Starts the camera (an external system); setCameraError only reflects a real camera failure into state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     startScanner();
+    // iOS stops the camera when the app goes to the background; start it again when the page is visible again.
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      const track = streamRef.current?.getVideoTracks?.()[0];
+      if (!track || track.readyState === 'ended') startScanner();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
-      generationRef.current++;
+      document.removeEventListener('visibilitychange', onVisible);
       stopScanner();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [active, attempt, startScanner, stopScanner]);
 
   if (cameraError) {
     const message = cameraError === 'https' ? labels.cameraHttps : cameraError === 'permission' ? labels.cameraPermission : labels.cameraUnavailable;
@@ -155,7 +117,10 @@ export function QrScanner({ onCode, active, labels: labelsIn }) {
         <Camera className="size-7 text-muted-foreground" strokeWidth={1.5} />
         <p className="text-sm text-muted-foreground">{message}</p>
         {cameraError !== 'https' && (
-          <button type="button" onClick={() => startScanner()} className="min-h-11 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:bg-muted">
+          <button type="button" onClick={() => {
+              setCameraError(null);
+              setAttempt((a) => a + 1);
+            }} className="min-h-11 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:bg-muted">
             {labels.cameraRetry}
           </button>
         )}
@@ -165,8 +130,10 @@ export function QrScanner({ onCode, active, labels: labelsIn }) {
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative aspect-square w-full max-w-70 overflow-hidden rounded-lg bg-black">
-        <div id="lg-redeem-qr-reader" className="size-full" />
+      <div id="lg-redeem-qr-reader" className="relative aspect-square w-full max-w-70 overflow-hidden rounded-lg bg-black">
+        {/* muted + playsInline: iOS Safari only shows a camera stream inline when both are set */}
+        <video ref={videoRef} data-testid="qr-video" className="size-full object-cover" muted playsInline autoPlay aria-hidden="true" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-[12%] rounded-md border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.25)]" />
       </div>
       <p className="text-center text-xs text-muted-foreground">{labels.pointCamera}</p>
     </div>

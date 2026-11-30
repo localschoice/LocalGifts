@@ -62,7 +62,8 @@ export function BusinessLandingPage() {
     [Percent, '015', '016', true],
   ];
   const steps = [['025', '026'], ['027', '028'], ['029', '030']];
-  const screens = [['032', 'purchase'], ['033', 'received'], ['034', 'redeemed']];
+  // Business demo update (30 Nov 2026): one example Gift (Lunchplek's Surprise) through Select -> Redeem -> Confirmation.
+  const screens = [['032', 'surprise'], ['033', 'redeem'], ['034', 'redeemed']];
   const included = ['038', '039', '040', '041'];
   const faq = [['049', '050'], ['051', '052', true], ['053', '054'], ['055', '056'], ['057', '058'], ['059', '060']];
   const [questionTitle, questionAction] = h('061').split(' — ');
@@ -119,7 +120,7 @@ export function BusinessLandingPage() {
           <Image src="/business-home/hero-bokeh.jpg" alt="" fill sizes="100vw" loading="lazy" className="-z-20 object-cover" unoptimized />
           <div className="absolute inset-0 -z-10 bg-black/60" aria-hidden="true" />
           <div className="mx-auto grid max-w-5xl grid-cols-[132px_1fr] items-center gap-5 px-5 py-10 sm:grid-cols-[210px_1fr] sm:gap-12 sm:px-8 sm:py-14">
-            <div data-testid="biz-phone"><DemoPhone screen={giftKind === 'value' ? 'valueGift' : 'purchase'} /></div>
+            <div data-testid="biz-phone"><DemoPhone screen={giftKind === 'value' ? 'choice' : 'surprise'} /></div>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/90">{h('017')}</p>
               <Title text={h('018')} className="mt-1.5 text-[28px] sm:text-5xl" />

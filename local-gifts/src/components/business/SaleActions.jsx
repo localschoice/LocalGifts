@@ -5,6 +5,8 @@
  * visibly disabled (grey, not clickable) with the reason beneath; one shared reason is shown once. Both open a confirmation with Cancel.
  * Everything here comes from `sale.actions`, which the server computes (BACKEND/services/lg.saleActions.service.js) and evaluates again
  * when the action is confirmed, so a stale page can never act on its own.
+ * Client answers 30 Nov 2026: the refund returns the whole order except a fee for a service that was delivered (answer 8); a kept fee is
+ * shown as "Behouden Gift-servicekosten" and is LocalGifts' money, not the business's (answer 7). Payment costs are always returned.
  */
 import { useState } from 'react';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
@@ -156,12 +158,18 @@ export function SaleActions({ sale, locationId }) {
             <dl className="mt-3">
               <AmountRow label={t('sales.refundDialog.paid', 'Originally paid')} testId="refund-paid">{money(quote.paid_cents, locale)}</AmountRow>
               {quote.gift_service_fee_cents > 0 && (
-                <AmountRow label={t('sales.refundDialog.retained', 'Gift service provided')} testId="refund-retained">{money(quote.retained_gift_service_fee_cents, locale)}</AmountRow>
+                <AmountRow label={t('sales.refundDialog.retained', 'Retained Gift service fee')} testId="refund-retained">{money(quote.retained_gift_service_fee_cents, locale)}</AmountRow>
               )}
-              {quote.video_fee_cents > 0 && <AmountRow label={t('sales.refundDialog.video', 'Gift service – video')} testId="refund-video">{money(quote.video_fee_cents, locale)}</AmountRow>}
-              {quote.payment_fee_cents > 0 && <AmountRow label={t('sales.refundDialog.paymentCosts', 'Extra payment costs')} testId="refund-payment-costs">{money(quote.payment_fee_cents, locale)}</AmountRow>}
+              {quote.video_fee_cents > 0 && (
+                <AmountRow label={t('sales.refundDialog.video', 'Retained Gift service fee – video')} testId="refund-video">{money(quote.retained_video_fee_cents ?? 0, locale)}</AmountRow>
+              )}
               <AmountRow strong label={t('sales.refundDialog.amount', 'Refund amount')} testId="refund-amount">{money(quote.refund_cents, locale)}</AmountRow>
             </dl>
+            {(quote.retained_gift_service_fee_cents > 0 || quote.retained_video_fee_cents > 0) && (
+              <p className="mt-2 text-xs text-muted-foreground" data-testid="refund-retained-note">
+                {t('sales.refundDialog.retainedNote', 'Retained fees belong to LocalGifts, not to your business. Your business is only charged the Gift value.')}
+              </p>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">{t('sales.refundDialog.method', 'The amount will be refunded via the original payment method.')}</p>
           </>
         )}

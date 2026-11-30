@@ -8,8 +8,9 @@
  * (services/admin.lg.service.js). No duplicated refund logic here.
  *
  * Refund & Resend spec (26 Nov 2026): before anything moves, the server runs the same evaluation Sale Detail showed
- * (services/lg.saleActions.service.js: status matrix, 14-day period, role) and computes the amount from the stored order: the Gift value,
- * plus the Gift service fee when the Gift Reveal was not delivered. The business does not choose an amount. When the page showed a
+ * (services/lg.saleActions.service.js: status matrix, 14-day period, role) and computes the amount from the stored order: the Gift value and
+ * the extra payment costs, plus the Gift service fee and the video fee unless that service was delivered (client answer 8, 30 Nov 2026).
+ * The business does not choose an amount. When the page showed a
  * different amount than the server now computes (the Reveal got delivered meanwhile, for example), nothing happens and the page refreshes.
  */
 
@@ -68,6 +69,14 @@ export async function refundInstanceForPartner(instanceId, locationId, partnerId
     amountCents: quote.gift_value_cents,
     serviceFeeRefundCents: quote.service_fee_refund_cents,
     retainedServiceFeeCents: quote.retained_gift_service_fee_cents,
+    videoFeeRefundCents: quote.video_fee_refund_cents,
+    retainedVideoFeeCents: quote.retained_video_fee_cents,
+    paymentFeeRefundCents: quote.payment_fee_refund_cents,
   });
-  return { ...updated, refund_cents: quote.refund_cents, retained_gift_service_fee_cents: quote.retained_gift_service_fee_cents };
+  return {
+    ...updated,
+    refund_cents: quote.refund_cents,
+    retained_gift_service_fee_cents: quote.retained_gift_service_fee_cents,
+    retained_video_fee_cents: quote.retained_video_fee_cents,
+  };
 }

@@ -1,5 +1,6 @@
 // #69 + #70 (19 Nov 2026): business QR scanner and the "linked to another account" error, in a real browser with a fake camera.
-// Chromium's fake camera plays a generated video of a real QR code (scripts/lib/qrY4m.mjs), so the actual html5-qrcode decoder runs.
+// Chromium's fake camera plays a generated video of a real QR code (scripts/lib/qrY4m.mjs), so the real scanner decoder runs. Realistic
+// distances, WebKit and every payload shape: scripts/verify-scanner-30nov.mjs.
 // Every API call is mocked in the browser; nothing leaves localhost.
 //   APP=http://localhost:3100 node scripts/verify-scanner-6970.mjs
 import { mkdirSync } from 'node:fs';

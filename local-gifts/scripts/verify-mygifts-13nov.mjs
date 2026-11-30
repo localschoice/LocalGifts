@@ -55,10 +55,10 @@ const SESSION = JSON.stringify({ access_token: jwt, refresh_token: 'r', token_ty
 const L = {
   nl: { tabs: ['Ontvangen', 'Zelf gekocht', 'Gegeven'], count: (n) => `${n} Cadeau${n === 1 ? '' : 's'}`, active: 'Actief', opened: 'Cadeau geopend', partial: 'Deels gebruikt', used: 'Gebruikt', expired: 'Verlopen', refunded: 'Terugbetaald',
     valid: 'Geldig t/m 31 okt 2028', avail: '€100 beschikbaar', availOf: '€40 van €100 beschikbaar', openedOn: 'Geopend op 20 okt 2026', usedOn: 'Gebruikt op 12 okt 2026', title: '€100 Cadeautegoed', offer: "Chef's Tasting Menu voor Twee",
-    to: 'Aan Joost', sent: 'Verzonden op 31 okt 2026', planned: 'Gepland op 20 dec 2026', fUsed: 'Gebruikt', fAll: 'Alles', sched: 'Ingepland', expiredOn: 'Verlopen op 1 sep 2026', refundedOn: 'Terugbetaald op 2 okt 2026' },
+    to: 'Aan Joost', sent: 'Verzonden op 31 okt 2026', planned: 'Gepland voor 20 dec 2026, 10:00', fUsed: 'Gebruikt', fAll: 'Alles', sched: 'Gepland', expiredOn: 'Verlopen op 1 sep 2026', refundedOn: 'Terugbetaald op 2 okt 2026' },
   en: { tabs: ['Received', 'Purchased', 'Given'], count: (n) => `${n} Gift${n === 1 ? '' : 's'}`, active: 'Active', opened: 'Gift opened', partial: 'Partly used', used: 'Used', expired: 'Expired', refunded: 'Refunded',
     valid: 'Valid until 31 Oct 2028', avail: '€100 available', availOf: '€40 of €100 available', openedOn: 'Opened on 20 Oct 2026', usedOn: 'Used on 12 Oct 2026', title: '€100 Gift Credit', offer: "Chef's Tasting Menu for Two",
-    to: 'To Joost', sent: 'Sent on 31 Oct 2026', planned: 'Scheduled for 20 Dec 2026', fUsed: 'Used', fAll: 'All', sched: 'Scheduled', expiredOn: 'Expired on 1 Sept 2026', refundedOn: 'Refunded on 2 Oct 2026' },
+    to: 'To Joost', sent: 'Sent on 31 Oct 2026', planned: 'Scheduled for 20 Dec 2026, 10:00', fUsed: 'Used', fAll: 'All', sched: 'Scheduled', expiredOn: 'Expired on 1 Sept 2026', refundedOn: 'Refunded on 2 Oct 2026' },
 };
 const norm = (s) => s.replace(/ | /g, ' ').replace(/\s+/g, ' ');
 

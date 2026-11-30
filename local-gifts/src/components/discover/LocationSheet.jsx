@@ -34,14 +34,15 @@
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { X, Navigation, MapPin, Info } from 'lucide-react';
+import { X, Navigation, Info } from 'lucide-react';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { MarqueeText } from '@/components/shared/MarqueeText';
 import { geocodeApi } from '@/services/api';
-import { useHaarlemCoastCitiesQuery } from '@/hooks/useCustomerProfile';
+import { RegionPicker } from '@/components/location/RegionPicker';
+import { isAreaSelection } from '@/lib/regionSelection';
 
 const RADIUS_STEPS = [1, 2, 5, 10, 25, null]; // null = "25+ km" (no cap)
 
@@ -52,7 +53,6 @@ const COPY = {
   en: {
     title: 'Location & distance',
     close: 'Close',
-    cities: 'Cities',
     useMyCurrentLocation: 'Use my current location',
     locating: 'Locating…',
     currentLocationConfirmed: 'Current location ✓',
@@ -75,7 +75,6 @@ const COPY = {
   nl: {
     title: 'Locatie & afstand',
     close: 'Sluiten',
-    cities: 'Steden',
     useMyCurrentLocation: 'Gebruik mijn huidige locatie',
     locating: 'Bezig met zoeken…',
     currentLocationConfirmed: 'Huidige locatie ✓',
@@ -97,7 +96,7 @@ const COPY = {
   },
 };
 
-export function LocationSheet() {
+export function LocationSheet({ standalone = false } = {}) {
   const router = useRouter();
   const store = useDiscoverStore();
   const { locale } = useLocalization();
@@ -109,21 +108,9 @@ export function LocationSheet() {
   const [geoError, setGeoError] = useState(null);
   const [locating, setLocating] = useState(false);
 
-  // UXUI pack §3 — the real "Haarlem & Coast" city list, not a single
-  // hardcoded Haarlem option.
-  const { data: cities, isLoading: citiesLoading } = useHaarlemCoastCitiesQuery();
-
-  // Direct user request (2026-09-10) — is `draftPoint` a real geolocation
-  // grant? Tracked by COORDINATES, not by string-matching `draftPoint.label`
-  // (the old approach): the label is the real reverse-geocoded address
-  // ("Kruisweg 70, 2011 LE Haarlem"), not a fixed "Current location"
-  // string, so comparing it against that literal text would stop
-  // recognizing the selection the moment reverse geocoding actually
-  // succeeds. Generalized (was Haarlem-only) to check against EVERY real
-  // city in the list — "current location" now correctly means "doesn't
-  // match any known city," not just "isn't Haarlem."
-  const isCitySelected = (point, city) => point != null && city?.coordinates != null && point.lat === city.coordinates.lat && point.lng === city.coordinates.lng;
-  const isCurrentLocation = draftPoint != null && !(cities ?? []).some((city) => isCitySelected(draftPoint, city));
+  // 30 Nov 2026 (nationwide regions): the draft is either a region / place selection (RegionPicker) or the device position. Anything
+  // that is not a region / place selection is the current location.
+  const isCurrentLocation = draftPoint != null && !isAreaSelection(draftPoint);
 
   const sliderIndex = RADIUS_STEPS.indexOf(radiusKm) === -1 ? RADIUS_STEPS.length - 1 : RADIUS_STEPS.indexOf(radiusKm);
 
@@ -219,15 +206,20 @@ export function LocationSheet() {
     );
   }
 
-  function selectCity(city) {
-    if (city.coordinates) setDraftPoint({ label: city.name, lat: city.coordinates.lat, lng: city.coordinates.lng });
+  // A region / place selection is the area itself: the distance slider only belongs to the current location.
+  function selectArea(point) {
+    setDraftPoint(point);
+    setRadiusKm(null);
+    setGeoError(null);
   }
 
   // router.back() — see FiltersSheet.jsx's own comment on why this, not a
   // push to a computed href, is the correct dismissal for an intercepted
   // modal.
   function close() {
-    router.back();
+    // The non-intercepted page (hard load: typed URL, shared link) has no in-app page behind it: back() would leave the site.
+    if (standalone) router.replace('/discover');
+    else router.back();
   }
 
   function applyLocation() {
@@ -292,38 +284,9 @@ export function LocationSheet() {
             </button>
           </div>
 
-          {/* UXUI pack §3 — the real "Haarlem & Coast" city list (was a
-              single hardcoded Haarlem button). Same selected-state
-              treatment every row in this sheet already uses. */}
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-foreground">{copy.cities}</p>
-            {citiesLoading ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => <div key={i} className="h-[52px] animate-pulse rounded-2xl bg-muted" />)}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {(cities ?? []).map((city) => {
-                  const selected = isCitySelected(draftPoint, city);
-                  return (
-                    <button
-                      key={city.id}
-                      type="button"
-                      onClick={() => selectCity(city)}
-                      className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-sm font-semibold transition-colors ${
-                        selected ? 'bg-accent text-accent-foreground ring-1 ring-primary/30' : 'bg-muted text-foreground hover:bg-muted/70'
-                      }`}
-                    >
-                      <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${selected ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'}`}>
-                        <MapPin className="size-4" />
-                      </span>
-                      {city.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          {/* 30 Nov 2026: every region with its places, searchable; whole region / one place / several places (was the 8 Haarlem &
+              Coast cities). Inactive regions are shown greyed and cannot be chosen. */}
+          <RegionPicker value={isCurrentLocation ? null : draftPoint} onChange={selectArea} />
 
           {geoError && (
             <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -331,7 +294,8 @@ export function LocationSheet() {
             </p>
           )}
 
-          <div className="space-y-3 rounded-2xl bg-muted/60 p-4">
+          {isCurrentLocation && (
+          <div className="space-y-3 rounded-2xl bg-muted/60 p-4" data-testid="location-distance">
             <p className="text-sm font-semibold text-foreground">{copy.distance}</p>
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{copy.oneKm}</span>
@@ -351,6 +315,7 @@ export function LocationSheet() {
               {radiusKm == null ? copy.twentyFivePlusKm : copy.within(radiusKm)}
             </p>
           </div>
+          )}
 
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" /> {copy.resultsNote}

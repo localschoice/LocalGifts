@@ -11,6 +11,7 @@
  * sits below the stepper (it follows the currently selected occasion and is hidden when none is selected), the heading reads
  * "Beschikbaar voor jou (N)" with the real number of matching Gifts, and there are no selection chips: every choice is changed via
  * "Wijzig je keuzes". Badges, match lines and navigation are the regular ones. Regular Give is unchanged.
+ * Client answer 2 (30 Nov 2026): every results heading shows the number of matching Gifts, "(N)" from total_matches, not only occasion results.
  */
 import { ChevronDown, Sparkles, Gift } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -37,6 +38,7 @@ import { useTrackOnce } from '@/lib/tracking';
 import { OccasionBanner } from '@/components/give/OccasionPageScreen';
 import { useOccasionPageQuery } from '@/hooks/useOccasionPages';
 import { giveOccasionForPage, pageForGiveOccasion } from '@/lib/occasionPages';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
 
 const MotionLink = motion.create(Link);
 const byKey = (list, key) => (list ?? []).find((x) => x.key === key);
@@ -72,7 +74,7 @@ function ChoicesSummary({ s, tax, referencePoint }) {
         {s.occasionKey && <Row label={t('give3.review.occasion', 'Occasion')} testId="give3-rv-occasion">{L(byKey(tax?.occasions, s.occasionKey)) || s.occasionKey}</Row>}
         <Row label={t('give1.review.prefs', 'Preferences')} testId="give1-rv-prefs">{prefLabels.length ? prefLabels.join(', ') : t('give1.review.everything', 'Everything')}</Row>
         <Row label={t('give3.review.budget', 'Budget')} testId="give3-rv-budget">{s.budget ? budgetLabel(s.budget, locale) : t('give3.review.no_budget', 'Not chosen yet')}</Row>
-        <Row label={t('give3.review.location', 'Location')} testId="give3-rv-location">{referencePoint?.label ?? none}</Row>
+        <Row label={t('give3.review.location', 'Location')} testId="give3-rv-location">{selectionDisplayLabel(referencePoint, t) ?? none}</Row>
       </dl>
     </details>
   );
@@ -145,7 +147,7 @@ export function Give3ResultsScreen() {
   if (occasionMode) heading = t('give3.res.available', 'Available for you');
 
   const choiceItems = useGive3ResultChoices(s, tax, referencePoint);
-  const place = referencePoint?.label ?? '';
+  const place = selectionDisplayLabel(referencePoint, t) ?? '';
   const total = data?.total_matches ?? top3.length;
   const explore = data?.explore_more ?? [];
   const localOnly = level === 0 || mode === 'local_discovery';
@@ -233,7 +235,9 @@ export function Give3ResultsScreen() {
                       <span>{heading} <span data-testid="give3-count">({total})</span></span>
                     </h1>
                   ) : (
-                    <h1 id="give3-top-h" className="text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-[28px] lg:leading-[1.15]" data-testid="give3-heading">{heading}</h1>
+                    <h1 id="give3-top-h" className="text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-[28px] lg:leading-[1.15]" data-testid="give3-heading">
+                      {heading} <span data-testid="give3-count">({total})</span>
+                    </h1>
                   )}
                   {localOnly
                     ? <p className="text-sm text-muted-foreground" data-testid="give3-local-note">{subtitle}</p>

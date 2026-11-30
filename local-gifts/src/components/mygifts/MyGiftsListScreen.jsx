@@ -140,6 +140,7 @@ export function MyGiftsListScreen({ tab }) {
 // `terminalOrCancelledFilter` doc comment for why). The real status, not a
 // single hardcoded "Used" label, is what the pack's own History tab shows.
 function historyStatusLabel(item, t) {
+  if (item.refund_pending) return t('mygifts.badge.refund_pending', 'Refund pending');
   if (item.schedule_cancelled_at) return t('mygifts.badge.cancelled', 'Cancelled');
   switch (closedKindOfInstance(item) ?? item.status) {
     case 'expired': return t('mygifts.badge.expired', 'Expired');
@@ -271,6 +272,8 @@ function MyGiftListCard({ item, tab, t, locale }) {
  */
 function lifecycleStatus(item, t) {
   const S = (key, label, className, icon) => ({ key, label, className, icon });
+  // Client answer 6 (30 Nov 2026): "Refunded" only after the payment provider confirmed it; until then "Refund pending".
+  if (item.refund_pending) return S('refund_pending', t('mygifts.badge.refund_pending', 'Refund pending'), 'bg-amber-100 text-amber-900', RotateCcw);
   if (item.schedule_cancelled_at || item.status === 'cancelled') return S('cancelled', t('mygifts.badge.cancelled', 'Cancelled'), 'bg-white/90 text-muted-foreground', XCircle);
   switch (closedKindOfInstance(item) ?? item.status) {
     case 'redeemed': return S('used', t('mygifts.status.used', 'Used'), 'bg-white/90 text-navy', Check);

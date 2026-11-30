@@ -58,6 +58,7 @@ import {
 } from '../controllers/giftCalendar.controller.js';
 
 import { requireLgCardEnabled } from '../middleware/requireLgCardEnabled.js';
+import { getMyGiftRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
 const router = Router();
 
 router.use(requireCustomerAuth);
@@ -65,6 +66,7 @@ router.use(requireCustomerAuth);
 router.get('/me/gifts', getMyGifts);
 router.get('/me/gifts/:instanceId', getMyGiftDetail); // TASK 27, Part A
 router.get('/me/gifts/:instanceId/voucher-download', getMyGiftVoucherDownload); // 27 Nov 2026: current status checked on every card download
+router.get('/me/gifts/:instanceId/redemption-status', getMyGiftRedemptionStatus); // additional task #3 (30 Nov): polled while the QR is shown
 router.post('/me/gifts/:instanceId/reaction', postGiftReaction); // Review #1 - recipient reaction
 router.get('/me/given', getGiven);
 router.get('/me/given/:instanceId', getGivenDetail); // TASK 28, Part A

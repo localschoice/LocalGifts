@@ -9,7 +9,33 @@ const RUN = Date.now();
 let pass = 0, fail = 0;
 const check = (n, c, x) => { console.log(c ? 'PASS' : 'FAIL', n, c ? '' : (x ?? '')); c ? pass++ : fail++; };
 const b = await chromium.launch();
-const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+// The API is mocked by default (the backend on :3001 talks to the real database; this check must not write sign-ups there).
+// CS_LIVE=1 runs it against a real local backend as before.
+if (!process.env.CS_LIVE) {
+  const seen = new Set();
+  await ctx.route('**/*', (route) => {
+    const req = route.request(); const url = new URL(req.url());
+    if (url.hostname !== 'localhost') return route.abort();
+    if (url.port !== '3001') return route.continue();
+    const headers = { 'access-control-allow-origin': BASE, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,authorization', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers, body: JSON.stringify(body) });
+    if (req.method() === 'OPTIONS') return json({});
+    const path = url.pathname;
+    if (path === '/api/lg/early-access' && req.method() === 'POST') {
+      const email = String(req.postDataJSON()?.email ?? '').toLowerCase();
+      const already = seen.has(email); seen.add(email);
+      return json({ status: already ? 'already_subscribed' : 'subscribed' }, already ? 200 : 201);
+    }
+    if (path === '/api/lg/early-access/unsubscribe') return json({ error: 'invalid_token' }, 400);
+    if (path === '/api/lg/local-tips' && req.method() === 'POST') return json({ ok: true }, 201);
+    if (path === '/api/business/me') return json({}, 401);
+    if (path.startsWith('/api/lg/cms')) return json({});
+    if (path === '/api/lg/website-phase') return json({ phase: 'COMING_SOON' });
+    return json([]);
+  });
+}
+const p = await ctx.newPage();
 await p.goto(BASE + '/coming-soon', { waitUntil: 'networkidle' });
 let t = await p.locator('body').innerText();
 check('NL by default: hero copy', t.includes('BINNENKORT IN') && t.includes('De mooiste cadeaus vind je dichterbij dan je denkt'));
@@ -41,6 +67,7 @@ check('repeat sign-up: "already on the list" message', (await p.locator('[data-t
 
 // recommend a favorite
 await p.click('[data-testid="tip-open"]');
+await p.click('[data-testid="sg-mode-manual"]'); // 30 Nov 2026 redesign: Google search first, manual entry one tap away
 await p.click('[data-testid="tip-dialog"] button[type=submit]');
 t = await p.locator('[data-testid="tip-dialog"]').innerText();
 check('tip: name + city required', t.includes('Vul de naam van de zaak in') && t.includes('Vul de plaats in'));

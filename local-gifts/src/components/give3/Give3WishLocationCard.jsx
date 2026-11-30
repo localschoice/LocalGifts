@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { TAP, useGive3Enter, useGive3Appear } from '@/lib/give3Motion';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGiveStore } from '@/stores/giveStore';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
 
 export function Give3WishLocationCard() {
   const { t } = useLocalization();
@@ -20,7 +21,7 @@ export function Give3WishLocationCard() {
   const setLocationError = useGiveStore((s) => s.setLocationError);
   const enter = useGive3Enter();
   const appear = useGive3Appear();
-  const label = referencePoint?.label ?? t('give.basics.location_loading', 'Setting location…');
+  const label = selectionDisplayLabel(referencePoint, t) ?? t('give.basics.location_loading', 'Setting location…');
   const radius = radiusKm ? ` (${t('give3.v2.within', 'within {n} km').replace('{n}', radiusKm)})` : '';
 
   return (

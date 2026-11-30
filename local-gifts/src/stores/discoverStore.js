@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { selectionIds } from '@/lib/regionSelection';
 
 /**
  * TASK 23, Part A — the shared Discover filter/sort/location/tab store.
@@ -60,8 +61,14 @@ export const useDiscoverStore = create(
       priceMax: null, // cents, null = no ceiling
       sort: 'recommended', // 'recommended' | 'price_asc' | 'price_desc' | 'newest' | 'name_asc'
       radiusKm: null, // null = "25+ km"/no cap — direct user request, was 10 by default
-      referencePoint: null, // { label, lat, lng }
-      defaultReferencePoint: null, // Haarlem — fetched once, reused by reset() without a new API call
+      referencePoint: null, // { label, lat, lng } or a region / place selection (lib/regionSelection.js)
+      defaultReferencePoint: null, // the whole active region (Regio Haarlem) — fetched once, reused by reset() without a new API call
+      // 30 Nov 2026 region / place selection, derived from referencePoint (selectionIds): stable ids for other features
+      // (Discover theme circles read areaId / cityId).
+      areaIds: [],
+      cityIds: [],
+      areaId: null,
+      cityId: null,
 
       setTab: (tab) => set({ tab }),
       setSearch: (search) => set({ search }),
@@ -92,14 +99,14 @@ export const useDiscoverStore = create(
       setPriceRange: (priceMin, priceMax) => set({ priceMin, priceMax }),
       setSort: (sort) => set({ sort }),
       setRadiusKm: (radiusKm) => set({ radiusKm }),
-      setReferencePoint: (referencePoint) => set({ referencePoint }),
+      setReferencePoint: (referencePoint) => set({ referencePoint, ...selectionIds(referencePoint) }),
 
       /** Called once, on first load, by useEnsureDefaultReferenceLocation() below — never overwrites an already-set referencePoint (e.g. a "Near me" pick made before this resolves). */
       setDefaultReferencePoint: (point) =>
-        set((s) => ({
-          defaultReferencePoint: point,
-          referencePoint: s.referencePoint ?? point,
-        })),
+        set((s) => {
+          const referencePoint = s.referencePoint ?? point;
+          return { defaultReferencePoint: point, referencePoint, ...selectionIds(referencePoint) };
+        }),
 
       reset: () => {
         const { defaultReferencePoint } = get();
@@ -114,7 +121,8 @@ export const useDiscoverStore = create(
           priceMax: null,
           sort: 'recommended',
           radiusKm: null,
-          referencePoint: defaultReferencePoint, // exactly "Haarlem", per §20.1
+          referencePoint: defaultReferencePoint, // the default region (Regio Haarlem)
+          ...selectionIds(defaultReferencePoint),
         });
       },
     }),
@@ -138,7 +146,8 @@ export const useDiscoverStore = create(
       // — same reasoning as the version-1 bump above, discard rather than
       // risk a stale persisted shape missing the new array entirely.
       // Bumped to 3 for Review #9 (categories[]/occasions[] replace `category`).
-      version: 3,
+      // Bumped to 4 (30 Nov 2026): the default location became the whole region (a stored plain Haarlem point is dropped).
+      version: 4,
       migrate: () => ({}), // discard anything from before the current version — the (default) merge leaves every field at the store's real current defaults
     }
   )

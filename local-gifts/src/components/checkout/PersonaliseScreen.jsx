@@ -29,7 +29,7 @@ import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { Link2, Users, Gift, Mail, Sparkles, ArrowRight, Loader2, Contact, Lock, ChevronLeft, Eye, X, Calendar, Clock, Check, ChevronRight, Play } from 'lucide-react';
+import { Link2, Users, Mail, Sparkles, ArrowRight, Lock, ChevronLeft, Eye, X, Calendar, CalendarDays, Clock, Check, ChevronRight, Send, User } from 'lucide-react';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { usePersonaliseIntent } from '@/hooks/useCheckoutIntent';
@@ -68,6 +68,7 @@ import { useWrappedEnabled, useWrappedVibes, useWrappedDraft } from '@/hooks/use
 import { amsterdamLocalToUtcIso, utcIsoToAmsterdamParts, formatScheduleLabel } from '@/lib/formatCustomer';
 import { cn } from '@/lib/utils';
 import { useTrackOnce } from '@/lib/tracking';
+import { skippedCardKey, rememberSkippedCard } from '@/lib/checkoutSkippedCard';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -219,14 +220,22 @@ function validate(form, t, validOccasions, isWrapped = false) {
 
 function fieldsFromIntent(intent, initialMode, urlFlow = null) {
   // The popup choice: the link that was clicked wins (choosing again on the Gift page changes the route), else what the intent saved.
-  const flow = isFlow(urlFlow) ? urlFlow : isFlow(intent.personalisation_mode) ? intent.personalisation_mode : null;
+  let flow = isFlow(urlFlow) ? urlFlow : isFlow(intent.personalisation_mode) ? intent.personalisation_mode : null;
+  // 30 Nov 2026 (brief 02): the Gift page's Zelf ontvangen always links with flow=none (no popup any more). Coming back that way to a Self
+  // Receive checkout that already has a Gift Reveal keeps it and goes straight on to Step 3, where it can be removed - nothing is lost.
+  const keepSelfReveal = initialMode === 'self' && urlFlow === 'none' && !intent.is_gift && (intent.personalisation_mode === 'guided' || intent.personalisation_mode === 'editor') && intent.card_enabled !== false;
+  if (keepSelfReveal) flow = intent.personalisation_mode;
   // A brand-new intent (nothing personalised yet) has is_gift: false and no
   // recipient data — seed from the URL that was actually clicked into
   // (Gift Detail's own CTA) rather than defaulting blindly to "myself".
-  const hasRealPersonaliseData = intent.is_gift || intent.recipient_name || intent.recipient_email;
+  // 30 Nov 2026 (brief 02): a Self Receive purchase has no recipient, so its saved card (message, video, card texts) also counts; else
+  // "Bewerken" on Step 3 reopened the Gift Reveal editor empty.
+  const hasRealPersonaliseData = intent.is_gift || intent.recipient_name || intent.recipient_email
+    || intent.personal_message || intent.video_message_url || intent.card_copy;
   if (!hasRealPersonaliseData) {
     return {
       flow,
+      autoCheckout: keepSelfReveal,
       forWhom: initialMode === 'self' ? 'myself' : 'someone',
       sendWhen: initialMode === 'later' ? 'later' : 'now',
       cardStyle: 'classic',
@@ -251,6 +260,7 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null) {
   const alreadyConfirmed = !!intent.recipient_email && normEmail(readRecipientConfirmation(intent)) === normEmail(intent.recipient_email);
   return {
     flow,
+    autoCheckout: keepSelfReveal,
     forWhom: initialMode === 'self' ? 'myself' : 'someone',
     sendWhen: intent.delivery_mode === 'scheduled' ? 'later' : intent.delivery_mode === 'share' ? 'share' : 'now',
     cardStyle: LG_WRAPPED ? (intent.card_style ?? 'classic') : 'classic',
@@ -267,6 +277,8 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null) {
     messageAuto: !intent.personal_message,
     senderTouched: !!intent.sender_name,
     ...cardFieldsFromIntent(intent),
+    // 30 Nov 2026 (brief 02): "Gift Reveal toevoegen" on Step 3 after a purchase without Gift Reveal: the card is on again
+    ...(flow && flow !== 'none' && intent.personalisation_mode === 'none' ? { cardEnabled: true } : {}),
     recipientName: intent.recipient_name ?? '',
     recipientEmail: intent.recipient_email ?? '',
     recipientEmailConfirm: alreadyConfirmed ? (intent.recipient_email ?? '') : '',
@@ -283,10 +295,6 @@ const CARD_DEFAULTS = { cardEnabled: true, cardSetId: null, cardFront: null, fro
 
 // Answer 8 (19 Nov 2026): a skipped card sends no message to the server, so its draft (message + video) is kept for this browser
 // session only. Going back from "Controleer & betaal" and adding the card after all brings the typed text back. No permanent draft.
-const skippedCardKey = (intentId) => `lg-skipped-card:${intentId}`;
-function rememberSkippedCard(intentId, f) {
-  try { sessionStorage.setItem(skippedCardKey(intentId), JSON.stringify({ personalMessage: f.personalMessage ?? '', videoMessageUrl: f.videoMessageUrl ?? '' })); } catch { /* private mode: the draft is simply not kept */ }
-}
 function readSkippedCard(intent) {
   if (intent.card_enabled !== false) return null;
   try { return JSON.parse(sessionStorage.getItem(skippedCardKey(intent.intent_id)) ?? 'null'); } catch { return null; }
@@ -871,7 +879,7 @@ function PersonaliseScreenInner({ initialMode }) {
   // Self Receive + "Nee, ik wil liever direct afrekenen": no personalisation step at all, straight to checkout (once).
   const autoCheckoutRef = useRef(false);
   useEffect(() => {
-    if (!form || autoCheckoutRef.current || form.forWhom !== 'myself' || form.flow !== 'none') return;
+    if (!form || autoCheckoutRef.current || form.forWhom !== 'myself' || (form.flow !== 'none' && !form.autoCheckout)) return;
     autoCheckoutRef.current = true;
     handleContinue();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the form for this journey is ready
@@ -890,7 +898,7 @@ function PersonaliseScreenInner({ initialMode }) {
   }
 
   if (isLoading) return <PersonaliseSkeleton />;
-  if (form.forWhom === 'myself' && form.flow === 'none' && !saveError) return <PersonaliseSkeleton />;
+  if (form.forWhom === 'myself' && (form.flow === 'none' || form.autoCheckout) && !saveError) return <PersonaliseSkeleton />;
 
   // UXUI pack visual pass (Checkout mock, "Maak het persoonlijk"): flat
   // sections instead of stacked cards, an outlined two-button "for whom"
@@ -911,13 +919,14 @@ function PersonaliseScreenInner({ initialMode }) {
   // Checkout V7: which of the four pages this is (Recipient | Occasion | Message), for the title and subtitle
   const pageKey = step === 'recipient' ? 'recipient' : editorStep ? (cardTab === 'card' ? 'message' : 'occasion') : 'personalise';
   const pageSubtitle = pageKey === 'recipient' ? t('pf.recipient.subtitle', 'Choose the recipient and how you want to send the gift.')
-    : pageKey === 'occasion' ? t('pf.editor.occ_subtitle', 'Choose the occasion and personalise the front of your card.')
+    : pageKey === 'occasion' ? t('pf.co30.occ_subtitle', 'Choose the moment, personalise your card and add a personal message.')
       : pageKey === 'message' ? t('pf.editor.card_subtitle', 'Add your personal message and an optional video.')
         : null;
   const toggleBase = 'flex h-12 items-center justify-center gap-2 rounded-2xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   const toggleOn = 'border-primary bg-accent text-primary';
   const toggleOff = 'border-transparent bg-muted text-navy hover:bg-muted/70';
-  const fieldLabel = 'text-[13px] font-normal text-muted-foreground';
+  const fieldLabel = 'text-[13px] font-bold text-navy';
+  const fieldIcon = 'pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-navy/50';
   const inputCls = 'h-12 rounded-2xl bg-background px-4 text-base';
 
   const senderName = session?.user?.user_metadata?.name || session?.user?.user_metadata?.full_name || session?.user?.email || '';
@@ -1064,7 +1073,7 @@ function PersonaliseScreenInner({ initialMode }) {
             <div className="min-w-0 space-y-1">
               <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy lg:text-[30px]" data-testid="checkout-title">
                 {pageKey === 'occasion' ? (
-                  <>{t('pf.editor.occ_title_a', 'A')} <em className="font-extrabold text-primary">{t('pf.editor.occ_title_b', 'special occasion.')}</em></>
+                  <>{t('pf.co30.occ_title_a', 'Make your surprise')} <em className="font-extrabold text-primary">{t('pf.co30.occ_title_b', 'personal.')}</em></>
                 ) : pageKey === 'message' ? (
                   <>{t('pf.editor.card_title_a', 'Make it')} <em className="font-extrabold text-primary">{t('pf.editor.card_title_b', 'personal.')}</em></>
                 ) : pageKey === 'recipient' ? (
@@ -1098,94 +1107,41 @@ function PersonaliseScreenInner({ initialMode }) {
 
           {/* LocalGifts 1.0: ONE place decides how the gift reaches the recipient - these three options, first on the page. Who it is for
               (someone else / myself) is decided earlier, on the Gift page, and carried by this route (/personalise/now | later | self). */}
+          {/* 30 Nov 2026 (brief 02, Step 1): three equal tiles side by side (Link / Mail / Planned Mail), one selected; no extra explanation
+              blocks; the fields below are full width. Who it is for (someone else / myself) is decided earlier, on the Gift page. */}
           {form.forWhom === 'someone' && step === 'recipient' && (
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <h3 className="text-base font-bold text-navy">{t('checkout.personalise.how_to_deliver', 'How should the gift reach them?')}</h3>
-                <div role="radiogroup" aria-label={t('checkout.personalise.how_to_deliver', 'How should the gift reach them?')} className="space-y-2">
-                  {[
-                    { value: 'share', label: t('checkout.personalise.share_yourself', 'Share it yourself'), hint: t('checkout.personalise.share_yourself_hint', 'You get the gift link after payment, to copy or send through WhatsApp or any app.') },
-                    { value: 'now', label: t('checkout.personalise.send_now_email', 'Send now by email'), hint: t('checkout.personalise.send_now_hint', 'We email the gift to them right after payment.') },
-                    { value: 'later', label: t('checkout.personalise.schedule_delivery', 'Schedule delivery'), hint: t('checkout.personalise.schedule_hint', 'We email the gift on the date and time you choose.') },
-                  ].map(({ value, label, hint }) => {
-                    const selected = form.sendWhen === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        data-testid={`delivery-${value}`}
-                        onClick={() => updateForm({ sendWhen: value }, { immediate: true })}
-                        className={`flex w-full items-start gap-3 rounded-2xl border px-4 py-3.5 text-left text-[15px] text-navy transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'border-primary bg-accent' : 'border-transparent bg-muted hover:bg-muted/70'}`}
-                      >
-                        <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-primary' : 'border-muted-foreground/50'}`}>
-                          {selected && <span className="size-2.5 rounded-full bg-primary" />}
-                        </span>
-                        <span className="min-w-0">
-                          <span className={`block ${selected ? 'font-semibold' : 'font-medium'}`}>{label}</span>
-                          <span className="block text-xs font-normal text-muted-foreground">{hint}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {form.sendWhen === 'later' ? (
-                  <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 gap-3 pt-1">
-                    <div className="space-y-1.5">
-                      <label htmlFor="scheduledDate" className={fieldLabel}>{t('checkout.personalise.date', 'Delivery Date')}</label>
-                      <DatePickerRow
-                        id="scheduledDate"
-                        icon={Calendar}
-                        label={t('checkout.personalise.date', 'Delivery Date')}
-                        placeholder={t('give.occasion.date_placeholder', 'Choose a date')}
-                        locale={locale}
-                        minDate={new Date().toISOString().slice(0, 10)}
-                        maxDate={maxScheduleDate()}
-                        value={form.scheduledDate}
-                        display={form.scheduledDate ? formatScheduleLabel(form.scheduledDate, '', locale, { today: t('checkout.personalise.today', 'Today'), tomorrow: t('checkout.personalise.tomorrow', 'Tomorrow') }) : null}
-                        onChange={(v) => updateForm({ scheduledDate: v }, { immediate: true })}
-                        className="h-11 px-3"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="scheduledTime" className={fieldLabel}>{t('checkout.personalise.time', 'Delivery Time')}</label>
-                      <TimePickerRow
-                        id="scheduledTime"
-                        icon={Clock}
-                        label={t('checkout.personalise.time', 'Delivery Time')}
-                        placeholder={t('give.occasion.time_placeholder', 'Choose a time')}
-                        clearLabel={t('give.occasion.clear', 'Clear')}
-                        value={form.scheduledTime}
-                        onChange={(v) => updateForm({ scheduledTime: v }, { immediate: true })}
-                        className="h-11 px-3"
-                      />
-                    </div>
-                    <div aria-live="polite" className="col-span-2">
-                      {errors.scheduledAt && <p className="text-xs font-medium text-destructive">{errors.scheduledAt}</p>}
-                    </div>
-                    <div className="col-span-2">
-                      <DeliveryBatchNote scheduledAt={combineScheduledAt(form.scheduledDate, form.scheduledTime)} />
-                    </div>
-                  </motion.div>
-                ) : form.sendWhen === 'share' ? (
-                  <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-3 text-[13px] text-muted-foreground" data-testid="share-info">
-                    <Link2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>{t('checkout.personalise.share_info', 'After payment you get a unique link. Copy it or send it through WhatsApp, messages or any app. Nothing is emailed for you.')}</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-3 text-[13px] text-muted-foreground">
-                    <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>
-                      {form.recipientName
-                        ? t('checkout.personalise.email_notice_named', '{name} will receive the Gift by email right after payment.').replace('{name}', form.recipientName)
-                        : t('checkout.personalise.email_notice', 'Will be sent by email immediately after payment.')}
-                    </span>
-                  </div>
-                )}
+            <div className="space-y-3">
+              <h3 className="text-[17px] font-extrabold leading-snug text-navy">{t('pf.co30.deliver_title', 'How should the gift reach the recipient?')}</h3>
+              <div role="radiogroup" aria-label={t('pf.co30.deliver_title', 'How should the gift reach the recipient?')} className="grid grid-cols-3 gap-2 min-[380px]:gap-2.5" data-testid="recipient-delivery">
+                {[
+                  { value: 'share', icon: Link2, label: t('pf.co30.link', 'Share yourself'), hint: t('pf.co30.link_hint', 'Get a gift link after payment, to share via WhatsApp or another app.') },
+                  { value: 'now', icon: Send, label: t('pf.co30.mail', 'Send now by email'), hint: t('pf.co30.mail_hint', 'We email the gift to the recipient right after payment.') },
+                  { value: 'later', icon: CalendarDays, label: t('pf.co30.planned', 'Schedule delivery'), hint: t('pf.co30.planned_hint', 'We email the gift on the date and time you choose.') },
+                ].map(({ value, icon: Icon, label, hint }) => {
+                  const selected = form.sendWhen === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      data-testid={`delivery-${value}`}
+                      onClick={() => updateForm({ sendWhen: value }, { immediate: true })}
+                      className={cn(
+                        'relative flex min-w-0 flex-col items-start gap-1.5 rounded-2xl border p-2.5 text-left text-navy shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[380px]:p-3',
+                        selected ? 'border-primary bg-accent' : 'border-border bg-card hover:border-primary/40'
+                      )}
+                    >
+                      <span className={`absolute right-2 top-2 flex size-4.5 items-center justify-center rounded-full border-2 ${selected ? 'border-primary' : 'border-muted-foreground/40'}`} aria-hidden="true">
+                        {selected && <span className="size-2 rounded-full bg-primary" />}
+                      </span>
+                      <Icon className="size-6 text-primary" strokeWidth={1.8} aria-hidden="true" />
+                      <span className="block pr-1 text-[13px] font-extrabold leading-tight min-[380px]:text-sm">{label}</span>
+                      <span className="block text-[11px] leading-snug text-muted-foreground min-[380px]:text-xs">{hint}</span>
+                    </button>
+                  );
+                })}
               </div>
-
             </div>
           )}
 
@@ -1202,19 +1158,23 @@ function PersonaliseScreenInner({ initialMode }) {
           {someone || step === 'personalise' ? (
             <>
               {step === 'recipient' && (
-              <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3.5 border-t border-border pt-4" data-testid="recipient-fields">
                 <div className="space-y-1.5">
                   <label htmlFor="recipientName" className={fieldLabel}>
-                    {t('checkout.personalise.recipient_name', 'Recipient name')} {isWrapped ? <span>{t('checkout.personalise.optional', '(optional)')}</span> : <span className="text-destructive">*</span>}
+                    {t('pf.co30.name', 'Recipient name')} {isWrapped ? <span>{t('checkout.personalise.optional', '(optional)')}</span> : <span className="text-destructive">*</span>}
                   </label>
-                  <Input
-                    id="recipientName"
-                    value={form.recipientName}
-                    onChange={(e) => updateForm({ recipientName: e.target.value })}
-                    placeholder={t('checkout.personalise.name_placeholder', 'e.g. Lisa')}
-                    className={inputCls}
-                  />
+                  <div className="relative">
+                    <User className={fieldIcon} aria-hidden="true" />
+                    <Input
+                      id="recipientName"
+                      value={form.recipientName}
+                      onChange={(e) => updateForm({ recipientName: e.target.value })}
+                      placeholder={t('pf.co30.name_placeholder', 'e.g. Mum, Alex or a friend')}
+                      autoComplete="off"
+                      aria-invalid={!!errors.recipientName}
+                      className={cn(inputCls, 'pl-11')}
+                    />
+                  </div>
                   <div aria-live="polite">{errors.recipientName && <p className="text-xs font-medium text-destructive">{errors.recipientName}</p>}</div>
                 </div>
 
@@ -1233,58 +1193,101 @@ function PersonaliseScreenInner({ initialMode }) {
                     />
                   </div>
                 )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
                 {form.sendWhen !== 'share' && (
                   <>
-                <div className="space-y-1.5">
-                  <label htmlFor="recipientEmail" className={fieldLabel}>
-                    {t('checkout.personalise.recipient_email', 'Recipient email')} <span className="text-destructive">*</span>
-                  </label>
-                  <div className="relative">
-                    <Input
-                      id="recipientEmail"
-                      type="email"
-                      value={form.recipientEmail}
-                      onChange={(e) => updateForm({ recipientEmail: e.target.value })}
-                      placeholder={t('checkout.personalise.email_placeholder', 'lisa@email.com')}
-                      className={cn(inputCls, 'pr-10')}
-                    />
-                    <Contact className="pointer-events-none absolute right-3 top-1/2 size-4.5 -translate-y-1/2 text-navy/50" aria-hidden="true" />
-                  </div>
-                  <div aria-live="polite">{errors.recipientEmail && <p className="text-xs font-medium text-destructive">{errors.recipientEmail}</p>}</div>
-                </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="recipientEmail" className={fieldLabel}>
+                        {t('pf.co30.email', 'Recipient email')} <span className="text-destructive">*</span>
+                      </label>
+                      <div className="relative">
+                        <Mail className={fieldIcon} aria-hidden="true" />
+                        <Input
+                          id="recipientEmail"
+                          type="email"
+                          inputMode="email"
+                          autoCapitalize="none"
+                          value={form.recipientEmail}
+                          onChange={(e) => updateForm({ recipientEmail: e.target.value })}
+                          placeholder={t('pf.co30.email_placeholder', 'e.g. name@email.com')}
+                          aria-invalid={!!errors.recipientEmail}
+                          className={cn(inputCls, 'pl-11')}
+                        />
+                      </div>
+                      <div aria-live="polite">{errors.recipientEmail && <p className="text-xs font-medium text-destructive">{errors.recipientEmail}</p>}</div>
+                    </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="recipientEmailConfirm" className={fieldLabel}>
-                    {t('checkout.personalise.confirm_email_label', 'Confirm recipient email')} <span className="text-destructive">*</span>
-                  </label>
-                  <Input
-                    id="recipientEmailConfirm"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    value={form.recipientEmailConfirm}
-                    onChange={(e) => updateForm({ recipientEmailConfirm: e.target.value, detailsConfirmed: false })}
-                    // Typed, not pasted: a copy-pasted typo would otherwise "confirm" itself.
-                    onPaste={(e) => e.preventDefault()}
-                    onDrop={(e) => e.preventDefault()}
-                    placeholder={t('checkout.personalise.confirm_email_placeholder', 'Type it again (pasting is disabled)')}
-                    aria-invalid={!!errors.recipientEmailConfirm}
-                    className={inputCls}
-                  />
-                  <div aria-live="polite">{errors.recipientEmailConfirm && <p className="text-xs font-medium text-destructive">{errors.recipientEmailConfirm}</p>}</div>
-                </div>
+                    {/* Review #5: the address is typed twice (pasting is blocked), so a typo cannot confirm itself. Kept as is. */}
+                    <div className="space-y-1.5">
+                      <label htmlFor="recipientEmailConfirm" className={fieldLabel}>
+                        {t('pf.co30.email_confirm', 'Confirm recipient email')} <span className="text-destructive">*</span>
+                      </label>
+                      <div className="relative">
+                        <Mail className={fieldIcon} aria-hidden="true" />
+                        <Input
+                          id="recipientEmailConfirm"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          value={form.recipientEmailConfirm}
+                          onChange={(e) => updateForm({ recipientEmailConfirm: e.target.value, detailsConfirmed: false })}
+                          // Typed, not pasted: a copy-pasted typo would otherwise "confirm" itself.
+                          onPaste={(e) => e.preventDefault()}
+                          onDrop={(e) => e.preventDefault()}
+                          placeholder={t('checkout.personalise.confirm_email_placeholder', 'Type it again (pasting is disabled)')}
+                          aria-invalid={!!errors.recipientEmailConfirm}
+                          className={cn(inputCls, 'pl-11')}
+                        />
+                      </div>
+                      <div aria-live="polite">{errors.recipientEmailConfirm && <p className="text-xs font-medium text-destructive">{errors.recipientEmailConfirm}</p>}</div>
+                    </div>
                   </>
                 )}
-              </div>
 
-              </>
+                {/* Planned Mail: date + time. A Gift Calendar date is filled in; the time stays empty so the buyer confirms it. */}
+                {form.sendWhen === 'later' && (
+                  <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 gap-3" data-testid="schedule-fields">
+                    <div className="min-w-0 space-y-1.5">
+                      <label htmlFor="scheduledDate" className={fieldLabel}>{t('pf.co30.date', 'Send date')} <span className="text-destructive">*</span></label>
+                      <DatePickerRow
+                        id="scheduledDate"
+                        icon={Calendar}
+                        label={t('pf.co30.date', 'Send date')}
+                        placeholder={t('give.occasion.date_placeholder', 'Choose a date')}
+                        locale={locale}
+                        minDate={new Date().toISOString().slice(0, 10)}
+                        maxDate={maxScheduleDate()}
+                        value={form.scheduledDate}
+                        display={form.scheduledDate ? formatScheduleLabel(form.scheduledDate, '', locale, { today: t('checkout.personalise.today', 'Today'), tomorrow: t('checkout.personalise.tomorrow', 'Tomorrow') }) : null}
+                        onChange={(v) => updateForm({ scheduledDate: v }, { immediate: true })}
+                        className="h-12 rounded-2xl px-3"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <label htmlFor="scheduledTime" className={fieldLabel}>{t('pf.co30.time', 'Time')} <span className="text-destructive">*</span></label>
+                      <TimePickerRow
+                        id="scheduledTime"
+                        icon={Clock}
+                        label={t('pf.co30.time', 'Time')}
+                        placeholder={t('give.occasion.time_placeholder', 'Choose a time')}
+                        clearLabel={t('give.occasion.clear', 'Clear')}
+                        value={form.scheduledTime}
+                        onChange={(v) => updateForm({ scheduledTime: v }, { immediate: true })}
+                        className="h-12 rounded-2xl px-3"
+                      />
+                    </div>
+                    <div aria-live="polite" className="col-span-2">
+                      {errors.scheduledAt && <p className="text-xs font-medium text-destructive">{errors.scheduledAt}</p>}
+                    </div>
+                    <div className="col-span-2">
+                      <DeliveryBatchNote scheduledAt={combineScheduledAt(form.scheduledDate, form.scheduledTime)} />
+                    </div>
+                  </motion.div>
+                )}
+              </div>
               )}
 
               {step === 'personalise' && (
@@ -1358,27 +1361,28 @@ function PersonaliseScreenInner({ initialMode }) {
                   onSkip={skipCard}
                   nextLoading={continuing}
                   openingTop={(
-                    <div className="space-y-3">
-                      <div className="scroll-mt-24 space-y-2.5" id="checkout-occasion">
-                        <h3 className="text-[17px] font-extrabold text-navy">{t('pf.editor.occasion_title', 'Choose the occasion')}</h3>
-                        {occasionPickerEl}
-                        <div aria-live="polite">{errors.occasion && <p className="text-xs font-medium text-destructive">{errors.occasion}</p>}</div>
-                      </div>
-                      {/* Answer 6 (19 Nov 2026): the six "giver joins" texts appear only when the sender explicitly ticks "Ik doe mee". */}
-                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3.5 py-3" data-testid="giver-joins">
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 size-5 shrink-0 accent-primary"
-                          checked={!!form.giverJoins}
-                          onChange={(e) => updateForm({ giverJoins: e.target.checked, ...(form.frontEdited ? {} : { cardSetId: null, backVariant: null }) }, { immediate: true })}
-                          data-testid="giver-joins-toggle"
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-sm font-bold text-navy">{t('giftflow.joins_label', 'I am joining in')}</span>
-                          <span className="block text-[13px] leading-snug text-muted-foreground">{t('giftflow.joins_hint', 'Tick this if you will enjoy this Gift together. You then get card texts for that.')}</span>
-                        </span>
-                      </label>
+                    <div className="scroll-mt-24 space-y-2.5" id="checkout-occasion">
+                      <h3 className="sr-only">{t('pf.editor.occasion_title', 'Choose the occasion')}</h3>
+                      {occasionPickerEl}
+                      <div aria-live="polite">{errors.occasion && <p className="text-xs font-medium text-destructive">{errors.occasion}</p>}</div>
                     </div>
+                  )}
+                  openingBelow={(
+                    /* Answer 6 (19 Nov 2026) + 30 Nov 2026: "Samen genieten van dit cadeau" below the card; ticking it offers the six
+                       "giver joins" texts, exactly as "Ik doe mee" did. */
+                    <label className="flex cursor-pointer items-start gap-3 px-1 py-1" data-testid="giver-joins">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-5 shrink-0 accent-primary"
+                        checked={!!form.giverJoins}
+                        onChange={(e) => updateForm({ giverJoins: e.target.checked, ...(form.frontEdited ? {} : { cardSetId: null, backVariant: null }) }, { immediate: true })}
+                        data-testid="giver-joins-toggle"
+                      />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-sm font-bold text-navy"><Users className="size-4.5 text-primary" aria-hidden="true" />{t('pf.co30.together', 'Enjoy this Gift together')}</span>
+                        <span className="block text-[13px] leading-snug text-muted-foreground">{t('pf.co30.together_hint', 'Tick this if you will use this Gift together.')}</span>
+                      </span>
+                    </label>
                   )}
                 />
                 </>

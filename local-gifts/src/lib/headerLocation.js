@@ -4,11 +4,11 @@ import { placeLabel } from './storeAddress';
  * The header location label (client brief "Header, navigation & logos", 27 Nov 2026):
  *   no selection      -> "Locatie" / "Location"
  *   one city          -> "Haarlem"
- *   a region          -> "Regio Haarlem" / "Haarlem region"
+ *   a region          -> "Regio Haarlem" / "Haarlem Area"
  *   several places    -> "Zandvoort +2" (first remaining place + how many more)
  *   nationwide        -> "Heel Nederland" / "Netherlands"
- * Today the location store holds one point ({ label, lat, lng }), so only the first two occur. The other shapes are read from the same
- * object when the Location Selector supplies them: `{ nationwide: true }`, `{ region: 'Haarlem' }`, `{ places: ['Zandvoort', ...] }`.
+ * 30 Nov 2026 (nationwide regions, lib/regionSelection.js): the location store holds a whole region `{ region: 'Haarlem' }` (default,
+ * "Regio Haarlem" / "Haarlem Area"), one or more places `{ places: ['Zandvoort', ...] }`, or the current location `{ label, lat, lng }`.
  *
  * Returns { name, extra, full }: `name` may be truncated on screen, `extra` ("+2") never is, `full` is the complete accessible label.
  */
@@ -20,7 +20,11 @@ export function headerLocationLabel(point, t) {
     return { name: n, extra: '', full: n, empty: false };
   }
   if (point.region) {
-    const n = tr('hdr.loc.region', '{name} region').replace('{name}', String(point.region).trim());
+    // The region's own NL / EN name from the server when the selection carries it (EN "The Hague Area" is not "{name} Area").
+    const lang = tr('loc.locale', '');
+    const own = lang && point.regionNames?.[lang];
+    if (own) return { name: own, extra: '', full: own, empty: false };
+    const n = tr('hdr.loc.region', '{name} Area').replace('{name}', String(point.region).trim());
     return { name: n, extra: '', full: n, empty: false };
   }
   const places = Array.isArray(point.places) ? point.places.map((p) => placeLabel(p)).filter(Boolean) : null;
@@ -31,4 +35,11 @@ export function headerLocationLabel(point, t) {
   const single = placeLabel(point.label);
   if (!single) return { name: tr('hdr.loc.none', 'Location'), extra: '', full: '', empty: true };
   return { name: single, extra: '', full: single, empty: false };
+}
+
+/** The same label as one plain string for page copy ("Popular Gifts in Regio Haarlem"); a current-location point keeps its own label. */
+export function selectionDisplayLabel(point, t) {
+  if (!point) return null;
+  if (point.region || point.nationwide || Array.isArray(point.places)) return headerLocationLabel(point, t).full || null;
+  return point.label ?? null;
 }

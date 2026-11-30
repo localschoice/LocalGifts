@@ -40,15 +40,17 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
-import { MapPin, Navigation, Info, X, Check, Loader2 } from 'lucide-react';
+import { Navigation, Info, X, Check, Loader2 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGiveStore } from '@/stores/giveStore';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { MarqueeText } from '@/components/shared/MarqueeText';
+import { RegionPicker } from '@/components/location/RegionPicker';
+import { isAreaSelection } from '@/lib/regionSelection';
 
-export function GiveLocationSheet() {
+export function GiveLocationSheet({ standalone = false } = {}) {
   const { t } = useLocalization();
   const router = useRouter();
   const store = useGiveStore();
@@ -77,13 +79,20 @@ export function GiveLocationSheet() {
     },
   });
 
-  function useHaarlem() {
-    if (store.defaultReferencePoint) applyReferencePoint(store.defaultReferencePoint, { nearMe: false });
+  // 30 Nov 2026 (nationwide regions): a whole region, one place or several places, applied together with "Apply location".
+  const [draft, setDraft] = useState(() => (isAreaSelection(store.referencePoint) ? store.referencePoint : null));
+  function applyArea() {
+    if (draft) {
+      applyReferencePoint(draft, { nearMe: false });
+      store.setRadiusKm(null); // the region / place is the area itself
+    }
     close();
   }
 
   function close() {
-    router.back();
+    // The non-intercepted page (hard load: typed URL, shared link) has no in-app page behind it: back() would leave the site.
+    if (standalone) router.replace('/give');
+    else router.back();
   }
 
   return (
@@ -132,21 +141,6 @@ export function GiveLocationSheet() {
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   type="button"
-                  onClick={useHaarlem}
-                  aria-pressed={store.referencePoint?.label === 'Haarlem'}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-sm font-semibold transition-colors ${
-                    store.referencePoint?.label === 'Haarlem' ? 'bg-accent text-accent-foreground ring-1 ring-primary/30' : 'bg-muted text-foreground hover:bg-muted/70'
-                  }`}
-                >
-                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${store.referencePoint?.label === 'Haarlem' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground'}`}>
-                    <MapPin className="size-4" aria-hidden="true" />
-                  </span>
-                  {t('give.location.haarlem', 'Haarlem')}
-                  {store.referencePoint?.label === 'Haarlem' && <Check className="ml-auto size-4" aria-hidden="true" />}
-                </motion.button>
-                <motion.button
-                  whileTap={{ scale: 0.98 }}
-                  type="button"
                   onClick={() => setSubstate('l1')}
                   aria-pressed={store.nearMeActive}
                   className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-sm font-semibold transition-colors ${
@@ -173,6 +167,9 @@ export function GiveLocationSheet() {
                   />
                   {store.nearMeActive && <Check className="ml-auto size-4 shrink-0" aria-hidden="true" />}
                 </motion.button>
+                <div className="pt-3">
+                  <RegionPicker value={draft} onChange={setDraft} />
+                </div>
               </motion.div>
             ) : (
               <motion.div
@@ -210,11 +207,14 @@ export function GiveLocationSheet() {
         </SheetBody>
 
         {substate === 'list' && (
-          <SheetFooter>
+          <SheetFooter className="flex flex-col gap-3">
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               {t('give.location.footer_note', 'Results are shown around this location.')}
             </p>
+            <Button className="w-full rounded-full" size="lg" onClick={applyArea} disabled={!draft} data-testid="give-location-apply">
+              {t('loc.apply', 'Apply location')}
+            </Button>
           </SheetFooter>
         )}
       </SheetContent>

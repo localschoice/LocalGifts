@@ -16,7 +16,7 @@ const ok = (c, m) => { if (c) pass += 1; else { fail += 1; fails.push(m); } };
 
 const T = {
   nl: { legend: ['Persoonlijk', 'Jaarlijks', 'Gift'], heading5: 'Zaterdag 5 december 2026', summary5: '4 gelegenheden · 4 Gifts geregeld', summary12: '1 gelegenheid · 2 Gifts geregeld',
-    personal: 'Persoonlijke gelegenheden', opened: '1 Gift · Geopend', scheduled: '1 Gift · Ingepland', toArrange: 'Nog te regelen', find: 'Vind een Gift', cont: 'Doorgaan',
+    personal: 'Persoonlijke gelegenheden', opened: '1 Gift · Geopend', scheduled: '1 Gift · Gepland', toArrange: 'Nog te regelen', find: 'Vind een Gift', cont: 'Doorgaan',
     arranged: 'Gift geregeld', add: 'Gelegenheid toevoegen', aria17: '10 persoonlijk', in4: 'Over 4 dagen', until: 't/m 12 december', nextMonth: /volgende maand/i },
   en: { legend: ['Personal', 'Annual', 'Gift'], heading5: 'Saturday 5 December 2026', summary5: '4 occasions · 4 Gifts arranged', summary12: '1 occasion · 2 Gifts arranged',
     personal: 'Personal occasions', opened: '1 Gift · Opened', scheduled: '1 Gift · Scheduled', toArrange: 'To arrange', find: 'Find a Gift', cont: 'Continue',

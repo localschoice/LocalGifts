@@ -10,11 +10,11 @@ let pass = 0; let fail = 0; const fails = [];
 const ok = (c, m) => { if (c) pass += 1; else { fail += 1; fails.push(m); } };
 
 const gift = (id, title, type, price) => ({ id, type, title_nl: title, title_en: title, price_cents: price, value_cents: type === 'value' ? price : null, image_url: null, images: [], location: { id: 'l1', name: 'Restaurant De Kolk', city: { name: 'Haarlem' } }, availability_state: 'live', is_available: true });
-// Copy_EN.txt section 04 (Brand MASTER V12), word for word
+// Homepage 6 blocks V3 (client 30 Nov 2026), English copy, word for word: label, title, body, CTA
 const WHY_EN = [
-  ['THE CONCEPT', 'Lovely finds, close to home.', 'LocalGifts brings local businesses and their Gifts together, making it easy to discover what’s nearby.'],
-  ['FOR EVERYONE', 'For yourself, for someone else or together.', 'A birthday, a thank-you, time together or simply because you feel like it.'],
-  ['GIVE IT YOUR WAY', 'Share it whenever you like.', 'Surprise someone straight away or choose when to share your Gift.'],
+  ['THE CONCEPT', 'So much to discover. So close to home.', 'Discover unique Gifts and hidden gems. Buy directly from local businesses, with the convenience of secure online shopping.', 'Discover LocalGifts'],
+  ['FOR EVERY MOMENT', 'Every day is a reason to give.', 'A wonderful experience, a well-deserved treat or something to look forward to together. For someone else or yourself.', 'Explore the possibilities'],
+  ['MAKE SOMEONE’S DAY', 'Given in minutes. Kept forever.', 'Surprise someone with a unique Gift Reveal. Personalise it with a card or video and send it whenever you like.', 'Experience the surprise'],
 ];
 const POPULAR = { gifts: [{ ...gift('p1', 'Populair cadeau', 'offer', 3000), location: { id: 'l2', name: 'Zaak', city: { name: 'Haarlem' } } }] };
 const ROWS = {
@@ -64,7 +64,7 @@ for (const locale of ['nl', 'en']) {
       ok(await sea.getByTestId('home-carousel-card').count() === 4 && await eve.getByTestId('home-carousel-card').count() === 2, `${tag} Admin's Gifts in each row`);
       ok((await sea.getByTestId('home-carousel-card').first().innerText()).includes('Diner voor twee'), `${tag} Admin order kept`);
       // 25 Nov 2026: exactly two Gift rows, so the Featured row is not shown next to them
-      ok(await page.getByTestId('home-featured').count() === 0, `${tag} no Featured row while the #37 rows show`);
+      ok(await page.getByTestId('home-featured').count() === 0, `${tag} no Featured row`);
       // mockup p.4 density: full name, business only (no city), price; three cards across a phone
       const card0 = sea.getByTestId('home-carousel-card').first();
       ok((await card0.getByTestId('home-carousel-card-business').innerText()).trim() === 'Restaurant De Kolk', `${tag} card shows the business only (no "· city")`);
@@ -107,8 +107,8 @@ for (const locale of ['nl', 'en']) {
       if (width >= 375) ok(cards.every((c) => c.nameLines === 1), `${tag} category names on one line (${cards.map((c) => c.nameLines)})`);
       ok(await page.locator('[data-testid=home-category-illustration][data-category=services_care] path').count() > 0, `${tag} services illustration drawn`);
       if (locale === 'en') {
-        const why = await page.getByTestId('home-why-card').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('p, h3')].map((x) => x.innerText.trim())));
-        ok(JSON.stringify(why) === JSON.stringify(WHY_EN), `${tag} EN why cards = Copy_EN section 04 (${JSON.stringify(why)})`);
+        const why = await page.getByTestId('home-why-card').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('p, h3, a')].map((x) => x.innerText.trim())));
+        ok(JSON.stringify(why) === JSON.stringify(WHY_EN), `${tag} EN why cards = Homepage V3 English copy (${JSON.stringify(why)})`);
       }
       if (width < 1024) ok(new Set(cards.map((c) => c.x)).size === 2, `${tag} 2 x 2 layout kept`);
       if (width !== 1280) await page.screenshot({ path: `${SHOTS}/home-${width}-${locale}.png` });
@@ -122,16 +122,18 @@ for (const locale of ['nl', 'en']) {
       await page.goto(`${APP}/home`, { waitUntil: 'networkidle' });
       await page.getByTestId('home-why').waitFor({ timeout: 20000 }).catch(() => {});
       ok(await page.getByTestId('home-carousel-seasonal').count() === 0 && await page.getByTestId('home-carousel-evergreen').count() === 0, `${tag} empty rows are hidden`);
-      await page.getByTestId('home-featured').waitFor({ timeout: 10000 }).catch(() => {});
-      ok(await page.getByTestId('home-featured').count() === 1, `${tag} both rows empty -> Featured row kept as the fallback`);
+      // 30 Nov 2026 (Additional tasks #1): the Featured row is gone; both rows empty = no Gift row and no placeholder at all
+      await page.waitForTimeout(1500);
+      ok(await page.getByTestId('home-featured').count() === 0 && await page.getByTestId('home-carousels').count() === 0, `${tag} both rows empty -> no Featured fallback, no empty section`);
       await ctx.close();
     }
   }
 }
-// #36 header pill: the whole place name, pin and arrow visible at 320-430 px, nothing overlapping the logo / NL-EN / calendar,
-// logo not smaller than before (h-5 below 340 px, h-6 below 370 px); no place yet = a neutral "Locatie" / "Location", never "…".
+// #36 header pill: the whole place name, pin and arrow visible at 320-430 px, nothing overlapping the logo / calendar / menu (30 Nov order),
+// logo not smaller than the 30 Nov sizing (26% / 28% / 30% of the width); no place yet = a neutral "Locatie" / "Location", never "…".
 {
-  const LOGO_MIN = (w) => (w < 340 ? 20 : w < 370 ? 24 : 28);
+  // 30 Nov header refinement (TopNav.jsx): logo 26% of the width below 340 px, 28% below 390 px, 30% (max 117 px) from 390 px
+  const LOGO_MIN = (w) => Math.floor(0.25 * Math.min(117, w * (w < 340 ? 0.26 : w < 390 ? 0.28 : 0.3))); // artwork is ~0.257 high per px of width
   for (const locale of ['nl', 'en']) {
     for (const place of ['Haarlem', 'Bloemendaal', 'Heemstede', 'Amsterdam', "'s-Hertogenbosch", 'Zandvoort', null]) {
       const { ctx, page, errs } = await open({ width: 320, locale, rows: { seasonal: null, evergreen: null }, place });
@@ -145,13 +147,13 @@ for (const locale of ['nl', 'en']) {
           const h = document.querySelector('header'); const label = h.querySelector('[data-testid=nav-location-label]'); const pill = box(h.querySelector('[data-testid=nav-location-pill]'));
           const logo = box(h.querySelector('[data-testid=nav-logo] img, [data-testid=nav-logo] svg')); const menu = box(h.querySelector('[data-testid=nav-menu]')); const cal = box(h.querySelector('[data-testid=nav-calendar]'));
           const svgs = [...h.querySelectorAll('[data-testid=nav-location-pill] svg')].map(box);
-          return { text: label.textContent, whole: label.scrollWidth <= label.clientWidth, font: parseFloat(getComputedStyle(label).fontSize), order: logo.right <= cal.left && cal.right <= pill.left && pill.right <= menu.left, inside: pill.right <= innerWidth - 8 && svgs.length >= 1 && svgs.every((b) => b.left >= pill.left && b.right <= pill.right), logoH: Math.round(logo.height) };
+          return { text: label.textContent, whole: label.scrollWidth <= label.clientWidth, font: parseFloat(getComputedStyle(label).fontSize), order: logo.right <= pill.left && pill.right <= cal.left && cal.right <= menu.left, inside: pill.right <= innerWidth - 8 && svgs.length >= 1 && svgs.every((b) => b.left >= pill.left && b.right <= pill.right), logoH: Math.round(logo.height) };
         });
         const want = place ?? (locale === 'nl' ? 'Locatie' : 'Location');
         const tag = `${locale} ${width}px header "${want}"`;
-        // 27 Nov header (44px tap targets, menu button): below 360px a very long name ('s-Hertogenbosch) may end in an ellipsis
-        // (full name in title / aria-label); every other name stays whole.
-        const longNarrow = width < 360 && place === "'s-Hertogenbosch";
+        // 30 Nov header (logo | location pill | calendar | menu; the Light/Dark toggle moved into the menu): every name, including
+        // 's-Hertogenbosch, stays whole from 320 px (the font may step down to 10px).
+        const longNarrow = false;
         ok(r.text === want && (r.whole || longNarrow), `${tag}: name shown whole (${r.text}, ${r.font}px)`);
         ok(r.font >= (place === "'s-Hertogenbosch" ? 10 : 11), `${tag}: font not below ${place === "'s-Hertogenbosch" ? 10 : 11}px (${r.font})`);
         ok(r.order && r.inside, `${tag}: pin, name, arrow and border inside the screen, no overlap`);

@@ -15,6 +15,7 @@ import { give3Label } from '@/hooks/useGive3';
 import { budgetLabel } from '@/lib/give3Budget';
 import { cn } from '@/lib/utils';
 import { ITEM_SMALL, SPRING, SPRING_POP, TAP, TAP_SMALL, useGive3Enter, useGive3Stagger } from '@/lib/give3Motion';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
 
 const MotionLink = motion.create(Link);
 const CHIP_ITEM = { ...ITEM_SMALL, exit: { opacity: 0, scale: 0.8, transition: { duration: 0.15 } } };
@@ -23,7 +24,7 @@ const byKey = (list, key) => (list ?? []).find((x) => x.key === key);
 const ICONS = { wish: Sparkles, relationship: Heart, occasion: CalendarDays, budget: Wallet, location: MapPin, moment: Gift, preference: Sparkles };
 
 export function useGive3ResultChoices(s, tax, referencePoint) {
-  const { locale } = useLocalization();
+  const { locale, t } = useLocalization();
   const L = (item) => give3Label(item, locale);
   const items = [];
   // LocalGifts 1.0: the Moment (not removable - results need one) and the chosen preference chips (each removable).
@@ -47,7 +48,7 @@ export function useGive3ResultChoices(s, tax, referencePoint) {
   }
   const budget = budgetLabel(s.budget, locale);
   if (budget) items.push({ id: 'budget', kind: 'budget', label: budget });
-  if (referencePoint?.label) items.push({ id: 'location', kind: 'location', label: referencePoint.label, href: '/give/location' });
+  if (referencePoint?.label) items.push({ id: 'location', kind: 'location', label: selectionDisplayLabel(referencePoint, t), href: '/give/location' });
   return items;
 }
 

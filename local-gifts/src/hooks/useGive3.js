@@ -3,6 +3,7 @@
 /**
  * Give 2.0 / GMC R2 - data + lifecycle hooks for the new journey (/give/wish, /give/personalise, /give/review).
  */
+import { selectionParams } from '@/lib/regionSelection';
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { step2Params } from '@/lib/give3Step2';
@@ -57,9 +58,10 @@ export function buildGive3MatchParams(s, giveLoc, { broaden = false } = {}) {
       occasion: s.occasionKey || undefined,
       budget_min_cents: s.budget?.minCents,
       budget_max_cents: s.budget?.maxCents ?? undefined,
-      lat: giveLoc?.referencePoint?.lat,
-      lng: giveLoc?.referencePoint?.lng,
+      lat: giveLoc?.referencePoint?.lat ?? undefined,
+      lng: giveLoc?.referencePoint?.lng ?? undefined,
       radius_km: giveLoc?.radiusKm ?? undefined,
+      ...selectionParams(giveLoc?.referencePoint), // 30 Nov 2026 region / place selection (area_ids / city_ids)
       business_id: s.selectedBusinessId || undefined,
       broaden: broaden ? '1' : undefined,
       // Give 1.0 Step 2: only the visible, effective selection is sent (lib/give3Step2.js)
@@ -82,9 +84,10 @@ export function buildGive3MatchParams(s, giveLoc, { broaden = false } = {}) {
     cuisine: csv(s.cuisineKeys),
     budget_min_cents: s.budget?.minCents,
     budget_max_cents: s.budget?.maxCents ?? undefined,
-    lat: giveLoc?.referencePoint?.lat,
-    lng: giveLoc?.referencePoint?.lng,
+    lat: giveLoc?.referencePoint?.lat ?? undefined,
+    lng: giveLoc?.referencePoint?.lng ?? undefined,
     radius_km: giveLoc?.radiusKm ?? undefined,
+    ...selectionParams(giveLoc?.referencePoint),
     business_id: s.selectedBusinessId || undefined,
     broaden: broaden ? '1' : undefined,
   };

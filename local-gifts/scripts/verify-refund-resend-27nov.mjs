@@ -21,29 +21,30 @@ const L = {
     resend: 'Cadeau opnieuw versturen', refund: 'Cadeau terugbetalen', resendTitle: 'Cadeau opnieuw versturen?', refundTitle: 'Cadeau terugbetalen?',
     resendBody: 'Het cadeau wordt opnieuw naar de oorspronkelijke ontvanger verstuurd.', resendConfirm: 'Opnieuw versturen',
     consequence: 'Na terugbetaling kan dit cadeau niet meer worden gebruikt.', method: 'Het bedrag wordt teruggestort via de oorspronkelijke betaalmethode.',
-    paid: 'Oorspronkelijk betaald', retained: 'Geleverde Gift service', amount: 'Terug te betalen', confirm: 'Terugbetaling bevestigen', cancel: 'Annuleren',
+    paid: 'Oorspronkelijk betaald', retained: 'Behouden Gift-servicekosten', amount: 'Terug te betalen', confirm: 'Terugbetaling bevestigen', cancel: 'Annuleren',
     resent: 'Cadeau opnieuw verstuurd.', pending: 'Terugbetaling in behandeling.',
     period: 'De reguliere terugbetalingstermijn is verstreken.', cooldown: 'Probeer het over enkele minuten opnieuw.', noChannel: 'Geen verzendkanaal beschikbaar.',
     refunded: 'Dit cadeau is terugbetaald.', noAccess: 'Je hebt geen toegang tot deze actie.', partial: 'Dit cadeau is gedeeltelijk verzilverd.',
     events: ['Cadeau opnieuw versturen gestart', 'Cadeau opnieuw verstuurd', 'Terugbetaling in behandeling', 'Cadeau terugbetaald'],
-    refundLine: 'Retour: €50,00 | Gift service: €1,99', m5199: '€51,99', m5000: '€50,00', m199: '€1,99', m0: '€0,00', journeyTitle: 'Verloop van het cadeau',
+    refundLine: 'Retour: €50,00 | Behouden Gift-servicekosten: €1,99', retainedNote: 'Behouden door LocalGifts, geen deel van je omzet.', m5199: '€51,99', m5000: '€50,00', m199: '€1,99', m0: '€0,00', journeyTitle: 'Verloop van het cadeau',
   },
   en: {
     resend: 'Resend Gift', refund: 'Refund Gift', resendTitle: 'Resend this Gift?', refundTitle: 'Refund this Gift?',
     resendBody: 'The Gift will be resent to the original recipient.', resendConfirm: 'Resend',
     consequence: 'The Gift can no longer be used after the refund.', method: 'The amount will be refunded via the original payment method.',
-    paid: 'Originally paid', retained: 'Gift service provided', amount: 'Refund amount', confirm: 'Confirm refund', cancel: 'Cancel',
-    resent: 'Gift successfully resent.', pending: 'Refund in progress.',
+    paid: 'Originally paid', retained: 'Retained Gift service fee', amount: 'Refund amount', confirm: 'Confirm refund', cancel: 'Cancel',
+    resent: 'Gift successfully resent.', pending: 'Refund pending.',
     period: 'The standard refund period has expired.', cooldown: 'Please try again in a few minutes.', noChannel: 'No delivery channel available.',
     refunded: 'This Gift has been refunded.', noAccess: 'You are not authorised to perform this action.', partial: 'This Gift has been partially redeemed.',
-    events: ['Gift resend started', 'Gift resent', 'Refund in progress', 'Gift refunded'],
-    refundLine: 'Refunded: €50.00 | Gift service: €1.99', m5199: '€51.99', m5000: '€50.00', m199: '€1.99', m0: '€0.00', journeyTitle: 'Gift timeline',
+    events: ['Gift resend started', 'Gift resent', 'Refund pending', 'Gift refunded'],
+    refundLine: 'Refunded: €50.00 | Retained Gift service fee: €1.99', retainedNote: 'Retained by LocalGifts, not part of your revenue.', m5199: '€51.99', m5000: '€50.00', m199: '€1.99', m0: '€0.00', journeyTitle: 'Gift timeline',
   },
 };
 
 const quote = (delivered) => ({
   paid_cents: 5199, gift_value_cents: 5000, gift_service_fee_cents: 199, service_fee_refund_cents: delivered ? 0 : 199,
-  retained_gift_service_fee_cents: delivered ? 199 : 0, video_fee_cents: 0, payment_fee_cents: 0, refund_cents: delivered ? 5000 : 5199, reveal_delivered: delivered,
+  retained_gift_service_fee_cents: delivered ? 199 : 0, video_fee_cents: 0, video_fee_refund_cents: 0, retained_video_fee_cents: 0, payment_fee_cents: 0, payment_fee_refund_cents: 0,
+  refund_cents: delivered ? 5000 : 5199, reveal_delivered: delivered, video_delivered: false,
 });
 const actions = (over = {}) => ({ can_resend: true, resend_unavailable: null, resend_available_at: null, can_refund: true, refund_unavailable: null, refund_deadline: '2026-12-11T23:00:00.000Z', refund_quote: quote(false), ...over });
 const now = new Date().toISOString();
@@ -228,7 +229,9 @@ for (const locale of ['nl', 'en']) {
       ok(T.events.every((e) => jt.includes(e)), `${tag} journey events ${T.events.filter((e) => !jt.includes(e)).join(' | ')}`);
       const order = await journey.locator('li').evaluateAll((lis) => lis.map((li) => li.dataset.event));
       ok(JSON.stringify(order) === JSON.stringify(['purchased', 'resend_started', 'resent', 'refund_pending', 'refunded']), `${tag} journey order ${order.join(',')}`);
-      ok((await text(page, 'journey-refund-detail')) === T.refundLine, `${tag} refund line "${await text(page, 'journey-refund-detail')}"`);
+      // Client answers 7 (30 Nov 2026): the kept fee is labelled "Retained Gift service fee" and marked as LocalGifts' money.
+      ok((await text(page, 'journey-refund-detail')).startsWith(T.refundLine), `${tag} refund line "${await text(page, 'journey-refund-detail')}"`);
+      ok((await text(page, 'journey-retained-note')) === T.retainedNote, `${tag} retained note "${await text(page, 'journey-retained-note')}"`);
       await journey.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SHOTS}/06-journey-refunded-${locale}-${width}.png`, fullPage: true });
       ok(calls.length === 0, `${tag} looking sends nothing`);

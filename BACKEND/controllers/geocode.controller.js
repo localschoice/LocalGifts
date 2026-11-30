@@ -13,7 +13,7 @@ export async function search(req, res) {
     if (googlePlacesEnabled()) {
       try {
         const lang = req.query.lang === 'en' ? 'en' : 'nl';
-        return res.status(200).json(await autocomplete(q, { sessionToken: req.query.session, language: lang }));
+        return res.status(200).json(await autocomplete(q, { sessionToken: req.query.session, language: lang, businessesOnly: req.query.kind === 'business' }));
       } catch (err) {
         console.error('[geocode.controller] google autocomplete failed, using Nominatim:', err.message);
       }

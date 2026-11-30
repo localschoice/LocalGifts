@@ -41,7 +41,7 @@ const OWNED_GIFT_CARD_FIELDS = `
   id, type, status, is_gift,
   value_cents, balance_cents, price_paid_cents,
   buyer_name, delivery_mode, scheduled_at, revealed_at,
-  expires_at, delivered_at, refunded_at, refunded_amount_cents, created_at, updated_at,
+  expires_at, delivered_at, refunded_at, refunded_amount_cents, refund_lock, created_at, updated_at,
   gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
   location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
 `;
@@ -60,10 +60,22 @@ const HISTORY_CARD_FIELDS = `
   id, type, status, is_gift, buyer_profile_id, recipient_profile_id,
   value_cents, balance_cents, price_paid_cents,
   delivery_mode, scheduled_at, schedule_cancelled_at, recipient_name, revealed_at, recipient_email_message_id,
-  expires_at, delivered_at, refunded_at, refunded_amount_cents, created_at, updated_at,
+  expires_at, delivered_at, refunded_at, refunded_amount_cents, refund_lock, created_at, updated_at,
   gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
   location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
 `;
+
+/**
+ * Client answer 6 (30 Nov 2026): a refund that the payment provider has not confirmed yet reads "Refund pending" / "Terugbetaling in
+ * behandeling"; "Refunded" only follows Mollie's confirmation (status 'refunded', set by lg.refund.service.js:completeRefund). A failed
+ * attempt is still money not yet returned, so it reads pending too. The raw lock (which also covers a chargeback hold) stays internal.
+ */
+const REFUND_OPEN_LOCKS = ['pending', 'failed'];
+export function withRefundState(row) {
+  if (!row) return row;
+  const { refund_lock, ...rest } = row;
+  return { ...rest, refund_pending: rest.status !== 'refunded' && REFUND_OPEN_LOCKS.includes(refund_lock) };
+}
 
 /**
  * Review #6 - which side of a Gift this customer is on. Drives where a list
@@ -148,7 +160,7 @@ function terminalOrCancelledFilter() {
 // IS the recipient's secret redemption code and a sender must never receive it.
 const GIVEN_CARD_FIELDS = `
   id, type, status, is_gift, delivery_mode, card_style, scheduled_at, scheduled_timezone, delivered_at, created_at,
-  schedule_cancelled_at, recipient_name, price_paid_cents, revealed_at, recipient_email_message_id,
+  schedule_cancelled_at, recipient_name, price_paid_cents, revealed_at, recipient_email_message_id, refund_lock,
   gift:gifts(title_nl, title_en, image_url, availability_state),
   location:locations(id, slug, name, availability_state)
 `;
@@ -232,7 +244,7 @@ export async function listReceivedGifts(customerId, { page = 1, limit = 20, filt
   const { data, error, count } = await activeOwnedQuery(receivedOwnershipFilter(customerId), { page, limit, filter });
   if (error) throw error;
   const items = await withLastRedeemedAt(data ?? []);
-  return { items: items.map((row) => ({ ...row, role: GIFT_ROLE.RECEIVED })), page, limit, total: count ?? 0 };
+  return { items: items.map((row) => ({ ...withRefundState(row), role: GIFT_ROLE.RECEIVED })), page, limit, total: count ?? 0 };
 }
 
 /** Bought = gifts purchased for yourself (`is_gift = false`, `buyer_profile_id = customerId`). */
@@ -240,7 +252,7 @@ export async function listBoughtGifts(customerId, { page = 1, limit = 20, filter
   const { data, error, count } = await activeOwnedQuery(boughtOwnershipFilter(customerId), { page, limit, filter });
   if (error) throw error;
   const items = await withLastRedeemedAt(data ?? []);
-  return { items: items.map((row) => ({ ...row, role: GIFT_ROLE.SELF })), page, limit, total: count ?? 0 };
+  return { items: items.map((row) => ({ ...withRefundState(row), role: GIFT_ROLE.SELF })), page, limit, total: count ?? 0 };
 }
 
 /**
@@ -277,7 +289,7 @@ export async function listGiftHistory(customerId, { page = 1, limit = 20 } = {})
     const role = resolveGiftRole({ buyer_profile_id, recipient_profile_id, is_gift: row.is_gift }, customerId);
     // Review #21: a Gift this customer SENT never exposes the recipient's code.
     if (role === GIFT_ROLE.GIVEN) delete row.gift_id_public;
-    return { ...withDeliveryStatus(row), role };
+    return { ...withRefundState(withDeliveryStatus(row)), role };
   });
   return { items, page, limit, total: count ?? 0 };
 }
@@ -305,7 +317,7 @@ export async function getOwnedGiftInstance(instanceId, customerId) {
     .maybeSingle();
 
   if (error) throw error;
-  return data;
+  return withRefundState(data);
 }
 
 /**
@@ -422,7 +434,7 @@ export async function listGiven(customerId, { page = 1, limit = 20 } = {}) {
     .range(from, to);
 
   if (error) throw error;
-  return { items: (data ?? []).map((row) => ({ ...withDeliveryStatus(row), role: GIFT_ROLE.GIVEN })), page, limit, total: count ?? 0 };
+  return { items: (data ?? []).map((row) => ({ ...withRefundState(withDeliveryStatus(row)), role: GIFT_ROLE.GIVEN })), page, limit, total: count ?? 0 };
 }
 
 function serviceError(code, message, status = 400) {
@@ -460,7 +472,7 @@ export async function getOwnedGivenInstance(instanceId, customerId) {
     .select(`
       id, type, status, is_gift, delivery_mode, scheduled_at, scheduled_timezone, delivered_at,
       schedule_cancelled_at, delivery_attempts, delivery_last_error, created_at, updated_at,
-      revealed_at, expires_at, value_cents, balance_cents, refunded_at, refunded_amount_cents,
+      revealed_at, expires_at, value_cents, balance_cents, refunded_at, refunded_amount_cents, refund_lock,
       recipient_name, recipient_email, personal_message, price_paid_cents, card_style, secure_token, recipient_email_message_id,
       gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
       location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
@@ -471,7 +483,7 @@ export async function getOwnedGivenInstance(instanceId, customerId) {
     .maybeSingle();
 
   if (error) throw error;
-  return withDeliveryStatus(data);
+  return withRefundState(withDeliveryStatus(data));
 }
 
 /**

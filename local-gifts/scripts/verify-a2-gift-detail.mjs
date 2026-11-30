@@ -68,7 +68,8 @@ for (const width of WIDTHS) {
     ok((await page.locator('[data-testid=gift-title]').innerText()).trim() === T.valTitle, `${tag} value title "${T.valTitle}"`);
     ok(body.includes(T.valDesc), `${tag} value one-line description`);
     ok(body.includes('Café de Proef') && body.includes('Haarlem'), `${tag} business · city`);
-    ok(body.includes(T.choose) && (await page.locator('[data-testid=amount-range]').innerText()).replace(/\s/g, '') === '€25–€100', `${tag} "${T.choose}" + range €25 – €100`);
+    // 30 Nov 2026: no price range beside the heading (the amounts below show it)
+    ok(body.includes(T.choose) && await page.locator('[data-testid=amount-range]').count() === 0, `${tag} "${T.choose}" without a price range`);
     ok(await page.locator('[data-testid=voucher-amounts] [role=radio]').count() === 4, `${tag} only the 4 enabled amounts`);
     ok(await page.locator('[role=radio][aria-checked=true] [data-testid=amount-2500]').count() === 1, `${tag} lowest amount preselected`);
     // Gift Page V2 (25 Nov 2026): two chips (redemption + validity); "where" moved to the "Waar te gebruiken" block; the separate
@@ -116,8 +117,8 @@ for (const width of WIDTHS) {
     ok((await page.locator('[data-testid=gift-title]').innerText()).trim() === T.title, `${tag} offer title in ${locale}`);
     ok(await page.locator('[data-testid=voucher-amounts], [data-testid=voucher-amount-fixed]').count() === 0, `${tag} offer: no amount chooser`);
     const box = await page.locator('[data-testid=gift-price-box]').innerText();
-    // Gift Page V2: price block = price, person count, type and the one Like ("single use" is the chip below)
-    ok(box.includes('€15') && box.includes(T.badgeO) && await page.locator('[data-testid=gift-price-box] [data-testid=gift-like]').count() === 1, `${tag} offer price box €15 · ${T.badgeO} · Like`);
+    // 30 Nov 2026: price (+ person count) only; the type is the badge on the photo, the one Like sits beside the title
+    ok(box.includes('€15') && !box.includes(T.badgeO) && await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1, `${tag} offer price €15, no repeated type, Like beside the title`);
     const ofacts = await page.locator('[data-testid=gift-chips]').innerText();
     ok(T.facts.offer.every((f) => ofacts.includes(f)), `${tag} offer fact tiles`);
     ok(body.includes(T.get), `${tag} "${T.get}" block present`);

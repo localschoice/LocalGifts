@@ -8,6 +8,9 @@ import { apiFetch } from "@/lib/api";
 export const giftCalendarHolidaysService = {
   list: () => apiFetch("/api/admin/calendar-holidays"),
 
+  // LG.pdf point 4 (30 Nov 2026): yearly-entered occasions without a date for this year (and, from 1 September, next year).
+  dateGaps: () => apiFetch("/api/admin/calendar-holidays/date-gaps"),
+
   create: (data) =>
     apiFetch("/api/admin/calendar-holidays", {
       method: "POST",

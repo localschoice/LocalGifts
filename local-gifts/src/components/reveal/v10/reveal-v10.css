@@ -121,6 +121,11 @@
 .lgr-card-face--back { transform: rotateY(180deg); }
 .lgr-card-inner { height: 100%; min-height: 0; border: 1px solid #efe3d6; border-radius: 4px; padding: 14px 16px 16px; }
 .lgr-card-face { min-height: 0; overflow: hidden; }
+/* 30 Nov 2026 (checkout brief 02, 4.3): the card back is a postcard - cream paper, red left edge (PostcardEdge), red / navy air-mail
+   stripes on the right; same look as the sender's editor (components/reveal/Postcard.jsx). */
+.lgr-card-face.lgr-postcard { position: relative; padding: 0; background: #fbf6ec; border-color: #eadfcd; }
+.lgr-postcard-stripes { position: absolute; top: 0; bottom: 0; right: 0; width: 9px; pointer-events: none;
+  background-image: repeating-linear-gradient(-45deg, #d71920 0 9px, transparent 9px 14px, #1f2b4d 14px 23px, transparent 23px 28px); }
 
 @media (prefers-reduced-motion: reduce) {
   .lgr-band, .lgr-bow, .lgr-rise--up, .lgr-stage3-exit, .lgr-lid-cover, .lgr-lid, .lgr-inner-glow,

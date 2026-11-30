@@ -118,9 +118,10 @@ for (const locale of ['nl', 'en']) {
       await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();
       await page.waitForURL(/\/payment/, { timeout: 20000 });
       // #54
-      await page.getByTestId('pay-reveal-preview').waitFor({ timeout: 15000 });
-      ok(true, `${tag} #54 "Bekijk je Gift Reveal" on Review & Pay`);
-      await page.getByTestId('pay-reveal-preview').click();
+      // 30 Nov 2026 (brief 02): a Self Receive Gift Reveal is previewed from its own Step 3 block ("Bekijken"), not a separate card tile
+      await page.getByTestId('self-reveal-preview').waitFor({ timeout: 15000 });
+      ok(await page.getByTestId('pay-reveal-preview').count() === 0, `${tag} #54 Self Receive: the preview sits in the Gift Reveal block on Review & Pay`);
+      await page.getByTestId('self-reveal-preview').click();
       await page.getByTestId('reveal-preview-overlay').waitFor({ timeout: 10000 });
       await page.waitForFunction(() => document.querySelector('[data-testid=gift-reveal-preview]')?.dataset.slide === '2', null, { timeout: 12000 }).catch(() => {});
       ok((await page.getByTestId('gift-reveal-preview').getAttribute('data-slide')) === '2', `${tag} #54 the preview plays (envelope -> card)`);

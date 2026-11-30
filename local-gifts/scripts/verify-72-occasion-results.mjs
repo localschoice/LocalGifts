@@ -187,7 +187,8 @@ for (const locale of ['nl', 'en']) {
       ok(await page.locator('[data-gift-id=g-1]').first().getByTestId('give3-card-why').count() === 1, `${tag} regular Give: boxed explanation`);
       ok(await page.locator('nav[aria-label="Give flow progress"]').count() === 1 && await page.getByTestId('give3-card-link').count() > 0, `${tag} regular Give: stepper + Give result cards`);
       ok(await page.getByTestId('give3-choices-row').count() + await page.getByTestId('give3-choices-panel').count() === 2, `${tag} regular Give: selection chips kept`);
-      ok(!/\(\d+\)/.test(await page.getByTestId('give3-heading').innerText()), `${tag} regular Give: heading unchanged`);
+      // Client answer 2 (30 Nov 2026): every Give results heading shows the number of matches, not only occasion results.
+      ok(/\(\d+\)$/.test((await page.getByTestId('give3-heading').innerText()).trim()) && await page.getByTestId('give3-count').count() === 1, `${tag} regular Give: heading shows (N)`);
       const sub = width >= 1024 ? await page.getByTestId('give3-subtitle').innerText().catch(() => '') : '';
       ok(!/ {2}|near for|van voor|bij voor/.test(sub), `${tag} regular Give: subtitle has no empty place ("${sub}")`);
       if (width === 390) await page.screenshot({ path: `${SHOTS}/regular-results-${width}-${locale}.png`, fullPage: true });

@@ -33,6 +33,7 @@ import * as adminCitiesController from "../controllers/admin.cities.controller.j
 import * as adminGiveTaxonomyController from "../controllers/admin.give-taxonomy.controller.js";
 import * as occasionPagesController from "../controllers/lg.occasionPages.controller.js";
 import * as homeCarouselsController from "../controllers/lg.homeCarousels.controller.js";
+import * as discoverThemesController from "../controllers/lg.discoverThemes.controller.js";
 import * as adminOccasionRevealController from "../controllers/admin.occasion-reveal.controller.js";
 import * as adminAvailabilityController from "../controllers/admin.availability.controller.js";
 import * as adminGiveBusinessController from "../controllers/admin.give-business.controller.js";
@@ -55,6 +56,7 @@ import * as adminLocationProfileChangesController from "../controllers/admin.loc
 import * as adminGiftChangesController from "../controllers/admin.giftChanges.controller.js";
 import * as adminMenuReviewsController from "../controllers/admin.menuReviews.controller.js";
 import * as adminGiftCalendarController from "../controllers/admin.giftCalendar.controller.js";
+import * as adminGoogleLinksController from "../controllers/admin.googleLinks.controller.js";
 import * as adminCardTemplatesController from "../controllers/admin.cardTemplates.controller.js";
 import * as adminAssistedOnboardingController from "../controllers/admin.assistedOnboarding.controller.js";
 import * as comingSoonController from "../controllers/lg.comingSoon.controller.js";
@@ -195,6 +197,19 @@ router.post("/home/carousels/upload-image", requireAdmin, uploadMiddleware, occa
 router.get("/home/carousels/:id", requireAdmin, homeCarouselsController.adminGet);
 router.patch("/home/carousels/:id", requireAdmin, homeCarouselsController.adminUpdate);
 router.put("/home/carousels/:id/gifts", requireAdmin, homeCarouselsController.adminSetGifts);
+// Discover theme circles (migration 251): themes per region, posts = photos of LIVE Gifts in Admin order. Thumbnail upload reuses the
+// occasion-pages handler (same image storage).
+router.get("/discover-themes", requireAdmin, discoverThemesController.adminList);
+router.post("/discover-themes", requireAdmin, discoverThemesController.adminCreate);
+router.post("/discover-themes/upload-image", requireAdmin, uploadMiddleware, occasionPagesController.adminUploadImage);
+router.get("/discover-themes/:id", requireAdmin, discoverThemesController.adminGet);
+router.patch("/discover-themes/:id", requireAdmin, discoverThemesController.adminUpdate);
+router.delete("/discover-themes/:id", requireAdmin, discoverThemesController.adminDelete);
+router.get("/discover-themes/:id/gift-search", requireAdmin, discoverThemesController.adminSearchGifts);
+router.post("/discover-themes/:id/posts", requireAdmin, discoverThemesController.adminAddPosts);
+router.put("/discover-themes/:id/posts/order", requireAdmin, discoverThemesController.adminOrderPosts);
+router.patch("/discover-themes/:id/posts/:postId", requireAdmin, discoverThemesController.adminUpdatePost);
+router.delete("/discover-themes/:id/posts/:postId", requireAdmin, discoverThemesController.adminDeletePost);
 
 // Review #10 - consumer availability states (live / stopped_for_sale / not_redeemable) on a business or a Gift
 router.get("/availability/location/:id", requireAdmin, adminAvailabilityController.getLocation);
@@ -284,6 +299,7 @@ router.post("/delivery-areas/:id/locations/bulk-remove", requireAdmin, adminDeli
 // Gift Calendar — holidays (review-doc item 7, direct user request: "a
 // place in admin they can add or remove dates like the Holidays").
 router.get("/calendar-holidays", requireAdmin, adminGiftCalendarController.listHolidays);
+router.get("/calendar-holidays/date-gaps", requireAdmin, adminGiftCalendarController.annualDateGaps);
 router.post("/calendar-holidays", requireAdmin, adminGiftCalendarController.createHoliday);
 router.put("/calendar-holidays/:id", requireAdmin, adminGiftCalendarController.updateHoliday);
 router.delete("/calendar-holidays/:id", requireAdmin, adminGiftCalendarController.removeHoliday);
@@ -305,6 +321,10 @@ router.post("/locations/:id/images", requireAdmin, uploadMiddleware, adminLocati
 router.delete("/locations/:id/images", requireAdmin, adminLocationsController.deleteImage);
 // #3 (24 Nov 2026): Store Page logo - review queue, approve / reject (reason required), Admin set / replace / remove (migration 239)
 router.get("/logos/pending", requireAdmin, logoController.adminListPending);
+// Google listing links (client answer 4, 30 Nov 2026, migration 253)
+router.get("/google-links", requireAdmin, adminGoogleLinksController.listGoogleLinks);
+router.post("/google-links/:linkId/decision", requireAdmin, adminGoogleLinksController.decideGoogleLink);
+router.get("/locations/:id/google-links", requireAdmin, adminGoogleLinksController.getLocationGoogleLinks);
 router.get("/locations/:id/logo", requireAdmin, logoController.adminGetLogo);
 router.post("/locations/:id/logo/review", requireAdmin, logoController.adminReviewLogo);
 router.post("/locations/:id/logo", requireAdmin, uploadMiddleware, logoController.adminUploadLogo);

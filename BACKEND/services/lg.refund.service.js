@@ -32,6 +32,7 @@ import { logAuditEvent } from './audit.service.js';
 import { AUDIT_ACTION, ENTITY_TYPE, ACTOR_TYPE } from '../constants/auditEvents.js';
 import { REFUND_ATTEMPT_STATUS, REFUND_LOCK } from '../constants/voucher.js';
 import { captureCriticalFailure, FAILURE_CATEGORY } from '../lib/monitoring.js';
+import { feeCentsOf } from './lg.saleJourney.js';
 
 function serviceError(code, message, status = 400) {
   const e = new Error(message || code);
@@ -203,7 +204,9 @@ async function completeRefund(instance, attempt) {
   const refundedBefore = instance.refunded_amount_cents ?? 0;
   // Refund & Resend spec (26 Nov 2026): amount_cents is what Mollie returns, which can include the Gift service fee. Only the Gift value
   // counts toward refunded_amount_cents: that is the business's money, and the payout must not be charged for LocalGifts' fee.
-  const giftPart = Math.min(attempt.amount_cents - (attempt.service_fee_cents ?? 0), Math.max(0, instance.price_paid_cents - refundedBefore));
+  // Client answer 8 (30 Nov 2026): the video fee and the payment costs can be returned too (migration 247 records them); none of them is Gift value.
+  const feePart = feeCentsOf(attempt);
+  const giftPart = Math.min(attempt.amount_cents - feePart, Math.max(0, instance.price_paid_cents - refundedBefore));
   const newRefundedTotal = refundedBefore + Math.max(0, giftPart);
   const isFullyRefunded = newRefundedTotal >= instance.price_paid_cents;
   const now = new Date().toISOString();
@@ -271,6 +274,9 @@ async function completeRefund(instance, attempt) {
       is_full_refund: isFullyRefunded,
       service_fee_refunded_cents: attempt.service_fee_cents ?? 0,
       retained_service_fee_cents: attempt.retained_service_fee_cents ?? null,
+      video_fee_refunded_cents: attempt.video_fee_cents ?? 0,
+      retained_video_fee_cents: attempt.retained_video_fee_cents ?? null,
+      payment_fee_refunded_cents: attempt.payment_fee_cents ?? 0,
       mollie_refund_id: attempt.mollie_refund_id ?? null,
     },
   });
@@ -374,7 +380,10 @@ async function submitToMollie(instance, attempt, idempotencyKey) {
  * @param {number|null} [opts.amountCents] - pre-launch QA point 28 — omit for a full refund (backward compatible default); pass a smaller positive integer for a partial monetary refund (see resolveRefundAmount's own doc comment for why this never touches redeemable balance)
  * @returns {Promise<{ id: string, status: string, balance_cents: number|null, refunded_amount_cents: number|null, refunded_at: string|null, refund_lock: string|null }>}
  */
-export async function executeRefund(instanceId, { actorId, actorType, partnerId, reason, amountCents, serviceFeeRefundCents = 0, retainedServiceFeeCents = null }) {
+export async function executeRefund(instanceId, {
+  actorId, actorType, partnerId, reason, amountCents,
+  serviceFeeRefundCents = 0, retainedServiceFeeCents = null, videoFeeRefundCents = 0, retainedVideoFeeCents = null, paymentFeeRefundCents = 0,
+}) {
   const instance = await getInstanceForRefund(instanceId);
   if (!instance) throw serviceError('not_found', 'Gift instance not found', 404);
 
@@ -384,16 +393,26 @@ export async function executeRefund(instanceId, { actorId, actorType, partnerId,
   }
 
   const refundAmount = resolveRefundAmount(instance, amountCents);
-  const serviceFee = Math.max(0, Number(serviceFeeRefundCents) || 0);
+  const cents = (v) => Math.max(0, Number(v) || 0);
+  const serviceFee = cents(serviceFeeRefundCents);
+  const videoFee = cents(videoFeeRefundCents);
+  const paymentFee = cents(paymentFeeRefundCents);
 
   // The partial unique index allows one open attempt per Gift, which settles two refunds started at once.
-  const base = { gift_instance_id: instanceId, amount_cents: refundAmount + serviceFee, status: REFUND_ATTEMPT_STATUS.PENDING, actor_id: actorId ?? null, actor_type: actorType ?? null, reason: reason ?? null };
-  const feeColumns = { service_fee_cents: serviceFee, retained_service_fee_cents: retainedServiceFeeCents };
-  let { data: attempt, error: attemptErr } = await supabaseAdmin.from('gift_refund_attempts').insert({ ...base, ...feeColumns }).select('*').single();
+  const base = { gift_instance_id: instanceId, amount_cents: refundAmount + serviceFee + videoFee + paymentFee, status: REFUND_ATTEMPT_STATUS.PENDING, actor_id: actorId ?? null, actor_type: actorType ?? null, reason: reason ?? null };
+  const serviceColumns = { service_fee_cents: serviceFee, retained_service_fee_cents: retainedServiceFeeCents };
+  const videoColumns = { video_fee_cents: videoFee, retained_video_fee_cents: retainedVideoFeeCents, payment_fee_cents: paymentFee };
+  const insertAttempt = (row) => supabaseAdmin.from('gift_refund_attempts').insert(row).select('*').single();
+  let { data: attempt, error: attemptErr } = await insertAttempt({ ...base, ...serviceColumns, ...videoColumns });
   if (attemptErr && MISSING_COLUMN.includes(attemptErr.code)) {
-    // Migration 246 not applied yet: a refund that returns the Gift service fee needs its column, a Gift-value-only refund does not.
-    if (serviceFee > 0) throw serviceError('refund_unavailable', 'Refunds that include the Gift service fee need migration 246.', 503);
-    ({ data: attempt, error: attemptErr } = await supabaseAdmin.from('gift_refund_attempts').insert(base).select('*').single());
+    // Migration 247 not applied yet: the video fee and payment costs are recorded in service_fee_cents (migration 246), which is the
+    // "not Gift value" part completeRefund keeps out of the business's refunded amount. The total and the business's money stay right.
+    ({ data: attempt, error: attemptErr } = await insertAttempt({ ...base, service_fee_cents: serviceFee + videoFee + paymentFee, retained_service_fee_cents: retainedServiceFeeCents }));
+  }
+  if (attemptErr && MISSING_COLUMN.includes(attemptErr.code)) {
+    // Migration 246 not applied either: a refund that returns any fee needs its column, a Gift-value-only refund does not.
+    if (serviceFee + videoFee + paymentFee > 0) throw serviceError('refund_unavailable', 'Refunds that include fees need migration 246.', 503);
+    ({ data: attempt, error: attemptErr } = await insertAttempt(base));
   }
   if (attemptErr) {
     if (attemptErr.code === '23505') throw serviceError('invalid_transition', 'A refund for this Gift is already pending or failed. Resolve that one first.', 409);

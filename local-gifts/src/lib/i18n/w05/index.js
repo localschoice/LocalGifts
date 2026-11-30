@@ -36,7 +36,7 @@ const EXTRA = {
     'voucher.status.REDEEMED': 'Redeemed',
     'voucher.status.EXPIRED': 'Expired',
     'voucher.status.BLOCKED': 'Blocked',
-    'voucher.status.REFUND_PENDING': 'Refund in progress',
+    'voucher.status.REFUND_PENDING': 'Refund pending', // client answer 6, 30 Nov 2026
     'voucher.status.REFUNDED': 'Refunded',
     'voucher.reason.REDEEMED': 'This Gift has been fully used.',
     'voucher.reason.EXPIRED': 'The validity of this Gift has ended.',
@@ -114,7 +114,7 @@ const EXTRA = {
     'voucher.status.REDEEMED': 'Verzilverd',
     'voucher.status.EXPIRED': 'Verlopen',
     'voucher.status.BLOCKED': 'Geblokkeerd',
-    'voucher.status.REFUND_PENDING': 'Terugbetaling loopt',
+    'voucher.status.REFUND_PENDING': 'Terugbetaling in behandeling', // client answer 6, 30 Nov 2026
     'voucher.status.REFUNDED': 'Terugbetaald',
     'voucher.reason.REDEEMED': 'Deze Gift is volledig gebruikt.',
     'voucher.reason.EXPIRED': 'De geldigheid van deze Gift is afgelopen.',

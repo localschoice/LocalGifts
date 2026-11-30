@@ -138,9 +138,9 @@ function GivenListCard({ item }) {
         <p className="text-sm font-extrabold leading-snug text-navy [overflow-wrap:anywhere]">{title}</p>
         {item.location?.name && <p className="flex items-center gap-1.5 text-xs text-navy/80"><Store className="size-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{item.location.name}</span></p>}
         {item.recipient_name && <p className="flex items-center gap-1.5 text-xs text-navy/80"><User className="size-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{t('given.to_name', 'To {name}').replace('{name}', item.recipient_name)}</span></p>}
-        {item.status === 'scheduled' && item.scheduled_at ? (
-          <p className="flex items-center gap-1.5 text-xs text-navy/80">
-            <Calendar className="size-3.5 shrink-0" aria-hidden="true" /> {t('given.planned_for', 'Scheduled for {date}').replace('{date}', formatShortDate(item.scheduled_at, locale, item.scheduled_timezone))}
+        {item.status === 'scheduled' && item.scheduled_at && !item.schedule_cancelled_at ? (
+          <p className="flex items-center gap-1.5 text-xs text-navy/80" data-testid="given-scheduled-at">
+            <Calendar className="size-3.5 shrink-0" aria-hidden="true" /> {t('given.planned_for', 'Scheduled for {date}').replace('{date}', scheduledDateTime(item.scheduled_at, locale, item.scheduled_timezone))}
           </p>
         ) : (
           item.delivered_at && <p className="flex items-center gap-1.5 text-xs text-navy/80"><Calendar className="size-3.5 shrink-0" aria-hidden="true" /> {t('given.sent_on', 'Sent on {date}').replace('{date}', formatShortDate(item.delivered_at, locale))}</p>
@@ -149,6 +149,12 @@ function GivenListCard({ item }) {
       <p className="absolute bottom-3 right-3 rounded-full bg-accent px-2.5 py-1 text-sm font-bold text-navy">{formatEuro(item.price_paid_cents)}</p>
     </Link>
   );
+}
+
+/** Client answer 12 (30 Nov 2026): a scheduled delivery shows its date AND time ("2 dec 2026, 10:00"), in the scheduling timezone. */
+function scheduledDateTime(iso, locale, timeZone) {
+  const time = new Date(iso).toLocaleTimeString(locale === 'nl' ? 'nl-NL' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timeZone || 'Europe/Amsterdam' });
+  return `${formatShortDate(iso, locale, timeZone)}, ${time}`;
 }
 
 function EmptyGiven({ scheduled, t }) {

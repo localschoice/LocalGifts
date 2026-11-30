@@ -1,4 +1,5 @@
 import {
+  CircleDot,
   BadgeCheck,
   LayoutDashboard,
   ListChecks,
@@ -13,6 +14,7 @@ import {
   CreditCard,
   Banknote,
   MapPin,
+  Map,
   Handshake,
   Tag,
   UserPlus,
@@ -24,6 +26,7 @@ import {
   Globe,
   Mail,
   GalleryHorizontal,
+  MapPinned,
 } from "lucide-react";
 
 /**
@@ -73,6 +76,8 @@ export const lgAdminNavGroups = [
       { label: "Profile changes", href: "/lg-admin/profile-changes", icon: UserCog },
       // #3 (24 Nov 2026): business logos waiting for approval before they show on the Store Page (migration 239).
       { label: "Logo reviews", href: "/lg-admin/logos", icon: BadgeCheck },
+      // Client answer 4 (30 Nov 2026): Store Page links to Google listings, uncertain ones checked here (migration 253).
+      { label: "Google listings", href: "/lg-admin/google-links", icon: MapPinned },
       { label: "Gift changes", href: "/lg-admin/gift-changes", icon: Gift },
       { label: "Menu reviews", href: "/lg-admin/menu-reviews", icon: UtensilsCrossed },
       { label: "Assisted onboarding", href: "/lg-admin/onboarding/assisted", icon: UserPlus },
@@ -83,6 +88,7 @@ export const lgAdminNavGroups = [
     items: [
       { label: "Businesses", href: "/lg-admin/locations", icon: MapPin },
       { label: "Partners", href: "/lg-admin/partners", icon: Handshake },
+      { label: "Regions & places", href: "/lg-admin/regions", icon: Map },
     ],
   },
   {
@@ -102,6 +108,8 @@ export const lgAdminNavGroups = [
       { label: "Occasion pages", href: "/lg-admin/occasion-pages", icon: CalendarHeart },
       // #37: the two Gift rows on the customer Home (seasonal by date + evergreen), Gifts picked and ordered here (migration 238).
       { label: "Home carousels", href: "/lg-admin/home-carousels", icon: GalleryHorizontal },
+      // Discover theme circles per region: photo posts of LIVE Gifts in Admin order (migration 251).
+      { label: "Discover themes", href: "/lg-admin/discover-themes", icon: CircleDot },
     ],
   },
   {

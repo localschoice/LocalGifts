@@ -17,6 +17,7 @@ import { sendUnopenedGiftReminders } from './lgUnopenedReminder.js';
 import { sendBusinessUpdateDigests } from './lgBusinessUpdateDigest.js';
 import { sendCalendarReminders } from './lgCalendarReminders.js';
 import { sendReviewInvites } from './lgReviewInvites.js';
+import { sendCalendarDateGapsNotice } from './lgCalendarDateGapsNotice.js';
 
 export function startJobs() {
   // Run every hour — expire claims pending for more than 60 minutes
@@ -146,4 +147,15 @@ export function startJobs() {
   });
 
   console.log('[jobs] Scheduled: Localgifts calendar reminders daily at 09:30 UTC');
+
+  // Run daily at 07:00 UTC - LG.pdf point 4 (30 Nov 2026): email Admin when yearly Gift Calendar dates are missing. Same time as the
+  // Vercel cron (vercel.json); the job itself sends at most one email a day.
+  cron.schedule('0 7 * * *', () => {
+    console.log('[jobs] Running Gift Calendar date-gaps check...');
+    sendCalendarDateGapsNotice().catch((err) =>
+      console.error('[jobs] sendCalendarDateGapsNotice error:', err)
+    );
+  });
+
+  console.log('[jobs] Scheduled: Gift Calendar date-gaps notice daily at 07:00 UTC');
 }

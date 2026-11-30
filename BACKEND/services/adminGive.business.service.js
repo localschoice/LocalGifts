@@ -17,6 +17,7 @@
 import { getBusinessPreferences } from './business.preferences.service.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { googlePlacesEnabled, placeLocation, placeRating } from '../lib/googlePlaces.js';
+import { getLocationLinks, linkPlaceManually } from './googlePlaceLinks.service.js';
 import { fetchGiveCandidateGifts, isHardEligible, hasFiniteCoordinates } from './lg.give.service.js';
 import { GIVE_ROUTE, GIVE_BUDGET } from '../constants/give.js';
 import { CAPABILITY } from '../constants/businessCapabilities.js';
@@ -306,13 +307,21 @@ export async function getGooglePlaceSetting(locationId) {
   const { data, error } = await supabaseAdmin.from('locations').select('google_place_id').eq('id', locationId).maybeSingle();
   if (error && /google_place_id/.test(error.message ?? '')) return { available: false, configured: googlePlacesEnabled(), place_id: null, rating: null };
   if (error) throw error;
-  const placeId = data?.google_place_id ?? null;
+  // Client answer 4 (30 Nov 2026, migration 253): the link in use (auto / approved), uncertain suggestions and rejected / unlinked ones.
+  const links = await getLocationLinks(locationId).catch((e) => { console.error('[adminGive] google links not read:', e.message); return null; });
+  const placeId = links?.available ? (links.live?.place_id ?? null) : (data?.google_place_id ?? null);
   const rating = placeId ? await placeRating(placeId).catch(() => null) : null;
-  return { available: true, configured: googlePlacesEnabled(), place_id: placeId, rating };
+  return { available: true, configured: googlePlacesEnabled(), place_id: placeId, rating, links };
 }
 
-/** Links (or with null unlinks) the Google listing. The ID is checked against Google before it is saved. */
-export async function setGooglePlace(locationId, placeId) {
+/** Links (or with null unlinks) the Google listing. The ID is checked against Google before it is saved. With migration 253 this is an
+ * Admin-approved link (services/googlePlaceLinks.service.js); before it, only locations.google_place_id is written. */
+export async function setGooglePlace(locationId, placeId, { adminId } = {}) {
+  try {
+    return await linkPlaceManually(locationId, placeId, { adminId });
+  } catch (e) {
+    if (e?.code !== 'links_unavailable') throw e;
+  }
   if (placeId == null || placeId === '') {
     const { error } = await supabaseAdmin.from('locations').update({ google_place_id: null }).eq('id', locationId);
     if (error) throw error;

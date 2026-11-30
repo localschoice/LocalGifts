@@ -110,7 +110,7 @@ function applyFilter(query, filter) {
 const SALE_LIST_FIELDS = `
   id, gift_id_public, gift_code, type, status, is_gift, buyer_email, buyer_name,
   recipient_email, recipient_name, price_paid_cents, value_cents, balance_cents,
-  delivery_mode, delivered_at, delivery_attempts, refund_lock, refunded_amount_cents,
+  delivery_mode, scheduled_at, schedule_cancelled_at, delivered_at, delivery_attempts, refund_lock, refunded_amount_cents,
   created_at, gift:gifts(title_nl, title_en)
 `;
 
@@ -188,7 +188,7 @@ const SALE_DETAIL_FIELDS = `
   id, secure_token, type, status, refund_lock, is_gift, buyer_email, buyer_name,
   recipient_email, recipient_name,
   delivery_mode, scheduled_at, schedule_cancelled_at, delivered_at, revealed_at, recipient_email_message_id,
-  delivery_attempts,
+  delivery_attempts, video_message_url,
   value_cents, balance_cents, price_paid_cents, expires_at,
   refunded_amount_cents, refunded_at, created_at, location_id,
   gift:gifts(title_nl, title_en),
@@ -345,12 +345,18 @@ export async function getSaleDetailForLocation(instanceId, locationId, viewer = 
 }
 
 /**
+ * Client answer 11 (30 Nov 2026): a business only resends to the original recipient through the original channel. A changed recipient
+ * address is refused here; corrections of recipient details go through Admin (services/admin.lg.service.js keeps that path).
+ *
  * @param {string} instanceId
  * @param {string} locationId - from the route param; the instance must belong to it
  * @param {object} actor - { actorId, actorType }
- * @param {string|null} [recipientEmail] - new address, if correcting (rule 38)
+ * @param {string|null} [recipientEmail] - must be empty: a business cannot change the recipient
  */
 export async function correctDeliveryForLocation(instanceId, locationId, actor, recipientEmail) {
+  if (typeof recipientEmail === 'string' && recipientEmail.trim()) {
+    throw serviceError('recipient_change_admin_only', 'Recipient details can only be corrected by LocalGifts.', 403);
+  }
   const { data: instance, error } = await supabaseAdmin
     .from('gift_instances')
     .select('id, location_id')
@@ -361,7 +367,7 @@ export async function correctDeliveryForLocation(instanceId, locationId, actor, 
   if (!instance) throw serviceError('not_found', 'Gift instance not found', 404);
 
   return correctDelivery(instanceId, {
-    recipientEmail,
+    recipientEmail: null,
     actorId: actor.actorId,
     actorType: actor.actorType,
   });

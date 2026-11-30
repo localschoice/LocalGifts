@@ -29,6 +29,8 @@ const MONEY_BADGES = {
 
 export function givenStatusBadge(item, t) {
   const tr = (key, fallback) => (t ? t(key, fallback) : fallback);
+  // Client answer 6 (30 Nov 2026): a refund the payment provider has not confirmed yet is "Refund pending", never "Refunded".
+  if (item.refund_pending) return { label: tr('given.status.refund_pending', 'Refund pending'), className: 'bg-amber-100 text-amber-900' };
   const status = closedKindOfInstance(item) === 'expired' ? 'expired' : item.status; // a passed validity date reads Expired right away
   const money = MONEY_BADGES[status];
   if (money) return { label: tr(money.key ?? `given.status.${status}`, money.label), className: money.className };

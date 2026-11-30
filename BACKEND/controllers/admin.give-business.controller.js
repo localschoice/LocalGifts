@@ -139,7 +139,7 @@ export const updateBusinessGooglePlace = async (req, res, next) => {
     const { id } = req.params;
     const existing = await businessService.getBusinessDetail(id);
     if (!existing) return res.status(404).json({ error: 'Business not found' });
-    const result = await businessService.setGooglePlace(id, req.body?.place_id ?? null);
+    const result = await businessService.setGooglePlace(id, req.body?.place_id ?? null, { adminId: req.admin?.sub });
     if (!result.ok) return res.status(400).json({ error: result.error });
     res.status(200).json(await businessService.getBusinessDetail(id));
   } catch (error) {

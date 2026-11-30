@@ -242,14 +242,15 @@ test('an opened Gift counts as delivered; sending alone does not', async () => {
   assert.equal((await detail(giftSale())).actions.refund_quote.reveal_delivered, false);
 });
 
-test('amounts come from the stored order: video and payment costs are kept, never a hardcoded fee', () => {
-  const instance = { price_paid_cents: 7500, refunded_amount_cents: null };
+test('amounts come from the stored order, never a hardcoded fee (client answer 8: payment costs always returned, video only kept when delivered)', () => {
+  const instance = { price_paid_cents: 7500, refunded_amount_cents: null, video_message_url: 'https://stub.invalid/v.mp4' };
   const intent = { amount_cents: 7500 + 199 + 99 + 13, service_fee_cents: 199, video_fee_cents: 99, payment_fee_cents: 13 };
   assert.deepEqual(computeRefundQuote(instance, intent, false), {
     paid_cents: 7811, gift_value_cents: 7500, gift_service_fee_cents: 199, service_fee_refund_cents: 199, retained_gift_service_fee_cents: 0,
-    video_fee_cents: 99, payment_fee_cents: 13, refund_cents: 7699, reveal_delivered: false,
+    video_fee_cents: 99, video_fee_refund_cents: 99, retained_video_fee_cents: 0, payment_fee_cents: 13, payment_fee_refund_cents: 13,
+    refund_cents: 7811, reveal_delivered: false, video_delivered: false,
   });
-  assert.equal(computeRefundQuote(instance, intent, true).refund_cents, 7500);
+  assert.equal(computeRefundQuote(instance, intent, true).refund_cents, 7513, 'delivered with its video: service and video kept');
   assert.equal(computeRefundQuote(instance, { amount_cents: 7500, service_fee_cents: 0 }, false).refund_cents, 7500, 'an order without a Gift service fee keeps none');
 });
 

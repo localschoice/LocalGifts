@@ -38,7 +38,8 @@ function TypeCard({ icon: Icon, title, text }) {
 export function HowItWorksPage() {
   const { t } = useLocalization();
   const start = [['009', '010'], ['011', '012'], ['013', '014']];
-  const buy = [['021', '022', 'selection'], ['023', '024', 'waiting'], ['025', '026', 'redeemedValue']];
+  // "Bekijk een voorbeeld" on the business page lands here: the same Lunchplek Surprise demo (30 Nov 2026), Select -> Redeem -> Confirmation.
+  const buy = [['021', '022', 'surprise'], ['023', '024', 'redeem'], ['025', '026', 'redeemed']];
   const anchors = [['#get-started', '004'], ['#buy-and-redeem', '005'], ['#payouts', '006']];
   const k = (n) => t(`website.how_it_works.${n}`);
 

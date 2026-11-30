@@ -11,13 +11,14 @@ export const getAreas = async (req, res, next) => {
 
 export const createArea = async (req, res, next) => {
   try {
-    const { name, coordinates } = req.body;
+    const { name, name_nl, name_en, coordinates } = req.body;
+    const nl = (name_nl ?? name)?.trim();
 
-    if (!name?.trim()) {
+    if (!nl) {
       return res.status(400).json({ error: 'Name is required' });
     }
 
-    const area = await areasService.create({ name: name.trim(), coordinates });
+    const area = await areasService.create({ name: nl, name_nl, name_en, coordinates });
     res.status(201).json(area);
   } catch (error) {
     if (error.code === '23505') {
@@ -30,13 +31,14 @@ export const createArea = async (req, res, next) => {
 export const updateArea = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, coordinates } = req.body;
+    const { name, name_nl, name_en, coordinates } = req.body;
+    const nl = (name_nl ?? name)?.trim();
 
-    if (!name?.trim()) {
+    if (!nl) {
       return res.status(400).json({ error: 'Name is required' });
     }
 
-    const area = await areasService.update(id, { name: name.trim(), coordinates });
+    const area = await areasService.update(id, { name: nl, name_nl, name_en, coordinates });
     res.status(200).json(area);
   } catch (error) {
     if (error.code === '23505') {

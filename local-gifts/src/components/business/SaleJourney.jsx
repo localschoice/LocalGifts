@@ -68,8 +68,13 @@ export function SaleTimeline({ events }) {
                 {isRefundOutcome && amount && (
                   <p className="mt-0.5 text-xs text-muted-foreground" data-testid="journey-refund-detail">
                     {[fill(t('sales.journey.refundAmount', 'Refunded: {amount}'), { amount }),
-                      event.retained_service_fee_cents > 0 ? fill(t('sales.journey.retainedService', 'Gift service: {amount}'), { amount: money(event.retained_service_fee_cents, locale) }) : null,
+                      event.retained_service_fee_cents > 0 ? fill(t('sales.journey.retainedService', 'Retained Gift service fee: {amount}'), { amount: money(event.retained_service_fee_cents, locale) }) : null,
+                      event.retained_video_fee_cents > 0 ? fill(t('sales.journey.retainedVideo', 'Retained Gift service fee – video: {amount}'), { amount: money(event.retained_video_fee_cents, locale) }) : null,
                     ].filter(Boolean).join(' | ')}
+                    {/* Client answer 7 (30 Nov 2026): a kept fee is LocalGifts' money, never the business's revenue. */}
+                    {(event.retained_service_fee_cents > 0 || event.retained_video_fee_cents > 0) && (
+                      <span className="block" data-testid="journey-retained-note">{t('sales.journey.retainedNote', 'Retained by LocalGifts, not part of your revenue.')}</span>
+                    )}
                   </p>
                 )}
                 {!isRedemption && !isRefundOutcome && !isRefundStep && amount && <p className="mt-0.5 text-sm text-navy">{amount}</p>}
@@ -110,7 +115,7 @@ export function SaleRefundPanel({ refund }) {
   const open = refund.state === 'pending' || refund.state === 'failed';
   const amount = money(refund.amount_cents, locale);
   const date = saleDateTime(refund.at, locale);
-  const titles = { completed: 'Gift refunded', partial: 'Partly refunded', pending: 'Refund processing', failed: 'Refund failed' };
+  const titles = { completed: 'Gift refunded', partial: 'Partly refunded', pending: 'Refund pending', failed: 'Refund failed' };
   const bodyKey = refund.state === 'completed' && !refund.provider_confirmed ? 'recordedBody' : `${refund.state}Body`;
   const bodies = {
     completedBody: 'The full amount of {amount} was returned to the buyer via the payment provider on {date}.',

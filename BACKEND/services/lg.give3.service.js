@@ -14,6 +14,7 @@
  * over-budget suggestion (finite maximum only, within EUR 20.00, smallest overrun). Only the number of SELECTED interests a Gift matches
  * counts, so tagging a Gift with many options gives it no advantage.
  */
+import { hasRegionSelection, inRegionSelection } from '../lib/regionFilter.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { eligibilityReasons, fetchGiveCandidateGifts } from './lg.give.service.js';
 import { DEFAULT_MAX_DISTANCE_KM } from './lg.public.service.js';
@@ -154,7 +155,9 @@ function sameRelevance(a, b) {
  */
 export function matchGive3(candidates, query, ctx, categories = [], { broaden = false, explain = false } = {}) {
   const lvl = resolveRelevanceLevel(query, { broaden });
-  const engineQuery = { route: GIVE_ROUTE.UNSURE, radius_km: query.businessId ? Infinity : (query.radius_km ?? DEFAULT_MAX_DISTANCE_KM) }; // no radius chosen = the wider area (50 km), never the whole world
+  // A region / place selection (30 Nov 2026) is the area itself: no wide-area cap then, an explicitly chosen radius still applies.
+  const regionSelected = hasRegionSelection(query.region);
+  const engineQuery = { route: GIVE_ROUTE.UNSURE, radius_km: query.businessId ? Infinity : (query.radius_km ?? (regionSelected ? Infinity : DEFAULT_MAX_DISTANCE_KM)) }; // no radius chosen = the wider area (50 km), never the whole world
   const budget = query.budget;
   const pool = [];
   const aboveBudgetPool = [];
@@ -163,6 +166,7 @@ export function matchGive3(candidates, query, ctx, categories = [], { broaden = 
   for (const gift of candidates) {
     const reasons = [...eligibilityReasons(gift, engineQuery)];
     if (query.businessId && gift.business_id !== query.businessId) reasons.push('wrong_business');
+    if (regionSelected && !query.businessId && !inRegionSelection({ cityId: gift.city_id, areaId: gift.area_id }, query.region)) reasons.push('outside_selected_area');
     const refinement = evaluateRefinements(gift, query);
     if (!refinement.ok) reasons.push('refinement_not_supported');
     const preference = evaluatePreferences(gift, query, ctx);

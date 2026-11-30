@@ -11,7 +11,7 @@
  */
 
 import { cardForInstance } from '../services/lg.cardCopy.service.js';
-import { getPurchaseFlowForInstance, getRevealShareByToken } from '../services/lg.purchaseFlow.service.js';
+import { getPurchaseFlowForInstance, getRevealShareByToken, getRevealShareDelivery, markRevealShareOpened } from '../services/lg.purchaseFlow.service.js';
 import { getGiftDeliveryPublic } from '../services/lg.homeDelivery.service.js';
 import { revealOccasionForInstance } from '../services/lg.revealOccasion.service.js';
 import { getStoryById, toRecipientStory } from '../services/wrapped.story.service.js';
@@ -27,6 +27,7 @@ import {
 import { getRevealByToken, isRevealable, markGiftRevealed } from '../services/lg.reveal.service.js';
 import { getFrozenCardLook } from '../services/lg.cardTemplates.service.js';
 import { buildVoucherPayload, exposableGiftIdPublic, getPurchasedTerms, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock } from '../services/lg.voucher.service.js';
+import { regionSelectionFromQuery } from '../lib/regionFilter.js';
 import { getLatestRedemptionAt } from '../services/lg.customer.service.js';
 import { getOptionalCustomer } from '../middleware/requireCustomerAuth.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
@@ -104,7 +105,10 @@ function parseDiscoverQuery(query, allowedSorts = SORT_MODES) {
   const page = Math.max(1, parseInt(query.page) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 20));
 
-  return { categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, sort, page, limit };
+  // Region / place selection (30 Nov 2026): area_ids / city_ids, comma-separated uuids (lib/regionFilter.js).
+  const region = regionSelectionFromQuery(query);
+
+  return { categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort, page, limit };
 }
 
 // ─── GET /api/lg/gifts ────────────────────────────────────────────────────────
@@ -588,6 +592,8 @@ export async function getRevealTeaser(req, res) {
       opened: !!reveal.revealed_at,
       // 23 Nov 2026: Self Receive + Gift Reveal - the owner (whoever holds this secure link) gets the separate Reveal-only share link.
       reveal_share_token: reveal.is_gift === false && !cardOff ? purchaseFlow.token : null,
+      // 30 Nov 2026: the owner sees to whom the Reveal was emailed and whether it was opened (never the Reveal recipient's email address)
+      reveal_share_delivery: reveal.is_gift === false && !cardOff && purchaseFlow.token ? await revealShareDeliveryForOwner(reveal.id) : null,
       // a Self Receive Gift with a chosen Gift Reveal reads like any personal Reveal (not the automatic self-gift wording)
       personalised: purchaseFlow.mode === 'guided' || purchaseFlow.mode === 'editor',
       locale,
@@ -613,11 +619,12 @@ export async function getRevealShare(req, res) {
     const r = found.row;
     const card = await cardForInstance(r.id).catch(() => null);
     if (card?.card_enabled === false) return res.status(404).json({ error: 'not_found' }); // no Gift Reveal was chosen: nothing to share
+    const delivery = await getRevealShareDelivery(r.id).catch(() => null); // 30 Nov 2026: the person named on Step 3 (name only)
     return res.status(200).json({
       status: 'ok',
       shared: true,
       sender_name: r.sender_name ?? r.buyer_name ?? null,
-      recipient_name: r.recipient_name ?? null,
+      recipient_name: delivery?.recipient_name ?? r.recipient_name ?? null,
       personal_message: r.personal_message ?? null,
       video_message_url: await getPlaybackUrl(r.video_message_url ?? null),
       card_enabled: true,
@@ -638,6 +645,27 @@ export async function getRevealShare(req, res) {
     });
   } catch (err) {
     console.error('[lg.public] getRevealShare error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+/** The owner's view of the Reveal email: name + sent / opened moments, no email address. */
+async function revealShareDeliveryForOwner(instanceId) {
+  const d = await getRevealShareDelivery(instanceId).catch(() => null);
+  return d ? { recipient_name: d.recipient_name, sent_at: d.sent_at, opened_at: d.opened_at } : null;
+}
+
+/**
+ * POST /api/lg/reveal-share/:share_token/opened - the Reveal recipient opened the link from their email (30 Nov 2026, checkout brief 02).
+ * Marks the REVEAL as opened (gift_instances.reveal_share_opened_at, first time only); the Gift's own revealed_at, delivered_at and status
+ * are never touched, and nothing about the Gift is returned. Always 204 for a well-formed token, so it reveals nothing either way.
+ */
+export async function markRevealShareOpenedHandler(req, res) {
+  try {
+    await markRevealShareOpened(req.params.share_token);
+    return res.status(204).end();
+  } catch (err) {
+    console.error('[lg.public] markRevealShareOpened error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 }

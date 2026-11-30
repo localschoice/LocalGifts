@@ -2,8 +2,9 @@
  * services/lg.review.service.js
  *
  * Data layer for the post-redemption review flow (brief §9). The invite row
- * is created by services/lg.scan.service.js the moment a gift is fully
- * redeemed; its email follows after REVIEW_INVITE_DELAY_HOURS, sent by
+ * is created by services/lg.scan.service.js after the first successful
+ * redemption (client answer 5, 30 Nov 2026: then again after the 3rd, 5th, ...
+ * of a Gift used in parts); its email follows after REVIEW_INVITE_DELAY_HOURS, sent by
  * jobs/lgReviewInvites.js. Entirely separate from redemption; never blocks
  * or complicates it.
  *
@@ -32,37 +33,126 @@ export async function resolveGiftHolderEmail(instance) {
   return data?.email ?? null;
 }
 
+/** Postgres / PostgREST codes for a column that does not exist (migration 247 not applied yet). */
+const MISSING_COLUMN = ['42703', 'PGRST204'];
+const missingColumn = (error) => !!error && MISSING_COLUMN.includes(error.code);
+
 /**
- * Creates the review row for a fully redeemed Gift, with `invite_sent_at` empty: the job sends the email later. The in-app "leave a review"
- * link works from this moment on. The UNIQUE gift_instance_id keeps it at one per Gift. Fire-and-forget: never surfaces to staff.
+ * Client answer 5 (30 Nov 2026): an invitation follows the 1st successful redemption of a Gift, partial or full, and then the 3rd, 5th, ...
+ * successful redemption of a Gift that is used in parts. It stops once the holder reviewed this business. Never a purchase or an opening.
+ * @param {number} successfulRedemptions - successful redemptions of this Gift so far, the current one included
  */
-export async function queueReviewInvite(instance) {
-  const { error } = await supabaseAdmin.from('gift_reviews').insert({
-    gift_instance_id: instance.id,
-    location_id: instance.location_id,
-    review_token: nanoid(24),
-  });
-  if (error) console.error('[lg.review] queueReviewInvite error (silent):', error.message);
+export function isReviewInviteRedemption(successfulRedemptions) {
+  return Number.isInteger(successfulRedemptions) && successfulRedemptions >= 1 && successfulRedemptions % 2 === 1;
 }
 
-/** Invites past the delay and not yet sent, for a Gift that is still redeemed. Rows older than the maximum age are left alone. */
-export async function getDueReviewInvites() {
-  const now = Date.now();
+async function countSuccessfulRedemptions(instanceId) {
+  const { count, error } = await supabaseAdmin
+    .from('gift_redemptions')
+    .select('id', { count: 'exact', head: true })
+    .eq('gift_instance_id', instanceId)
+    .eq('result', 'success');
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/**
+ * Called after every successful redemption. On an invitation redemption (see isReviewInviteRedemption) the Gift's one review row (UNIQUE
+ * gift_instance_id) is created, or re-armed for the next invitation: `invite_due_at` = now, `invite_sent_at` cleared. The job sends the email
+ * after REVIEW_INVITE_DELAY_HOURS. A submitted review is never re-armed. The in-app "leave a review" link works from the first redemption.
+ * Without migration 247 only the first invitation is created (as before, created_at is then the delay basis). Fire-and-forget.
+ */
+export async function queueReviewInvite(instance) {
+  try {
+    const redemptions = await countSuccessfulRedemptions(instance.id);
+    if (!isReviewInviteRedemption(redemptions)) return;
+    const now = new Date().toISOString();
+    const { data: existing, error: readErr } = await supabaseAdmin
+      .from('gift_reviews')
+      .select('id, submitted_at')
+      .eq('gift_instance_id', instance.id)
+      .maybeSingle();
+    if (readErr) throw readErr;
+
+    if (!existing) {
+      const row = { gift_instance_id: instance.id, location_id: instance.location_id, review_token: nanoid(24) };
+      let { error } = await supabaseAdmin.from('gift_reviews').insert({ ...row, invite_due_at: now });
+      if (missingColumn(error)) ({ error } = await supabaseAdmin.from('gift_reviews').insert(row));
+      if (error && error.code !== '23505') throw error;
+      if (!error) return;
+    }
+    // An existing row: re-arm it for this invitation (a row created by the Store Page link, or the one from an earlier invitation).
+    const { error } = await supabaseAdmin
+      .from('gift_reviews')
+      .update({ invite_due_at: now, invite_sent_at: null })
+      .eq('gift_instance_id', instance.id)
+      .is('submitted_at', null);
+    if (missingColumn(error)) return;
+    if (error) throw error;
+  } catch (err) {
+    console.error('[lg.review] queueReviewInvite error (silent):', err.message);
+  }
+}
+
+const DUE_FIELDS = `
+  id, review_token, created_at, location_id,
+  gift_instance:gift_instances(
+    id, status, refund_lock, is_gift, buyer_email, buyer_name, buyer_profile_id, recipient_email, recipient_name, recipient_profile_id,
+    location:locations(name), payment:payments!gift_instances_payment_id_fkey(locale)
+  )
+`;
+
+/**
+ * The holder of a Gift as { profileId, email }: the recipient, or the buyer of a Gift for themselves (same rule as resolveGiftHolderEmail).
+ */
+function holderOf(instance) {
+  if (!instance) return { profileId: null, email: null };
+  if (!instance.is_gift) return { profileId: instance.buyer_profile_id ?? null, email: instance.buyer_email?.trim().toLowerCase() || null };
+  return { profileId: instance.recipient_profile_id ?? null, email: instance.recipient_email?.trim().toLowerCase() || null };
+}
+
+/** True when this holder already submitted a review for this business, through any of their Gifts there. */
+export async function holderReviewedLocation(instance, locationId) {
+  const me = holderOf(instance);
+  if (!locationId || (!me.profileId && !me.email)) return false;
   const { data, error } = await supabaseAdmin
     .from('gift_reviews')
-    .select(`
-      id, review_token, created_at,
-      gift_instance:gift_instances(
-        id, status, refund_lock, is_gift, buyer_email, buyer_name, recipient_email, recipient_name, recipient_profile_id,
-        location:locations(name), payment:payments!gift_instances_payment_id_fkey(locale)
-      )
-    `)
+    .select('id, submitted_at, gift_instance:gift_instances(id, is_gift, buyer_email, buyer_profile_id, recipient_email, recipient_profile_id)')
+    .eq('location_id', locationId)
+    .not('submitted_at', 'is', null);
+  if (error) throw error;
+  return (data ?? []).some((row) => {
+    if (!row.submitted_at) return false;
+    const other = holderOf(row.gift_instance);
+    return (me.profileId && other.profileId === me.profileId) || (me.email && other.email === me.email);
+  });
+}
+
+/**
+ * Invites past the delay and not yet sent, for a Gift that is (partly) used and has no refund open. Rows whose invitation is older than the
+ * maximum age are left alone, as are holders who already reviewed this business. Before migration 247 the delay counts from created_at.
+ */
+export async function getDueReviewInvites() {
+  const now = Date.now();
+  const dueBefore = new Date(now - REVIEW_INVITE_DELAY_HOURS * 60 * 60 * 1000).toISOString();
+  const notBefore = new Date(now - REVIEW_INVITE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const query = (column) => supabaseAdmin
+    .from('gift_reviews')
+    .select(DUE_FIELDS)
     .is('invite_sent_at', null)
     .is('submitted_at', null)
-    .lte('created_at', new Date(now - REVIEW_INVITE_DELAY_HOURS * 60 * 60 * 1000).toISOString())
-    .gte('created_at', new Date(now - REVIEW_INVITE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString());
+    .lte(column, dueBefore)
+    .gte(column, notBefore);
+  let { data, error } = await query('invite_due_at');
+  if (missingColumn(error)) ({ data, error } = await query('created_at'));
   if (error) throw error;
-  return (data ?? []).filter((row) => row.gift_instance?.status === GIFT_INSTANCE_STATUS.REDEEMED && !row.gift_instance.refund_lock);
+  const used = [GIFT_INSTANCE_STATUS.REDEEMED, GIFT_INSTANCE_STATUS.PARTIALLY_REDEEMED];
+  const candidates = (data ?? []).filter((row) => used.includes(row.gift_instance?.status) && !row.gift_instance.refund_lock);
+  const due = [];
+  for (const row of candidates) {
+    if (!(await holderReviewedLocation(row.gift_instance, row.location_id))) due.push(row);
+  }
+  return due;
 }
 
 /** Atomic: of overlapping runs exactly one owns the send. Also stops if the holder reviewed in-app in the meantime. */
@@ -196,7 +286,7 @@ export async function submitReview(token, {
  *   no_used_gift  no Gift of theirs has been used at this business (partly or fully, not refunded);
  *   can_review    an open review for one of those Gifts (created now when the used Gift has none yet, e.g. a partly used Value Gift);
  *   reviewed      every used Gift here is already reviewed.
- * The review row created here does not send the invite email (that still follows a full use, jobs/lgReviewInvites.js).
+ * The review row created here does not send the invite email (that follows a redemption, jobs/lgReviewInvites.js).
  * @returns {Promise<{ state: string, review_token?: string }>}
  */
 export async function getLocationReviewAccess(locationId, customerId) {

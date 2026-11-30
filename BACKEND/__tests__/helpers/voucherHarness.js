@@ -28,6 +28,11 @@ const UNIQUE = {
   gift_change_requests: [{ name: 'uq_gift_change_requests_active', cols: ['gift_id'], where: (r) => ['pending', 'changes_requested'].includes(r.status) }],
   lg_billing_invoices: [{ name: 'uq_lg_billing_invoices_mollie_payment', cols: ['mollie_payment_id'] }],
   gift_reviews: [{ name: 'gift_reviews_gift_instance_id_key', cols: ['gift_instance_id'] }],
+  // migration 253 (Google listing links)
+  location_google_links: [
+    { name: 'location_google_links_place_unique', cols: ['location_id', 'place_id'] },
+    { name: 'uq_location_google_links_active', cols: ['location_id'], where: (r) => ['auto', 'approved'].includes(r.status) },
+  ],
   gift_redemptions: [{ name: 'uq_gift_redemptions_offer_once', cols: ['gift_instance_id'], where: (r) => r.result === 'success' && r.balance_after_cents == null }],
 };
 

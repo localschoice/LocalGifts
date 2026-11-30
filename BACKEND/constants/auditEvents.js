@@ -192,6 +192,13 @@ export const AUDIT_ACTION = {
   LOGO_REJECTED:     'logo_rejected',
   LOGO_SET_BY_ADMIN: 'logo_set_by_admin',
   LOGO_REMOVED:      'logo_removed',
+  // Google listing links (client answer 4, 30 Nov 2026; services/googlePlaceLinks.service.js, migration 253). entity_type LOCATION.
+  GOOGLE_LINK_AUTO_LINKED:  'google_link_auto_linked',
+  GOOGLE_LINK_SUGGESTED:    'google_link_suggested',
+  GOOGLE_LINK_APPROVED:     'google_link_approved',
+  GOOGLE_LINK_REJECTED:     'google_link_rejected',
+  GOOGLE_LINK_UNLINKED:     'google_link_unlinked',
+  GOOGLE_LINK_SET_BY_ADMIN: 'google_link_set_by_admin',
   // Pre-launch QA fix (point 42) — Admin hiding/unhiding an obviously
   // abusive/spam customer review (`gift_reviews`, migration 154). Distinct
   // from GIFT_REVIEW_APPROVED/REJECTED above — those resolve a MERCHANT's

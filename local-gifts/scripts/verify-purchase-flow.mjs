@@ -1,6 +1,6 @@
 // Universal Purchase Flow (client brief 23 Nov 2026, personalisation rules of 24 Nov 2026 #24): Gift page purchase options + Gift Service
-// disclosure; the popup ONLY for Zelf ontvangen + a Surprise for several people (example video, both reveal routes, skip); Cadeau versturen
-// goes straight to the two-screen editor (1/2 Opening, 2/2 Card); every other Zelf ontvangen goes straight to checkout. Tap-to-edit card
+// disclosure; checkout brief 02 (30 Nov 2026): NO popup - Zelf ontvangen always goes straight to checkout (Step 3), where a Gift Reveal can
+// be added (verify-self-reveal-30nov.mjs covers that block in depth); Cadeau versturen goes straight to the two-screen editor. Tap-to-edit card
 // texts, preview without losing edits, payment page per journey, and the Reveal-only share page (no QR / code). NL + EN, phone and desktop.
 // Production build on :3100 (APP), stateful backend stub on :3001; every other host is aborted.   APP=http://localhost:3100 node scripts/verify-purchase-flow.mjs
 import http from 'node:http';
@@ -71,8 +71,8 @@ const api = http.createServer(async (req, res) => {
 await new Promise((r) => api.listen(3001, r));
 
 const L = {
-  nl: { self: 'Zelf ontvangen', send: 'Cadeau versturen', selfTitle: 'Ga je anderen verrassen of samen genieten?', skip: 'Gift Reveal overslaan', guided: 'Stap voor stap personaliseren', editor: 'Zelf personaliseren', red: 'Maak een persoonlijke Gift Reveal', watch: 'Bekijk voorbeeld', next: 'Doorgaan', openNext: 'Volgende', openTitle: 'Een bijzonder moment.', cardTitle: 'Maak het persoonlijk.', occTitle: 'Wat is de gelegenheid?', tab1: 'Gelegenheid', tab2: 'Boodschap', front: 'Voorkant van de kaart', back: 'Achterkant van je kaart', service: 'Gift service', recTitle: 'Voor wie is het cadeau?', payTitle: 'Bijna klaar om te verrassen.', steps: ['Ontvanger', 'Personaliseren', 'Afronden'], title: 'Verrassing', backLabel: 'Terug', preview: 'Bekijk Gift Reveal', total: 'Totaal te betalen', selfFooter: 'Jij beheert de Gift. Anderen zien alleen de Gift Reveal.', none: 'Zonder Gift Reveal' },
-  en: { self: 'Receive it yourself', send: 'Send as a gift', selfTitle: 'Are you surprising someone or enjoying something together?', skip: 'Skip Gift Reveal', guided: 'Personalize step by step', editor: 'Personalize yourself', red: 'Create a personal Gift Reveal', watch: 'View example', next: 'Continue', openNext: 'Next', openTitle: 'A special occasion.', cardTitle: 'Make it personal.', occTitle: "What's the occasion?", tab1: 'Occasion', tab2: 'Message', front: 'Front of the card', back: 'Back of your card', service: 'Gift service', recTitle: 'Who is the gift for?', payTitle: 'Your gift is almost ready.', steps: ['Recipient', 'Personalisation', 'Checkout'], title: 'Surprise', backLabel: 'Back', preview: 'Preview Gift Reveal', total: 'Total to pay', selfFooter: 'You manage the Gift. Others only see the Gift Reveal.', none: 'Without Gift Reveal' },
+  nl: { self: 'Zelf ontvangen', send: 'Cadeau versturen', selfTitle: 'Ga je anderen verrassen of samen genieten?', skip: 'Gift Reveal overslaan', guided: 'Stap voor stap personaliseren', editor: 'Zelf personaliseren', red: 'Maak een persoonlijke Gift Reveal', watch: 'Bekijk voorbeeld', next: 'Doorgaan', openNext: 'Verder naar boodschap', openTitle: 'Maak jouw verrassing persoonlijk.' /* 30 Nov 2026 */, cardTitle: 'Maak het persoonlijk.', occTitle: 'Wat is de gelegenheid?', tab1: 'Gelegenheid', tab2: 'Boodschap', front: 'Voorkant van de kaart', back: 'Achterkant van je kaart', service: 'Gift service', recTitle: 'Voor wie is het cadeau?', payTitle: 'Bijna klaar om te verrassen.', selfPayTitle: 'Bijna klaar!', steps: ['Ontvanger', 'Personaliseren', 'Afronden'], title: 'Verrassing', backLabel: 'Terug', preview: 'Bekijk Gift Reveal', total: 'Totaal te betalen', selfFooter: 'Jij beheert de Gift. Anderen zien alleen de Gift Reveal.', none: 'Zonder Gift Reveal' },
+  en: { self: 'Receive yourself', send: 'Send a Gift', selfTitle: 'Are you surprising someone or enjoying something together?', skip: 'Skip Gift Reveal', guided: 'Personalize step by step', editor: 'Personalize yourself', red: 'Create a personal Gift Reveal', watch: 'View example', next: 'Continue', openNext: 'Continue to message', openTitle: 'Make your surprise personal.' /* 30 Nov 2026 */, cardTitle: 'Make it personal.', occTitle: "What's the occasion?", tab1: 'Occasion', tab2: 'Message', front: 'Front of the card', back: 'Back of your card', service: 'Gift service', recTitle: 'Who is the gift for?', payTitle: 'Your gift is almost ready.', selfPayTitle: 'Almost done!', steps: ['Recipient', 'Personalisation', 'Checkout'], title: 'Surprise', backLabel: 'Back', preview: 'Preview Gift Reveal', total: 'Total to pay', selfFooter: 'You manage the Gift. Others only see the Gift Reveal.', none: 'Without Gift Reveal' },
 };
 
 const browser = await engine.launch();
@@ -108,40 +108,18 @@ for (const locale of LOCALES) {
       await page.locator(`${bar} [data-testid=gift-cta-self]`).waitFor({ timeout: NAV_MS });
       ok((await text(page, `${bar} [data-testid=gift-cta-self]`)).includes(T.self), `${tag} left button "${T.self}"`);
       ok((await text(page, `${bar} [data-testid=gift-cta-give]`)).includes(T.send), `${tag} right button "${T.send}"`);
-      ok((await text(page, `${bar} [data-testid=gift-cta-self-hint]`)).length > 20 && (await text(page, `${bar} [data-testid=gift-cta-give-hint]`)).length > 20, `${tag} ownership explanation under both buttons`);
+      // Gift page refinement 30 Nov 2026: one short ownership line under each button
+      ok((await text(page, `${bar} [data-testid=gift-cta-self-hint]`)) === (locale === 'nl' ? 'Jij beheert de Gift.' : 'You manage the Gift.') && (await text(page, `${bar} [data-testid=gift-cta-give-hint]`)) === (locale === 'nl' ? 'De ontvanger beheert de Gift.' : 'The recipient manages the Gift.'), `${tag} ownership line under both buttons`);
       const st = await text(page, `${bar} [data-testid=gift-service-total]`);
       ok(st.includes(T.service) && /1[,.]99/.test(st) && /101[,.]99/.test(st) && st.includes(T.total), `${tag} Gift Service €1,99 + total €101,99 before checkout: ${st}`);
+      // 30 Nov 2026 (brief 02): no popup any more, also not for a Surprise for several people
       await page.locator(`${bar} [data-testid=gift-cta-self]`).click();
-      const pop = page.getByTestId('pf-popup');
-      await pop.waitFor();
-      ok((await text(page, '[data-testid=pf-popup-title]')) === T.selfTitle, `${tag} popup title "${T.selfTitle}"`);
-      ok(await page.locator('[data-testid^=pf-tab-]').count() === 0, `${tag} popup has no purchase-mode tabs`);
-      ok((await text(page, '[data-testid=pf-choose-none]')).includes(T.skip), `${tag} skip "${T.skip}"`);
-      ok((await text(page, '[data-testid=pf-popup-footer]')).includes(T.selfFooter), `${tag} footer`);
-      const red = await text(page, '[data-testid=pf-red-block]');
-      ok(red.includes(T.red) && red.includes(T.guided) && red.includes(T.editor), `${tag} red block with both personalisation options`);
-      ok(!red.includes(T.skip), `${tag} skip option is outside the red block`);
-      ok(await page.locator('[data-testid=pf-popup] [aria-pressed=true], [data-testid=pf-popup] [aria-checked=true]').count() === 0, `${tag} no option is preselected`);
-      if (width < 1024) {
-        const fits = await pop.evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
-        ok(fits, `${tag} popup needs no internal scroll`);
-      }
-      {
-        const wb = await page.getByTestId('pf-example-watch').boundingBox(); const tb = await page.locator('[data-testid=pf-example] > div.min-w-0').boundingBox();
-        ok(wb && tb && wb.x + wb.width <= tb.x + 1, `${tag} "${T.watch}" stays in its own column (no overlap with the example text): ${wb && Math.round(wb.x + wb.width)} <= ${tb && Math.round(tb.x)}`);
-      }
-      await page.getByTestId('pf-example-watch').click();
-      await page.getByTestId('pf-example-video').waitFor();
-      const vsrc = await page.getByTestId('pf-example-player').getAttribute('src').catch(() => null);
-      ok(vsrc === '/reveal/gift-reveal-example.mp4', `${tag} "${T.watch}" opens the MP4 fullscreen (${vsrc})`);
-      ok((await text(page, '[data-testid=pf-example-watch]')).includes(T.watch), `${tag} "${T.watch}" label`);
+      await page.waitForURL(/\/checkout\//, { timeout: NAV_MS });
+      ok(await page.getByTestId('pf-popup').count() === 0 && page.url().includes('flow=none') && page.url().includes('/personalise/self'), `${tag} multi-person Surprise: Zelf ontvangen opens no popup, straight to checkout (${page.url().replace(APP, '')})`);
+      await page.waitForURL(/\/payment/, { timeout: NAV_MS }).catch(() => {});
+      ok(page.url().includes('/payment'), `${tag} multi-person Surprise reaches Step 3 directly`);
       const head = await page.request.get(`${APP}/reveal/gift-reveal-example.mp4`);
       ok(head.ok() && /video\/mp4/.test(head.headers()['content-type'] ?? ''), `${tag} example MP4 is served as video/mp4 (${head.status()})`);
-      await page.getByTestId('pf-example-close').click();
-      ok(await page.getByTestId('pf-example-video').count() === 0 && await pop.count() === 1, `${tag} closing the video returns to the same popup`);
-      if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/popup-self-nl.png` });
-      await page.getByTestId('pf-popup-close').click();
-      ok(await pop.count() === 0, `${tag} popup closes`);
       ok(errs.length === 0, `${tag} gift page: no page errors ${errs.join(' | ')}`);
       await ctx.close();
     }
@@ -159,17 +137,22 @@ for (const locale of LOCALES) {
       await ctx.close();
     }
 
-    // ── the journeys: send (editor, no popup) + self multi-person (guided / editor / none from the popup) ─────
-    const journeys = [['send', 'editor'], ['self', 'guided'], ['self', 'editor'], ['self', 'none']];
+    // ── the journeys: send (editor) + self (straight to Step 3; "Gift Reveal toevoegen" opens the editor = flow editor) ─────
+    const journeys = [['send', 'editor'], ['self', 'editor'], ['self', 'none']];
     for (const [kind, flow] of journeys) {
       const jtag = `${tag} ${kind}+${flow}`;
       intent = null; creates = 0; patches.length = 0;
       const { ctx, page, errs } = await newPage(locale, width);
       await page.goto(`${APP}/gift/g-100`, { waitUntil: 'networkidle' });
       await page.locator(`${bar} [data-testid=gift-cta-${kind === 'self' ? 'self' : 'give'}]`).click({ timeout: NAV_MS });
-      if (kind === 'self') await page.getByTestId(`pf-choose-${flow}`).click();
       await page.waitForURL(/\/checkout\/g-100\//, { timeout: NAV_MS });
-      ok(page.url().includes(`/personalise/${kind === 'self' ? 'self' : 'now'}`) && page.url().includes(`flow=${flow}`), `${jtag} lands on the checkout route with the choice (${page.url().replace(APP, '')})`);
+      ok(page.url().includes(`/personalise/${kind === 'self' ? 'self' : 'now'}`) && page.url().includes(`flow=${kind === 'self' ? 'none' : flow}`), `${jtag} lands on the checkout route (${page.url().replace(APP, '')})`);
+      if (kind === 'self' && flow !== 'none') {
+        // Step 3 first, then "Gift Reveal toevoegen" opens Step 2 (the editor)
+        await page.waitForURL(/\/payment/, { timeout: NAV_MS });
+        await page.getByTestId('self-reveal-add').click({ timeout: NAV_MS });
+        await page.waitForURL(/\/personalise\/self\?flow=editor/, { timeout: NAV_MS });
+      }
       if (kind === 'send') ok(await page.getByTestId('pf-popup').count() === 0, `${jtag} Cadeau versturen shows no popup`);
 
       if (kind === 'send') {
@@ -199,7 +182,8 @@ for (const locale of LOCALES) {
         ok(await page.locator('[data-testid=card-editor] #checkout-occasion').count() === 1, `${jtag} occasion picker sits inside the editor`);
         ok(await page.getByTestId('giver-joins').count() === 1, `${jtag} "Ik doe mee" on the opening screen`);
         const pressed = await page.locator('#checkout-occasion [aria-pressed=true], #checkout-occasion [aria-checked=true]').first().innerText().catch(() => '');
-        ok(/Universeel|Universal|Any/i.test(pressed), `${jtag} Universal preselected (${pressed.trim()})`);
+        // 30 Nov 3x2 grid: the default universal occasion stays out of the grid, so no shortcut tile is pressed until one is chosen
+        ok(pressed.trim() === '' || /Universeel|Universal|Any/i.test(pressed), `${jtag} Universal preselected (${pressed.trim() || 'no shortcut pressed'})`);
         const bedankt = page.locator('#checkout-occasion').getByRole('button', { name: locale === 'nl' ? /Bedankt/ : /Thank you/ }).first();
         if (await bedankt.count()) await bedankt.click();
         ok((await text(page, '[data-testid=card-editor]')).includes(T.front), `${jtag} "${T.front}"`);
@@ -244,10 +228,11 @@ for (const locale of LOCALES) {
         ok(last.personal_message === 'Zondag ontbijten we samen!', `${jtag} the card message is in the order`);
       }
       await page.getByTestId('pay-review').waitFor({ timeout: 15000 }).catch(() => {});
-      ok((await text(page, '[data-testid=pay-title]')) === T.payTitle, `${jtag} V7 page 4 title "${T.payTitle}"`);
+      const payTitle = kind === 'self' ? T.selfPayTitle : T.payTitle;
+      ok((await text(page, '[data-testid=pay-title]')) === payTitle, `${jtag} pay page title "${payTitle}"`);
       ok(await page.getByTestId('pay-eyebrow').count() === 0, `${jtag} no "Step X of 3" line on the pay page`);
       const payMarks = await page.locator('[data-testid=checkout-stepper]:visible [data-step]').evaluateAll((els) => els.map((e) => e.dataset.state));
-      const nSteps = { send: { editor: 3 }, self: { guided: 2, editor: 2, none: 1 } }[kind][flow];
+      const nSteps = { send: { editor: 3 }, self: { editor: 2, none: 1 } }[kind][flow];
       if (nSteps === 1) ok(payMarks.length === 0, `${jtag} a one-step purchase shows no stepper (${payMarks})`);
       else ok(payMarks.length === nSteps && payMarks.at(-1) === 'active' && payMarks.slice(0, -1).every((x) => x === 'done'), `${jtag} ${nSteps} markers, earlier ones completed, Checkout active (${payMarks})`);
       ok((await hscroll(page)) <= 0, `${jtag} pay page: no horizontal scroll (${await hscroll(page)} px)`);
@@ -258,7 +243,12 @@ for (const locale of LOCALES) {
         const side = await text(page, '[data-testid=gift-summary-card]');
         ok(side.includes(T.title) && (locale === 'en' || !side.includes('Surprise')), `${jtag} order summary title in the page language (${side})`);
       }
-      if (flow !== 'none') {
+      if (flow !== 'none' && kind === 'self') {
+        ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === 'added', `${jtag} Step 3: the Gift Reveal block shows the added Reveal`);
+        ok(await page.getByTestId('pay-reveal-preview').count() === 0 && await page.getByTestId('pay-row-card').count() === 0, `${jtag} Step 3: no separate card tile / preview card`);
+        await page.getByTestId('self-reveal-preview').click(); await page.getByTestId('reveal-preview-overlay').waitFor({ timeout: 8000 }); await page.getByTestId('reveal-preview-close').click();
+        ok(page.url().includes('/payment') && await page.getByTestId('pay-review').isVisible(), `${jtag} closing the preview returns to the pay page`);
+      } else if (flow !== 'none') {
         const pv = page.getByTestId('pay-reveal-preview');
         const cb = await page.getByTestId('review-gift-card').boundingBox(); const vb = await pv.boundingBox();
         ok(cb && vb && vb.y > cb.y && vb.y - (cb.y + cb.height) < 40, `${jtag} "${T.preview}" sits directly below the gift summary`);
@@ -271,7 +261,8 @@ for (const locale of LOCALES) {
       const pay = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
       ok(pay.includes(T.service) && /1[,.]99/.test(pay) && /101[,.]99/.test(pay), `${jtag} payment shows Gift Service €1,99 and €101,99`);
       ok(!/Cadeaukaart|Gift card\b/.test(pay), `${jtag} no old "Gift card" fee name`);
-      if (flow === 'none') ok(await page.getByTestId('pay-row-reveal-none').count() === 1 && pay.includes(T.none), `${jtag} payment says "${T.none}"`);
+      if (kind === 'self') ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === (flow === 'none' ? 'empty' : 'added'), `${jtag} Step 3 Gift Reveal block ${flow === 'none' ? 'offers the optional Reveal' : 'shows the Reveal'}`);
+      else if (flow === 'none') ok(await page.getByTestId('pay-row-reveal-none').count() === 1 && pay.includes(T.none), `${jtag} payment says "${T.none}"`);
       else ok(await page.getByTestId('pay-row-card').count() === 1, `${jtag} payment shows the personal card row`);
       if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/pay-${kind}-${flow}-nl.png`, fullPage: true });
       if (kind === 'send') {

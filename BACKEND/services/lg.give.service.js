@@ -592,7 +592,7 @@ export async function fetchGiveCandidateGifts(query) {
 
   const { data: giftRows, error: giftsError } = await supabaseAdmin
     .from('gifts')
-    .select('id, location_id, price_cents, type, status, end_date, quantity_limit, quantity_sold, availability_state, is_flexible_value, enabled_value_cents, flexible_markup_cents, location:locations(id, active, coordinates, availability_state, partner_id, partner:partners(onboarding_status, active))');
+    .select('id, location_id, price_cents, type, status, end_date, quantity_limit, quantity_sold, availability_state, is_flexible_value, enabled_value_cents, flexible_markup_cents, location:locations(id, active, coordinates, city_id, city:cities(area_id), availability_state, partner_id, partner:partners(onboarding_status, active))');
   // (11 Nov) a flexible Gift is a Give result only with enabled amounts: `gift_live` below is false for one without (hasNoSellableAmounts).
   if (giftsError) throw giftsError;
 
@@ -709,6 +709,9 @@ export async function fetchGiveCandidateGifts(query) {
     return {
       gift_id: g.id,
       business_id: g.location_id,
+      // the business's place and region (30 Nov 2026 region / place selection, lib/regionFilter.js)
+      city_id: g.location?.city_id ?? null,
+      area_id: g.location?.city?.area_id ?? null,
       price_cents: g.price_cents,
       // Client decision 11 Nov: a multi-amount Value Gift is one candidate with several prices (amount + markup, ascending). Budget
       // matching picks the amount that fits (lg.give3.service.js budgetPriceCents); [] for every other Gift.

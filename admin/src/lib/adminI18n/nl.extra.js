@@ -88,6 +88,7 @@ export const extra = {
   "Unsubscribed": "Uitgeschreven",
   "Subscribed": "Aangemeld",
   "No recommendations yet.": "Nog geen tips.",
+  "Picked from Google · open in Google Maps": "Gekozen via Google · openen in Google Maps",
   "New": "Nieuw",
   "Reviewed": "Beoordeeld",
   "Archived": "Gearchiveerd",

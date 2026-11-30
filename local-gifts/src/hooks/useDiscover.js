@@ -11,6 +11,8 @@ import { lgCustomerApi } from '@/services/customerApi';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { usePreferencesQuery } from './useCustomerProfile';
+import { useRegionsQuery } from './useRegions';
+import { defaultRegionSelection, findPlace, isPlaceSelectable, placesSelection, selectionParams } from '@/lib/regionSelection';
 
 /**
  * Fetches the real Haarlem reference point once and seeds the store's
@@ -31,20 +33,35 @@ export function useEnsureDefaultReferenceLocation() {
   const setDefaultReferencePoint = useDiscoverStore((s) => s.setDefaultReferencePoint);
   const { session } = useCustomerAuth();
   const { data: preferences, isLoading: preferencesLoading } = usePreferencesQuery();
+  // 30 Nov 2026 (nationwide regions): the default is the whole active region ("Regio Haarlem" in the header); a signed-in customer's
+  // preferred place (when it lies in an active region) is that one place.
+  const { data: regions, isLoading: regionsLoading, isError: regionsError } = useRegionsQuery();
 
   useEffect(() => {
     if (defaultReferencePoint) return;
     // A signed-in customer's own preference, once it resolves, wins — wait
     // for it rather than racing (which would otherwise flash the generic
-    // Haarlem default for a beat, then jump to their real preferred city).
+    // default for a beat, then jump to their real preferred city).
     if (session && preferencesLoading) return;
+    if (regionsLoading) return;
 
     const preferredCity = preferences?.preferred_city;
+    const preferred = preferredCity?.id ? findPlace(regions, preferredCity.id) : null;
+    if (preferred && isPlaceSelectable(preferred.region, preferred.place)) {
+      setDefaultReferencePoint(placesSelection([{ ...preferred.place, areaId: preferred.region.id }], regions));
+      return;
+    }
+    const regionDefault = !regionsError ? defaultRegionSelection(regions) : null;
+    if (regionDefault?.lat != null) {
+      setDefaultReferencePoint(regionDefault);
+      return;
+    }
     if (preferredCity?.coordinates?.lat != null && preferredCity?.coordinates?.lng != null) {
       setDefaultReferencePoint({ label: preferredCity.name, lat: preferredCity.coordinates.lat, lng: preferredCity.coordinates.lng });
       return;
     }
 
+    // No regions (API not reachable): the old Haarlem reference point.
     let active = true;
     lgCustomerApi
       .referenceLocation()
@@ -56,7 +73,7 @@ export function useEnsureDefaultReferenceLocation() {
     return () => {
       active = false;
     };
-  }, [defaultReferencePoint, setDefaultReferencePoint, session, preferencesLoading, preferences]);
+  }, [defaultReferencePoint, setDefaultReferencePoint, session, preferencesLoading, preferences, regions, regionsLoading, regionsError]);
 }
 
 function buildDiscoverParams(store, page, limit) {
@@ -80,9 +97,11 @@ function buildDiscoverParams(store, page, limit) {
     // 400s on them) — a value left over from a Gifts session falls back to
     // 'recommended' for a Places request instead of erroring.
     sort: !isGiftsTab && !['recommended', 'nearest', 'name_asc'].includes(sort) ? 'recommended' : sort,
-    lat: referencePoint?.lat,
-    lng: referencePoint?.lng,
+    lat: referencePoint?.lat ?? undefined,
+    lng: referencePoint?.lng ?? undefined,
     radius_km: referencePoint ? (radiusKm ?? undefined) : undefined, // omit entirely = "25+ km", matches TASK 21's real "no cap" contract
+    // 30 Nov 2026: a region / place selection filters on the business's region / place (area_ids / city_ids), lib/regionSelection.js
+    ...selectionParams(referencePoint),
     page,
     limit,
   };

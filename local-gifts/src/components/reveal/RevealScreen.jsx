@@ -74,6 +74,9 @@ import { lgCustomerApi } from '@/services/customerApi';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useRevealTeaserQuery, useRevealQuery } from '@/hooks/useReveal';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRedemptionWatch } from '@/hooks/useRedemptionWatch';
+import { RedemptionSuccess } from '@/components/redeemConfirm/RedemptionSuccess';
 import { PageHeader } from '@/components/customer/PageHeader';
 import { InvalidLinkView } from '@/components/customer/InvalidLinkView';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -350,9 +353,45 @@ export function RevealScreen({ phase }) {
   return (
     <Suspense fallback={<RevealSkeleton />}>
       <RevealScreenInner phase={phase} />
+      <RevealRedemptionWatch />
     </Suspense>
   );
 }
+
+// Additional task #3 (30 Nov 2026, "Redemption Confirmation"): while the holder's voucher view (`?view=voucher`, QR + code) is open,
+// a redemption committed by staff shows the full-screen success state and then the updated Gift journey. A sibling of the screen on
+// purpose: the screen itself may switch to its "used" state underneath without unmounting this. Never for the sender's own view (no
+// QR there; the server also refuses the sender), never on the Reveal stages, the sender's preview or the code-free shared Reveal.
+const REDEEM_WATCH_JOURNEY = (e) => e.key === 'received' || e.key.startsWith('redeemed-');
+function RevealRedemptionWatch() {
+  const { token } = useParams();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const { locale: appLocale } = useLocalization();
+  const { data: teaser } = useRevealTeaserQuery(token);
+  const { data: full } = useRevealQuery(token, { enabled: false }); // reads what the screen fetched, never a fetch of its own
+  const qrShown = searchParams.get('view') === 'voucher' && !!full && !full.sender_view
+    && REDEEM_WATCH_LIVE.includes(full.status) && !!(full.qr_code_base64 || full.voucher?.gift_code || full.gift_id_public);
+  const { event, dismiss } = useRedemptionWatch({ revealToken: token, enabled: qrShown });
+  if (!event || !full) return null;
+  return (
+    <RedemptionSuccess
+      event={event}
+      gift={full}
+      locale={teaser?.locale ?? full.locale ?? appLocale}
+      role={full.is_gift === false ? 'self' : 'received'}
+      journeyFilter={REDEEM_WATCH_JOURNEY}
+      onFinish={async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['reveal', token] }),
+          queryClient.invalidateQueries({ queryKey: ['reveal-teaser', token] }),
+        ]);
+        dismiss();
+      }}
+    />
+  );
+}
+const REDEEM_WATCH_LIVE = ['active', 'delivered', 'partially_redeemed'];
 
 function RevealSkeleton() {
   return (
@@ -614,7 +653,7 @@ function RevealScreenInner({ phase }) {  // LocalGifts 1.0 section 11: a gift bo
           showAccountPrompt={showAccountPrompt}
           onCreateAccount={goCreateAccount}
           claimOutcome={claimOutcome}
-          shareSlot={teaser?.reveal_share_token ? <RevealShareLinkCard token={teaser.reveal_share_token} className="text-left" /> : null}
+          shareSlot={teaser?.reveal_share_token ? <RevealShareLinkCard token={teaser.reveal_share_token} delivery={teaser.reveal_share_delivery} className="text-left" /> : null}
         />
         {videoModal}
       </>
@@ -682,7 +721,7 @@ function RevealScreenInner({ phase }) {  // LocalGifts 1.0 section 11: a gift bo
         onCreateAccount={goCreateAccount}
         onPlayVideo={setPlayingVideoUrl}
       />
-      {teaser?.reveal_share_token && <div className="mx-auto max-w-md px-6 pb-10"><RevealShareLinkCard token={teaser.reveal_share_token} /></div>}
+      {teaser?.reveal_share_token && <div className="mx-auto max-w-md px-6 pb-10"><RevealShareLinkCard token={teaser.reveal_share_token} delivery={teaser.reveal_share_delivery} /></div>}
       {videoModal}
     </>
   );

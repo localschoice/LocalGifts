@@ -8,5 +8,5 @@
 import { GiveLocationSheet } from '@/components/give/GiveLocationSheet';
 
 export default function GiveLocationPage() {
-  return <GiveLocationSheet />;
+  return <GiveLocationSheet standalone />;
 }

@@ -31,6 +31,16 @@ const en = {
   'gp.place.sub': 'Address, reviews and more.',
 
   'gp.self_hint_plain': 'For personal use.',
+
+  // Gift page refinement (client brief 30 Nov 2026): the two purchase actions with their short ownership line, and the total.
+  'gp.cta.self': 'Receive yourself',
+  'gp.cta.send': 'Send a Gift',
+  'gp.cta.self_hint': 'You manage the Gift.',
+  'gp.cta.send_hint': 'The recipient manages the Gift.',
+  'gp.total': 'Total to pay',
+  'gp.total_incl': 'Including {fee} Gift service',
+  'gp.service_info.label': 'What is the Gift service?',
+  'gp.service_info.text': 'The Gift service covers the digital delivery of your Gift, the Gift Reveal and secure online payment.',
 };
 
 const nl = {
@@ -62,6 +72,15 @@ const nl = {
   'gp.place.sub': 'Adres, reviews en meer.',
 
   'gp.self_hint_plain': 'Voor eigen gebruik.',
+
+  'gp.cta.self': 'Zelf ontvangen',
+  'gp.cta.send': 'Cadeau versturen',
+  'gp.cta.self_hint': 'Jij beheert de Gift.',
+  'gp.cta.send_hint': 'De ontvanger beheert de Gift.',
+  'gp.total': 'Totaal te betalen',
+  'gp.total_incl': 'Inclusief {fee} Gift service',
+  'gp.service_info.label': 'Wat is de Gift service?',
+  'gp.service_info.text': 'De Gift service dekt de digitale levering van je Gift, de Gift Reveal en veilig online betalen.',
 };
 
 const giftpage = { en, nl };

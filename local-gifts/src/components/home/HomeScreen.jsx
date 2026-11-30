@@ -24,8 +24,9 @@
  *     categories (shops / eat_drink / experiences / services_care) always
  *     show the inline SVG from CategoryIllustrations.jsx instead (client
  *     24 Nov 2026 category-colours mockup).
- *   - Popular Gifts — a real `GET /api/lg/gifts` call for the selected
- *     location, rendered with the shared `GiftCard`.
+ *   - Gift rows — only the two #37 carousels (HomeCarousels). The old
+ *     "Featured Gifts" row was removed (client 30 Nov 2026, Additional
+ *     tasks #1): no fallback row, no placeholder when both are hidden.
  *   - Imagery — /home/hero-haarlem.jpg, /home/why-{1..3}.jpg and
  *     /home/step-{1..3}.jpg are the approved photos; swap the files to
  *     update them, no code change needed.
@@ -44,15 +45,15 @@ import { useRouter } from 'next/navigation';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useEnsureDefaultReferenceLocation } from '@/hooks/useDiscover';
 import { useBrowsableCategories } from '@/hooks/useMainCategories';
-import { lgCustomerApi } from '@/services/customerApi';
 import { geocodeApi } from '@/services/api';
 import { useHaarlemCoastCitiesQuery } from '@/hooks/useCustomerProfile';
-import { GiftCard } from '@/components/discover/GiftCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
+import { isAreaSelection } from '@/lib/regionSelection';
 import { HomeFooter } from './HomeFooter';
-import { HomeCarousels, useHomeCarousels } from './HomeCarousels';
+import { HomeCarousels } from './HomeCarousels';
 
 // Fallback only — used while a category has no uploaded illustration yet.
 const CATEGORY_ICONS = {
@@ -93,8 +94,6 @@ function homeCategoryLook(giftCategory) {
   return { card: c.tint, panel: 'bg-white/60', arrow: c.arrow };
 }
 
-const POPULAR_LIMIT = 8;
-
 const REVEAL_VIEWPORT = { once: true, margin: '-80px' };
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -104,18 +103,6 @@ const staggerContainer = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.08 } },
 };
-
-function useHomePopularGifts(referencePoint) {
-  return useQuery({
-    // Sorted by distance from the selected location; the key includes the
-    // point so a location change re-queries instead of reusing a cache entry.
-    queryKey: ['home-popular-gifts', 'nearest', referencePoint?.lat, referencePoint?.lng],
-    queryFn: () =>
-      lgCustomerApi
-        .discoverGifts({ sort: 'nearest', lat: referencePoint?.lat, lng: referencePoint?.lng, limit: POPULAR_LIMIT })
-        .then((res) => res.data),
-  });
-}
 
 function SectionHeader({ title, subtitle, seeAllHref, seeAllLabel, t }) {
   return (
@@ -139,12 +126,6 @@ export function HomeScreen() {
   const store = useDiscoverStore();
   useEnsureDefaultReferenceLocation();
 
-  const { data: popularData, isLoading: popularLoading } = useHomePopularGifts(store.referencePoint);
-  // #37: "Exactly two horizontal Gift carousels". The Featured row is only a fallback for when neither #37 row has a Gift (e.g. no
-  // Gifts linked in Admin yet), so Home never ends up without a Gift row. Same query as HomeCarousels (shared cache, one request).
-  const { data: carousels, isFetched: carouselsFetched } = useHomeCarousels(store.referencePoint);
-  const showFeatured = carouselsFetched && !carousels?.seasonal?.gifts?.length && !carousels?.evergreen?.gifts?.length;
-  const popularGifts = popularData?.gifts ?? [];
   // Review 16 Oct: the top location bar keeps the street address, but the Gifts section names only the CITY ("Popular Gifts in Haarlem").
   // An address label ends in "<postcode> <city>" (e.g. "Drilsmaplein 14B, 2032 VT Haarlem"): that city is used. In another address
   // format (e.g. "14B, Drilsmaplein, Schalkwijk, Haarlem, Noord-Holland, Nederland") the platform city named in the label is used.
@@ -153,7 +134,7 @@ export function HomeScreen() {
   const refLabel = store.referencePoint?.label;
   const refLat = store.referencePoint?.lat;
   const refLng = store.referencePoint?.lng;
-  const labelIsAddress = !!refLabel && (/\d/.test(refLabel) || refLabel.includes(','));
+  const labelIsAddress = !!refLabel && !isAreaSelection(store.referencePoint) && (/\d/.test(refLabel) || refLabel.includes(','));
   const { data: platformCities } = useHaarlemCoastCitiesQuery();
   const parts = labelIsAddress ? refLabel.split(',').map((x) => x.trim().toLowerCase()) : [];
   const cityInLabel = labelIsAddress
@@ -165,7 +146,8 @@ export function HomeScreen() {
     enabled: labelIsAddress && !cityInLabel && !!platformCities && Number.isFinite(refLat) && Number.isFinite(refLng),
     staleTime: Infinity,
   });
-  const locationLabel = labelIsAddress ? cityInLabel ?? nearestCity?.name ?? null : refLabel;
+  // 30 Nov 2026: a region / place selection reads as the header does ("Regio Haarlem", "Haarlem +2").
+  const locationLabel = isAreaSelection(store.referencePoint) ? selectionDisplayLabel(store.referencePoint, t) : labelIsAddress ? cityInLabel ?? nearestCity?.name ?? null : refLabel;
   const { data: browsableCategories, isLoading: categoriesLoading } = useBrowsableCategories();
 
   function goToCategory(giftCategory) {
@@ -176,7 +158,8 @@ export function HomeScreen() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-7 px-4 pb-24 pt-1 lg:max-w-5xl lg:gap-10 lg:px-8 lg:pt-0 lg:pb-24">
       {/* #37 (24 Nov 2026): the seasonal + evergreen Gift carousels (Admin-picked LIVE Gifts) at the top of Home, per the approved
-          mockup. Each row hides itself when the server returns no eligible Gift for it. */}
+          mockup. The seasonal row only while its campaign runs (Admin "active" + its yearly date window, Amsterdam date, decided by
+          the server); the evergreen row always. A row without an eligible Gift is not rendered (30 Nov 2026: no Featured fallback). */}
       <HomeCarousels referencePoint={store.referencePoint} />
 
       {/* Hero (26 Oct review, "Home 1.0" mock): full-width night photo, headline at the bottom, two buttons side by side. */}
@@ -241,11 +224,14 @@ export function HomeScreen() {
               </div>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3.5 lg:p-5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{t(`home.v2.why${item.n}.label`, '')}</p>
-                {/* Brand V12 (24 Nov 2026): the whole card opens its dedicated brand page (stretched link); Local impact below stays as it is */}
-                <h3 className="text-[17px] font-extrabold leading-tight text-navy lg:text-xl">
-                  <Link href={BRAND_PAGE_HREFS[item.n - 1]} className="after:absolute after:inset-0 focus-visible:outline-none" data-testid="home-why-link">{t(`home.v2.why${item.n}.title`, '')}</Link>
-                </h3>
+                <h3 className="text-[17px] font-extrabold leading-tight text-navy lg:text-xl">{t(`home.v2.why${item.n}.title`, '')}</h3>
                 <p className="text-[12.5px] leading-snug text-muted-foreground lg:text-sm">{t(`home.v2.why${item.n}.body`, '')}</p>
+                {/* Homepage 6 blocks V3 (30 Nov 2026): a red CTA line per card; the whole card still opens its brand page (stretched link).
+                    Local impact below stays as it is. */}
+                <Link href={BRAND_PAGE_HREFS[item.n - 1]} className="mt-0.5 inline-flex w-fit items-center gap-0.5 text-[13px] font-bold text-primary after:absolute after:inset-0 focus-visible:outline-none lg:text-sm" data-testid="home-why-link">
+                  {t(`home.v2.why${item.n}.cta`, '')}
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Link>
               </div>
             </motion.article>
           ))}
@@ -320,8 +306,8 @@ export function HomeScreen() {
 
       {/* How LocalGifts works - three steps (MASTER V4, 26 Nov 2026): every card and the CTA open the dedicated page. */}
       <motion.section variants={staggerContainer} initial="hidden" whileInView="visible" viewport={REVEAL_VIEWPORT} className="space-y-4" data-testid="home-how">
+        {/* Homepage 6 blocks V3 (30 Nov 2026): title + subtitle only, no uppercase label above them. */}
         <motion.div variants={fadeUp} className="space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{t('hiw.home.label', 'HOW LOCALGIFTS WORKS')}</p>
           <h2 className="text-2xl font-extrabold leading-tight text-navy lg:text-3xl">{t('hiw.home.title', 'Three simple steps to a special moment.')}</h2>
           <p className="max-w-xl text-sm text-muted-foreground lg:text-base">{t('hiw.home.sub', '')}</p>
         </motion.div>
@@ -351,64 +337,27 @@ export function HomeScreen() {
         </motion.div>
       </motion.section>
 
-      {/* Featured Gifts — live Gifts nearest the selected location (mock heading: "Featured Gifts"); fallback only, see showFeatured. */}
-      {showFeatured && (
-      <section className="space-y-3" data-testid="home-featured">
-        <SectionHeader
-          title={t('home.v2.featured', 'Featured Gifts')}
-          subtitle={t('home.v2.featured_sub', 'Need some inspiration? Explore Gifts from local businesses.')}
-          seeAllHref="/discover"
-          seeAllLabel={t('home.v2.view_all', 'View all')}
-          t={t}
-        />
-        {popularLoading ? (
-          <div className="flex gap-3 overflow-hidden">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="w-40 shrink-0 space-y-2.5">
-                <Skeleton className="aspect-square w-full rounded-2xl" />
-                <Skeleton className="h-4 w-3/4 rounded-full" />
-                <Skeleton className="h-3 w-1/2 rounded-full" />
-              </div>
-            ))}
-          </div>
-        ) : popularGifts.length === 0 ? (
-          <p className="rounded-2xl bg-background p-4 text-center text-sm text-muted-foreground shadow-sm ring-1 ring-black/5">
-            {t('home.popular_empty', 'No Gifts to show yet, try a different location.')}
-          </p>
-        ) : (
-          <div className="-mx-4 flex snap-x scroll-pl-4 gap-3 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
-            {popularGifts.map((gift) => (
-              <div key={gift.id} className="w-40 shrink-0 snap-start lg:w-auto">
-                <GiftCard gift={gift} />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
-
-      {/* 28 Oct review, item 5: the two banners follow the client's "preferred" image. The art on the right is cropped from it, and
-          each card's colour is the art's own background, so text and picture read as one straight banner. */}
+      {/* Help me choose banner (client 30 Nov 2026, "Help me choose banner FINAL"): one heading, body and a red CTA on the left, the square
+          gift image on the right, no uppercase label. The banner colour is the photo's own pale pink, so photo and card read as one.
+          `theme-light` keeps that pink (and the navy text on it) in dark mode as well, as for other photo art. */}
       <motion.section
         variants={fadeUp}
         initial="hidden"
         whileInView="visible"
         viewport={REVEAL_VIEWPORT}
         data-testid="home-assistant"
-        className="relative flex min-h-[9.5rem] items-center overflow-hidden rounded-2xl bg-[#FBEDEE] sm:min-h-0"
+        className="theme-light flex items-center gap-3 overflow-hidden rounded-2xl bg-[#FDE4E3] sm:gap-6"
       >
-        {/* #38 (24 Nov 2026): the same copy, image and CTA in a more compact card: the label on one line, tighter type and spacing, and
-            the artwork filling the right side at full height instead of floating small in the corner. */}
-        <div className="absolute inset-y-0 right-0 w-[42%] sm:aspect-[458/368] sm:w-auto">
-          <Image src="/home/banner-help.jpg" alt="" aria-hidden="true" fill sizes="(min-width: 640px) 260px, 42vw" loading="lazy" className="object-cover object-left-bottom sm:object-contain sm:object-right-bottom" />
-        </div>
-        <div className="relative max-w-[60%] px-4 py-3.5 sm:max-w-[58%] sm:p-7">
-          <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.12em] text-primary sm:text-[11px] sm:tracking-[0.16em]">{t('home.assistant_label', 'NEED HELP CHOOSING?')}</p>
-          <h2 className="mt-1 text-balance text-[17px] font-extrabold leading-tight text-navy sm:text-[28px]">{t('home.assistant_title', 'Find the perfect gift')}</h2>
-          <p className="mt-1 text-[12.5px] leading-snug text-foreground/70 sm:mt-1.5 sm:text-base">{t('home.assistant_body', 'Answer a few simple questions and we’ll suggest gifts that fit.')}</p>
-          <Button size="lg" className="mt-2.5 h-9 w-fit gap-1.5 rounded-full px-4 text-sm font-semibold sm:mt-4 sm:h-11 sm:px-6 sm:text-base" onClick={() => router.push('/give/wish')} data-testid="home-assistant-cta">
+        <div className="min-w-0 flex-1 py-4 pl-4 sm:py-7 sm:pl-7 lg:pl-10">
+          <h2 className="text-balance text-[18px] font-extrabold leading-tight text-navy sm:text-[28px]" data-testid="home-assistant-title">{t('home.assistant_title', 'Need help choosing a gift?')}</h2>
+          <p className="mt-1.5 text-[13px] leading-snug text-foreground/75 sm:mt-2 sm:text-base" data-testid="home-assistant-body">{t('home.assistant_body', 'Pick an occasion and tell us what they like. We’ll suggest local gifts that fit.')}</p>
+          {/* Step 1 of the existing Give flow (/give/wish), as the hero's "Help me choose". */}
+          <Button size="lg" className="mt-3 h-10 w-fit max-w-full gap-1 rounded-full px-3 text-[13px] font-semibold min-[360px]:gap-1.5 min-[360px]:px-4 min-[360px]:text-sm sm:mt-5 sm:h-11 sm:px-6 sm:text-base" onClick={() => router.push('/give/wish')} data-testid="home-assistant-cta">
             {t('home.help_me_choose', 'Help me choose')} <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
+        </div>
+        <div className="relative aspect-square w-[34%] max-w-[15rem] shrink-0 self-center min-[360px]:w-[38%] sm:w-56 lg:w-60" data-testid="home-assistant-image">
+          <Image src="/home/help-choose-gift.jpg" alt="" aria-hidden="true" fill sizes="(min-width: 640px) 240px, 38vw" loading="lazy" className="object-contain" />
         </div>
       </motion.section>
 

@@ -27,7 +27,7 @@ import mollieClient from '../lib/mollie.js';
 import { sendIdempotent, releaseIdempotent } from '../middleware/requireIdempotencyKey.js';
 import { assertPurchasePc4, saveIntentPc4, getIntentPc4 } from '../services/lg.homeDelivery.service.js';
 import { sanitizeCardBody, saveIntentCard, getIntentCard } from '../services/lg.cardCopy.service.js';
-import { normalizePersonalisationBody, saveIntentPersonalisationMode, getIntentPersonalisationMode, routeMismatch, getShareTokenForInstance } from '../services/lg.purchaseFlow.service.js';
+import { normalizePersonalisationBody, saveIntentPersonalisationMode, getIntentPersonalisationMode, routeMismatch, getShareTokenForInstance, normalizeRevealRecipientBody, saveIntentRevealRecipient, getIntentRevealRecipient, revealRecipientFields, revealRecipientMissing, getRevealShareDelivery } from '../services/lg.purchaseFlow.service.js';
 import {
   getPurchasableGift,
   createCheckoutIntent as createCheckoutIntentRow,
@@ -222,7 +222,7 @@ export async function createCheckoutIntent(req, res) {
     return res.status(400).json({ error: 'buyer_email must be a valid email address' });
   }
 
-  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body);
+  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body) ?? normalizeRevealRecipientBody(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
   // Gift Flow V4.4 (migration 228): personal card on/off, resolved front/back texts, emoji, name on the card.
   const cardBody = sanitizeCardBody(req.body);
@@ -291,7 +291,8 @@ export async function createCheckoutIntent(req, res) {
     if (deliveryPc4) await saveIntentPc4(intent.id, deliveryPc4);
     await saveIntentCard(intent.id, cardBody.fields);
     await saveIntentPersonalisationMode(intent.id, req.body.personalisation_mode); // 23 Nov 2026 purchase popup choice (migration 236)
-    return res.status(201).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id) });
+    await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift); // 30 Nov 2026: Self Receive + Gift Reveal recipient (migration 254)
+    return res.status(201).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)) });
   } catch (err) {
     // UXUI pack §5/§6 — resolveGiftChargeAmountCents() throws a real,
     // client-facing 400 (missing/invalid selected_value_cents for a
@@ -319,7 +320,7 @@ export async function updateCheckoutIntent(req, res) {
     return res.status(400).json({ error: 'buyer_email must be a valid email address' });
   }
 
-  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body);
+  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body) ?? normalizeRevealRecipientBody(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
 
   const gift = await getPurchasableGift(gift_id);
@@ -382,7 +383,8 @@ export async function updateCheckoutIntent(req, res) {
     if (deliveryPc4Update) await saveIntentPc4(intent.id, deliveryPc4Update);
     await saveIntentCard(intent.id, cardBodyUpdate.fields);
     await saveIntentPersonalisationMode(intent.id, req.body.personalisation_mode); // undefined = keep the saved choice
-    return res.status(200).json({ ...serializeIntent(intent), ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id) });
+    await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift); // undefined = keep; cleared for a gift / without Gift Reveal
+    return res.status(200).json({ ...serializeIntent(intent), ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)) });
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message, code: err.code });
     console.error('[lg.checkout] updateCheckoutIntent error:', err);
@@ -403,7 +405,7 @@ export async function getCheckoutIntent(req, res) {
   const deliveryPc4 = intent.gift_template_id ? await getIntentPc4(intent.id).catch(() => null) : null;
   const card = intent.gift_template_id ? await getIntentCard(intent.id).catch(() => null) : null;
   const personalisationMode = await getIntentPersonalisationMode(intent.id).catch(() => null);
-  return res.status(200).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(card ?? {}), personalisation_mode: personalisationMode });
+  return res.status(200).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(card ?? {}), personalisation_mode: personalisationMode, ...(await revealRecipientFields(intent.id)) });
 }
 
 /**
@@ -532,8 +534,15 @@ export async function payCheckoutIntent(req, res) {
     // 23 Nov 2026 purchase flow: the route chosen in the popup is checked before charging (a purchase without Gift Reveal carries no card,
     // message or video). A Self Receive Gift Reveal gets the universal occasion too when none was picked.
     const personalisationMode = await getIntentPersonalisationMode(intent.id).catch(() => null);
-    const mismatch = routeMismatch(personalisationMode, intent, await getIntentCard(intent.id).catch(() => null));
+    const intentCard = await getIntentCard(intent.id).catch(() => null);
+    const mismatch = routeMismatch(personalisationMode, intent, intentCard);
     if (mismatch) return sendIdempotent(req, res, 400, { error: mismatch.code, message: mismatch.message });
+    // 30 Nov 2026 (checkout brief 02): Self Receive with a Gift Reveal sends the Reveal to someone, so their name + email are required.
+    const revealMissing = revealRecipientMissing({
+      isGift: !!intent.is_gift, mode: personalisationMode, cardEnabled: intentCard?.card_enabled,
+      recipient: await getIntentRevealRecipient(intent.id).catch(() => null),
+    });
+    if (revealMissing) return sendIdempotent(req, res, 400, { error: revealMissing.code, message: revealMissing.message });
     if ((intent.is_gift || (personalisationMode && personalisationMode !== 'none')) && !intent.occasion) {
       intent.occasion = await saveDefaultOccasion(intent.id);
     }
@@ -817,6 +826,8 @@ export async function lgCheckoutStatus(req, res) {
     gift_id_public: buyerIsRecipient ? (reveal?.gift_id_public ?? null) : null,
     // 23 Nov 2026: Self Receive + Gift Reveal - the separate Reveal-only link the buyer may share (never for a gift to someone else).
     reveal_share_token: buyerIsRecipient ? await getShareTokenForInstance(reveal?.instance_id).catch(() => null) : null,
+    // 30 Nov 2026: to whom the Gift Reveal is emailed (name only), so the thank-you page can say so
+    reveal_share_recipient_name: buyerIsRecipient ? ((await getRevealShareDelivery(reveal?.instance_id).catch(() => null))?.recipient_name ?? null) : null,
     gift_id: reveal?.gift_template_id ?? null,
     is_gift: reveal?.is_gift ?? false,
     recipient_name: reveal?.recipient_name ?? null,

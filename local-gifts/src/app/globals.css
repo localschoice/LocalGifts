@@ -156,47 +156,52 @@
 }
 
 /*
- * Consumer dark theme (client brief "Header, navigation & logos", 27 Nov 2026). Set as the `dark` class on <html> by the header's
- * Light/Dark toggle (components/theme/*, lib/theme.js), only on consumer routes: the business app, website pages and Gift Reveal stay
- * light. Brand red stays the same; the soft red tint (--accent) becomes a deep red tint; navy headings become near-white.
+ * Consumer dark theme (client brief "Header, navigation & logos", 27 Nov 2026). Set as the `dark` class on <html> by the Light/Dark switch
+ * (components/theme/*, lib/theme.js), only on consumer routes: the business app, website pages and Gift Reveal stay light.
+ * 30 Nov 2026 (brief "Global dark mode refinement", colour and contrast only): a near-black page, neutral charcoal surfaces in three clear
+ * steps (page < card < popover / raised), bright white headings, light-grey secondary text, no blue or reddish-brown cast on any surface
+ * (every grey has zero chroma; the old deep red --accent tint is now a neutral raised grey). Brand red, the four category colours and the
+ * green Local Impact block keep their colour. Contrast (WCAG AA) is measured by scripts/verify-header-dark-30nov.mjs:
+ *   foreground #F5F5F6 on page 18.3:1, on card 16.8:1; muted text #ABACAE on page 8.8:1, on card 8.1:1, on accent 6.2:1; red text 4.9-6.9:1.
  */
 .dark {
-  --background: oklch(0.165 0.006 265);
-  --foreground: oklch(0.955 0.003 265);
-  --card: oklch(0.215 0.007 265);
-  --card-foreground: oklch(0.955 0.003 265);
-  --popover: oklch(0.235 0.008 265);
-  --popover-foreground: oklch(0.955 0.003 265);
+  --background: #08090a;
+  --foreground: #f5f5f6;
+  --card: #141517;
+  --card-foreground: #f5f5f6;
+  --popover: #1c1d20;
+  --popover-foreground: #f5f5f6;
+  --surface-raised: #1c1d20; /* pale tints, footer and other former navy / pink surfaces */
   --primary: oklch(0.5451 0.2224 27.32); /* #D30014 */
   --primary-foreground: oklch(0.985 0 0);
-  --navy: oklch(0.93 0.012 265);
-  --navy-foreground: oklch(0.985 0 0); /* text on a navy surface; .dark .bg-navy below stays a dark navy */
-  --secondary: oklch(0.27 0.008 265);
-  --secondary-foreground: oklch(0.955 0.003 265);
-  --muted: oklch(0.265 0.008 265);
-  --muted-foreground: oklch(0.74 0.006 265);
-  --accent: oklch(0.29 0.075 27.32); /* deep tint of #D30014 */
+  --navy: #ffffff; /* headings: bright white */
+  --navy-foreground: #ffffff; /* text on a navy surface; .dark .bg-navy below is a charcoal surface */
+  --secondary: #232427;
+  --secondary-foreground: #f5f5f6;
+  --muted: #202124;
+  --muted-foreground: #abacae;
+  --accent: #2b2c2e; /* selected / highlighted surfaces: a raised neutral grey (no red-brown tint); red stays in the text / icon */
   --accent-foreground: oklch(0.8 0.12 27.32);
   --destructive: oklch(0.68 0.2 25);
   --success: oklch(0.72 0.15 145);
-  --success-foreground: oklch(0.165 0.006 265);
+  --success-foreground: #08090a;
   --warning: oklch(0.78 0.15 70);
-  --warning-foreground: oklch(0.165 0.006 265);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
+  --warning-foreground: #08090a;
+  --border: rgb(255 255 255 / 0.13);
+  --input: rgb(255 255 255 / 0.17);
   --ring: oklch(0.62 0.2 27.32);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.215 0.007 265);
-  --sidebar-foreground: oklch(0.955 0.003 265);
+  --sidebar: #141517;
+  --sidebar-foreground: #f5f5f6;
   --sidebar-primary: oklch(0.5451 0.2224 27.32);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.27 0.008 265);
-  --sidebar-accent-foreground: oklch(0.955 0.003 265);
-  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-accent: #232427;
+  --sidebar-accent-foreground: #f5f5f6;
+  --sidebar-border: rgb(255 255 255 / 0.13);
   --sidebar-ring: oklch(0.62 0.2 27.32);
   color-scheme: dark;
 }
@@ -313,9 +318,9 @@
 .dark :is([class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/85"], [class~="bg-white/90"], [class~="bg-white/95"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
   background-color: color-mix(in oklab, var(--card) 90%, transparent);
 }
-/* pale tints (#F…/#E… hex backgrounds: pink highlight boxes, status tints) become a slightly raised dark surface */
+/* pale tints (#F…/#E… hex backgrounds: pink highlight boxes, status tints) become a raised neutral surface (30 Nov: no red-brown cast) */
 .dark :is([class*=" bg-[#F"], [class*=" bg-[#f"], [class*=" bg-[#E"], [class*=" bg-[#e"], [class^="bg-[#F"], [class^="bg-[#f"], [class^="bg-[#E"], [class^="bg-[#e"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
-  background-color: color-mix(in oklab, var(--card), var(--primary) 9%);
+  background-color: var(--surface-raised);
 }
 .dark :is(.bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-zinc-100, .bg-stone-50, .bg-stone-100, .bg-slate-50, .bg-slate-100):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
   background-color: var(--muted);
@@ -334,13 +339,36 @@
 }
 .dark :is(.from-white):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { --tw-gradient-from: var(--background); }
 .dark :is(.to-white):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { --tw-gradient-to: var(--background); }
+/* Category colours on a dark surface (30 Nov): the soft category cards turn charcoal like every other card, so each Home category card keeps
+   its colour as a bottom edge (Winkels red, Eten & Drinken green, Ervaringen orange, Diensten & Zorg blue); the dark category text shades
+   used on pale chips are lifted to a light shade of the same hue so they stay AA on charcoal. */
+.dark [data-testid="home-category-card"][data-category]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) { box-shadow: inset 0 0 0 1px var(--border), inset 0 -3px 0 var(--lg-cat, var(--primary)); }
+.dark [data-category="shops"] { --lg-cat: #d62828; }
+.dark [data-category="eat_drink"] { --lg-cat: #087b40; }
+.dark [data-category="experiences"] { --lg-cat: #e96b00; }
+.dark [data-category="services_care"] { --lg-cat: #0875b5; }
+.dark [class~="text-[#B42020]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #ff8a84; }
+.dark [class~="text-[#066332]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #6fd39b; }
+.dark [class~="text-[#A84500]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #ffab66; }
+.dark [class~="text-[#065D90]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #74bdf0; }
 /* Brand red as TEXT on a dark surface is brightened for legibility (buttons keep the exact brand red behind white text). */
 .dark :is(.text-primary, .text-accent-foreground):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
   color: oklch(0.7 0.19 25);
 }
-/* Navy surfaces (footer, banners) stay a dark navy; their text (text-navy-foreground / text-white) stays light. */
-.dark .bg-navy:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
-  background-color: oklch(0.26 0.045 265);
+/* Navy surfaces (footer, banners) become a neutral charcoal surface (30 Nov: no blue cast); their text (text-navy-foreground /
+   text-white) stays light. Home's "For businesses" banner (#101622 navy) gets the same surface plus a hairline, like the other cards. */
+.dark :is(.bg-navy, [class~="bg-[#101622]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+/* Local Impact keeps its green identity on a dark page: a deep green surface (light text on it stays AA). */
+.dark :is([data-testid="home-impact"], [class~="bg-[#EEF3E8]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  background-color: #12301f;
+  background-image: linear-gradient(135deg, #163a25 0%, #0f281a 100%);
+  box-shadow: inset 0 0 0 1px rgb(169 207 143 / 0.22);
+}
+.dark [data-testid="home-impact"] .text-muted-foreground:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  color: #c9d6c4;
 }
 /* The client's logo SVGs sit on a white backdrop and rely on mix-blend-multiply; on a dark page the backdrop is inverted to black and
    screened away, the black wordmark becomes white and the red keeps its hue. (The header, sign-in and loading screens use the trimmed

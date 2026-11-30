@@ -4,6 +4,8 @@
  *   - the Store Page Google rating (rating + review count + Maps link of a linked Google listing)
  * Without GOOGLE_MAPS_API_KEY every function reports "not configured" and callers fall back (Nominatim search, LocalGifts reviews).
  */
+import { scoreGoogleMatch } from './googlePlaceMatch.js';
+
 const BASE = 'https://places.googleapis.com/v1';
 const TIMEOUT_MS = 4000;
 
@@ -37,11 +39,19 @@ const cleanSession = (s) => (typeof s === 'string' && /^[A-Za-z0-9-]{8,64}$/.tes
  * Suggestions for a typed address or business name in the Netherlands.
  * @returns {Promise<{ label: string, place_id: string, lat: null, lng: null, provider: 'google' }[]>}
  */
-export async function autocomplete(input, { sessionToken, language = 'nl' } = {}) {
-  const data = await call('/places:autocomplete', {
-    method: 'POST',
-    body: { input, includedRegionCodes: ['nl'], languageCode: language, sessionToken: cleanSession(sessionToken) },
-  });
+export async function autocomplete(input, { sessionToken, language = 'nl', businessesOnly = false } = {}) {
+  const base = { input, includedRegionCodes: ['nl'], languageCode: language, sessionToken: cleanSession(sessionToken) };
+  let data;
+  if (businessesOnly) {
+    // "Suggest a Local Favourite" searches businesses only (no plain street addresses). Should Google refuse the type filter, the
+    // plain search below still answers (a business name finds the business either way).
+    try {
+      data = await call('/places:autocomplete', { method: 'POST', body: { ...base, includedPrimaryTypes: ['establishment'] } });
+    } catch (err) {
+      console.error('[googlePlaces] business-only autocomplete failed, retrying without the type filter:', err.message);
+    }
+  }
+  if (!data) data = await call('/places:autocomplete', { method: 'POST', body: base });
   return (data.suggestions ?? [])
     .map((s) => s.placePrediction)
     .filter(Boolean)
@@ -51,12 +61,12 @@ export async function autocomplete(input, { sessionToken, language = 'nl' } = {}
 
 /**
  * Coordinates + address of one suggestion (ends the autocomplete session).
- * @returns {Promise<{ place_id, label, lat, lng, name, postcode, is_business }>}
+ * @returns {Promise<{ place_id, label, lat, lng, name, postcode, city, category, is_business }>}
  */
 export async function placeLocation(placeId, { sessionToken, language = 'nl' } = {}) {
   const tok = cleanSession(sessionToken);
   const data = await call(`/places/${encodeURIComponent(placeId)}`, {
-    fieldMask: 'id,formattedAddress,location,displayName,types,addressComponents',
+    fieldMask: 'id,formattedAddress,location,displayName,types,addressComponents,primaryTypeDisplayName',
     query: `?languageCode=${language}${tok ? `&sessionToken=${tok}` : ''}`,
   });
   const comp = (type) => (data.addressComponents ?? []).find((c) => (c.types ?? []).includes(type))?.longText ?? null;
@@ -68,6 +78,8 @@ export async function placeLocation(placeId, { sessionToken, language = 'nl' } =
     lng: data.location?.longitude ?? null,
     name: data.displayName?.text ?? null,
     postcode: comp('postal_code'),
+    city: comp('locality') ?? comp('postal_town') ?? null,
+    category: data.primaryTypeDisplayName?.text ?? null,
     is_business: types.includes('establishment') || types.includes('point_of_interest'),
   };
 }
@@ -164,46 +176,53 @@ export async function placeStorePage(placeId, { language = 'nl' } = {}) {
   return value;
 }
 
-const normalizeName = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-/** Same business name? One name contains the other, or most of our name's words appear in Google's. */
-export function namesMatch(ours, theirs) {
-  const a = normalizeName(ours); const b = normalizeName(theirs);
-  if (!a || !b) return false;
-  if (a.replace(/ /g, '').length >= 4 && (b.replace(/ /g, '').includes(a.replace(/ /g, '')) || a.replace(/ /g, '').includes(b.replace(/ /g, '')))) return true;
-  const words = a.split(' ').filter((w) => w.length >= 3);
-  if (!words.length) return false;
-  const theirsWords = new Set(b.split(' '));
-  return words.filter((w) => theirsWords.has(w)).length / words.length >= 0.6;
+/**
+ * Name + address of a listing for the Admin link views (owner decision 30 Nov 2026: Google's name / address are never stored in the
+ * database, only shown live). Served from the Store Page lookup when that is in memory, else ONE cheap details call (id, name, address).
+ * Kept in memory for 30 minutes (a miss for 5). Never throws.
+ * @returns {Promise<{ name: string|null, address: string|null }|null>}
+ */
+const summaryCache = new Map();
+const SUMMARY_TTL_MS = 30 * 60 * 1000;
+const SUMMARY_FAIL_TTL_MS = 5 * 60 * 1000;
+export async function placeSummary(placeId) {
+  if (!placeId || !googlePlacesEnabled()) return null;
+  const store = storeCache.get(`${placeId}|nl`) ?? storeCache.get(`${placeId}|en`);
+  if (store?.value && Date.now() - store.at < STORE_TTL_MS) return { name: store.value.name, address: store.value.address };
+  const hit = summaryCache.get(placeId);
+  if (hit && Date.now() - hit.at < (hit.value ? SUMMARY_TTL_MS : SUMMARY_FAIL_TTL_MS)) return hit.value;
+  let value = null;
+  try {
+    const data = await call(`/places/${encodeURIComponent(placeId)}`, { fieldMask: 'id,displayName,formattedAddress', query: '?languageCode=nl', timeoutMs: STORE_TIMEOUT_MS });
+    value = { name: data.displayName?.text ?? null, address: data.formattedAddress ?? null };
+  } catch (e) {
+    console.error('[googlePlaces] place summary failed:', e.message);
+  }
+  summaryCache.set(placeId, { at: Date.now(), value });
+  return value;
 }
 
-const metersBetween = (a, b) => {
-  const R = 6371000; const rad = (x) => (x * Math.PI) / 180;
-  const dLat = rad(b.lat - a.lat); const dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-};
-const MATCH_RADIUS_M = 250;
+// Matching rules live in lib/googlePlaceMatch.js (client answer 4, 30 Nov 2026): name AND address / distance, otherwise no link.
+export { namesMatch, scoreGoogleMatch } from './googlePlaceMatch.js';
 
-/**
- * A location without an Admin-linked listing: ONE Text Search (IDs only, Google's free SKU) by name + address near its coordinates.
- * The result is accepted only when Google's name matches ours AND it lies within 250 m of the saved coordinates (or, without
- * coordinates, its address contains our postcode). Kept in memory for a day, a miss too; nothing is written to the database
- * (a permanent link stays an Admin action).
- * @returns {Promise<string|null>} the Place ID, or null
- */
-const resolveCache = new Map();
-const RESOLVE_TTL_MS = 24 * 60 * 60 * 1000;
 export const autoLinkEnabled = () => googlePlacesEnabled() && !/^(0|off|false|no)$/i.test(process.env.GOOGLE_PLACES_AUTO_LINK ?? '');
 
-export async function resolvePlaceForLocation({ id, name, address, city, lat, lng, postcode, language = 'nl' } = {}) {
-  if (!id || !name || !autoLinkEnabled()) return null;
-  const hit = resolveCache.get(id);
+/**
+ * Candidate listings for a location without a link: ONE Text Search (IDs only, Google's free SKU) by name + address near its coordinates.
+ * Up to 3 Place IDs, best first. Kept in memory for a day (a miss too). Needs coordinates or a postcode; never throws.
+ * @returns {Promise<string[]>}
+ */
+const searchCache = new Map();
+const RESOLVE_TTL_MS = 24 * 60 * 60 * 1000;
+export async function searchPlaceCandidates({ id, name, address, city, lat, lng, postcode } = {}) {
+  if (!id || !name || !autoLinkEnabled()) return [];
+  const hit = searchCache.get(id);
   if (hit && Date.now() - hit.at < RESOLVE_TTL_MS) return hit.value;
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
   const pc = String(postcode ?? (String(address ?? '').match(/\b\d{4}\s?[A-Z]{2}\b/i)?.[0] ?? '')).replace(/\s/g, '').toUpperCase();
-  let value = null;
-  try {
-    if (hasCoords || pc) {
+  let value = [];
+  if (hasCoords || pc) {
+    try {
       const data = await call('/places:searchText', {
         method: 'POST',
         fieldMask: 'places.id',
@@ -211,27 +230,36 @@ export async function resolvePlaceForLocation({ id, name, address, city, lat, ln
         body: {
           textQuery: [name, address, city].filter(Boolean).join(', '),
           regionCode: 'nl',
-          pageSize: 1,
+          pageSize: 3,
           ...(hasCoords ? { locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: 500 } } } : {}),
         },
       });
-      const candidate = data.places?.[0]?.id ?? null;
-      if (candidate) {
-        const details = await placeStorePage(candidate, { language }); // the same call the page makes next, so it is served from memory
-        const near = hasCoords && details?.location ? metersBetween({ lat, lng }, details.location) <= MATCH_RADIUS_M : false;
-        const samePostcode = !hasCoords && pc && String(details?.address ?? '').replace(/\s/g, '').toUpperCase().includes(pc);
-        if (details && namesMatch(name, details.name) && (near || samePostcode)) value = candidate;
-      }
+      value = (data.places ?? []).map((p) => p.id).filter(Boolean).slice(0, 3);
+    } catch (e) {
+      console.error('[googlePlaces] place search failed:', e.message);
     }
-  } catch (e) {
-    console.error('[googlePlaces] place resolve failed:', e.message);
   }
-  resolveCache.set(id, { at: Date.now(), value });
+  searchCache.set(id, { at: Date.now(), value });
   return value;
 }
 
+/**
+ * Memory-only automatic match (used while migration 253 is not applied; with it, services/googlePlaceLinks.service.js persists links).
+ * The first candidate that is not excluded and passes scoreGoogleMatch as a 'match' wins; uncertain = no link.
+ * @returns {Promise<string|null>} the Place ID, or null
+ */
+export async function resolvePlaceForLocation({ id, name, address, city, lat, lng, postcode, language = 'nl', exclude = [] } = {}) {
+  const blocked = new Set(exclude);
+  const candidates = (await searchPlaceCandidates({ id, name, address, city, lat, lng, postcode })).filter((c) => !blocked.has(c)).slice(0, 2);
+  for (const candidate of candidates) {
+    const details = await placeStorePage(candidate, { language }); // the same call the page makes next, so it is served from memory
+    if (scoreGoogleMatch({ name, address, postcode, lat, lng }, details).decision === 'match') return candidate;
+  }
+  return null;
+}
+
 /** Test hook. */
-export function _clearRatingCache() { ratingCache.clear(); profileCache.clear(); storeCache.clear(); resolveCache.clear(); }
+export function _clearRatingCache() { ratingCache.clear(); profileCache.clear(); storeCache.clear(); searchCache.clear(); summaryCache.clear(); }
 
 /**
  * Google reverse geocoding (Geocoding API, server key): the address at a point, as "Street 12, 1234 AB City" (", Nederland" removed).

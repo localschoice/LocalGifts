@@ -16,18 +16,22 @@ import { LIVE_AREA_SLUG } from "../constants/areas";
 // Areas from the public expansion roadmap (see Community.js) that aren't live
 // yet — shown in the picker for visibility but not selectable until LC
 // actually launches there.
+// 30 Nov 2026 (nationwide regions, shared `areas` table, migration 252): the 14 regions now all exist in GET /api/areas, so this list
+// only fills in while the API is unreachable or not yet migrated; names match the migrated rows so nothing shows twice.
 const FUTURE_AREAS = [
-  "Rotterdam Area",
-  "The Hague & Coast",
-  "Leiden & Dunes",
-  "Groningen Area",
-  "Maastricht Hills",
-  "Brabant Area",
-  "Eindhoven Area",
-  "Twente Area",
-  "Amsterdam Area",
-  "Utrecht Area",
-  "Alkmaar & North Coast",
+  "Regio Alkmaar",
+  "Regio Amsterdam",
+  "Regio Arnhem",
+  "Regio Breda",
+  "Regio Den Haag",
+  "Regio Eindhoven",
+  "Regio Groningen",
+  "Regio Leiden",
+  "Regio Maastricht",
+  "Regio Nijmegen",
+  "Regio Rotterdam",
+  "Regio Utrecht",
+  "Regio Zwolle",
 ].map((name, i) => ({ id: `future-${i}`, name, comingSoon: true }));
 
 const LocationContext = createContext(null);
@@ -40,7 +44,9 @@ export const LocationProvider = ({ children }) => {
       apiAreas.map((a) => ({
         id: a.id,
         name: a.name,
-        comingSoon: a.slug !== LIVE_AREA_SLUG,
+        // Migration 252: Admin switches a region on (areas.is_active). Before it, every area was is_active = true and only the
+        // live slug counted, so the slug rule stays the fallback for rows without the new name_nl column.
+        comingSoon: a.name_nl != null ? a.is_active !== true : a.slug !== LIVE_AREA_SLUG,
         cities: (a.cities ?? [])
           .filter((c) => c.is_active !== false)
           .map((c) => ({ id: c.id, name: c.name, coordinates: c.coordinates ?? null })),

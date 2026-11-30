@@ -9,6 +9,7 @@
  */
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { computeHolidaySpan, daysBetween } from '../lib/holidayRules.js';
+import { findMissingAnnualDates } from '../lib/calendarDateGaps.js';
 import { todayInTimeZone, personalOccurrencesInRange, nextPersonalOccurrence } from '../lib/calendarDates.js';
 import { deriveDeliveryStatus, DELIVERY_STATUS } from './lg.deliveryStatus.js';
 import { GIVE_RELATIONSHIP_KEYS } from '../constants/give.js';
@@ -691,4 +692,12 @@ export async function adminRemoveHoliday(id) {
     .maybeSingle();
   if (error) throw error;
   return !!data;
+}
+
+/**
+ * Client LG.pdf point 4 (30 Nov 2026): catalogue occasions whose date Admin enters per year (lunar / announced) and that have no date yet for
+ * the current year or - from 1 September - next year (lib/calendarDateGaps.js). Rule-based dates are never listed.
+ */
+export async function adminAnnualDateGaps({ now = new Date() } = {}) {
+  return findMissingAnnualDates(await adminListHolidays(), { now });
 }

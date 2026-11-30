@@ -166,7 +166,7 @@ test('G02: a failed send gives the claim back and the next sweep sends it', asyn
 // ── review ───────────────────────────────────────────────────────────────────
 
 const redeemOffer = (over) => { const g = seedInstance({ type: 'offer', is_gift: true, recipient_email: 'recipient@stub.invalid', recipient_name: 'Sophie', ...over }); return { g, run: () => redeemGiftInstance({ gift_id_public: g.gift_code, locationId: IDS.location, device: 'test' }) }; };
-const ageReviews = (days = 2) => db.rows('gift_reviews').forEach((r) => { r.created_at = ago(days); });
+const ageReviews = (days = 2) => db.rows('gift_reviews').forEach((r) => { r.created_at = ago(days); if (r.invite_due_at) r.invite_due_at = ago(days); });
 
 test('F01: nothing at purchase or at the redemption itself; sent after the delay, to the holder, once', async () => {
   paidOrder();
@@ -192,19 +192,43 @@ test('F01: nothing at purchase or at the redemption itself; sent after the delay
   assert.equal(sent[0].args.locationName, 'Bistro Noor');
 });
 
-test('F01: no invite for a partial use; a submitted review stops it', async () => {
+test('F01 (client answer 5): an invite after the 1st partial use, none after the 2nd, again after the 3rd; a submitted review stops it', async () => {
   const g = seedInstance({ is_gift: true, recipient_email: 'r@stub.invalid' });
-  await redeemGiftInstance({ gift_id_public: g.gift_code, amount_cents: 1000, locationId: IDS.location, device: 'test' });
-  await tick();
-  assert.equal(db.rows('gift_reviews').length, 0);
-
-  const { run } = redeemOffer();
-  await run();
-  await tick();
+  const use = async () => { await redeemGiftInstance({ gift_id_public: g.gift_code, amount_cents: 1000, locationId: IDS.location, device: 'test' }); await tick(); };
+  await use();
+  assert.equal(db.rows('gift_reviews').length, 1, 'the 1st partial use queues the invitation');
   ageReviews();
+  assert.equal((await sendReviewInvites()).sent, 1);
+
+  await use();
+  ageReviews();
+  assert.equal((await sendReviewInvites()).sent, 0, 'no invitation after the 2nd use');
+
+  await use();
+  assert.equal(db.rows('gift_reviews').length, 1, 'still one review row per Gift');
+  assert.equal(db.rows('gift_reviews')[0].invite_sent_at, null, 'the 3rd use re-arms it');
+  ageReviews();
+  assert.equal((await sendReviewInvites()).sent, 1);
+  assert.equal(sentAs('sendLgReviewInviteEmail').length, 2);
+
+  await use();
+  await use(); // the 5th
   db.rows('gift_reviews')[0].submitted_at = ago(0);
-  await sendReviewInvites();
-  assert.equal(sentAs('sendLgReviewInviteEmail').length, 0);
+  ageReviews();
+  assert.equal((await sendReviewInvites()).sent, 0, 'a submitted review stops it');
+});
+
+test('F01: once the holder reviewed this business, a Gift of theirs there gets no invitation', async () => {
+  const first = redeemOffer();
+  await first.run();
+  await tick();
+  db.rows('gift_reviews')[0].submitted_at = ago(0);
+  const second = redeemOffer();
+  await second.run();
+  await tick();
+  assert.equal(db.rows('gift_reviews').length, 2);
+  ageReviews();
+  assert.equal((await sendReviewInvites()).sent, 0);
 });
 
 test('F01: a failed send gives the claim back and the next sweep sends it', async () => {

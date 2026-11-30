@@ -36,9 +36,9 @@ export async function getEarlyAccessUnsubscribe(req, res) {
 
 export async function postLocalTip(req, res) {
   try {
-    const { business_name, city, category, reason, website_or_social, email, locale, website } = req.body ?? {};
+    const { business_name, city, category, reason, website_or_social, email, locale, website, google_place_id, address } = req.body ?? {};
     if (typeof website === 'string' && website.trim() !== '') return res.status(200).json({ status: 'success' });
-    const result = await addLocalTip({ businessName: business_name, city, category, reason, website: website_or_social, email, locale });
+    const result = await addLocalTip({ businessName: business_name, city, category, reason, website: website_or_social, email, locale, googlePlaceId: google_place_id, address });
     if (!result.ok) return res.status(400).json({ status: 'error', errors: result.errors });
     return res.status(201).json({ status: 'success' });
   } catch (err) { return fail(res, err, 'postLocalTip'); }

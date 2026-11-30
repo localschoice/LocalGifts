@@ -73,7 +73,15 @@ export async function unsubscribeEarlyAccess(token) {
   return data ? { ok: true, locale: data.locale } : { ok: false };
 }
 
-export async function addLocalTip({ businessName, city, category, reason, website, email, locale }) {
+const PLACE_ID_RE = /^[A-Za-z0-9_-]{10,300}$/;
+// Postgres "undefined column" / PostgREST "column not in schema cache": migration 250 (Google place + address) not applied yet.
+const isMissingColumn = (err) => err?.code === '42703' || err?.code === 'PGRST204';
+
+/**
+ * A "Suggest a Local Favourite" tip. Typed by hand, or picked from the Google search (30 Nov 2026 redesign): a Google pick also
+ * sends its Place ID and address, kept for the admin team (migration 250; without it the tip is stored without them).
+ */
+export async function addLocalTip({ businessName, city, category, reason, website, email, locale, googlePlaceId, address }) {
   const errors = {};
   const name = clean(businessName, 200);
   const cityClean = clean(city, 120);
@@ -92,11 +100,15 @@ export async function addLocalTip({ businessName, city, category, reason, websit
       .update({ submissions_count: existing.submissions_count + 1, updated_at: new Date().toISOString() }).eq('id', existing.id);
     return { ok: true, duplicate: true };
   }
-  const { error } = await supabaseAdmin.from('lg_local_tips').insert({
+  const row = {
     business_name: name, city: cityClean, dedupe_key: key,
     category: clean(category, 80) || null, reason: clean(reason, 1000) || null,
     website_or_social: clean(website, 300) || null, tipper_email: mail || null, locale: localeOf(locale),
-  });
+  };
+  const placeId = typeof googlePlaceId === 'string' && PLACE_ID_RE.test(googlePlaceId) ? googlePlaceId : null;
+  const google = placeId ? { google_place_id: placeId, address: clean(address, 300) || null } : null;
+  let { error } = await supabaseAdmin.from('lg_local_tips').insert(google ? { ...row, ...google } : row);
+  if (error && google && isMissingColumn(error)) ({ error } = await supabaseAdmin.from('lg_local_tips').insert(row));
   if (error?.code === '23505') return { ok: true, duplicate: true };
   if (error) throw error;
   return { ok: true, duplicate: false };
@@ -130,8 +142,9 @@ export async function exportEarlyAccessCsv() {
 }
 
 export async function listLocalTips() {
+  // '*' so the Google place + address (migration 250) show up once applied, and nothing breaks before.
   const { data, error } = await supabaseAdmin.from('lg_local_tips')
-    .select('id, business_name, city, category, reason, website_or_social, tipper_email, locale, submissions_count, status, created_at')
+    .select('*')
     .order('created_at', { ascending: false }).limit(1000);
   if (error) throw error;
   return data ?? [];

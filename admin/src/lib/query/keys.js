@@ -212,6 +212,13 @@ export const keys = {
   giftCalendarHolidays: {
     all:  () => ["giftCalendarHolidays"],
     list: () => ["giftCalendarHolidays", "list"],
+    dateGaps: () => ["giftCalendarHolidays", "date-gaps"],
+  },
+
+  // Client answer 4 (30 Nov 2026) — Google listing links queue (BACKEND routes/admin.js /google-links)
+  googleLinks: {
+    all:  () => ["googleLinks"],
+    list: (status) => ["googleLinks", "list", status],
   },
 
   // Give Admin (track 02) — Business Detail (BACKEND routes/admin.js /give/business/:id)

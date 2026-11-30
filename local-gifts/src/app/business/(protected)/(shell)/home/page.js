@@ -4,7 +4,7 @@
  * Business Home, Task 2 (Business Dashboard V2, 18 Nov 2026). Operational order:
  *   1. "Nu te doen": genuine pending actions from existing data, deadlines first (Home Delivery requests with their 15-minute deadline,
  *      upcoming confirmed deliveries, Gifts / changes LocalGifts sent back, Gift emails that failed, drafts to finish). Calm empty state.
- *   2. Shortcuts to existing pages (no Scan: it is the center tab).
+ *   2. Shortcuts to existing pages, four tiles (no Scan or Sales: both are tabs; client 30 Nov 2026: four tiles by default).
  *   3. Existing KPIs (GET .../lg/dashboard, the same canonical financial figures as Sales) and the latest sales.
  * Nothing here is new business logic: every number and task is read from an existing endpoint. A section whose endpoint the account may
  * not use (e.g. a Staff member without Gifts access, or an inactive subscription) is simply left out.
@@ -12,7 +12,7 @@
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ChevronRight, Plus, BarChart3, UtensilsCrossed, Clock, Megaphone, Store } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Plus, UtensilsCrossed, Clock, Store } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCardSkeleton, ListRowsSkeleton } from '@/components/shared/Skeletons';
 import { useCurrentLocation } from '@/hooks/useLocations';
@@ -54,14 +54,14 @@ export default function BusinessHomePage() {
   const loadingTasks = !locationId || (requestsQ.isLoading && giftsQ.isLoading);
   const tasks = buildHomeTasks({ requests: requestsQ.data?.requests ?? [], gifts: giftsQ.data?.gifts ?? [], dashboard: dashQ.data ?? null }, t, locale);
   const dash = dashQ.data;
+  // Client 30 Nov 2026 (LG.pdf point 3): one consistent layout of four tiles, like the Overview below. Sales is left out because it is a
+  // tab in the bottom navigation (the same rule that removed Scan, 18 Nov brief); Promote stays one tap away in More.
   const shortcuts = [
     { href: '/business/gifts/create/details', icon: Plus, label: t('v2.home.short.newGift', 'New Gift') },
-    { href: '/business/sales', icon: BarChart3, label: t('v2.home.short.sales', 'Sales') },
+    // Business Center refinement (26 Nov 2026): opens More at the "Mijn Storepagina" card.
+    { href: '/business/more#store-page', icon: Store, label: t('bc.home.storePage', 'My Store Page') },
     { href: '/business/menu', icon: UtensilsCrossed, label: t('v2.home.short.menu', 'Menu & Prices') },
     { href: '/business/more/hours', icon: Clock, label: t('v2.home.short.hours', 'Opening hours') },
-    { href: '/business/more/promote', icon: Megaphone, label: t('v2.home.short.promote', 'Promote') },
-    // Business Center refinement (26 Nov 2026): sixth slot, opens More at the "Mijn Storepagina" card.
-    { href: '/business/more#store-page', icon: Store, label: t('bc.home.storePage', 'My Store Page') },
   ];
 
   return (
@@ -105,7 +105,7 @@ export default function BusinessHomePage() {
 
         <motion.section variants={fadeUp} aria-labelledby="home-shortcuts" className="space-y-2" data-testid="home-shortcuts">
           <h2 id="home-shortcuts" className="text-sm font-bold text-navy">{t('v2.home.shortcuts', 'Shortcuts')}</h2>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2" data-testid="home-shortcut-grid">
             {shortcuts.map(({ href, icon: Icon, label }) => (
               <Link key={href} href={href} className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card p-2 text-center shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="home-shortcut">
                 <Icon className="size-5 text-primary" aria-hidden="true" />
@@ -119,21 +119,21 @@ export default function BusinessHomePage() {
           <motion.section variants={fadeUp} aria-labelledby="home-overview" className="space-y-2" data-testid="home-kpis">
             <h2 id="home-overview" className="text-sm font-bold text-navy">{t('v2.home.overview', 'Overview')}</h2>
             {dashQ.isLoading ? (
-              <div className="grid grid-cols-2 gap-2"><StatCardSkeleton /><StatCardSkeleton /></div>
+              <div className="grid grid-cols-2 gap-2"><StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton /></div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2" data-testid="home-kpi-grid">
                   {[
                     ['received', dash.payments_received_cents],
                     ['redeemed', dash.value_redeemed_cents],
                     ['payable', dash.payable_cents],
                   ].map(([k, v]) => (
-                    <div key={k} className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+                    <div key={k} className="rounded-2xl border border-border bg-card p-3 shadow-sm" data-testid="home-kpi">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t(`v2.home.kpi.${k}`, k)}</p>
                       <p className="mt-1 text-lg font-bold text-navy">{euro(v, locale)}</p>
                     </div>
                   ))}
-                  <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+                  <div className="rounded-2xl border border-border bg-card p-3 shadow-sm" data-testid="home-kpi">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('v2.home.kpi.activeGifts', 'Active Gifts')}</p>
                     <p className="mt-1 text-lg font-bold text-navy">{dash.active_gifts_count ?? 0}</p>
                   </div>

@@ -22,6 +22,11 @@
  * existing selector) and the menu button (right-side panel, ConsumerMenu.jsx). The NL | EN switch moved into the menu; the search /
  * favourites shortcuts left the header (Discover keeps its own search field, Favourites is in Profile). Every control is a 44 x 44 px target.
  *
+ * 30 Nov 2026 (client brief "Header refinement"): logo left, then a subtle vertical line and the location selector right next to it (a
+ * compact light-grey rounded pill: red pin, the dynamic place label from lib/headerLocation.js, a dropdown chevron); on the right only the
+ * Gift Calendar, directly left of the menu button. The Light/Dark switch moved into the menu (ConsumerMenu.jsx). Below 390 px the logo is
+ * 26% (< 340 px) / 28% of the width instead of 30%, so a long place name ("'s-Hertogenbosch") stays readable down to 320 px.
+ *
  * Desktop (`lg`+): a wide screen shouldn't get a phone tab bar stretched
  * across it, so the same tabs the BottomNav shows move into this header as
  * inline links (BottomNav is `lg:hidden`), and the header is always shown.
@@ -29,14 +34,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { MapPin, CalendarHeart } from 'lucide-react';
+import { MapPin, CalendarHeart, ChevronDown } from 'lucide-react';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useEnsureDefaultReferenceLocation } from '@/hooks/useDiscover';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { headerLocationLabel } from '@/lib/headerLocation';
 import { BrandLogo } from '@/components/shared/BrandLogo';
-import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { LOGGED_IN_TABS, LOGGED_OUT_TABS } from './BottomNav';
 import { ConsumerMenu, MENU_CLOSE_MS } from './ConsumerMenu';
 
@@ -105,11 +109,30 @@ export function TopNav() {
   return (
     <header
       data-testid="consumer-header"
-      className={`sticky top-0 z-20 h-14 items-center justify-between gap-1 bg-background px-2 [--lg-logo-w:min(30vw,117px)] min-[360px]:px-3 sm:gap-3 sm:px-4 lg:flex lg:h-16 lg:gap-6 lg:border-b lg:border-border lg:px-8 lg:[--lg-logo-w:140px] ${hideOnPhone ? 'hidden' : 'flex'}`}
+      className={`sticky top-0 z-20 h-14 items-center justify-between gap-0.5 bg-background px-1.5 [--lg-logo-w:min(26vw,117px)] min-[340px]:gap-1 min-[340px]:px-2 min-[340px]:[--lg-logo-w:min(28vw,117px)] min-[360px]:px-3 min-[390px]:[--lg-logo-w:min(30vw,117px)] sm:gap-3 sm:px-4 lg:flex lg:h-16 lg:gap-6 lg:border-b lg:border-border lg:px-8 lg:[--lg-logo-w:140px] ${hideOnPhone ? 'hidden' : 'flex'}`}
     >
-      <Link href="/home" className="flex min-h-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
-        <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
-      </Link>
+      <div className="flex min-w-0 items-center" data-testid="nav-brand-location">
+        <Link href="/home" className="flex min-h-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
+          <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
+        </Link>
+        <span className="mx-1 h-6 w-px shrink-0 bg-border min-[390px]:mx-2 lg:mx-3" aria-hidden="true" data-testid="nav-location-divider" />
+        <Link
+          href="/discover/location"
+          aria-label={locAria}
+          title={loc.full || undefined}
+          data-testid="nav-location-pill"
+          className="group flex h-11 min-w-11 max-w-[200px] shrink items-center rounded-full focus-visible:outline-none lg:max-w-[240px]"
+        >
+          <span className="flex h-8 w-full min-w-0 items-center rounded-full border border-border bg-muted pl-1.5 pr-1.5 transition-[border-color,opacity] group-hover:border-foreground/25 group-active:opacity-70 group-focus-visible:ring-2 group-focus-visible:ring-primary min-[375px]:pl-2.5 min-[375px]:pr-2" data-testid="nav-location-chip">
+            <MapPin className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} aria-hidden="true" />
+            <span className="flex min-w-0 flex-1 items-baseline pl-[3px] text-xs font-medium leading-none text-foreground" aria-hidden="true">
+              <span ref={placeRef} className="min-w-0 truncate" data-testid="nav-location-label">{loc.name}</span>
+              {loc.extra && <span className="shrink-0 pl-1" data-testid="nav-location-extra">{loc.extra}</span>}
+            </span>
+            <ChevronDown className="ml-0.5 size-3 shrink-0 text-muted-foreground" strokeWidth={2.25} aria-hidden="true" data-testid="nav-location-chevron" />
+          </span>
+        </Link>
+      </div>
 
       {/* Desktop nav — same destinations as the phone BottomNav */}
       <nav aria-label="Primary" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
@@ -130,7 +153,7 @@ export function TopNav() {
         })}
       </nav>
 
-      <div className="flex min-w-0 items-center justify-end gap-0 min-[375px]:gap-0.5 sm:gap-2" data-testid="nav-controls">
+      <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-1" data-testid="nav-controls">
         <Link
           href={session ? '/calendar' : '/sign-in?next=/calendar&from=calendar'}
           aria-label={t('profile.nav.calendar', 'Gift Calendar')}
@@ -139,20 +162,6 @@ export function TopNav() {
           className={`${ICON_BTN} text-primary`}
         >
           <CalendarHeart className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
-        </Link>
-        <ThemeToggle />
-        <Link
-          href="/discover/location"
-          aria-label={locAria}
-          title={loc.full || undefined}
-          data-testid="nav-location-pill"
-          className="flex h-11 min-w-11 max-w-[92px] shrink flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-[background-color,opacity] hover:bg-muted active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[375px]:max-w-[96px] sm:max-w-[150px]"
-        >
-          <MapPin className="size-[18px] shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
-          <span className="flex w-full min-w-0 items-baseline justify-center text-[11px] font-medium leading-none text-muted-foreground" aria-hidden="true">
-            <span ref={placeRef} className="min-w-0 truncate" data-testid="nav-location-label">{loc.name}</span>
-            {loc.extra && <span className="shrink-0 pl-1" data-testid="nav-location-extra">{loc.extra}</span>}
-          </span>
         </Link>
         <button
           ref={menuBtnRef}

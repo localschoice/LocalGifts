@@ -21,9 +21,10 @@ import { Pencil, RefreshCw, Check, X, Play, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { EMOJI_OPTIONS, SKIN_TONES, DEFAULT_EMOJI, emojiValue, frontOf, sameFront, supportingOf, OCCASION_SET } from '@/lib/reveal/cardCopy';
+import { PostcardFrame, PostcardHeading, PostageStamp, PostageStampSpace } from '@/components/reveal/Postcard';
+import { VideoPlayerModal } from '@/components/reveal/VideoPlayerModal';
 
 const fill = (s, vars) => Object.entries(vars).reduce((acc, [k, v]) => acc.replace(`{${k}}`, v), s);
-const CARD = 'relative rounded-[6px] border-[5px] border-double border-[#e2d5bf] bg-[#fffdf8] px-5 py-5 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.22)]';
 const EDIT_INPUT = 'w-full rounded-md border border-dashed border-primary/50 bg-white/80 px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 function ConsentDialog({ t, onReplace, onKeep }) {
@@ -93,9 +94,9 @@ function FrontText({ front, sender = null, t = null, size = 'md', onEditPart = n
       {front.kicker && <p {...tp('kicker', cn('font-bold uppercase text-primary', big ? 'text-[12px] tracking-[0.32em]' : 'text-[11px] tracking-[0.2em]'))} data-testid="card-front-kicker">{front.kicker}</p>}
       <p className={cn('font-extrabold tracking-tight', big ? 'mt-1.5 text-[26px] leading-[1.12]' : 'mt-2 text-[24px] leading-[1.15]')} data-testid="card-front-headline">
         <span {...tp('line1', 'block text-navy')} data-testid="card-front-line1">{front.headline?.[0]}</span>
-        {front.headline?.[1] && <span {...tp('line2', 'block text-primary')} data-testid="card-front-line2">{front.headline[1]}</span>}
+        {front.headline?.[1] && <span {...tp('line2', 'block italic text-primary')} data-testid="card-front-line2">{front.headline[1]}</span>}
       </p>
-      {supporting && <p {...tp('closing', cn('text-navy/75', big ? 'mt-2 text-[15px] leading-snug' : 'mt-2 text-[15px] leading-snug'))} data-testid="card-front-closing">{supporting}</p>}
+      {supporting && <p {...tp('closing', cn('lgr-hand text-navy/85', big ? 'mt-2.5 text-[17px] leading-snug' : 'mt-2.5 text-[17px] leading-snug'))} data-testid="card-front-closing">{supporting}</p>}
       {sender && t && <p {...tp('front-sender', cn('italic text-muted-foreground', big ? 'mt-3 text-sm' : 'mt-3 text-sm'))} data-testid="card-front-from">{fill(t('giftflow.from', 'From {name}'), { name: sender })}</p>}
     </div>
   );
@@ -121,7 +122,7 @@ function EmojiButton({ value, onChange, t }) {
   };
   const toneOpt = EMOJI_OPTIONS.find((o) => o.key === tonesFor);
   return (
-    <div className="absolute bottom-2 right-2">
+    <div className="absolute bottom-2 right-5 z-[2]">
       <button
         type="button"
         onClick={() => { setOpen((v) => !v); setTonesFor(null); }}
@@ -188,9 +189,11 @@ function EmojiButton({ value, onChange, t }) {
  * @param props.onNext            Kaart -> 3/3
  * @param props.onSkip            "Doorgaan zonder persoonlijke kaart"
  */
-export function CardEditor({ form, update, state, locale, t, tab, setTab, editing, setEditing, senderFallback, videoSlot, onPreview, onNext, onSkip, nextLoading, openingTop = null }) {
+export function CardEditor({ form, update, state, locale, t, tab, setTab, editing, setEditing, senderFallback, videoSlot, onPreview, onNext, onSkip, nextLoading, openingTop = null, openingBelow = null }) {
   'use no memo'; // the editing snapshot (draft) is null outside editing; compiler-memoized dependency reads would dereference it
   const [draft, setDraft] = useState(null);
+  const [playing, setPlaying] = useState(null); // the video stamp on the postcard plays the uploaded video
+  const videoUrl = form.videoMessageUrl || null;
   const [sheet, setSheet] = useState(null); // 'front' | 'back'
   const [consent, setConsent] = useState(null); // () => void, applied on "Vervangen"
   const front = state.front ?? { kicker: '', headline: ['', ''], accent: '', closing: '' };
@@ -311,24 +314,25 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
   const tapCls = 'cursor-text rounded-sm hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
   const backView = () => (
     <>
-      <p {...backTap('label')} className={cn('text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground', tapCls)} data-testid="card-back-label">{label}</p>
+      {videoUrl && <PostageStampSpace />}
+      <PostcardHeading {...backTap('label')} labelClassName={tapCls} data-testid="card-back-label">{label}</PostcardHeading>
       {typed.trim() ? (
-        <p {...backTap('message')} className={cn('lgr-hand mt-2.5 whitespace-pre-line break-words text-[17px] leading-snug text-[#22262c]', tapCls)} data-testid="card-back-message" data-source="typed">{typed}</p>
+        <p {...backTap('message')} className={cn('lgr-hand mt-3 whitespace-pre-line break-words text-[19px] leading-snug text-[#1f2b4d]', tapCls)} data-testid="card-back-message" data-source="typed">{typed}</p>
       ) : state.suggestion ? (
-        <div {...backTap('message')} className={cn('mt-2.5', tapCls)}>
+        <div {...backTap('message')} className={cn('mt-3', tapCls)}>
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('giftflow.suggestion_badge', 'Suggestion')}</span>
-          <p className="lgr-hand whitespace-pre-line break-words text-[17px] leading-snug text-[#22262c]/50" data-testid="card-back-message" data-source="suggestion">{state.suggestion}</p>
+          <p className="lgr-hand whitespace-pre-line break-words text-[19px] leading-snug text-[#1f2b4d]/50" data-testid="card-back-message" data-source="suggestion">{state.suggestion}</p>
         </div>
       ) : (
-        <p {...backTap('message')} className={cn('lgr-hand mt-2.5 text-[17px] leading-snug text-[#22262c]/45', tapCls)} data-testid="card-back-message" data-source="empty">{t('checkout.personalise.message_placeholder', 'Write a message to make your gift extra special…')}</p>
+        <p {...backTap('message')} className={cn('lgr-hand mt-3 text-[19px] leading-snug text-[#1f2b4d]/45', tapCls)} data-testid="card-back-message" data-source="empty">{t('checkout.personalise.message_placeholder', 'Write a message to make your gift extra special…')}</p>
       )}
-      <div className="mt-4 flex items-center gap-3 pr-12 text-sm">
+      {/* 30 Nov 2026: the sender signs by hand under the message; the name on the card stays as a small address line */}
+      <p {...backTap('sender')} className={cn('lgr-hand clear-right mt-3 text-[19px] leading-snug', sender ? 'text-[#1f2b4d]' : 'text-[#1f2b4d]/45', tapCls)} data-testid="card-back-sender">{sender ? fill(t('giftflow.from', 'From {name}'), { name: sender }) : t('pf.card.add_sender', 'Add your name')}</p>
+      <p className="mt-2 pr-12 text-[12px]">
         <span {...backTap('name')} className={cn('text-muted-foreground', tapCls)} data-testid="card-back-name">
           {cardName ? <>{t('pf.card.for', 'For')} <strong className="font-semibold text-navy">{cardName}</strong></> : t('giftflow.for_you', 'For you')}
         </span>
-        <span className="h-4 w-px bg-border" aria-hidden="true" />
-        <span {...backTap('sender')} className={cn('italic text-muted-foreground', tapCls)} data-testid="card-back-sender">{sender ? fill(t('giftflow.from', 'From {name}'), { name: sender }) : t('pf.card.add_sender', 'Add your name')}</span>
-      </div>
+      </p>
       <EmojiButton value={form.cardEmoji} onChange={(v) => update({ cardEmoji: v === DEFAULT_EMOJI ? null : v }, { immediate: true })} t={t} />
     </>
   );
@@ -337,6 +341,7 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
       {sheet === 'front' && <OtherTextSheet title={t('giftflow.other_title_front', 'Other text for the opening')} options={frontOptions} onPick={pickFront} onClose={() => setSheet(null)} t={t} emptyText={t('giftflow.no_alternatives', '')} />}
       {sheet === 'back' && <OtherTextSheet title={t('giftflow.other_title_back', 'Other suggested message')} options={backOptions} onPick={pickBack} onClose={() => setSheet(null)} t={t} emptyText={t('giftflow.no_alternatives', '')} />}
       {consent && <ConsentDialog t={t} onKeep={() => setConsent(null)} onReplace={() => { const apply = consent; setConsent(null); apply(); }} />}
+      {playing && <VideoPlayerModal videoUrl={playing} senderName={t('checkout.personalise.video_modal_title', 'Video preview')} onClose={() => setPlaying(null)} />}
     </>
   );
 
@@ -354,7 +359,7 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
   );
   const skipLink = (
     <button type="button" onClick={onSkip} className="mx-auto block min-h-11 text-[14px] text-navy/70 underline underline-offset-2 hover:text-navy" data-testid="card-skip">
-      {t('pf.popup.skip_reveal', 'Skip Gift Reveal')}
+      {t('pf.co30.skip', 'Skip personalisation')}
     </button>
   );
 
@@ -394,28 +399,44 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
 
       {tab === 'opening' ? (
         <div className="space-y-2">
-          <h3 className="text-[17px] font-extrabold text-navy">{t('pf.editor.front_title', 'Front of the card')}</h3>
-          <div className={cn(CARD, 'border-l-[6px] border-l-primary')} data-testid="card-front">
-            {editing === 'front' && draft ? frontEditFields() : <FrontText front={front} sender={sender} t={t} onEditPart={(field) => startEdit('front', field)} />}
-          </div>
+          {/* 30 Nov 2026 (brief 02, 4.1): the card front sits straight under the occasions; the heading stays for screen readers */}
+          <h3 className="sr-only">{t('pf.editor.front_title', 'Front of the card')}</h3>
+          <PostcardFrame side="front" className="px-6 pb-6 pt-5" data-testid="card-front">
+            {editing !== 'front' && (
+              <button
+                type="button"
+                onClick={() => startEdit('front')}
+                aria-label={t('pf.co30.edit_card', 'Edit the card text')}
+                className="absolute right-2.5 top-2.5 z-[3] flex size-9 items-center justify-center rounded-full bg-white text-navy shadow-md hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                data-testid="card-front-pencil"
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+              </button>
+            )}
+            <div className="relative z-[1] pr-8">
+              {editing === 'front' && draft ? frontEditFields() : <FrontText front={front} sender={sender} t={t} onEditPart={(field) => startEdit('front', field)} />}
+            </div>
+          </PostcardFrame>
         </div>
       ) : (
         <div className="space-y-2">
           {/* Checkout V7: the Message tab is the card back only */}
           <h3 className="text-[17px] font-extrabold text-navy" data-testid="card-back-title">{t('pf.editor.back_title', 'Back of your card')}</h3>
-          <div className={cn(CARD, 'min-h-[220px] pb-12')} data-testid="card-back">
+          <PostcardFrame side="back" className="min-h-[220px] pb-12 pl-6 pr-7 pt-5" data-testid="card-back">
+            {videoUrl && editing !== 'back' && <PostageStamp url={videoUrl} label={t('pf.co30.play_video', 'Play your video message')} onPlay={setPlaying} testId="card-video-stamp" />}
             {editing === 'back' && draft ? backEditFields() : backView()}
-          </div>
+          </PostcardFrame>
         </div>
       )}
 
       {editing ? editActions : (
         <div className="space-y-3">
           {textActions}
+          {tab === 'opening' && openingBelow}
           {tab === 'card' && videoSlot}
           {tab === 'opening' ? (
             <Button className="h-14 w-full gap-2 rounded-2xl text-base font-bold shadow-md" onClick={() => { setTab('card'); window.scrollTo?.({ top: 0, behavior: 'smooth' }); }} data-testid="card-next">
-              {t('pf.editor.next', 'Next')} <ArrowRight className="size-5" aria-hidden="true" />
+              {t('pf.co30.to_message', 'Continue to message')} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
           ) : (
             <div className="flex gap-2.5">

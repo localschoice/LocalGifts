@@ -7,7 +7,7 @@
  * code-free preview voucher (lib/voucher/model fromGiftPreview, the same one the sender's preview uses). Nothing here can claim, manage or
  * redeem the Gift.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { RotateCcw, Lock } from 'lucide-react';
@@ -34,6 +34,16 @@ export function SharedRevealScreen() {
   const [sceneRun, setSceneRun] = useState(0);
   const [playKey, setPlayKey] = useState(0);
   const [videoUrl, setVideoUrl] = useState(null);
+  // 30 Nov 2026 (checkout brief 02): the Reveal recipient opened the link from their email (?via=email). Marks the Reveal as opened, once;
+  // the Gift itself is never touched. The buyer's own views (the share card, no ?via) never count.
+  const openedSent = useRef(false);
+  const ready = data?.status === 'ok';
+  useEffect(() => {
+    if (!ready || openedSent.current || typeof window === 'undefined') return;
+    if (new URLSearchParams(window.location.search).get('via') !== 'email') return;
+    openedSent.current = true;
+    lgCustomerApi.revealShareOpened(token).catch(() => {});
+  }, [ready, token]);
 
   if (isLoading) {
     return (

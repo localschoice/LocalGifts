@@ -6,8 +6,12 @@ import { part3 } from "./nl.part3";
 import { extra } from "./nl.extra";
 import { a4, a4Patterns } from "./nl.a4";
 import { nov25 } from "./nl.nov25";
+import { nov30 } from "./nl.nov30";
+import { nov30Links, nov30LinksPatterns } from "./nl.nov30.links";
+import { themes, themesPatterns } from "./nl.themes";
+import { regions, regionsPatterns } from "./nl.regions";
 
-export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25 };
+export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25, ...nov30, ...themes, ...nov30Links, ...regions };
 
 const MONTHS = { Jan: "jan", Feb: "feb", Mar: "mrt", Apr: "apr", May: "mei", Jun: "jun", Jul: "jul", Aug: "aug", Sep: "sep", Sept: "sep", Oct: "okt", Nov: "nov", Dec: "dec" };
 const mon = (m) => MONTHS[m] ?? m;
@@ -18,6 +22,9 @@ const nlDate = (d, m, y, t) => `${d} ${mon(m)} ${y}${t ?? ""}`;
 // [regex, replacement string or function]. Matched against a whole (trimmed) text node.
 export const NL_PATTERNS = [
   ...a4Patterns,
+  ...nov30LinksPatterns,
+  ...themesPatterns,
+  ...regionsPatterns,
   // dates shown by the admin pages, e.g. "14 Oct 2026, 02:51" / "14 Oct 2026, 02:51:09" / "28 Sept 2026"
   [/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (\d{4})(, \d{1,2}:\d{2}(?::\d{2})?)?$/, nlDate],
   [/^(€ ?[\d.,]+) · (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (\d{4})(, \d{1,2}:\d{2})?$/, (a, d, m, y, t) => `${a} · ${nlDate(d, m, y, t)}`],

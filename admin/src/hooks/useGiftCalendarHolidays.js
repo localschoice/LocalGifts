@@ -33,3 +33,12 @@ export function useRemoveGiftCalendarHoliday() {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.giftCalendarHolidays.all() }),
   });
 }
+
+/** LG.pdf point 4 (30 Nov 2026): occasions whose yearly date is missing. Lives under the holidays key, so saving a holiday refreshes it. */
+export function useCalendarDateGaps() {
+  return useQuery({
+    queryKey: keys.giftCalendarHolidays.dateGaps(),
+    queryFn: () => giftCalendarHolidaysService.dateGaps(),
+    staleTime: 5 * 60 * 1000,
+  });
+}

@@ -11,6 +11,7 @@
  * Old Give 2.0 params (goal, subgoal, wishes, vibe, interest, where, planning, gift_kind, cuisine) are accepted and ignored: Gifts are
  * classified only by Admin, so there is no second mapping to match them against.
  */
+import { regionSelectionFromQuery } from '../lib/regionFilter.js';
 import { buildMatchResult } from '../services/lg.give3.matchExplain.service.js';
 import { getGive3Taxonomy } from '../services/lg.give3.taxonomy.service.js';
 import {
@@ -93,6 +94,7 @@ export function parseGive3Query(q, taxonomy) {
       buyerJoining: q.buyer_joining === '1' || q.buyer_joining === 'true' ? true : null, // checked = true; anything else is UNKNOWN, never false
       budget: { minCents: min, maxCents: max }, radius_km: radiusKm, businessId: q.business_id ? String(q.business_id) : null,
       lat, lng, activeLocationId: q.active_location_id || null,
+      region: regionSelectionFromQuery(q), // 30 Nov 2026: area_ids / city_ids (lib/regionFilter.js)
     },
     broaden: q.broaden === '1' || q.broaden === 'true',
   };

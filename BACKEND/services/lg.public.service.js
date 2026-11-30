@@ -36,9 +36,11 @@
  */
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
+import { hasRegionSelection, inRegionSelection, placeOfLocation } from '../lib/regionFilter.js';
 import { getBusinessPreferences, getBusinessUsageOptions } from './business.preferences.service.js';
 import { publicLogoUrl } from './business.logo.service.js';
-import { placeStorePage, resolvePlaceForLocation } from '../lib/googlePlaces.js';
+import { placeStorePage } from '../lib/googlePlaces.js';
+import { resolveStorePagePlaceId } from './googlePlaceLinks.service.js';
 import { normalizeGoogleHours } from '../lib/googleHours.js';
 import { haversineKm } from './fulfilment.service.js';
 import { getPublicMenuFormats } from './lg.menu.service.js';
@@ -74,9 +76,9 @@ const GIFT_CARD_FIELDS = `
   quantity_sold,
   created_at,
   availability_state,
-  location:locations(id, slug, name, category, images, city:cities(name), coordinates, active, availability_state, partner_id, partner:partners(onboarding_status, active)),
+  location:locations(id, slug, name, category, images, city_id, city:cities(name, area_id), coordinates, active, availability_state, partner_id, partner:partners(onboarding_status, active)),
   category_label:category_labels(is_active)
-`;
+`; // city_id + city.area_id: the region / place selection (lib/regionFilter.js)
 
 const GIFT_DETAIL_FIELDS = `
   id,
@@ -441,6 +443,17 @@ export function applyRadiusFilter(rows, refPoint, radiusKm) {
   return rows.filter((r) => r.distance_m != null && r.distance_m <= radiusM);
 }
 
+/**
+ * Region / place selection (30 Nov 2026, lib/regionFilter.js): keeps rows whose location lies in the selected region(s) / place(s).
+ * With a selection the wide-area default cap does not apply (the selection is the area); an explicitly chosen radius still does.
+ * Without a selection this is exactly applyRadiusFilter.
+ */
+export function applyLocationSelection(rows, refPoint, radiusKm, region, locationOf) {
+  if (!hasRegionSelection(region)) return applyRadiusFilter(rows, refPoint, radiusKm);
+  const inside = rows.filter((r) => inRegionSelection(placeOfLocation(locationOf(r)), region));
+  return radiusKm != null ? applyRadiusFilter(inside, refPoint, radiusKm) : inside;
+}
+
 // ─── Search relevance tiering (§20.3) ───────────────────────────────────────
 
 function normalizeForSearch(s) {
@@ -610,13 +623,13 @@ function pickPlaceSortFn(sort) {
  * @param {number} [opts.limit=20]
  */
 export async function listPublishedGifts({
-  categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, sort = 'recommended', page = 1, limit = 20,
+  categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
 } = {}) {
   const rows = await fetchDiscoverableGiftRows({ categories, subcategories, giftType, occasions });
 
   const refPoint = resolveReferencePoint(lat, lng);
   let candidates = withDistance(rows, refPoint, (g) => g.location?.coordinates);
-  candidates = applyRadiusFilter(candidates, refPoint, radiusKm);
+  candidates = applyLocationSelection(candidates, refPoint, radiusKm, region, (g) => g.location);
 
   if (priceMin != null) candidates = candidates.filter((g) => g.price_cents >= priceMin);
   if (priceMax != null) candidates = candidates.filter((g) => g.price_cents <= priceMax);
@@ -696,7 +709,7 @@ export async function listDiscoverableGiftsByIds(giftIds, { lat, lng } = {}) {
  * which are LG's own.
  */
 export async function listPlaces({
-  categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, sort = 'recommended', page = 1, limit = 20,
+  categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
 } = {}) {
   const giftRows = await fetchDiscoverableGiftRows({ categories, subcategories, giftType, occasions });
   let eligibleGifts = giftRows;
@@ -718,7 +731,7 @@ export async function listPlaces({
 
   const refPoint = resolveReferencePoint(lat, lng);
   places = withDistance(places, refPoint, (p) => p.coordinates);
-  places = applyRadiusFilter(places, refPoint, radiusKm);
+  places = applyLocationSelection(places, refPoint, radiusKm, region, (p) => p);
 
   const ratingMap = await getRatingAggregatesForLocations(places.map((p) => p.id));
   places = places.map((p) => ({
@@ -1042,9 +1055,12 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
   // Client 27 Nov 2026 (items 3 + 4): one cached Google lookup gives rating, reviews and opening hours. A location without an Admin link
   // gets one cautious name + address match (lib/googlePlaces.js resolvePlaceForLocation); no match or no Google = LocalGifts data only.
   const coords = withDist.coordinates;
-  const placeIdForGoogle = googlePlaceId ?? await resolvePlaceForLocation({
-    id: locationId, name: withDist.name, address: withDist.address, city: withDist.city?.name, lat: Number(coords?.lat), lng: Number(coords?.lng), language: lang,
-  }).catch(() => null);
+  // Client answer 4 (30 Nov 2026): only an automatic (clear name + address match) or Admin-approved link, never a rejected one
+  // (services/googlePlaceLinks.service.js, migration 253).
+  const placeIdForGoogle = await resolveStorePagePlaceId({
+    id: locationId, partner_id: withDist.partner_id, name: withDist.name, address: withDist.address, city: withDist.city?.name,
+    lat: coords?.lat, lng: coords?.lng, google_place_id: googlePlaceId ?? null,
+  }, { language: lang });
   const google = placeIdForGoogle ? await placeStorePage(placeIdForGoogle, { language: lang }).catch(() => null) : null;
   const googleRating = google?.profile ?? null;
   // Opening hours: Google's current hours for the coming seven days, else its regular hours, else the hours saved in LocalGifts.

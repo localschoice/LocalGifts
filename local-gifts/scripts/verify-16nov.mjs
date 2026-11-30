@@ -83,7 +83,7 @@ const rgb = (page, sel, prop = 'backgroundColor') => page.locator(sel).first().e
 const noH = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const T = {
   nl: { self: 'Zelf ontvangen', give: 'Cadeau versturen' /* 23 Nov 2026 purchase flow names */, parts: 'In delen te besteden', noPref: 'Geen voorkeur', more: 'Nog specifieker zoeken?', cta: 'Bekijk cadeaus', edit: 'Wijzig je keuzes', vis: 'Zichtbaar op je pagina' },
-  en: { self: 'Receive it yourself', give: 'Send as a gift', parts: 'Spend in parts', noPref: 'No preference', more: 'Search more specifically?', cta: 'View gifts', edit: 'Change your choices', vis: 'Shown on your page' },
+  en: { self: 'Receive yourself', give: 'Send a Gift', parts: 'Spend in parts', noPref: 'No preference', more: 'Search more specifically?', cta: 'View gifts', edit: 'Change your choices', vis: 'Shown on your page' },
 };
 
 const WIDTHS = (process.env.WIDTHS || '375,768,1280').split(',').map(Number);

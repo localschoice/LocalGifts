@@ -16,6 +16,7 @@ import { useDashboardStats } from "@/hooks/useDashboard";
 import { useActionQueue } from "@/hooks/useActions";
 import StatCard from "@/components/admin/StatCard";
 import PageHeader from "@/components/admin/PageHeader";
+import CalendarDateGapsBanner from "@/components/admin/CalendarDateGapsBanner";
 import { cn } from "@/lib/utils";
 
 const euros = (cents) => (cents != null ? `€${(cents / 100).toFixed(2)}` : "—");
@@ -77,6 +78,9 @@ export default function LgAdminDashboardPage() {
       <PageHeader title="LocalGifts" description="Live overview of the LocalGifts product" />
 
       <div className="space-y-8 p-6">
+        {/* LG.pdf point 4 (30 Nov 2026): yearly calendar dates still to enter */}
+        <CalendarDateGapsBanner />
+
         {actionQueue && (
           <Link
             href="/lg-admin/actions"

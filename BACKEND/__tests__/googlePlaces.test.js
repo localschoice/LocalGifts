@@ -42,8 +42,27 @@ test('autocomplete: NL only, session token passed, key in header, suggestions ma
 test('placeLocation: coordinates, short label, postcode, business flag', async () => {
   reply = () => ({ ok: true, body: { id: 'ChIJ1234567890', formattedAddress: 'Grote Markt 1, 2011 RD Haarlem, Nederland', location: { latitude: 52.38, longitude: 4.63 }, displayName: { text: 'Bistro' }, types: ['restaurant', 'establishment'], addressComponents: [{ types: ['postal_code'], longText: '2011 RD' }] } });
   const r = await gp.placeLocation('ChIJ1234567890', { sessionToken: 'abc-123-def' });
-  assert.deepEqual(r, { place_id: 'ChIJ1234567890', label: 'Grote Markt 1, 2011 RD Haarlem', lat: 52.38, lng: 4.63, name: 'Bistro', postcode: '2011 RD', is_business: true });
+  assert.deepEqual(r, { place_id: 'ChIJ1234567890', label: 'Grote Markt 1, 2011 RD Haarlem', lat: 52.38, lng: 4.63, name: 'Bistro', postcode: '2011 RD', city: null, category: null, is_business: true });
   assert.ok(calls.at(-1).url.includes('sessionToken=abc-123-def'));
+});
+
+test('placeLocation: city + category for Suggest a Local Favourite; autocomplete businessesOnly', async () => {
+  reply = () => ({ ok: true, body: { id: 'ChIJbakery0001', formattedAddress: 'Botermarkt 3, 2011 XL Haarlem, Nederland', location: { latitude: 52.38, longitude: 4.63 }, displayName: { text: 'Bakkerij De Hoek' }, primaryTypeDisplayName: { text: 'Bakkerij' }, types: ['bakery', 'establishment'], addressComponents: [{ types: ['locality', 'political'], longText: 'Haarlem' }, { types: ['postal_code'], longText: '2011 XL' }] } });
+  const r = await gp.placeLocation('ChIJbakery0001');
+  assert.equal(r.city, 'Haarlem');
+  assert.equal(r.category, 'Bakkerij');
+  assert.equal(r.name, 'Bakkerij De Hoek');
+  reply = () => ({ ok: true, body: { suggestions: [] } });
+  await gp.autocomplete('Bakkerij', { businessesOnly: true });
+  assert.deepEqual(JSON.parse(calls.at(-1).opts.body).includedPrimaryTypes, ['establishment']);
+  await gp.autocomplete('Grote Markt');
+  assert.equal(JSON.parse(calls.at(-1).opts.body).includedPrimaryTypes, undefined, 'address search unchanged');
+  // Google refuses the type filter -> the plain search answers
+  let n = 0;
+  reply = () => (n++ === 0 ? { ok: false, status: 400, body: { error: { status: 'INVALID_ARGUMENT' } } } : { ok: true, body: { suggestions: [{ placePrediction: { placeId: 'ChIJbakery0001', text: { text: 'Bakkerij De Hoek, Haarlem' } } }] } });
+  const r2 = await gp.autocomplete('Bakkerij', { businessesOnly: true });
+  assert.equal(r2.length, 1);
+  assert.equal(JSON.parse(calls.at(-1).opts.body).includedPrimaryTypes, undefined);
 });
 
 test('placeRating: needs real reviews, cached in memory', async () => {

@@ -131,7 +131,8 @@ export const giveTaxonomyApi = {
 export const geocodeApi = {
   // With Google configured, `search` returns suggestions with `place_id` (no coordinates yet) and `place` resolves one; the session token
   // groups one typing-then-pick into a single billed Google session. Without Google, `search` returns Nominatim rows with lat/lng.
-  search: (q, session) => apiClient.get('/api/geocode/search', { params: { q, ...(session ? { session } : {}) } }),
+  // `extra`: e.g. { kind: 'business', lang: 'en' } (Suggest a Local Favourite searches businesses only).
+  search: (q, session, extra) => apiClient.get('/api/geocode/search', { params: { q, ...(session ? { session } : {}), ...(extra || {}) } }),
   place: (placeId, session) => apiClient.get(`/api/geocode/place/${encodeURIComponent(placeId)}`, { params: session ? { session } : {} }),
   reverse: (lat, lng) => apiClient.get('/api/geocode/reverse', { params: { lat, lng } }),
   nearestCity: (lat, lng) => apiClient.get('/api/geocode/nearest-city', { params: { lat, lng } }),

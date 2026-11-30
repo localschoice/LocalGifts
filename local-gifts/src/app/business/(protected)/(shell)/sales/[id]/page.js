@@ -16,7 +16,7 @@ import { useCurrentLocation } from '@/hooks/useLocations';
 import { SaleDeliverySection } from '@/components/business/DeliveryRequests';
 import { SaleActions } from '@/components/business/SaleActions';
 import { useSaleDetail } from '@/hooks/useSales';
-import { saleGiftStatus, money } from '@/lib/constants/sales';
+import { saleGiftStatus, money, saleDateTime } from '@/lib/constants/sales';
 import { GIFT_TYPE } from '@/lib/constants/gifts';
 import { describeSaleLoadError } from '@/lib/errors';
 import { cardDate } from '@/lib/voucher/format';
@@ -164,7 +164,9 @@ export default function SaleDetailPage() {
           )}
           {sale.delivery_status && (
             <Row label={t('sales.detail.deliveryStatus', 'Delivery status')} tone={sale.delivery_status === 'delivery_failed' ? 'text-destructive' : 'text-navy'}>
-              {t(`sales.deliveryStatus.${sale.delivery_status}`, sale.delivery_status)}
+              {sale.delivery_status === 'scheduled' && sale.scheduled_at
+                ? <span data-testid="sale-scheduled-at">{t('sales.deliveryStatus.scheduledAt', 'Scheduled · {date}').replace('{date}', saleDateTime(sale.scheduled_at, locale))}</span>
+                : t(`sales.deliveryStatus.${sale.delivery_status}`, sale.delivery_status)}
             </Row>
           )}
           <Row label={t('sales.detail.redemptionStatus', 'Redemption status')}>{t(`sales.redemptionStatus.${sale.redemption_status}`, sale.redemption_status)}</Row>

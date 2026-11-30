@@ -12,12 +12,15 @@
  */
 export function requireCronSecret(req, res, next) {
   const secret = process.env.CRON_SECRET;
-  if (!secret) {
+  // DB_CRON_SECRET: the Supabase pg_cron trigger (migration 257) that runs the 5-minute jobs, which Vercel Cron can only run daily.
+  const dbSecret = process.env.DB_CRON_SECRET;
+  if (!secret && !dbSecret) {
     return res.status(500).json({ status: "error", message: "CRON_SECRET is not configured" });
   }
 
   const header = req.get("authorization") || "";
-  if (header !== `Bearer ${secret}`) {
+  const allowed = [secret, dbSecret].filter(Boolean).map((s) => `Bearer ${s}`);
+  if (!allowed.includes(header)) {
     return res.status(401).json({ status: "error", message: "Unauthorized" });
   }
 

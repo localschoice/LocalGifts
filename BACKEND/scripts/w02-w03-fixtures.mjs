@@ -55,7 +55,8 @@ mollie.createImpl = async (args) => ({ id: 're_p', status: 'pending', metadata: 
 await executeRefund(gifts.refund_pending.id, refundActor);
 
 gifts.refund_failed = value(5000);
-mollie.createImpl = async () => { throw new Error('RAW-PROVIDER-ERROR-FIXTURE'); };
+// a confirmed Mollie rejection (4xx): only that fails the refund; an unclear answer stays pending until reconciled (27 Nov rules)
+mollie.createImpl = async () => { throw Object.assign(new Error('RAW-PROVIDER-ERROR-FIXTURE'), { statusCode: 422 }); };
 await executeRefund(gifts.refund_failed.id, { ...refundActor, reason: null }).catch(() => {});
 
 // Purchase on record, nothing else: no provider id, no attempt, no opening.

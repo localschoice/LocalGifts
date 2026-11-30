@@ -8,7 +8,8 @@ export const THEMES = ['light', 'dark'];
 // Path prefixes that always render light.
 export const LIGHT_ONLY_PREFIXES = [
   '/business', // Business Center + the business sales page
-  '/about', '/how-it-works', '/contact', '/suggest-a-local-favourite', '/coming-soon', '/early-access', // public website pages
+  '/about', '/how-it-works', '/contact', '/coming-soon', '/early-access', // public website pages
+  // (/suggest-a-local-favourite follows the theme since its 30 Nov 2026 redesign: dark mode is part of that brief)
   '/gifts/reveal', '/reveal-share', '/demo-reveal', '/cards', // Gift Reveal and LG Card art
 ];
 

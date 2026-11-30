@@ -249,6 +249,8 @@ function sceneCopy(teaser, occasion, locale, t) {
       overline: t.s2Overline(sender), headlineBlack: t.s2HeadBlack, headlineAccent: t.s2HeadAccent(name), description: t.s2Description,
       // the back without an own message: the frozen suggestion, else the occasion's own preview text and label (#24 default card)
       message: message ?? suggestion ?? oc?.preview_text ?? t.from(sender), senderLabel: sender,
+      // 30 Nov 2026 (postcard back): the sender signs by hand under the message, as on the sender's own editor
+      signature: message || suggestion || oc?.preview_text ? t.from(sender) : null,
       ...(lib?.card_label ? { cardLabel: lib.card_label } : !lib?.set_id && oc?.preview_label ? { cardLabel: oc.preview_label } : {}),
     },
     emoji: teaser.card_emoji || null,

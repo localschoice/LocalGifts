@@ -23,6 +23,10 @@ import { deliverScheduledGifts } from "../jobs/lgScheduledDelivery.js";
 import { reconcileStaleRefunds } from "../services/lg.refund.service.js";
 import { sendLgWeeklySummaries } from "../jobs/lgWeeklySummary.js";
 import { sendReviewInvites } from "../jobs/lgReviewInvites.js";
+import { sendCalendarDateGapsNotice } from "../jobs/lgCalendarDateGapsNotice.js";
+import { sendUnopenedGiftReminders } from "../jobs/lgUnopenedReminder.js";
+import { sendBusinessUpdateDigests } from "../jobs/lgBusinessUpdateDigest.js";
+import { sendCalendarReminders } from "../jobs/lgCalendarReminders.js";
 
 const router = Router();
 
@@ -46,8 +50,16 @@ router.get("/engagement-recompute", requireCronSecret, runJob("engagement-recomp
 router.get("/lg-scheduled-delivery", requireCronSecret, runJob("lg-scheduled-delivery", async () => ({
   ...(await deliverScheduledGifts()),
   refunds: await reconcileStaleRefunds().catch((err) => ({ error: err.message })),
+  // E16 business-update digests ride on the most frequent trigger (debounced inside the job itself).
+  businessDigests: await sendBusinessUpdateDigests().catch((err) => ({ error: err.message })),
 })));
+// These three only ran in-process (jobs/index.js), so on Vercel they never ran (found 30 Nov 2026).
+router.get("/lg-unopened-reminders", requireCronSecret, runJob("lg-unopened-reminders", sendUnopenedGiftReminders));
+router.get("/lg-business-update-digests", requireCronSecret, runJob("lg-business-update-digests", sendBusinessUpdateDigests));
+router.get("/lg-calendar-reminders", requireCronSecret, runJob("lg-calendar-reminders", sendCalendarReminders));
 router.get("/lg-weekly-summary", requireCronSecret, runJob("lg-weekly-summary", sendLgWeeklySummaries));
 router.get("/lg-review-invites", requireCronSecret, runJob("lg-review-invites", sendReviewInvites));
+// LG.pdf point 4 (30 Nov 2026): Admin email when yearly Gift Calendar dates are missing (changed list, or weekly reminder).
+router.get("/lg-calendar-date-gaps", requireCronSecret, runJob("lg-calendar-date-gaps", () => sendCalendarDateGapsNotice()));
 
 export default router;

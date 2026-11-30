@@ -9,5 +9,5 @@
 import { LocationSheet } from '@/components/discover/LocationSheet';
 
 export default function DiscoverLocationPage() {
-  return <LocationSheet />;
+  return <LocationSheet standalone />;
 }

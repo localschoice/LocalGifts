@@ -31,7 +31,9 @@ import { useBrowsableCategories, useCategorySubGroups } from '@/hooks/useMainCat
 import { useGiveTaxonomy } from '@/hooks/useGive';
 import { useDiscoverCount } from '@/hooks/useDiscover';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import { useHaarlemCoastCitiesQuery } from '@/hooks/useCustomerProfile';
+import { useRegionsQuery } from '@/hooks/useRegions';
+import { regionName, regionSelection, placesSelection, isPlaceSelectable } from '@/lib/regionSelection';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 
@@ -159,7 +161,9 @@ export function FiltersSheet() {
   const { data: browsable } = useBrowsableCategories();
   const { groups: subGroups, subIdsOf } = useCategorySubGroups(store.categories);
   const { data: taxonomy } = useGiveTaxonomy();
-  const { data: cities } = useHaarlemCoastCitiesQuery();
+  const { data: regions } = useRegionsQuery();
+  const { t } = useLocalization();
+  const lang = locale;
   const count = useDiscoverCount();
   const { locate, locating } = useGeolocation({
     onSuccess: ({ lat, lng, label }) => store.setReferencePoint({ lat, lng, label: label ?? 'Your location' }),
@@ -183,12 +187,21 @@ export function FiltersSheet() {
     store.referencePoint?.lat === store.defaultReferencePoint.lat &&
     store.referencePoint?.lng === store.defaultReferencePoint.lng;
 
+  // 30 Nov 2026: quick pick of a whole active region or one of its places (several places: the location sheet).
+  const activeRegions = (regions ?? []).filter((r) => r.is_active);
+  const point = store.referencePoint;
   const cityValue =
-    (cities ?? []).find((c) => c.coordinates?.lat === store.referencePoint?.lat && c.coordinates?.lng === store.referencePoint?.lng)?.id ?? '';
+    point?.kind === 'region' && point.areaIds?.length === 1 ? `area:${point.areaIds[0]}`
+      : point?.kind === 'places' && point.cityIds?.length === 1 ? `city:${point.cityIds[0]}`
+        : '';
 
-  function pickCity(id) {
-    const city = (cities ?? []).find((c) => c.id === id);
-    if (city?.coordinates) store.setReferencePoint({ label: city.name, lat: city.coordinates.lat, lng: city.coordinates.lng });
+  function pickCity(value) {
+    const [kind, id] = String(value).split(':');
+    const region = kind === 'area' ? activeRegions.find((r) => r.id === id) : activeRegions.find((r) => r.places?.some((p) => p.id === id));
+    if (!region) return;
+    if (kind === 'area') { store.setReferencePoint(regionSelection(region)); return; }
+    const place = region.places.find((p) => p.id === id);
+    if (isPlaceSelectable(region, place)) store.setReferencePoint(placesSelection([{ ...place, areaId: region.id }], regions));
   }
 
   function selectSort(value) {
@@ -230,8 +243,13 @@ export function FiltersSheet() {
                   aria-label={copy.location}
                   className="h-11 w-full appearance-none rounded-xl border border-border bg-muted/50 px-3.5 pr-9 text-base font-medium text-foreground md:text-sm"
                 >
-                  {!cityValue && <option value="">{store.referencePoint?.label ?? copy.location}</option>}
-                  {(cities ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {!cityValue && <option value="">{selectionDisplayLabel(store.referencePoint, t) ?? copy.location}</option>}
+                  {activeRegions.map((r) => (
+                    <optgroup key={r.id} label={regionName(r, lang)}>
+                      <option value={`area:${r.id}`}>{t('loc.whole_region', 'All of {region}').replace('{region}', regionName(r, lang))}</option>
+                      {(r.places ?? []).filter((p) => isPlaceSelectable(r, p)).map((p) => <option key={p.id} value={`city:${p.id}`}>{p.name}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               </div>

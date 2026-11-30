@@ -1,5 +1,5 @@
 // Consumer header, menu panel and Light/Dark (client brief "Header, navigation & logos", 27 Nov 2026). Menu labels word for word from
-// the brief's NL / EN table.
+// the brief's NL / EN table. 30 Nov 2026: the Light/Dark switch is a menu row (hdr.menu.dark_mode).
 const header = {
   en: {
     'hdr.menu.open': 'Open menu',
@@ -7,10 +7,10 @@ const header = {
     'hdr.menu.title': 'Menu',
     'hdr.menu.how': 'How does LocalGifts work?',
     'hdr.menu.about': 'About LocalGifts',
-    'hdr.menu.story': 'Our story',
-    'hdr.menu.give_experience': 'To give and to experience',
-    'hdr.menu.your_way': 'Give it your way',
-    'hdr.menu.tip': 'Recommend a local favourite',
+    'hdr.menu.story': 'The concept',
+    'hdr.menu.give_experience': 'For every moment',
+    'hdr.menu.your_way': 'Make someone’s day',
+    'hdr.menu.tip': 'Suggest a Local Favourite',
     'hdr.menu.business': 'For businesses',
     'hdr.menu.biz_how': 'How it works for businesses',
     'hdr.menu.biz_pricing': 'Pricing & benefits',
@@ -20,6 +20,7 @@ const header = {
     'hdr.menu.faq': 'Frequently asked questions',
     'hdr.menu.help': 'Help & contact',
     'hdr.menu.language': 'Language',
+    'hdr.menu.dark_mode': 'Dark mode',
     'hdr.menu.terms': 'Terms & Conditions',
     'hdr.menu.privacy': 'Privacy',
     'hdr.menu.cookies': 'Cookies',
@@ -27,7 +28,7 @@ const header = {
     'hdr.theme.to_dark': 'Switch to dark mode',
     'hdr.theme.to_light': 'Switch to light mode',
     'hdr.loc.none': 'Location',
-    'hdr.loc.region': '{name} region',
+    'hdr.loc.region': '{name} Area', // client 30 Nov 2026: "Regio Haarlem" (NL) / "Haarlem Area" (EN)
     'hdr.loc.nationwide': 'Netherlands',
     'hdr.loc.aria': 'Location: {label}. Change location',
     'hdr.loc.aria_none': 'Choose a location',
@@ -38,9 +39,9 @@ const header = {
     'hdr.menu.title': 'Menu',
     'hdr.menu.how': 'Hoe werkt LocalGifts?',
     'hdr.menu.about': 'Over LocalGifts',
-    'hdr.menu.story': 'Ons verhaal',
-    'hdr.menu.give_experience': 'Om te geven én te beleven',
-    'hdr.menu.your_way': 'Geef het op jouw manier',
+    'hdr.menu.story': 'Het concept',
+    'hdr.menu.give_experience': 'Voor ieder moment',
+    'hdr.menu.your_way': 'Maak iemands dag',
     'hdr.menu.tip': 'Tip een lokale favoriet',
     'hdr.menu.business': 'Voor ondernemers',
     'hdr.menu.biz_how': 'Hoe het werkt voor ondernemers',
@@ -51,6 +52,7 @@ const header = {
     'hdr.menu.faq': 'Veelgestelde vragen',
     'hdr.menu.help': 'Hulp & contact',
     'hdr.menu.language': 'Taal',
+    'hdr.menu.dark_mode': 'Donkere modus',
     'hdr.menu.terms': 'Voorwaarden',
     'hdr.menu.privacy': 'Privacy',
     'hdr.menu.cookies': 'Cookies',

@@ -4,8 +4,8 @@
 //   page growing while card headers keep their size; Where to use = exactly the saved modes (single + combinations), the postcode check only
 //   with delivery, reservation status; included items in order (hidden when empty); terms only from data; Menu & Prijzen carousel (reference
 //   first with a red outline, original order without / with a deleted reference, hidden without photos, full-size viewer); t.w.v. only for
-//   a verified €135 vs €115 (page + the shared rule used by cards / vouchers); Gift service €1,99 and total €116,99; "samen genieten" only
-//   with Together approved; Choice vs Surprise wording; "Bekijk [zaak]" opens the Store Page; no horizontal scroll; no page errors.
+//   a verified €135 vs €115 (page + the shared rule used by cards / vouchers); Gift service €1,99 and total €116,99; the short ownership
+//   line (30 Nov 2026, replaces the "samen genieten" hint); Choice vs Surprise wording; "Bekijk [zaak]" opens the Store Page; no horizontal scroll; no page errors.
 //   APP=http://localhost:3100 node scripts/verify-giftpage-v2.mjs        (WIDTHS=320,390,1280 default; ENGINE / DEVICE supported)
 import { mkdirSync } from 'node:fs';
 import { engine, ctxOptions } from './lib/deviceEnv.mjs';
@@ -64,12 +64,12 @@ const T = {
     deliveryTitle: 'Waar wil je laten bezorgen?', check: 'Controleer', inherit: 'In de zaak · Afhalen',
     where: 'Waar te gebruiken', modes3: 'In de zaak · Afhalen · Bezorging', pickup: 'Afhalen', combo: 'In de zaak · Aan huis', resReq: 'Reserveren vereist', resNone: 'Geen reservering vereist',
     get: 'Dit krijg je', terms: 'Alle voorwaarden', termValid: 'Geldig: 2 jaar na aankoop.', termRes: 'Reserveren vereist.', termParts: 'in delen', menu: 'Menu & Prijzen', view: 'Bekijk Loci Gifts',
-    together: 'samen te genieten', plain: 'Voor eigen gebruik.', strong: 'Jij beheert de Gift.', service: 'Gift service', total: 'Totaal te betalen' },
+    strong: 'Jij beheert de Gift.', service: 'Gift service', total: 'Totaal te betalen' },
   en: { worth: 'Worth €135', persons: 'For 2 people', typeS: 'Surprise', typeC: 'Choice', once: 'Use once', parts: 'Spend in parts', valid: 'Valid 2 years',
     deliveryTitle: 'Where would you like it delivered?', check: 'Check', inherit: 'In store · Pickup',
     where: 'Where to use', modes3: 'In store · Pickup · Delivery', pickup: 'Pickup', combo: 'In store · At home', resReq: 'Reservation required', resNone: 'No reservation required',
     get: 'What you get', terms: 'All terms', termValid: 'Valid for 2 years after purchase.', termRes: 'Reservation required.', termParts: 'in parts', menu: 'Menu & Prices', view: 'View Loci Gifts',
-    together: 'to enjoy together', plain: 'For personal use.', strong: 'You manage the Gift.', service: 'Gift service', total: 'Total to pay' },
+    strong: 'You manage the Gift.', service: 'Gift service', total: 'Total to pay' },
 };
 
 const browser = await engine.launch();
@@ -117,8 +117,10 @@ for (const width of WIDTHS) {
     ok(ys.every((y, i) => y >= 0 && (i === 0 || y > ys[i - 1])), `${tag} page order ${ids.map((id, i) => `${id}@${Math.round(ys[i])}`).join(' ')}`);
     ok(await txt(page, '[data-testid=gift-worth]') === L.worth, `${tag} t.w.v. "${L.worth}" for verified €135 vs €115`);
     const box = await txt(page, '[data-testid=gift-price-box]');
-    ok(box.includes('€115') && box.includes(L.persons) && box.includes(L.typeS), `${tag} price block €115 · ${L.persons} · ${L.typeS} (${box})`);
-    ok(await page.locator('[data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-price-box] [data-testid=gift-like]').count() === 1, `${tag} exactly one Like, in the price block`);
+    // 30 Nov 2026: no repeated type label beside the price (the badge on the photo carries it); the one Like sits beside the title
+    ok(box.includes('€115') && box.includes(L.persons) && !box.includes(L.typeS), `${tag} price block €115 · ${L.persons}, no repeated type (${box})`);
+    ok((await txt(page, '[data-testid=gift-type-badge]')) === L.typeS, `${tag} type badge "${L.typeS}" on the photo`);
+    ok(await page.locator('[data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1, `${tag} exactly one Like, beside the title`);
     ok(await page.locator('header svg.lucide-heart').count() === 0 && await page.locator('[data-testid=gift-hero] svg.lucide-heart').count() === 0, `${tag} no header / photo heart`);
     ok(await page.locator('[aria-pressed]').filter({ has: page.locator('svg.lucide-heart') }).count() === 1, `${tag} one heart button on the page`);
     const like = page.getByTestId('gift-like');
@@ -194,9 +196,9 @@ for (const width of WIDTHS) {
     ok(await page.getByTestId('photo-viewer').isVisible().catch(() => false) && (await txt(page, '[data-testid=photo-viewer-counter]')) === '2/4', `${tag} photo opens full size at 2/4`);
     await page.getByTestId('photo-viewer-close').click();
 
-    // Purchase hint, Gift service, total
+    // Purchase hint (30 Nov 2026: one short ownership line, also with Together approved), Gift service, total
     const selfHint = await txt(page, `${bar} [data-testid=gift-cta-self-hint]`);
-    ok(selfHint.includes(L.together) && selfHint.includes(L.strong), `${tag} Together approved: "enjoy together" hint (${selfHint})`);
+    ok(selfHint === L.strong, `${tag} short ownership line "${L.strong}" (${selfHint})`);
     const st = await txt(page, `${bar} [data-testid=gift-service-total]`);
     ok(st.includes(L.service) && /1[,.]99/.test(st) && /116[,.]99/.test(st) && st.includes(L.total), `${tag} Gift service €1,99 + total €116,99 (${st})`);
     ok(await noH(page), `${tag} no horizontal scroll (expanded)`);
@@ -208,10 +210,10 @@ for (const width of WIDTHS) {
     await page.waitForTimeout(500);
     ok(page.url().endsWith('/gift/sur') && await page.getByTestId('gift-delivery').count() === 1, `${tag} purchase without postcode opens the postcode check`);
 
-    // Together said "yes" by the business but not yet approved by Admin: no together clause
+    // Together said "yes" by the business but not yet approved by Admin: the same short line
     await go(page, 'notapproved');
     const unapprovedHint = await txt(page, `${bar} [data-testid=gift-cta-self-hint]`);
-    ok(!unapprovedHint.includes(L.together) && unapprovedHint.includes(L.plain), `${tag} Together not Admin-approved: plain hint (${unapprovedHint})`);
+    ok(unapprovedHint === L.strong, `${tag} Together not Admin-approved: short line (${unapprovedHint})`);
 
     // ── t.w.v. hidden: equal / lower / unverified, no blank space ──
     for (const id of ['eq', 'low', 'unv']) {
@@ -233,7 +235,7 @@ for (const width of WIDTHS) {
     const pickIds = await page.locator('[data-testid=gift-menu-photo]').evaluateAll((els) => els.map((e) => e.dataset.photoId));
     ok(JSON.stringify(pickIds) === JSON.stringify(ORIGINAL) && await page.locator('[data-testid=gift-menu-photo][data-selected=true]').count() === 0, `${tag} deleted reference: original order, no outline`);
     const plainHint = await txt(page, `${bar} [data-testid=gift-cta-self-hint]`);
-    ok(plainHint === `${L.plain} ${L.strong}`, `${tag} Together not approved: "${L.plain} ${L.strong}" (${plainHint})`);
+    ok(plainHint === L.strong, `${tag} Together not approved: "${L.strong}" (${plainHint})`);
 
     // ── combination without delivery; no reference ──
     await go(page, 'combo');
@@ -254,7 +256,7 @@ for (const width of WIDTHS) {
     await go(page, 'choice');
     const cchips = await txt(page, '[data-testid=gift-chips]');
     ok(cchips.includes(L.parts) && !cchips.includes(L.once), `${tag} Choice chip "${L.parts}"`);
-    ok((await txt(page, '[data-testid=voucher-amount-fixed]')).includes(L.typeC) && await page.locator('[data-testid=voucher-amount-fixed] [data-testid=gift-like]').count() === 1, `${tag} Choice price block with type + Like`);
+    ok(!(await txt(page, '[data-testid=voucher-amount-fixed]')).includes(L.typeC) && (await txt(page, '[data-testid=gift-type-badge]')) === L.typeC && await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1, `${tag} Choice: amount without repeated type, badge on the photo, Like beside the title`);
     ok(await page.getByTestId('gift-worth').count() === 0 && await page.getByTestId('gift-persons').count() === 0, `${tag} Choice: no t.w.v., no person count`);
     await panelBtn(page, 'terms').click();
     const cterms = await txt(page, '[data-testid=gift-terms-body]');
@@ -278,10 +280,9 @@ for (const width of WIDTHS) {
     await panelBtn(page, 'where').click();
     ok(await page.getByTestId('gift-reservation').count() === 0, `${tag} "no reservation needed" in terms is not a requirement`);
 
-    // ── multi-amount Choice: type visible, heading on one line ──
+    // ── multi-amount Choice: type only on the photo badge (30 Nov 2026), heading on one line ──
     await go(page, 'multi');
-    const ptype = page.locator('[data-testid=voucher-amounts] [data-testid=gift-price-type]');
-    ok(await ptype.isVisible() && (await ptype.innerText()).trim() === L.typeC, `${tag} multi-amount: type "${L.typeC}" visible`);
+    ok(await page.locator('[data-testid=voucher-amounts] [data-testid=gift-price-type]').count() === 0 && (await txt(page, '[data-testid=gift-type-badge]')) === L.typeC, `${tag} multi-amount: type "${L.typeC}" only on the photo badge`);
     const hBox = await page.locator('[data-testid=voucher-amounts] h2').evaluate((e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight), over: e.scrollWidth - e.parentElement.clientWidth }));
     ok(hBox.h <= hBox.lh * 1.3 && hBox.over <= 0, `${tag} multi-amount: "Kies een bedrag" on one line, not under the type (${Math.round(hBox.h)}px, overflow ${hBox.over}px)`);
     ok(await noH(page), `${tag} multi-amount: no horizontal scroll`);

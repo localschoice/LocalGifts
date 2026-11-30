@@ -85,8 +85,8 @@ const layoutFaults = (page) => page.evaluate(() => {
 });
 
 const COPY = {
-  nl: { timeline: 'Verloop van het cadeau', purchased: 'Cadeau gekocht', partial: 'Gedeeltelijk verzilverd', opened: 'Cadeau geopend', refundTitle: 'Cadeau terugbetaald', refundAmount: 'Terugbetaald bedrag', refundDate: 'Datum terugbetaling', reason: 'Reden', pending: 'Terugbetaling wordt verwerkt', failed: 'Terugbetaling niet gelukt', copy: 'Beveiligde cadeaulink kopiëren', resend: 'Cadeau opnieuw versturen', refund: 'Cadeau terugbetalen', amount: 'Bedrag', balance: 'Resterend tegoed', status: 'Status', sent: 'Cadeau verzonden', e100: '€100,00', e7: '€7,00', e25: '€25,00', partialNote: 'al deels gebruikt' },
-  en: { timeline: 'Gift timeline', purchased: 'Gift purchased', partial: 'Partially redeemed', opened: 'Gift opened', refundTitle: 'Gift refunded', refundAmount: 'Refunded amount', refundDate: 'Refund date', reason: 'Reason', pending: 'Refund processing', failed: 'Refund failed', copy: 'Copy secure Gift link', resend: 'Resend Gift', refund: 'Refund Gift', amount: 'Amount', balance: 'Remaining balance', status: 'Status', sent: 'Gift sent', e100: '€100.00', e7: '€7.00', e25: '€25.00', partialNote: 'partly used' },
+  nl: { timeline: 'Verloop van het cadeau', purchased: 'Cadeau gekocht', partial: 'Gedeeltelijk verzilverd', opened: 'Cadeau geopend', refundTitle: 'Cadeau terugbetaald', refundAmount: 'Terugbetaald bedrag', refundDate: 'Datum terugbetaling', reason: 'Reden', pending: 'Terugbetaling in behandeling', failed: 'Terugbetaling niet gelukt', copy: 'Beveiligde cadeaulink kopiëren', resend: 'Cadeau opnieuw versturen', refund: 'Cadeau terugbetalen', amount: 'Bedrag', balance: 'Resterend tegoed', status: 'Status', sent: 'Cadeau verzonden', e100: '€100,00', e7: '€7,00', e25: '€25,00', partialNote: 'al deels gebruikt' },
+  en: { timeline: 'Gift timeline', purchased: 'Gift purchased', partial: 'Partially redeemed', opened: 'Gift opened', refundTitle: 'Gift refunded', refundAmount: 'Refunded amount', refundDate: 'Refund date', reason: 'Reason', pending: 'Refund pending', failed: 'Refund failed', copy: 'Copy secure Gift link', resend: 'Resend Gift', refund: 'Refund Gift', amount: 'Amount', balance: 'Remaining balance', status: 'Status', sent: 'Gift sent', e100: '€100.00', e7: '€7.00', e25: '€25.00', partialNote: 'partly used' },
 };
 const TIME_RE = /\d{1,2} \w+\.? 2026, \d{2}:\d{2}/;
 
@@ -110,8 +110,9 @@ for (const locale of ['nl', 'en']) {
       check(`${tag}: no external request`, state.leaks.length === 0, state.leaks.join(' '));
       check(`${tag}: timeline matches the record`, await page.getByTestId('sale-timeline').locator('li').count() === sale.timeline.length && text.includes(c.timeline) && text.includes(c.purchased));
       check(`${tag}: copy-link action kept`, text.includes(c.copy));
-      check(`${tag}: resend shown only when the server allows it`, text.includes(c.resend) === sale.actions.can_resend);
-      check(`${tag}: refund shown only when the server allows it`, (await page.getByText(c.refund, { exact: true }).count() > 0) === sale.actions.can_refund);
+      // 27 Nov Refund & Resend (SaleActions.jsx): both buttons are always shown; a server "no" disables the button and shows the reason
+      check(`${tag}: resend enabled only when the server allows it`, text.includes(c.resend) && (await page.getByTestId('sale-resend').isEnabled()) === !!sale.actions.can_resend);
+      check(`${tag}: refund enabled only when the server allows it`, text.includes(c.refund) && (await page.getByTestId('sale-refund').isEnabled()) === !!sale.actions.can_refund);
       check(`${tag}: no raw status text`, !/Cannot refund|partially_redeemed|delivery_failed|REFUND_PENDING/.test(text));
       await ctx.close();
     }
@@ -127,7 +128,8 @@ for (const locale of ['nl', 'en']) {
     const tl = await page.getByTestId('sale-timeline').innerText();
     check(`${locale}: partial redemption has real amounts and a timestamp`, tl.includes(locale === 'nl' ? '€50,00 verzilverd' : '€50.00 redeemed') && tl.includes(locale === 'nl' ? '€7,00 resterend' : '€7.00 remaining') && TIME_RE.test(tl), tl.replace(/\n/g, ' | '));
     check(`${locale}: opening event shown because it is recorded`, tl.includes(c.opened));
-    check(`${locale}: clear note instead of the raw refund error`, (await page.getByTestId('refund-unavailable').innerText()).includes(c.partialNote));
+    // 27 Nov Refund & Resend: the server's reason code is shown under the (disabled) buttons in the app's own words
+    check(`${locale}: clear note instead of the raw refund error`, (await page.getByTestId('sale-action-reasons').innerText()).includes(locale === 'nl' ? 'gedeeltelijk verzilverd' : 'partially redeemed'));
     check(`${locale}: card front keeps €100`, (await page.getByTestId('sale-card').locator('[role=img]').first().getAttribute('aria-label')).includes('€100'));
     check(`${locale}: card back shows no code, says so`, (await page.getByTestId('sale-card').innerText()).match(/alleen zichtbaar voor de ontvanger|only shown to the recipient/));
     await page.getByRole('button', { name: c.copy }).click();
@@ -167,12 +169,15 @@ for (const locale of ['nl', 'en']) {
     await page.goto(`${BASE}/business/sales/${FIX.salesStaff.partial.id}`);
     await page.getByTestId('sale-timeline').waitFor();
     const text = await page.locator('body').innerText();
-    check(`${locale}: staff sees no resend or refund, and no recipient email`, !text.includes(c.resend) && !text.includes(c.refund) && !text.includes('ty@stub.invalid'));
+    // 27 Nov Refund & Resend: staff see both buttons disabled with the server's "not authorised" reason (never usable), and no recipient email
+    check(`${locale}: staff cannot resend or refund, and no recipient email`, !(await page.getByTestId('sale-resend').isEnabled()) && !(await page.getByTestId('sale-refund').isEnabled()) && (await page.getByTestId('sale-action-reasons').innerText()).includes(locale === 'nl' ? 'geen toegang' : 'not authorised') && !text.includes('ty@stub.invalid'));
     await ctx.close();
   }
   {
     // A stale screen: the refund page submits and the server refuses. No English backend text may appear.
-    const { ctx, page, state } = await open({ viewport: VIEWPORTS.mobile, locale, onApi: ({ p, method }) => (method === 'POST' && p.endsWith('/refund') ? { status: 409, body: { error: 'invalid_transition', message: 'Cannot refund a gift with status "partially_redeemed"' } } : null) });
+    // the fixtures are dated 2 Nov, so by now the 14-day refund period has passed: this stale screen still shows the form (server said yes earlier)
+    const staleSale = { ...FIX.sales.unused, actions: { ...FIX.sales.unused.actions, can_refund: true, refund_unavailable: null } };
+    const { ctx, page, state } = await open({ viewport: VIEWPORTS.mobile, locale, sale: staleSale, onApi: ({ p, method }) => (method === 'POST' && p.endsWith('/refund') ? { status: 409, body: { error: 'invalid_transition', message: 'Cannot refund a gift with status "partially_redeemed"' } } : null) });
     await page.goto(`${BASE}/business/sales/${FIX.sales.unused.id}/refund`);
     await page.locator('#reason').fill('Test');
     await page.locator('button[type=submit]').click();
@@ -187,9 +192,11 @@ for (const locale of ['nl', 'en']) {
     const { ctx, page, state } = await open({ viewport: VIEWPORTS.mobile, locale });
     await page.goto(`${BASE}/business/sales/${FIX.sales.refunded.id}/refund`);
     await page.getByText(locale === 'nl' ? 'Terug naar deze verkoop' : 'Back to this sale').waitFor();
+    // client answer 11 (30 Nov): the old delivery form is gone, an old bookmark lands on Sale Detail
     await page.goto(`${BASE}/business/sales/${FIX.sales.refunded.id}/delivery`);
-    await page.getByText(locale === 'nl' ? 'Terug naar deze verkoop' : 'Back to this sale').waitFor();
-    check(`${locale}: refund and resend pages refuse a refunded Gift, nothing posted`, state.writes.length === 0);
+    await page.waitForURL((u) => u.pathname === `/business/sales/${FIX.sales.refunded.id}`);
+    await page.getByTestId('sale-actions').waitFor();
+    check(`${locale}: refund page refuses a refunded Gift, old delivery page returns to the sale, nothing posted`, state.writes.length === 0);
     await ctx.close();
   }
 

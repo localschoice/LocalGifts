@@ -9,6 +9,7 @@
  *     does not scroll; only the panel body scrolls, its header stays put.
  *   - Both groups start collapsed each time and expand independently (height + chevron animate).
  *   - The NL / EN switch lives only here (removed from the header) and applies at once, the panel stays open.
+ *   - 30 Nov 2026 (brief "Header refinement"): the Light/Dark switch moved here too, a row directly above the language switch.
  * Destinations are existing pages only (MENU_HREFS). The parent mounts it with a new key per opening and unmounts it MENU_CLOSE_MS after
  * closing (see TopNav).
  */
@@ -20,6 +21,7 @@ import { ArrowUpRight, ChevronDown, ChevronRight, MapPin, X } from 'lucide-react
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { HOW_IT_WORKS_HREF, BRAND_PAGE_HREFS } from '@/lib/brandPages';
 import { BrandLogo } from '@/components/shared/BrandLogo';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 const [STORY_HREF, GIVE_EXPERIENCE_HREF, YOUR_WAY_HREF] = BRAND_PAGE_HREFS;
 
@@ -202,15 +204,15 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
         <nav aria-label={t('hdr.menu.title', 'Menu')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(20px,env(safe-area-inset-bottom))] pt-2" data-testid="menu-body">
           {navRow({ href: MENU_HREFS.how, label: t('hdr.menu.how', 'How does LocalGifts work?'), testId: 'menu-how' })}
           {group('about', t('hdr.menu.about', 'About LocalGifts'), <>
-            {navRow({ sub: true, href: MENU_HREFS.story, label: t('hdr.menu.story', 'Our story'), testId: 'menu-story' })}
-            {navRow({ sub: true, href: MENU_HREFS.giveExperience, label: t('hdr.menu.give_experience', 'To give and to experience'), testId: 'menu-give-experience' })}
-            {navRow({ sub: true, href: MENU_HREFS.yourWay, label: t('hdr.menu.your_way', 'Give it your way'), testId: 'menu-your-way' })}
+            {navRow({ sub: true, href: MENU_HREFS.story, label: t('hdr.menu.story', 'The concept'), testId: 'menu-story' })}
+            {navRow({ sub: true, href: MENU_HREFS.giveExperience, label: t('hdr.menu.give_experience', 'For every moment'), testId: 'menu-give-experience' })}
+            {navRow({ sub: true, href: MENU_HREFS.yourWay, label: t('hdr.menu.your_way', 'Make someone’s day'), testId: 'menu-your-way' })}
           </>)}
 
           {/* Featured: the local recommendation, directly above For businesses */}
           <Link href={MENU_HREFS.tip} onClick={go(MENU_HREFS.tip)} data-testid="menu-tip" className={`my-2 flex min-h-12 items-center gap-3 rounded-xl bg-accent px-3 text-[15px] font-semibold text-foreground transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary${pendingHref === MENU_HREFS.tip ? ' opacity-80' : ''}`}>
             <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{t('hdr.menu.tip', 'Recommend a local favourite')}</span>
+            <span className="min-w-0 flex-1">{t('hdr.menu.tip', 'Suggest a Local Favourite')}</span>
             <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
           </Link>
 
@@ -226,7 +228,8 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
           {navRow({ href: MENU_HREFS.faq, label: t('hdr.menu.faq', 'Frequently asked questions'), testId: 'menu-faq' })}
           {navRow({ href: MENU_HREFS.help, label: t('hdr.menu.help', 'Help & contact'), testId: 'menu-help' })}
 
-          <div className="mt-1 flex min-h-11 items-center justify-between gap-3 px-2" data-testid="menu-language">
+          <ThemeToggle className="mt-1" />
+          <div className="flex min-h-11 items-center justify-between gap-3 px-2" data-testid="menu-language">
             <span id={`${titleId}-lang`} className="text-[15px] font-semibold">{t('hdr.menu.language', 'Language')}</span>
             <div role="group" aria-labelledby={`${titleId}-lang`} className="flex items-center">
               {langBtn('nl')}

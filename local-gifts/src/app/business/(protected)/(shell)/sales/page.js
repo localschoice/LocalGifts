@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { useCurrentLocation } from '@/hooks/useLocations';
 import { DeliveryInbox } from '@/components/business/DeliveryRequests';
 import { useSalesList } from '@/hooks/useSales';
-import { SALES_FILTER, SALES_FILTER_TABS, STATUS_LABEL, STATUS_BADGE_VARIANT, money } from '@/lib/constants/sales';
+import { SALES_FILTER, SALES_FILTER_TABS, STATUS_LABEL, STATUS_BADGE_VARIANT, money, saleDateTime } from '@/lib/constants/sales';
 import { GIFT_TYPE } from '@/lib/constants/gifts';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
 
@@ -48,7 +48,7 @@ const FILTER_LABEL_KEY = {
 };
 
 const REFUND_BADGE = {
-  pending: { variant: 'warning', label: 'Refund processing' },
+  pending: { variant: 'warning', label: 'Refund pending' },
   failed: { variant: 'destructive', label: 'Refund failed' },
 };
 
@@ -188,6 +188,12 @@ function SalesListBody({ locationId, filter, setFilter }) {
                     <span className="size-1 rounded-full bg-border"></span>
                     <span>{new Date(sale.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                   </p>
+                  {/* Client answer 12 (30 Nov 2026): a paid Gift whose delivery is scheduled shows "Gepland" with the date and time. */}
+                  {sale.status === 'scheduled' && sale.scheduled_at && !sale.schedule_cancelled_at && (
+                    <p className="mt-0.5 text-xs font-medium text-navy" data-testid="sale-scheduled-at">
+                      {t('sales.deliveryStatus.scheduledAt', 'Scheduled · {date}').replace('{date}', saleDateTime(sale.scheduled_at, locale))}
+                    </p>
+                  )}
                   {/* An open refund leaves `status` as it was, so it gets its own badge (KNOWN_ISSUES #57). Here and not next to the delivery badge:
                       the Dutch label is too long for that narrow column and squeezes the title. */}
                   {sale.refund && (

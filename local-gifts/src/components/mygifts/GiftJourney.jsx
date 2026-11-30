@@ -118,6 +118,10 @@ export function buildGiftJourney(data, role, t) {
       events.push({ key: `order-${order.id}-awaiting`, label: t('order.status.requested', 'Awaiting acceptance'), detail: order.reference ?? '', at: null, state: 'pending' });
     }
   }
+  // Client answer 6 (30 Nov 2026): until the payment provider confirmed the refund it is pending, not refunded.
+  if (data.refund_pending && data.status !== 'refunded') {
+    events.push({ key: 'refund_pending', label: t('journey.refund_pending', 'Refund pending'), at: null, state: 'pending' });
+  }
   if (data.status === 'refunded') {
     events.push({
       key: 'refunded', label: t('journey.refunded', 'Refunded'), at: data.refunded_at ?? data.updated_at,
@@ -140,13 +144,15 @@ const DOT = {
   info: { icon: Info, cls: 'bg-amber-100 text-amber-700' },
 };
 
-export function GiftJourney({ data, role, className = '' }) {
+/** @param {(e: object) => boolean} [props.filter] keeps only these events (the redemption success screen on a Gift link has no open/purchase dates) */
+export function GiftJourney({ data, role, className = '', filter }) {
   const { t } = useLocalization();
-  const events = buildGiftJourney(data, role, t);
+  const all = buildGiftJourney(data, role, t);
+  const events = filter ? all.filter(filter) : all;
   if (!events.length) return null;
 
   return (
-    <section className={className} aria-label={t('journey.title', 'Gift journey')}>
+    <section className={className} aria-label={t('journey.title', 'Gift journey')} data-testid="gift-journey">
       <h3 className="mb-3 text-base font-bold">{t('journey.title', 'Gift journey')}</h3>
       <ol className="text-left">
         {events.map((e, i) => {

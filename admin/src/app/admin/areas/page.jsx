@@ -1,7 +1,7 @@
 "use client";
 
 import { searchAddresses, resolveAddress } from "@/lib/googleAddressSearch";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Plus, Pencil, Trash2, Loader2, Info } from "lucide-react";
 import {
@@ -31,6 +31,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+const PLACE_LIMIT = 200;
 
 const LocationMapPicker = dynamic(() => import("@/components/forms/LocationMapPicker"), {
   ssr: false,
@@ -195,27 +197,38 @@ function CoordinatesField({ coordinates, onChange }) {
   );
 }
 
-function AreaForm({ initial, onSave, onCancel, saving, error }) {
-  const [name, setName] = useState(initial?.name ?? "");
+// Migration 252 (nationwide regions): a region has an NL name ("Regio Haarlem") and an EN name ("Haarlem Area"). Before 252 is applied
+// the rows have no name_nl and only the single name is sent.
+function AreaForm({ initial, migrated, onSave, onCancel, saving, error }) {
+  const [nameNl, setNameNl] = useState(initial?.name_nl ?? initial?.name ?? "");
+  const [nameEn, setNameEn] = useState(initial?.name_en ?? "");
   const [coordinates, setCoordinates] = useState(initial?.coordinates ?? null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    onSave({ name: name.trim(), coordinates });
+    if (!nameNl.trim()) return;
+    onSave(migrated
+      ? { name: nameNl.trim(), name_nl: nameNl.trim(), name_en: nameEn.trim() || nameNl.trim(), coordinates }
+      : { name: nameNl.trim(), coordinates });
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label>Area name</Label>
+        <Label>{migrated ? "Region name (NL)" : "Area name"}</Label>
         <Input
-          placeholder="Amsterdam Region"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
+          placeholder="Regio Haarlem"
+          value={nameNl}
+          onChange={(e) => setNameNl(e.target.value)}
           autoFocus
         />
       </div>
+      {migrated && (
+        <div className="space-y-1.5">
+          <Label>Region name (EN)</Label>
+          <Input placeholder="Haarlem Area" value={nameEn} onChange={(e) => setNameEn(e.target.value)} />
+        </div>
+      )}
 
       <CoordinatesField coordinates={coordinates} onChange={setCoordinates} />
 
@@ -227,7 +240,7 @@ function AreaForm({ initial, onSave, onCancel, saving, error }) {
         <Button
           type="submit"
           size="sm"
-          disabled={!name.trim() || saving}
+          disabled={!nameNl.trim() || saving}
           className="cursor-pointer bg-gold text-black hover:bg-gold-hover"
         >
           {saving && <Loader2 size={13} className="animate-spin" />}
@@ -238,15 +251,16 @@ function AreaForm({ initial, onSave, onCancel, saving, error }) {
   );
 }
 
-function CityForm({ initial, areas, onSave, onCancel, saving, error }) {
+function CityForm({ initial, areas, defaultAreaId, migrated, onSave, onCancel, saving, error }) {
   const [name, setName] = useState(initial?.name ?? "");
-  const [areaId, setAreaId] = useState(initial?.area_id ?? "");
+  const [municipality, setMunicipality] = useState(initial?.municipality ?? "");
+  const [areaId, setAreaId] = useState(initial?.area_id ?? defaultAreaId ?? "");
   const [coordinates, setCoordinates] = useState(initial?.coordinates ?? null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim() || !areaId) return;
-    onSave({ name: name.trim(), area_id: areaId, coordinates });
+    onSave({ name: name.trim(), area_id: areaId, coordinates, ...(migrated ? { municipality: municipality.trim() } : {}) });
   };
 
   return (
@@ -260,6 +274,12 @@ function CityForm({ initial, areas, onSave, onCancel, saving, error }) {
           autoFocus
         />
       </div>
+      {migrated && (
+        <div className="space-y-1.5">
+          <Label>Municipality <span className="text-muted-fg font-normal">(optional)</span></Label>
+          <Input placeholder="Bloemendaal" value={municipality} onChange={(e) => setMunicipality(e.target.value)} />
+        </div>
+      )}
       <div className="space-y-1.5">
         <Label>Area</Label>
         <Select value={areaId} onValueChange={setAreaId}>
@@ -268,7 +288,7 @@ function CityForm({ initial, areas, onSave, onCancel, saving, error }) {
           </SelectTrigger>
           <SelectContent>
             {areas.map((a) => (
-              <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+              <SelectItem key={a.id} value={a.id}>{a.name_nl ?? a.name}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -378,7 +398,24 @@ export default function AreasPage() {
     }
   };
 
-  const areaName = (id) => areas.find((a) => a.id === id)?.name ?? "—";
+  const areaName = (id) => { const a = areas.find((x) => x.id === id); return a?.name_nl ?? a?.name ?? "—"; };
+  // Migration 252 applied = the rows carry name_nl (the NL/EN region names and municipalities can then be edited).
+  const migrated = areas.some((a) => a.name_nl != null);
+  const placeCount = useMemo(() => {
+    const m = new Map();
+    for (const c of cities) m.set(c.area_id, (m.get(c.area_id) ?? 0) + 1);
+    return m;
+  }, [cities]);
+
+  // ~1600 places nationwide: shown per region, searchable, at most PLACE_LIMIT rows at once.
+  const [placeArea, setPlaceArea] = useState("");
+  const [placeQuery, setPlaceQuery] = useState("");
+  const shownAreaId = placeArea || areas.find((a) => a.slug === "haarlem-coast")?.id || areas[0]?.id || "";
+  const filteredPlaces = useMemo(() => {
+    const q = placeQuery.trim().toLowerCase();
+    return cities.filter((c) => (q ? true : c.area_id === shownAreaId) && (!q || c.name.toLowerCase().includes(q) || (c.municipality ?? "").toLowerCase().includes(q)));
+  }, [cities, placeQuery, shownAreaId]);
+  const visiblePlaces = filteredPlaces.slice(0, PLACE_LIMIT);
 
   return (
     <>
@@ -386,6 +423,9 @@ export default function AreasPage() {
         title="Areas & Cities"
         description="Manage areas and the cities linked to them."
       />
+      <p className="mx-6 mt-4 rounded-md border border-border bg-surface-muted px-4 py-3 text-sm text-muted-fg" data-testid="regions-help">
+        Regions are used by LocalGifts and Locals Choice. Switch a region on to make it and all its places selectable for customers; an inactive region stays visible but cannot be chosen.
+      </p>
 
       <div className="p-6 space-y-8">
         {/* Areas */}
@@ -413,9 +453,13 @@ export default function AreasPage() {
               <ul className="divide-y divide-border">
                 {areas.map((area) => (
                   <li key={area.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-sm font-medium text-charcoal">{area.name}</span>
-                      {!area.is_active && (
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="admin-region-row" data-region={area.name_nl ?? area.name}>
+                      <span className="text-sm font-medium text-charcoal">{area.name_nl ?? area.name}</span>
+                      {area.name_en && area.name_en !== (area.name_nl ?? area.name) && <span className="text-xs text-muted-fg">{area.name_en}</span>}
+                      <span className="text-xs text-muted-fg">{placeCount.get(area.id) ?? 0} places</span>
+                      {area.is_active ? (
+                        <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] text-success">Active</span>
+                      ) : (
                         <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] text-muted-fg">
                           Inactive
                         </span>
@@ -426,6 +470,8 @@ export default function AreasPage() {
                         checked={area.is_active}
                         onCheckedChange={() => toggleArea.mutate(area.id)}
                         className="cursor-pointer"
+                        aria-label={area.is_active ? "Switch region off" : "Switch region on"}
+                        data-testid="admin-region-toggle"
                       />
                       <button
                         onClick={() => { setAreaFormError(""); setEditAreaTarget(area); }}
@@ -464,19 +510,41 @@ export default function AreasPage() {
             </Button>
           </div>
 
+          <div className="flex flex-wrap gap-2">
+            <div className="w-full sm:w-64">
+              <Select value={shownAreaId} onValueChange={setPlaceArea}>
+                <SelectTrigger className="cursor-pointer" aria-label="Region"><SelectValue placeholder="Select an area…" /></SelectTrigger>
+                <SelectContent>
+                  {areas.map((a) => <SelectItem key={a.id} value={a.id}>{a.name_nl ?? a.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <Input
+              className="w-full sm:w-72"
+              placeholder="Search a place or municipality…"
+              value={placeQuery}
+              onChange={(e) => setPlaceQuery(e.target.value)}
+              data-testid="admin-place-search"
+            />
+          </div>
+          {filteredPlaces.length > PLACE_LIMIT && (
+            <p className="text-xs text-muted-fg">Showing {PLACE_LIMIT} of {filteredPlaces.length} places. Search to narrow the list.</p>
+          )}
+
           <div className="rounded-lg border border-border bg-surface overflow-hidden">
             {citiesLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 size={20} className="animate-spin text-muted-fg" />
               </div>
-            ) : cities.length === 0 ? (
+            ) : visiblePlaces.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted-fg">No cities yet.</p>
             ) : (
               <ul className="divide-y divide-border">
-                {cities.map((city) => (
+                {visiblePlaces.map((city) => (
                   <li key={city.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="admin-place-row">
                       <span className="text-sm font-medium text-charcoal">{city.name}</span>
+                      {city.municipality && city.municipality !== city.name && <span className="text-xs text-muted-fg">{city.municipality}</span>}
                       <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] text-muted-fg">
                         {areaName(city.area_id)}
                       </span>
@@ -520,6 +588,7 @@ export default function AreasPage() {
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add area</DialogTitle></DialogHeader>
           <AreaForm
+            migrated={migrated}
             onSave={handleCreateArea}
             onCancel={() => setCreateAreaOpen(false)}
             saving={createArea.isPending}
@@ -534,6 +603,7 @@ export default function AreasPage() {
           {editAreaTarget && (
             <AreaForm
               initial={editAreaTarget}
+              migrated={migrated}
               onSave={handleUpdateArea}
               onCancel={() => setEditAreaTarget(null)}
               saving={updateArea.isPending}
@@ -547,7 +617,7 @@ export default function AreasPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>Delete area</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-fg">
-            Delete <span className="font-medium text-charcoal">"{deleteAreaTarget?.name}"</span>?
+            Delete <span className="font-medium text-charcoal">&ldquo;{deleteAreaTarget?.name_nl ?? deleteAreaTarget?.name}&rdquo;</span>?
             This fails if any cities are still linked to it.
           </p>
           {areaDeleteError && <p className="text-sm text-destructive">{areaDeleteError}</p>}
@@ -575,6 +645,8 @@ export default function AreasPage() {
           <DialogHeader><DialogTitle>Add city</DialogTitle></DialogHeader>
           <CityForm
             areas={areas}
+            defaultAreaId={shownAreaId}
+            migrated={migrated}
             onSave={handleCreateCity}
             onCancel={() => setCreateCityOpen(false)}
             saving={createCity.isPending}
@@ -590,6 +662,7 @@ export default function AreasPage() {
             <CityForm
               initial={editCityTarget}
               areas={areas}
+              migrated={migrated}
               onSave={handleUpdateCity}
               onCancel={() => setEditCityTarget(null)}
               saving={updateCity.isPending}
@@ -603,7 +676,7 @@ export default function AreasPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>Delete city</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-fg">
-            Delete <span className="font-medium text-charcoal">"{deleteCityTarget?.name}"</span>? Locations using this city will lose it.
+            Delete <span className="font-medium text-charcoal">&ldquo;{deleteCityTarget?.name}&rdquo;</span>? Locations using this city will lose it.
           </p>
           <div className="flex justify-end gap-2 mt-2">
             <Button variant="outline" size="sm" onClick={() => setDeleteCityTarget(null)} className="cursor-pointer">

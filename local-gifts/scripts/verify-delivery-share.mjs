@@ -31,7 +31,8 @@ try {
 
   await page.click('[data-testid="delivery-share"]');
   check('share hides the recipient email fields', (await page.locator('#recipientEmail').count()) === 0 && (await page.locator('#recipientEmailConfirm').count()) === 0);
-  check('share explains the link', (await page.locator('[data-testid="share-info"]').count()) === 1);
+  // 30 Nov 2026: the Link tile itself explains the link (the separate info block below the tiles is gone)
+  check('share explains the link', /WhatsApp/.test(await page.locator('[data-testid="delivery-share"]').innerText()));
   check('share has no "details confirmed" checkbox to tick', (await page.locator('#detailsConfirmed').count()) === 0);
 
   await page.click('[data-testid="delivery-later"]');

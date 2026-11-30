@@ -22,6 +22,7 @@ import { visibleOfferGroups, isFoodVisible, letThemChoose, effectiveStep2 } from
 import { GIVE3_BUDGET_BANDS } from '@/lib/give3Budget';
 import { cn } from '@/lib/utils';
 import { useGeolocation } from '@/hooks/useGeolocation';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
 
 const FIRST_CUISINES = 8;
 // ONE MASTER 13 Nov §04: the five features shown first; the rest sits under "Meer kenmerken".
@@ -156,7 +157,7 @@ export function Give1SpecificPreferences({ taxonomy }) {
   ].join(' · ');
   const radiusLabel = radiusKm ? `${radiusKm} km` : null;
   const placeSummary = [
-    [referencePoint?.label, radiusLabel].filter(Boolean).join(' · ') || null,
+    [selectionDisplayLabel(referencePoint, t), radiusLabel].filter(Boolean).join(' · ') || null,
     ...labelsOf('environment', tax.environment ?? []),
     ...labelsOf('accessibility', tax.accessibility ?? []),
     ...labelsOf('facility', tax.facilities ?? []),
@@ -260,7 +261,7 @@ export function Give1SpecificPreferences({ taxonomy }) {
       <Row id="place" title={t('give1.s2.place', 'Location & features')} summary={placeSummary} open={!!open.place} onToggle={() => toggleOpen('place')}>
         {/* Search location, inline (ONE MASTER §04): city fallback / near me / radius. Not a preference: never counted, never changed by a feature. */}
         <div className="space-y-2 rounded-xl bg-muted/40 p-3" data-testid="s2-location">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-navy"><MapPin className="size-4 text-primary" aria-hidden="true" /><span className="min-w-0 truncate" data-testid="s2-location-label">{referencePoint?.label ?? 'Haarlem'}</span></p>
+          <p className="flex items-center gap-1.5 text-sm font-bold text-navy"><MapPin className="size-4 text-primary" aria-hidden="true" /><span className="min-w-0 truncate" data-testid="s2-location-label">{selectionDisplayLabel(referencePoint, t) ?? 'Haarlem'}</span></p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => { if (defaultReferencePoint) applyReferencePoint(defaultReferencePoint, { nearMe: false }); }} aria-pressed={!nearMe} className={cn('min-h-9 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', !nearMe ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-navy')} data-testid="s2-loc-city">
               {defaultReferencePoint?.label ?? 'Haarlem'}

@@ -9,31 +9,14 @@
  * commits the redemption on their own device (spec §11); this screen only
  * ever GETs the current state.
  *
- * ── Balance-refresh mechanism (§11: "never decrement balance only on the
- * client") ──
- * Redemption happens on a DIFFERENT device (staff's) while this screen may
- * still be open on the customer's — the natural moment to notice that is
- * when the customer looks back at their phone, i.e. a real browser
- * focus/visibility-regain event. This app already relies on TanStack
- * Query's own default `refetchOnWindowFocus: true` globally (nothing in
- * this codebase disables it — confirmed by grep before choosing this,
- * per this task's own brief). `useMyGiftDetailQuery(id, { live: true })`
- * additionally overrides `staleTime` to 0 for this one screen (see that
- * hook's own comment) so every focus-regain actually refetches, not just
- * ones more than 30s after the last fetch. No invented polling loop.
- *
- * ── Detecting a FRESH redemption to show the confirmation state (023/024/
- * 025) ──
- * "Adjust state during render" pattern (React's own documented approach,
- * matching this project's own established TASK 25 lesson — comparing to a
- * previous value held in state, not a ref written outside render) rather
- * than a useEffect: on each render, if the freshly-fetched `data` differs
- * from the last-seen snapshot AND the new status is 'redeemed' or
- * 'partially_redeemed', treat it as a live transition and show the
- * post-redemption confirmation instead of the QR. The `prevSnapshot != null`
- * guard is what prevents the very FIRST successful fetch (snapshot going
- * from null to real data) from being misread as "just redeemed" — only a
- * SECOND, different observation counts.
+ * ── Live redemption confirmation (additional task #3, 30 Nov 2026) ──
+ * Redemption happens on staff's device while this screen is open. The
+ * screen polls the light status endpoint every few seconds while visible
+ * (hooks/useRedemptionWatch.js, paused in a hidden tab) and, on a new
+ * successful redemption, shows the full-screen success state followed by
+ * the updated Gift journey (components/redeemConfirm/RedemptionSuccess.jsx).
+ * The balance is never decremented on the client: every number shown
+ * comes from the server's answer.
  *
  * ── The secret code display, a real decision ──
  * Voucher Strategy 1.0: a new Gift has a separate `gift_code`, shown here
@@ -53,13 +36,17 @@
  * spacing (CSS only, no injected characters) for readability instead.
  */
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Check, Copy, HelpCircle, Info } from 'lucide-react';
+import { Copy, HelpCircle, Info } from 'lucide-react';
 import { useMyGiftDetailQuery } from '@/hooks/useMyGifts';
+import { useRedemptionWatch } from '@/hooks/useRedemptionWatch';
+import { RedemptionSuccess } from '@/components/redeemConfirm/RedemptionSuccess';
+import { redeemConfirmCopy } from '@/lib/i18n/redeemConfirm';
 import { FlowHeader } from '@/components/customer/FlowHeader';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatEuro, formatDateTime } from '@/lib/formatCustomer';
+import { formatEuro } from '@/lib/formatCustomer';
 import { useLocalization } from '@/providers/LocalizationProvider';
 
 const USABLE_STATUSES = ['active', 'delivered', 'partially_redeemed'];
@@ -159,27 +146,13 @@ export function UseGiftScreen() {
   const router = useRouter();
   const { locale } = useLocalization();
   const t = copyFor(locale);
-  const { data, isLoading, isError } = useMyGiftDetailQuery(instanceId, { live: true });
+  const { data, isLoading, isError } = useMyGiftDetailQuery(instanceId, { live: true, watched: true });
 
-  // See this file's header comment for the full "adjust state during
-  // render" reasoning.
-  const [prevSnapshot, setPrevSnapshot] = useState(null);
-  const [justRedeemed, setJustRedeemed] = useState(null);
-  const [dismissedConfirmation, setDismissedConfirmation] = useState(false);
-
-  let freshRedemptionNow = false;
-  if (data) {
-    const changed = !prevSnapshot || prevSnapshot.status !== data.status || prevSnapshot.balance_cents !== data.balance_cents;
-    if (changed) {
-      const isFreshRedemption = prevSnapshot != null && (data.status === 'redeemed' || data.status === 'partially_redeemed');
-      if (isFreshRedemption) {
-        freshRedemptionNow = true;
-        setJustRedeemed(data);
-        setDismissedConfirmation(false);
-      }
-      setPrevSnapshot({ status: data.status, balance_cents: data.balance_cents });
-    }
-  }
+  // Additional task #3 (30 Nov 2026): poll the light status endpoint while this QR is open; a new redemption opens the full-screen
+  // success state, then the updated Gift journey (components/redeemConfirm/RedemptionSuccess.jsx).
+  const queryClient = useQueryClient();
+  const showingQr = !!data && USABLE_STATUSES.includes(data.status) && !!(data.qr_code_base64 || data.voucher?.gift_code || data.gift_id_public);
+  const { event } = useRedemptionWatch({ instanceId, enabled: showingQr, initialCount: Array.isArray(data?.redemptions) ? data.redemptions.length : null });
 
   if (isLoading) {
     return (
@@ -199,26 +172,31 @@ export function UseGiftScreen() {
     );
   }
 
+  if (event) {
+    return (
+      <RedemptionSuccess
+        event={event}
+        gift={data}
+        locale={locale}
+        role={data.role ?? (data.is_gift ? 'received' : 'self')}
+        finishLabel={redeemConfirmCopy(locale)('toMyGift')}
+        onFinish={async () => {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['my-gift-detail', instanceId] }),
+            queryClient.invalidateQueries({ queryKey: ['my-gifts'] }),
+          ]);
+          router.replace(`/my-gifts/${instanceId}`);
+        }}
+      />
+    );
+  }
+
   // A gift that was never usable to begin with (e.g. a direct visit to
   // /use for an already-expired one) has nothing to show here — bounce
   // back to Detail, which has the correct read-only state for it.
-  if (!USABLE_STATUSES.includes(data.status) && !justRedeemed && !freshRedemptionNow) {
+  if (!USABLE_STATUSES.includes(data.status)) {
     router.replace(`/my-gifts/${instanceId}`);
     return null;
-  }
-  // A redemption noticed during this very render: React re-renders right away with `justRedeemed` set,
-  // so render nothing for this discarded pass (and, above, don't bounce to Detail for it).
-  if (freshRedemptionNow) return null;
-
-  if (justRedeemed && !dismissedConfirmation) {
-    return (
-      <RedemptionConfirmation
-        data={justRedeemed}
-        stillUsable={USABLE_STATUSES.includes(justRedeemed.status)}
-        onUseAgain={() => setDismissedConfirmation(true)}
-        t={t}
-      />
-    );
   }
 
   return <QrDisplay data={data} onBack={() => router.back()} t={t} />;
@@ -292,70 +270,6 @@ function QrDisplay({ data, onBack, t }) {
         <Link href="/support" className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
           <HelpCircle className="size-4" aria-hidden="true" /> {t.needHelp}
         </Link>
-      </div>
-    </div>
-  );
-}
-
-// ─── Live post-redemption confirmation (023/024/025) ─────────────────────
-// Reached only by noticing a REAL server-side change while this screen was
-// open — never by this app performing a redemption itself.
-// Mock #52 p.37 (offer) / p.38 (value): "Gelukt. Veel plezier!" + soft circle with a check,
-// a bold line, a muted sub line, a soft notice, and a full-width "Naar Mijn Gifts" CTA.
-
-function RedemptionConfirmation({ data, stillUsable, onUseAgain, t }) {
-  const isOffer = data.type === 'offer';
-  const isFullyUsed = data.status === 'redeemed';
-  const usedAmount = data.latest_redemption?.amount_cents;
-  const router = useRouter();
-  const offerTitle = data.gift?.title_en || data.gift?.title_nl;
-
-  let headline;
-  let sub;
-  if (isOffer) {
-    headline = t.offerRedeemed(offerTitle);
-    sub = data.location?.name ? t.atPlace(data.location.name) : null;
-  } else {
-    headline = usedAmount != null ? t.usedSuccessfully(formatEuro(usedAmount)) : t.giftUpdated;
-    sub = isFullyUsed ? t.fullyUsed : t.stillHave(formatEuro(data.balance_cents));
-  }
-
-  return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col" data-testid="redemption-confirmation">
-      <FlowHeader onBack={() => router.push('/my-gifts')} backLabel={t.back} />
-      <div className="flex flex-1 flex-col px-6 pb-8 pt-2">
-        <h1 className="text-[32px] font-extrabold leading-[1.1] tracking-tight text-navy">{t.successTitle}</h1>
-
-        <div className="flex flex-col items-center py-12 text-center">
-          <span className="flex size-44 items-center justify-center rounded-full bg-accent" aria-hidden="true">
-            <Check className="size-20 text-primary" strokeWidth={1.6} />
-          </span>
-          <p className="mt-10 text-[26px] font-extrabold leading-tight tracking-tight text-navy">{headline}</p>
-          {sub && <p className="mt-3 text-base text-muted-foreground">{sub}</p>}
-          {!isOffer && !isFullyUsed && data.value_cents > 0 && (
-            <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(((data.value_cents - data.balance_cents) / data.value_cents) * 100)}%` }} />
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-start gap-3 rounded-2xl bg-muted px-5 py-4 text-sm text-foreground">
-          <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-          <p>{t.updatedInMyGifts}</p>
-        </div>
-
-        <div className="mt-auto flex flex-col gap-3 pt-8">
-          {stillUsable && (
-            <button type="button" onClick={onUseAgain} className="min-h-11 text-center text-[15px] font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              {t.useAgain}
-            </button>
-          )}
-          <Link href="/my-gifts" className="flex h-14 items-center justify-between rounded-2xl bg-primary px-6 text-base font-bold text-primary-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-            <span className="flex-1 pl-6 text-center">{t.toMyGifts}</span>
-            <ArrowRight className="size-5" aria-hidden="true" />
-          </Link>
-          <Link href="/support" className="text-center text-sm text-muted-foreground">{t.getHelp}</Link>
-        </div>
       </div>
     </div>
   );

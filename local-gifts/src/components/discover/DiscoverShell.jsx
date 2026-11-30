@@ -40,10 +40,13 @@ import { DiscoverTabs } from './DiscoverTabs';
 import { GiftCard } from './GiftCard';
 import { LgCardPromoTile } from './LgCardPromoTile';
 import { PlaceCard } from './PlaceCard';
+import { ThemeCircles } from './ThemeCircles';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/button';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { selectionDisplayLabel } from '@/lib/headerLocation';
+import { isAreaSelection } from '@/lib/regionSelection';
 import { LG_CARD_ENABLED } from '@/lib/featureFlags';
 
 // 'newest' only ever appears for the Gifts tab (useDiscover.js's own
@@ -475,9 +478,10 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
   // treatment was tried and explicitly rejected — "looks bad").
   const recommendedPreview = useDiscoverRecommendedPreview(showCuratedBrowse, 3);
   const newestPreview = useDiscoverNewestPreview(showCuratedBrowse, 8);
-  const cityLabel = store.referencePoint?.label ?? store.defaultReferencePoint?.label;
+  const cityLabel = selectionDisplayLabel(store.referencePoint, t) ?? selectionDisplayLabel(store.defaultReferencePoint, t);
   // "25-50 km" (no radius picked) really means up to 50 km (the backend's wider-area default), so that is what the empty state names.
-  const searchRadiusKm = store.referencePoint ? (store.radiusKm ?? WIDE_AREA_KM) : null;
+  // A region / place selection has no wide-area cap (30 Nov 2026): only an explicitly chosen radius is named then.
+  const searchRadiusKm = store.referencePoint ? (store.radiusKm ?? (isAreaSelection(store.referencePoint) ? null : WIDE_AREA_KM)) : null;
   const curatedEmpty = showCuratedBrowse && !recommendedPreview.isLoading && !newestPreview.isLoading
     && !recommendedPreview.isError && !newestPreview.isError
     && (recommendedPreview.data?.gifts ?? []).length === 0 && (newestPreview.data?.gifts ?? []).length === 0;
@@ -616,6 +620,8 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
       ) : (
         <>
           {tabs}
+          {/* Theme circles (client brief 04, 30 Nov 2026): curated photo posts per region; hidden when the region has none. */}
+          <ThemeCircles />
           {/* Ontdek banner (client handoff 20 Nov 2026): the supplied text-free photo, decorative only. */}
           <div className="px-4">
             <div className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-muted lg:aspect-[5/1]" data-testid="discover-banner">
@@ -655,8 +661,9 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
                 onClick={() => store.toggleCategory(value, subIdsOf(value))}
                 aria-pressed={active}
                 data-testid={`discover-cat-${value}`}
+                data-category={value}
                 className={`flex min-h-21 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-center text-[11px] leading-tight lg:min-h-0 lg:h-20 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:text-left lg:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 ${
-                  active ? `${color.on} font-bold text-white shadow-md` : `${color.tint} font-semibold text-navy`
+                  active ? `${color.on} border border-transparent font-bold text-white shadow-md` : `${color.tint} border ${color.border} font-semibold text-navy`
                 }`}
               >
                 {Icon && <Icon className={`size-6 ${active ? 'text-white' : color.icon}`} aria-hidden="true" />}
@@ -674,7 +681,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
       <div className={`flex items-center gap-2 px-4 lg:w-[34rem] ${searchLed ? 'lg:col-span-2 lg:w-auto' : 'lg:col-start-2 lg:row-start-1'}`}>
         <Link href="/discover/location" className={pillBase}>
           <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">{store.referencePoint?.label ?? t('discover.set_location', 'Set location')}</span>
+          <span className="truncate">{selectionDisplayLabel(store.referencePoint, t) ?? t('discover.set_location', 'Set location')}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
         <Link href="/discover/filters" className={pillBase}>

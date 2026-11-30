@@ -1,0 +1,52 @@
+// Location selector with the nationwide regions (client letter 30 Nov 2026): a whole region, one place or several places; inactive
+// regions are shown but cannot be chosen. Region names come from the server (areas.name_nl / name_en: "Regio Haarlem" / "Haarlem Area").
+const regions = {
+  en: {
+    'loc.search_placeholder': 'Search a region or place',
+    'loc.search_aria': 'Search a region, city, town or village',
+    'loc.regions': 'Regions',
+    'loc.whole_region': 'All of {region}',
+    'loc.places_count': '{n} places',
+    'loc.place_count_one': '1 place',
+    'loc.coming_soon': 'Coming soon',
+    'loc.not_available': 'Not available yet',
+    'loc.selected': 'Selected: {label}',
+    'loc.no_results': 'No region or place found for "{q}".',
+    'loc.results_places': 'Places',
+    'loc.results_regions': 'Regions',
+    'loc.show_places': 'Show places of {region}',
+    'loc.hide_places': 'Hide places of {region}',
+    'loc.more_results': 'Type more to narrow the list.',
+    'loc.loading': 'Loading regions…',
+    'loc.error': 'The regions could not be loaded. Try again later.',
+    'loc.in_region': 'in {region}',
+    'loc.clear_search': 'Clear search',
+    'loc.apply': 'Apply location',
+    'loc.locale': 'en', // which server name (name_en / name_nl) the header uses
+  },
+  nl: {
+    'loc.search_placeholder': 'Zoek een regio of plaats',
+    'loc.search_aria': 'Zoek een regio, stad, dorp of kern',
+    'loc.regions': 'Regio\'s',
+    'loc.whole_region': 'Heel {region}',
+    'loc.places_count': '{n} plaatsen',
+    'loc.place_count_one': '1 plaats',
+    'loc.coming_soon': 'Binnenkort',
+    'loc.not_available': 'Nog niet beschikbaar',
+    'loc.selected': 'Gekozen: {label}',
+    'loc.no_results': 'Geen regio of plaats gevonden voor "{q}".',
+    'loc.results_places': 'Plaatsen',
+    'loc.results_regions': 'Regio\'s',
+    'loc.show_places': 'Toon plaatsen van {region}',
+    'loc.hide_places': 'Verberg plaatsen van {region}',
+    'loc.more_results': 'Typ verder om de lijst te verkleinen.',
+    'loc.loading': 'Regio\'s laden…',
+    'loc.error': 'De regio\'s konden niet worden geladen. Probeer het later opnieuw.',
+    'loc.in_region': 'in {region}',
+    'loc.clear_search': 'Zoekopdracht wissen',
+    'loc.apply': 'Locatie toepassen',
+    'loc.locale': 'nl',
+  },
+};
+
+export default regions;

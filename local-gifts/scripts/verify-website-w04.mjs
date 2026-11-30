@@ -176,9 +176,9 @@ console.log('\n# PRE_LAUNCH navigation');
   ok(await home.locator('[data-testid=biz-cta-hero]').getAttribute('href') === '/sign-up?type=business', 'hero CTA goes to business sign-up');
   ok(await home.locator('[data-testid=biz-gifts-link]').getAttribute('href') === '/coming-soon', '"/" links Coming Soon');
   await home.locator('[data-testid=biz-kind-offer]').click();
-  ok((await home.locator('[data-testid=biz-phone]').innerText()).includes('Dinner for two'), 'Offer tab switches the example phone');
+  ok((await home.locator('[data-testid=biz-phone]').innerText()).includes('Lunch for 2'), 'Offer tab switches the example phone'); // 30 Nov 2026: Lunchplek demo
   await home.locator('[data-testid=biz-kind-value]').click();
-  ok((await home.locator('[data-testid=biz-phone]').innerText()).includes('Choice'), 'Value tab switches the example phone');
+  ok((await home.locator('[data-testid=biz-phone]').innerText()).includes('€50'), 'Value tab switches the example phone');
   ok(await home.locator('[data-testid=biz-faq-item]').count() === 6, 'six FAQ items');
   await home.context().close();
 
@@ -257,9 +257,10 @@ for (const [locale, width] of VIEWS) {
   const dialog = page.locator('[data-testid=tip-dialog]');
   await dialog.waitFor();
   const tag = `${locale} ${width}`;
-  ok((await dialog.innerText()).includes(locale === 'nl' ? 'Tip een lokale favoriet' : 'Suggest a local favourite'), `${tag}: title from the copy`);
+  ok((await dialog.innerText()).includes(locale === 'nl' ? 'Tip een lokale favoriet' : 'Suggest a Local Favourite'), `${tag}: title from the copy`);
   await page.screenshot({ path: `${SHOTS}/suggest-${locale}-${width}.png` });
   if (locale === 'en' && width === 390) {
+    await dialog.getByTestId('sg-mode-manual').click(); // 30 Nov 2026 redesign: Google search first, manual entry one tap away
     await dialog.locator('button[type=submit]').click();
     ok((await dialog.getByRole('alert').count()) === 2, `${tag}: required-field messages`);
     await dialog.locator('input').nth(0).fill('Bakkerij De Hoek');
@@ -364,7 +365,9 @@ for (const [locale, width] of VIEWS) {
   const tag = `${locale} ${width}`;
   const steps = await page.locator('[data-testid=home-how-step]').allInnerTexts();
   const why = await page.locator('[data-testid=home-why-card]').allInnerTexts();
-  ok(steps.length === 3 && why.length === 3 && ![...steps, ...why].some((s) => /(^|\n)\s*0?[123]\b/.test(s)), `${tag}: no 01/02/03 numbers on the Why and How cards`);
+  // 30 Nov 2026 (Homepage 6 blocks V3): the How steps carry the client's "01 / Ontdek" labels again (checked in verify-home-30nov);
+  // the 28 Oct "no numbers" rule still holds for the Why cards.
+  ok(steps.length === 3 && why.length === 3 && !why.some((s) => /(^|\n)\s*0?[123]\b/.test(s)), `${tag}: no 01/02/03 numbers on the Why cards`);
   for (const id of ['home-assistant', 'home-business']) {
     const card = page.locator(`[data-testid=${id}]`);
     await card.scrollIntoViewIfNeeded();

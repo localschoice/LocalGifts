@@ -11,10 +11,11 @@ export const CONSUMER_LOGO = {
 };
 
 // Full-screen loading screens: the logo with the slogan, 240 px wide (24 px clear on each side on narrow phones).
-// The client will supply 06_logo_met_slogan_wit.svg; until then the existing slogan artwork is used. Swapping the file = change these paths.
+// 30 Nov 2026: the client's refined artwork (12_Logo_Assets, transparent version), cropped to the artwork like the other -trim files; the
+// -dark file has the black wordmark and slogan in white. Same artwork box as before (1401 x 468), so sizes are unchanged.
 export const LOADING_LOGO = {
-  light: '/brand/localgifts-logo-slogan-trim.svg',
-  dark: '/brand/localgifts-logo-slogan-trim-dark.svg',
+  light: '/brand/localgifts-logo-slogan-refined-trim.svg',
+  dark: '/brand/localgifts-logo-slogan-refined-trim-dark.svg',
   ratio: 468 / 1401,
   alt: 'LocalGifts - De mooiste cadeaus, van dichtbij.',
 };

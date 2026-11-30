@@ -324,6 +324,12 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
           {isShare && <ShareActions token={status.secure_token} recipientName={status.recipient_name} t={t} secondaryClass={secondary} />}
           {isShare && <GiftShareLink token={status.secure_token} recipientName={status.recipient_name} />}
           {/* 23 Nov 2026: Self Receive with a Gift Reveal - the Reveal-only link to show or share (never the Gift link itself). */}
+          {/* 30 Nov 2026 (brief 02): Receive Yourself + Gift Reveal - the Reveal was emailed to the person named on Step 3 */}
+          {!isGift && status.reveal_share_token && status.reveal_share_recipient_name && (
+            <p className="rounded-2xl bg-accent/60 px-4 py-3 text-sm font-semibold text-navy" data-testid="thankyou-reveal-sent">
+              {t('srv.thanks_sent', 'We emailed the Gift Reveal to {name}. The Gift itself stays with you.').replace('{name}', status.reveal_share_recipient_name)}
+            </p>
+          )}
           {!isGift && status.reveal_share_token && <RevealShareLinkCard token={status.reveal_share_token} />}
 
           <Link href="/give" className={primaryBtn} data-testid="thankyou-give-another">

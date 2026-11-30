@@ -30,7 +30,7 @@ const L = {
     operations: ['Bestellingen', 'Promoten', 'Recensies'],
     management: ['Zaakgegevens', 'Fotogalerij beheren', 'Menu & Prijzen', 'Openingstijden', 'Zaakvoorkeuren', 'Thuisbezorging'],
     account: ['Meldingen', 'Account', 'Team & beveiliging', 'Betalingen & uitbetalingen', 'Abonnement & facturering', 'Hulp'],
-    shortcuts: ['Nieuwe Gift', 'Verkopen', 'Menu & Prijzen', 'Openingstijden', 'Promoten', 'Mijn Storepagina'],
+    shortcuts: ['Nieuwe Gift', 'Mijn Storepagina', 'Menu & Prijzen', 'Openingstijden'], // client 30 Nov 2026: four tiles
     hidden: 'Je Storepagina is nu niet zichtbaar voor klanten.',
   },
   en: {
@@ -39,7 +39,7 @@ const L = {
     operations: ['Orders', 'Promote', 'Reviews'],
     management: ['Business details', 'Manage photo gallery', 'Menu & Prices', 'Opening hours', 'Business preferences', 'Home delivery'],
     account: ['Notifications', 'Account', 'Team & security', 'Payments & payouts', 'Plan & billing', 'Help'],
-    shortcuts: ['New Gift', 'Sales', 'Menu & Prices', 'Opening hours', 'Promote', 'My Store Page'],
+    shortcuts: ['New Gift', 'My Store Page', 'Menu & Prices', 'Opening hours'], // client 30 Nov 2026: four tiles
     hidden: 'Your Store Page is not visible to customers right now.',
   },
 };
@@ -95,17 +95,17 @@ for (const locale of ['nl', 'en']) {
   for (const width of [320, 390, 1280]) {
     const tag = `${locale} ${width}px`;
 
-    // ── Home: sixth shortcut -> More, Store Page card in view ──
+    // ── Home: Store Page shortcut -> More, Store Page card in view ──
     {
       const { ctx, page, errs } = await open({ width, locale });
       await go(page, '/business/home');
       await page.getByTestId('home-shortcut').first().waitFor({ timeout: 60000 }).catch(() => {});
       const labels = (await page.getByTestId('home-shortcut').allInnerTexts()).map((s) => s.trim());
       ok(JSON.stringify(labels) === JSON.stringify(T.shortcuts), `${tag} Home shortcuts ${labels.join(' | ')}`);
-      ok(await page.getByTestId('home-shortcut').nth(5).getAttribute('href') === '/business/more#store-page', `${tag} sixth shortcut href`);
+      ok(await page.getByTestId('home-shortcut').nth(1).getAttribute('href') === '/business/more#store-page', `${tag} Store Page shortcut href`);
       ok(await noHScroll(page), `${tag} Home no horizontal scroll`);
       await page.screenshot({ path: `${SHOTS}/home-${locale}-${width}.png` });
-      await page.getByTestId('home-shortcut').nth(5).click();
+      await page.getByTestId('home-shortcut').nth(1).click();
       await page.waitForURL(/\/business\/more/, { timeout: 60000 }).catch(() => {});
       await waitMore(page); await page.waitForTimeout(900);
       ok(new URL(page.url()).pathname === '/business/more', `${tag} shortcut opens More (${page.url()})`);

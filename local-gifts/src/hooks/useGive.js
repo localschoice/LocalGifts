@@ -13,6 +13,8 @@ import { lgCustomerApi } from '@/services/customerApi';
 import { useGiveStore } from '@/stores/giveStore';
 import { systemKeyForTaxonomyId } from '@/lib/giveTaxonomyResolve';
 import { GIVE2_REFINE_GROUPS } from '@/lib/constants/give';
+import { useRegionsQuery } from './useRegions';
+import { defaultRegionSelection, selectionParams } from '@/lib/regionSelection';
 
 /**
  * Fetches the real Haarlem reference point once and seeds the store's
@@ -22,9 +24,17 @@ import { GIVE2_REFINE_GROUPS } from '@/lib/constants/give';
 export function useEnsureDefaultGiveReferenceLocation() {
   const defaultReferencePoint = useGiveStore((s) => s.defaultReferencePoint);
   const setDefaultReferencePoint = useGiveStore((s) => s.setDefaultReferencePoint);
+  // 30 Nov 2026 (nationwide regions): the default is the whole active region (Regio Haarlem), as in the header.
+  const { data: regions, isLoading: regionsLoading, isError: regionsError } = useRegionsQuery();
 
   useEffect(() => {
     if (defaultReferencePoint) return;
+    if (regionsLoading) return;
+    const regionDefault = !regionsError ? defaultRegionSelection(regions) : null;
+    if (regionDefault?.lat != null) {
+      setDefaultReferencePoint(regionDefault);
+      return;
+    }
     let active = true;
     lgCustomerApi
       .referenceLocation()
@@ -36,7 +46,7 @@ export function useEnsureDefaultGiveReferenceLocation() {
     return () => {
       active = false;
     };
-  }, [defaultReferencePoint, setDefaultReferencePoint]);
+  }, [defaultReferencePoint, setDefaultReferencePoint, regions, regionsLoading, regionsError]);
 }
 
 /**
@@ -110,8 +120,9 @@ export function buildGiveResultsByCategoryParams(store, taxonomy) {
     occasion: systemKeyForTaxonomyId(taxonomy, store.occasion) || undefined,
     wishes: store.wishes.length ? store.wishes.join(',') : undefined,
     attributes: store.attributes?.length ? store.attributes.join(',') : undefined,
-    lat: store.referencePoint?.lat,
-    lng: store.referencePoint?.lng,
+    lat: store.referencePoint?.lat ?? undefined,
+    lng: store.referencePoint?.lng ?? undefined,
+    ...selectionParams(store.referencePoint), // 30 Nov 2026 region / place selection
     radius_km: store.radiusKm ?? undefined,
   };
 }
@@ -157,8 +168,9 @@ export function buildGiveMatchParams(store, taxonomy) {
     relationship: store.recipientRelationship || undefined,
     gift_type: store.giftType?.length ? store.giftType.join(',') : undefined,
     ...refine,
-    lat: store.referencePoint?.lat,
-    lng: store.referencePoint?.lng,
+    lat: store.referencePoint?.lat ?? undefined,
+    lng: store.referencePoint?.lng ?? undefined,
+    ...selectionParams(store.referencePoint), // 30 Nov 2026 region / place selection
     radius_km: store.radiusKm ?? undefined,
   };
 }

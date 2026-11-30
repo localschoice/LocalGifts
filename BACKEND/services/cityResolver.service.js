@@ -21,6 +21,7 @@
  */
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { haversineKm } from './fulfilment.service.js';
+import { fetchAllRows } from '../lib/supabasePaging.js';
 
 // Client doc "LG - Review" point 7 ("Incorrect City Display") — real bug
 // found live: only 8 active `cities` rows exist, all a tight cluster around
@@ -74,17 +75,23 @@ export async function resolveNearestCityId(lat, lng) {
  *   coordinates were given, no active city has coordinates on file, or the
  *   nearest one is further than MAX_CITY_MATCH_KM (no real fallback guess).
  */
+// Migration 252: every place in the Netherlands (more than PostgREST's 1000-row page), any region, so a business outside the active
+// region still gets its real place (selectable once Admin switches that region on). Kept for a minute: the list rarely changes.
+let placesCache = null;
+async function activePlaces() {
+  if (placesCache && Date.now() - placesCache.at < 60_000) return placesCache.rows;
+  const rows = await fetchAllRows(() => supabaseAdmin.from('cities').select('id, name, coordinates').eq('is_active', true));
+  placesCache = { at: Date.now(), rows };
+  return rows;
+}
+
 export async function resolveNearestCity(lat, lng) {
   if (lat == null || lng == null) return null;
   const latNum = Number(lat);
   const lngNum = Number(lng);
   if (Number.isNaN(latNum) || Number.isNaN(lngNum)) return null;
 
-  const { data: cities, error } = await supabaseAdmin
-    .from('cities')
-    .select('id, name, coordinates')
-    .eq('is_active', true);
-  if (error) throw error;
+  const cities = await activePlaces();
 
   let best = null;
   let bestKm = Infinity;

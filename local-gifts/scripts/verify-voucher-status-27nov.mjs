@@ -31,15 +31,18 @@ const DETAIL = {
   'd-lagging': inst('d-lagging', { status: 'delivered', expires_at: PAST, voucher: voucher('EXPIRED', { expires_at: PAST }) }),
   'd-cancelled': inst('d-cancelled', { status: 'cancelled', voucher: voucher('BLOCKED', { status_reason: 'cancelled' }) }),
   'd-refunded': inst('d-refunded', { status: 'refunded', refunded_at: '2026-10-02T10:00:00Z', voucher: voucher('REFUNDED') }),
+  // Client answer 6 (30 Nov 2026): a refund Mollie has not confirmed yet reads "Terugbetaling in behandeling" / "Refund pending".
+  'd-pending': inst('d-pending', { refund_pending: true, voucher: voucher('REFUND_PENDING') }),
 };
 const DOWNLOAD = {
   'd-ok': [200, { voucher: ACTIVE_V() }],
   'd-stale': [410, { error: 'Voucher download not available', code: 'voucher_expired', voucher_status: 'EXPIRED' }],
 };
-const LIST = [inst('l-active', {}), inst('l-expired', { status: 'expired', expires_at: PAST }), inst('l-lagging', { expires_at: PAST }), inst('l-cancelled', { status: 'cancelled' }), inst('l-refunded', { status: 'refunded', refunded_at: '2026-10-02T10:00:00Z' })];
+const LIST = [inst('l-active', {}), inst('l-expired', { status: 'expired', expires_at: PAST }), inst('l-lagging', { expires_at: PAST }), inst('l-cancelled', { status: 'cancelled' }), inst('l-refunded', { status: 'refunded', refunded_at: '2026-10-02T10:00:00Z' }), inst('l-pending', { refund_pending: true })];
 const GIVEN = [
   { id: 'g-active', type: 'value', status: 'delivered', delivery_status: 'gift_opened', value_cents: 5000, recipient_name: 'Joost', delivered_at: now, price_paid_cents: 5000, created_at: now, expires_at: FUTURE, gift: { title_nl: 'Cadeautegoed', title_en: 'Gift credit', image_url: null }, location: LOC },
   { id: 'g-expired', type: 'value', status: 'delivered', value_cents: 5000, recipient_name: 'Lotte', delivered_at: now, price_paid_cents: 5000, created_at: now, expires_at: PAST, gift: { title_nl: 'Cadeautegoed', title_en: 'Gift credit', image_url: null }, location: LOC },
+  { id: 'g-pending', type: 'value', status: 'delivered', delivery_status: 'gift_opened', refund_pending: true, value_cents: 5000, recipient_name: 'Eva', delivered_at: now, price_paid_cents: 5000, created_at: now, expires_at: FUTURE, gift: { title_nl: 'Cadeautegoed', title_en: 'Gift credit', image_url: null }, location: LOC },
   { id: 'g-cancelled', type: 'value', status: 'cancelled', value_cents: 5000, recipient_name: 'Tom', delivered_at: now, price_paid_cents: 5000, created_at: now, expires_at: FUTURE, gift: { title_nl: 'Cadeautegoed', title_en: 'Gift credit', image_url: null }, location: LOC },
 ];
 const downloadCalls = [];
@@ -73,8 +76,8 @@ const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'cust-1', exp, ro
 const SESSION = JSON.stringify({ access_token: jwt, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user: { id: 'cust-1', email: 'qa@example.invalid', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } });
 
 const L = {
-  nl: { expired: 'Verlopen', cancelled: 'Geannuleerd', refunded: 'Terugbetaald', blocked: 'Deze Gift is verlopen en kan niet meer worden gedownload.', blockedWord: 'Geblokkeerd' },
-  en: { expired: 'Expired', cancelled: 'Cancelled', refunded: 'Refunded', blocked: 'This Gift has expired, so it can no longer be downloaded.', blockedWord: 'Blocked' },
+  nl: { pending: 'Terugbetaling in behandeling', expired: 'Verlopen', cancelled: 'Geannuleerd', refunded: 'Terugbetaald', blocked: 'Deze Gift is verlopen en kan niet meer worden gedownload.', blockedWord: 'Geblokkeerd' },
+  en: { pending: 'Refund pending', expired: 'Expired', cancelled: 'Cancelled', refunded: 'Refunded', blocked: 'This Gift has expired, so it can no longer be downloaded.', blockedWord: 'Blocked' },
 };
 const norm = (s) => s.replace(/ | /g, ' ').replace(/\s+/g, ' ');
 const isGrey = (loc) => loc.evaluate((el) => /grayscale/.test(getComputedStyle(el).filter)).catch(() => false);
@@ -99,6 +102,8 @@ for (const width of WIDTHS) {
       ok(await isGrey(card(id).locator('.grayscale').first()), `${tag} list ${id}: shown in grey`);
       ok(norm(await card(id).locator('[data-testid=mygift-status]').innerText().catch(() => '')).includes(label), `${tag} list ${id}: status reads "${label}"`);
     }
+    ok(norm(await card('l-pending').locator('[data-testid=mygift-status]').innerText().catch(() => '')).includes(T.pending), `${tag} list refund pending: "${T.pending}"`);
+    ok(!norm(await card('l-pending').innerText().catch(() => '')).includes(T.refunded), `${tag} list refund pending: never "${T.refunded}"`);
     ok(await card('l-active').getAttribute('data-voucher-closed').catch(() => 'x') === null && await card('l-active').locator('.grayscale').count() === 0, `${tag} list active Gift: not grey`);
     await page.screenshot({ path: `${SHOTS}/${width}-${locale}-list.png`, fullPage: true });
 
@@ -108,6 +113,7 @@ for (const width of WIDTHS) {
     ok(await isGrey(given('g-expired').locator('.grayscale').first()) && norm(await given('g-expired').locator('[data-testid=given-status]').innerText().catch(() => '')) === T.expired, `${tag} given expired-by-date: grey + "${T.expired}"`);
     ok(await isGrey(given('g-cancelled').locator('.grayscale').first()) && norm(await given('g-cancelled').locator('[data-testid=given-status]').innerText().catch(() => '')) === T.cancelled, `${tag} given cancelled: grey + "${T.cancelled}"`);
     ok(await given('g-active').locator('.grayscale').count() === 0, `${tag} given active: not grey`);
+    ok(norm(await given('g-pending').locator('[data-testid=given-status]').innerText().catch(() => '')) === T.pending, `${tag} given refund pending: "${T.pending}"`);
 
     // ─── Gift page (detail) ───
     for (const [id, label] of [['d-expired', T.expired], ['d-lagging', T.expired], ['d-cancelled', T.cancelled], ['d-refunded', T.refunded]]) {
@@ -119,6 +125,12 @@ for (const width of WIDTHS) {
       if (id === 'd-cancelled') ok(!norm(await page.locator('body').innerText()).includes(T.blockedWord), `${tag} detail cancelled: not "${T.blockedWord}"`);
       await page.screenshot({ path: `${SHOTS}/${width}-${locale}-${id}.png`, fullPage: true });
     }
+
+    // refund pending: the card says so, never "refunded"
+    await go('/my-gifts/d-pending', '[data-testid=voucher-card-viewer], [data-testid=voucher-download]');
+    await page.waitForTimeout(500);
+    ok(norm(await page.locator('body').innerText()).includes(T.pending), `${tag} detail refund pending: "${T.pending}" shown`);
+    await page.screenshot({ path: `${SHOTS}/${width}-${locale}-d-pending.png`, fullPage: true });
 
     // active Gift: download asks the server first, then saves the file
     downloadCalls.length = 0;

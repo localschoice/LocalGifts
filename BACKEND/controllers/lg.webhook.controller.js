@@ -34,6 +34,15 @@ import { shouldNotify, resolveRecipient } from '../services/business.notificatio
 import { NOTIFICATION_EVENT } from '../constants/lgNotifications.js';
 import { attachDeliveryEntitlement } from '../services/lg.homeDelivery.service.js';
 import { sendPurchaseEvent } from '../services/metaCapi.service.js';
+import { deliverRevealShareEmail } from '../services/lg.purchaseFlow.service.js';
+
+// 30 Nov 2026 (checkout brief 02): Receive Yourself + Gift Reveal - the Reveal-only email to the person named on Step 3. Sent once (the
+// service claims the row first); a failure is reported and never fails the purchase. The Gift itself stays with the buyer.
+function sendRevealShareOnce(instance, paymentRow) {
+  if (instance.is_gift !== false) return Promise.resolve();
+  return deliverRevealShareEmail(instance.id, { locale: paymentRow.locale ?? 'nl' })
+    .catch((err) => captureCriticalFailure(FAILURE_CATEGORY.EMAIL, 'LG Gift Reveal share email failed to send', { giftInstanceId: instance.id, error: err.message }));
+}
 
 /**
  * Pre-launch QA fix (point 30, "Post-payment failure recovery") — the real
@@ -86,6 +95,7 @@ export async function processPaidLgGiftPurchase(paymentRow, intent, paymentRowId
 
   if (instance.alreadyIssued) {
     console.log(`[lg.webhook] LG gift instance already issued | id=${instance.id}`);
+    await sendRevealShareOnce(instance, paymentRow); // finishes a Reveal email a crashed / failed first run left unsent; never a second one
     return { ok: true, instance };
   }
 
@@ -213,6 +223,8 @@ export async function processPaidLgGiftPurchase(paymentRow, intent, paymentRowId
   // only with the buyer's marketing consent and the META_* env vars. sendPurchaseEvent never throws; awaited with the emails for the
   // same Vercel-freeze reason. event_id = the payment row id (dedupe with the browser Pixel).
   sends.push(sendPurchaseEvent({ paymentRow, intent, paymentRowId, gift }));
+
+  sends.push(sendRevealShareOnce(instance, paymentRow));
 
   await Promise.allSettled(sends);
   return { ok: true, instance };

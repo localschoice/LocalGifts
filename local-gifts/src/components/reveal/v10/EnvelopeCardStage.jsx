@@ -14,49 +14,18 @@
  * sender or a personal note (D07).
  */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, Heart, Play, RotateCw } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Heart, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CARD_TIMING } from '@/lib/reveal/cardMotion';
 import { useTypewriter } from '@/lib/reveal/useTypewriter';
 import { haptic, HAPTIC } from '@/lib/reveal/haptics';
+import { PostcardEdge, PostcardHeading, PostageStamp, PostageStampSpace } from '@/components/reveal/Postcard';
 import './reveal-v10.css';
 
 const ENVELOPE_PHASES = ['closed', 'flap', 'rising', 'away'];
 
 function reducedMotion() {
   try { return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
-}
-
-export function VideoStamp({ url, label, onPlay }) {
-  const [failed, setFailed] = useState(false);
-  const [duration, setDuration] = useState(null);
-  if (failed) return null; // a broken video never leaves a fake stamp behind
-  const mm = duration != null ? `${Math.floor(duration / 60)}:${String(Math.round(duration % 60)).padStart(2, '0')}` : null;
-  return (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); onPlay(url); }}
-      aria-label={label}
-      className="relative h-[64px] w-[52px] shrink-0 rotate-[3deg] overflow-hidden rounded-[4px] border-[3px] border-white bg-muted shadow-md outline-dashed outline-1 outline-offset-[-6px] outline-white/70 focus-visible:ring-2 focus-visible:ring-primary"
-      data-testid="reveal-video-stamp"
-    >
-      <video
-        src={url}
-        muted
-        playsInline
-        preload="metadata"
-        className="absolute inset-0 size-full object-cover"
-        onError={() => setFailed(true)}
-        onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
-        aria-hidden="true"
-        tabIndex={-1}
-      />
-      <span className="absolute inset-0 flex items-center justify-center">
-        <span className="flex size-7 items-center justify-center rounded-full bg-primary text-white shadow"><Play className="size-3.5 translate-x-px fill-current" aria-hidden="true" /></span>
-      </span>
-      {mm && <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[9px] font-semibold text-white">{mm}</span>}
-    </button>
-  );
 }
 
 /** Typed text that already reserves its final size, so nothing below it jumps while it types. */
@@ -78,7 +47,7 @@ function Typed({ text, count, className, testId, accentSecondLine = false }) {
     <p className={className} data-testid={testId} data-typed={count >= text.length ? 'done' : 'typing'}>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true" className="block">{l1.slice(0, c1)}<span className="invisible">{l1.slice(c1)}</span></span>
-      <span aria-hidden="true" className="block text-primary">{l2.slice(0, c2)}<span className="invisible">{l2.slice(c2)}</span></span>
+      <span aria-hidden="true" className="block italic text-primary">{l2.slice(0, c2)}<span className="invisible">{l2.slice(c2)}</span></span>
     </p>
   );
 }
@@ -238,7 +207,7 @@ export function EnvelopeCardStage({ copy, t, startAt = 'envelope', onCardReady, 
                     {(copy.front.accent || copy.front.closing) && (
                       <div className={`transition-opacity duration-500 ${front.done ? 'opacity-100' : 'opacity-0'}`} data-testid="reveal-front-extra">
                         {copy.front.accent && <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-primary" data-testid="reveal-front-accent">{copy.front.accent}</p>}
-                        {copy.front.closing && <p className="mt-1.5 text-sm text-navy/80" data-testid="reveal-front-closing">{copy.front.closing}</p>}
+                        {copy.front.closing && <p className="lgr-hand mt-1.5 text-[16px] leading-snug text-navy/85" data-testid="reveal-front-closing">{copy.front.closing}</p>}
                       </div>
                     )}
                   </div>
@@ -253,24 +222,24 @@ export function EnvelopeCardStage({ copy, t, startAt = 'envelope', onCardReady, 
                   </div>
                 </div>
               </div>
-              {/* Back */}
-              <div className="lgr-card-face lgr-card-face--back" aria-hidden={!onBack} data-testid="reveal-card-back">
-                <div className="lgr-card-inner relative flex flex-col">
-                  <div className="flex shrink-0 items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 pt-1">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{copy.back.cardLabel ?? t.s2CardLabel}</p>
-                      <svg width="56" height="14" viewBox="0 0 56 14" aria-hidden="true" className="text-muted-foreground/50"><path d="M0 3c7 0 7 4 14 4s7-4 14-4 7 4 14 4 7-4 14-4M0 10c7 0 7 4 14 4s7-4 14-4 7 4 14 4 7-4 14-4" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
-                    </div>
-                    {videoUrl && !inEnvelope && <VideoStamp url={videoUrl} label={t.videoStamp(copy.back.senderLabel)} onPlay={onPlayVideo} />}
-                  </div>
-                  <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1" tabIndex={onBack ? 0 : -1} aria-label={t.s2CardLabel}>
-                    {/* the private message only enters the page once the card is out of the envelope (slide 2), never on slide 1 */}
-                    <Typed text={inEnvelope ? '' : copy.back.message ?? ''} count={back.count} className="lgr-hand whitespace-pre-line break-words text-[16px] leading-[1.42] text-[#22262c] min-[400px]:text-[17px]" testId="reveal-message" />
-                  </div>
-                  {emoji
-                    ? <span className="absolute bottom-2 right-2.5 text-lg leading-none" role="img" aria-label="emoji" data-testid="reveal-card-emoji">{emoji}</span>
-                    : <Heart className="absolute bottom-3 right-3 size-3.5 text-[#7a1424]" aria-hidden="true" />}
+              {/* Back - 30 Nov 2026 (brief 02, 4.3): the same postcard as the sender's editor: cream paper, red edge, air-mail stripes, a
+                  subtle heading, handwritten message and sender, the video as a postage stamp (only when a real video exists). */}
+              <div className="lgr-card-face lgr-card-face--back lgr-postcard" aria-hidden={!onBack} data-testid="reveal-card-back">
+                <PostcardEdge />
+                <span aria-hidden="true" className="lgr-postcard-stripes" />
+                {videoUrl && !inEnvelope && <PostageStamp url={videoUrl} label={t.videoStamp(copy.back.senderLabel)} onPlay={onPlayVideo} testId="reveal-video-stamp" className="right-[16px] top-2.5" />}
+                <div className="relative h-full min-h-0 overflow-y-auto pb-7 pl-5 pr-6 pt-3.5" tabIndex={onBack ? 0 : -1} aria-label={t.s2CardLabel}>
+                  {videoUrl && !inEnvelope && <PostageStampSpace />}
+                  <PostcardHeading>{copy.back.cardLabel ?? t.s2CardLabel}</PostcardHeading>
+                  {/* the private message only enters the page once the card is out of the envelope (slide 2), never on slide 1 */}
+                  <Typed text={inEnvelope ? '' : copy.back.message ?? ''} count={back.count} className="lgr-hand mt-2.5 whitespace-pre-line break-words text-[17px] leading-[1.4] text-[#1f2b4d] min-[400px]:text-[18px]" testId="reveal-message" />
+                  {copy.back.signature && !inEnvelope && (
+                    <p className={`lgr-hand clear-right mt-2 text-[17px] leading-snug text-[#1f2b4d] transition-opacity duration-500 min-[400px]:text-[18px] ${backReady ? 'opacity-100' : 'opacity-0'}`} data-testid="reveal-back-sender">{copy.back.signature}</p>
+                  )}
                 </div>
+                {emoji
+                  ? <span className="absolute bottom-2 right-5 text-lg leading-none" role="img" aria-label="emoji" data-testid="reveal-card-emoji">{emoji}</span>
+                  : <Heart className="absolute bottom-3 right-5 size-3.5 text-[#7a1424]" aria-hidden="true" />}
               </div>
             </div>
           </div>}

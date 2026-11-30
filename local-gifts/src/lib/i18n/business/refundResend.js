@@ -1,6 +1,8 @@
 // Refund & Resend | Business (client spec 26 Nov 2026, LocalGifts_Refund_Resend_READY_Visual.pdf). Copy is the spec's own NL/EN table
 // (sections 06, 09 and "NL / EN system copy"). Loaded after sales.js, so the journey labels below replace the older W02 wording.
 // `sales.reason.*` translates the reason codes of BACKEND/services/lg.saleActions.service.js.
+// Client answers 30 Nov 2026: refund statuses Refund pending / Terugbetaling in behandeling, Refunded / Terugbetaald, Cancelled /
+// Geannuleerd (answer 6); the kept amount is the "Retained Gift service fee" / "Behouden Gift-servicekosten", LocalGifts' money (answer 7).
 const refundResend = {
   en: {
     'sales.detail.resendGift': 'Resend Gift',
@@ -16,12 +18,13 @@ const refundResend = {
     'sales.refundDialog.consequence': 'The Gift can no longer be used after the refund.',
     'sales.refundDialog.method': 'The amount will be refunded via the original payment method.',
     'sales.refundDialog.paid': 'Originally paid',
-    'sales.refundDialog.retained': 'Gift service provided',
-    'sales.refundDialog.video': 'Gift service – video',
+    'sales.refundDialog.retained': 'Retained Gift service fee',
+    'sales.refundDialog.video': 'Retained Gift service fee – video',
+    'sales.refundDialog.retainedNote': 'Retained fees belong to LocalGifts, not to your business. Your business is only charged the Gift value.',
     'sales.refundDialog.paymentCosts': 'Extra payment costs',
     'sales.refundDialog.amount': 'Refund amount',
     'sales.refundDialog.confirm': 'Confirm refund',
-    'sales.refundDialog.pending': 'Refund in progress.',
+    'sales.refundDialog.pending': 'Refund pending.',
     'sales.refundDialog.done': 'Refund successful.',
     'sales.refundDialog.failed': 'Refund failed.',
     'sales.dialog.cancel': 'Cancel',
@@ -34,7 +37,7 @@ const refundResend = {
     'sales.reason.expired': 'This Gift has expired.',
     'sales.reason.cancelled': 'This Gift has been cancelled.',
     'sales.reason.refunded': 'This Gift has been refunded.',
-    'sales.reason.refund_pending': 'Refund in progress.',
+    'sales.reason.refund_pending': 'Refund pending.',
     'sales.reason.refund_failed': 'Refund failed.',
     'sales.reason.no_channel': 'No delivery channel available.',
     'sales.reason.cooldown': 'Please try again in a few minutes.',
@@ -46,11 +49,13 @@ const refundResend = {
     'sales.event.resend_started': 'Gift resend started',
     'sales.event.resent': 'Gift resent',
     'sales.event.resend_failed': 'Resend failed',
-    'sales.event.refund_pending': 'Refund in progress',
+    'sales.event.refund_pending': 'Refund pending',
     'sales.event.refunded': 'Gift refunded',
     'sales.event.refund_failed': 'Refund failed',
     'sales.journey.refundAmount': 'Refunded: {amount}',
-    'sales.journey.retainedService': 'Gift service: {amount}',
+    'sales.journey.retainedService': 'Retained Gift service fee: {amount}',
+    'sales.journey.retainedVideo': 'Retained Gift service fee – video: {amount}',
+    'sales.journey.retainedNote': 'Retained by LocalGifts, not part of your revenue.',
   },
   nl: {
     'sales.detail.resendGift': 'Cadeau opnieuw versturen',
@@ -66,8 +71,9 @@ const refundResend = {
     'sales.refundDialog.consequence': 'Na terugbetaling kan dit cadeau niet meer worden gebruikt.',
     'sales.refundDialog.method': 'Het bedrag wordt teruggestort via de oorspronkelijke betaalmethode.',
     'sales.refundDialog.paid': 'Oorspronkelijk betaald',
-    'sales.refundDialog.retained': 'Geleverde Gift service',
-    'sales.refundDialog.video': 'Gift service – video',
+    'sales.refundDialog.retained': 'Behouden Gift-servicekosten',
+    'sales.refundDialog.video': 'Behouden Gift-servicekosten – video',
+    'sales.refundDialog.retainedNote': 'Behouden kosten zijn van LocalGifts, niet van je zaak. Je zaak betaalt alleen de waarde van het cadeau terug.',
     'sales.refundDialog.paymentCosts': 'Extra betaalkosten',
     'sales.refundDialog.amount': 'Terug te betalen',
     'sales.refundDialog.confirm': 'Terugbetaling bevestigen',
@@ -100,7 +106,9 @@ const refundResend = {
     'sales.event.refunded': 'Cadeau terugbetaald',
     'sales.event.refund_failed': 'Terugbetaling mislukt',
     'sales.journey.refundAmount': 'Retour: {amount}',
-    'sales.journey.retainedService': 'Gift service: {amount}',
+    'sales.journey.retainedService': 'Behouden Gift-servicekosten: {amount}',
+    'sales.journey.retainedVideo': 'Behouden Gift-servicekosten – video: {amount}',
+    'sales.journey.retainedNote': 'Behouden door LocalGifts, geen deel van je omzet.',
   },
 };
 

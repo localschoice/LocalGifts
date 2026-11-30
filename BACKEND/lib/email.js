@@ -7,6 +7,7 @@ import { buildPassConfirmationHtml, buildSubject } from './email.templates.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { buildPurchaseConfirmedHtml, purchaseConfirmedSubject } from './email.purchaseConfirmed.js';
 import { buildGiftInviteEmail } from './email.giftReceived.js';
+import { buildRevealShareEmail } from './email.revealShare.js';
 import { buildBalanceUpdateHtml, balanceUpdateSubject } from './email.balanceUpdate.js';
 import { buildOnboardingEmailHtml, onboardingSubject, ONBOARDING_NEW_DESIGN_EVENTS } from './email.onboarding.js';
 import { LG_SUBSCRIPTION_PLANS, LG_SUBSCRIPTION_PLAN } from '../constants/lgSubscriptions.js';
@@ -1693,6 +1694,20 @@ export async function sendLgGiftReceivedEmail({ to, recipientName, senderName, s
 }
 
 /**
+ * Receive Yourself + Gift Reveal (checkout brief 02, 30 Nov 2026): the Reveal-only link to the person the buyer named on Step 3. Never the
+ * secure Gift link, QR code or Gift code (the buyer keeps the Gift). `?via=email` lets the share page count the first opening.
+ */
+export async function sendLgRevealShareEmail({ to, recipientName, senderName, shareToken, occasion = null, locale = 'nl', idempotencyKey }) {
+  const frontend = process.env.LG_FRONTEND_URL || 'http://localhost:3000';
+  const { subject, html, text } = buildRevealShareEmail({
+    locale, senderName, recipientName, occasion,
+    shareUrl: `${frontend}/reveal-share/${encodeURIComponent(shareToken)}?via=email`,
+    helpUrl: `${frontend}/support`,
+  });
+  return sendLgEmail({ to, subject, html, text, idempotencyKey });
+}
+
+/**
  * Sent to the buyer right after a successful purchase — receipt only, not
  * the reveal link (that goes to the recipient, or the buyer opens it directly
  * from the confirmation page for "For Myself").
@@ -2193,6 +2208,31 @@ export async function sendLgDeliveryStatusEmail({ to, locale = 'nl', subject, he
     `,
     ctaLabel,
     ctaUrl,
+  });
+  return sendLgEmail({ to, subject, html, idempotencyKey });
+}
+
+/**
+ * Admin notice (LG.pdf point 4, 30 Nov 2026; jobs/lgCalendarDateGapsNotice.js): Gift Calendar occasions whose date is entered per year and
+ * that have no date yet for the checked year(s). Dutch only (an internal Admin email). `items` = lib/calendarDateGaps.js items.
+ */
+export async function sendLgAdminCalendarDateGapsEmail({ to, items, checkedYears, adminUrl, reminder = false, idempotencyKey }) {
+  const n = items.length;
+  const subject = `Giftkalender: ${n} ${n === 1 ? 'gelegenheid' : 'gelegenheden'} zonder datum${reminder ? ' (herinnering)' : ''}`;
+  const rows = items.map((i) => {
+    const name = i.name_en && i.name_en !== i.name_nl ? `${i.name_nl} (${i.name_en})` : i.name_nl;
+    return `<li style="margin:0 0 6px;"><strong>${escHtml(name)}</strong>: ${escHtml(i.missing_years.join(', '))}</li>`;
+  }).join('');
+  const html = lgEmailShell({
+    locale: 'nl',
+    tagline: subject,
+    bodyHtml: `
+      <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 12px;">Deze gelegenheden krijgen hun datum per jaar van Admin. Zonder datum verschijnen ze dat jaar niet in de Giftkalender van klanten (gecontroleerd: ${escHtml(checkedYears.join(' en '))}).</p>
+      <ul style="font-size:15px;color:#3d4156;line-height:1.5;margin:0 0 12px;padding-left:20px;">${rows}</ul>
+      <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0;">Vul de datums in bij Giftkalender in Admin. Zolang er datums ontbreken, sturen we deze herinnering één keer per week.</p>
+    `,
+    ctaLabel: 'Datums toevoegen',
+    ctaUrl: adminUrl,
   });
   return sendLgEmail({ to, subject, html, idempotencyKey });
 }
