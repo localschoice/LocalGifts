@@ -11,6 +11,14 @@
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { getPlaybackUrl, validateVideoFile } from './wrapped.video.service.js';
 
+/**
+ * Gift video is switched OFF until it moves to Cloudflare (owner decision 1 Dec 2026). Set GIFT_VIDEO_ENABLED=true to switch it on:
+ * then businesses can upload again and existing videos show on the Gift page and in stories. While off: uploads and new video links
+ * are refused, and no video is shown anywhere (the data stays untouched).
+ */
+export const giftVideoEnabled = () => String(process.env.GIFT_VIDEO_ENABLED ?? '').toLowerCase() === 'true';
+const DISABLED_MESSAGE = 'Gift video is not available yet.';
+
 export const GIFT_VIDEO_MAX_SECONDS = 15;
 export const GIFT_VIDEO_MAX_BYTES = 20 * 1024 * 1024;
 export const GIFT_VIDEO_MIME = 'video/mp4';
@@ -44,6 +52,7 @@ export async function validateGiftVideo(buffer) {
 
 /** Step 1: a signed upload link for the business's own location. */
 export async function startGiftVideoUpload(locationId, { mimeType, sizeBytes }) {
+  if (!giftVideoEnabled()) throw err(403, 'video_disabled', DISABLED_MESSAGE);
   const bad = checkDeclaredVideo({ mimeType, sizeBytes });
   if (bad) throw err(bad.status, bad.code, bad.message);
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -65,6 +74,7 @@ export async function startGiftVideoUpload(locationId, { mimeType, sizeBytes }) 
 
 /** Step 2: download, validate for real, keep (ready) or delete (failed). */
 export async function completeGiftVideoUpload(locationId, videoId) {
+  if (!giftVideoEnabled()) throw err(403, 'video_disabled', DISABLED_MESSAGE);
   const { data: v, error } = await supabaseAdmin.from('gift_media_videos').select('id, location_id, url, storage_path, status, duration_seconds, size_bytes').eq('id', videoId).maybeSingle();
   if (missingTable(error)) throw err(503, 'video_unavailable', UNAVAILABLE);
   if (error) throw error;
@@ -92,7 +102,8 @@ export async function applyGiftVideo(fields, locationId) {
   if (fields.video_url === undefined) return;
   const url = fields.video_url || null;
   fields.video_url = url;
-  if (!url) return;
+  if (!url) return; // removing a video is always allowed
+  if (!giftVideoEnabled()) throw err(403, 'video_disabled', DISABLED_MESSAGE);
   const { data, error } = await supabaseAdmin.from('gift_media_videos').select('location_id, status').eq('url', url).maybeSingle();
   if (missingTable(error)) throw err(503, 'video_unavailable', UNAVAILABLE);
   if (error) throw error;
@@ -101,7 +112,7 @@ export async function applyGiftVideo(fields, locationId) {
 
 /** A Gift object with `video` = { url (signed playback), duration_seconds } or null; `video_url` (identity) kept as is. */
 export async function withGiftVideo(gift) {
-  if (!gift?.video_url) return gift ? { ...gift, video: null } : gift;
+  if (!gift?.video_url || !giftVideoEnabled()) return gift ? { ...gift, video: null } : gift;
   let duration = null;
   const { data } = await supabaseAdmin.from('gift_media_videos').select('duration_seconds, status').eq('url', gift.video_url).maybeSingle();
   if (data?.status === 'ready') duration = Number(data.duration_seconds) || null;
@@ -110,6 +121,7 @@ export async function withGiftVideo(gift) {
 
 /** Public Gift page: the Gift's video, read separately so the page keeps working before migration 259. */
 export async function publicGiftVideo(giftId) {
+  if (!giftVideoEnabled()) return null;
   const { data, error } = await supabaseAdmin.from('gifts').select('video_url').eq('id', giftId).maybeSingle();
   if (error || !data?.video_url) return null;
   return (await withGiftVideo({ video_url: data.video_url })).video;

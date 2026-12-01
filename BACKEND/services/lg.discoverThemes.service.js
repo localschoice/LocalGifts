@@ -23,6 +23,7 @@ import supabaseAdmin from '../config/supabaseAdmin.js';
 import { listDiscoverableGiftsByIds } from './lg.public.service.js';
 import { fetchAllRows } from '../lib/supabasePaging.js';
 import { getPlaybackUrl } from './wrapped.video.service.js';
+import { giftVideoEnabled } from './business.giftVideo.service.js';
 
 const THEME_BASE = 'id, area_id, name_nl, name_en, thumbnail_url, category, published, sort_order, created_at, updated_at';
 const THEME_259 = `${THEME_BASE}, description_nl, description_en, slug, cover_post_id, content_version, last_reset_at, last_reset_type`;
@@ -142,6 +143,7 @@ export function postHiddenReason(post, info, eligible, areaId) {
     return 'not_live';
   }
   if (mediaOf(post) === 'video') {
+    if (!giftVideoEnabled()) return 'video_disabled'; // Gift video switched off: video slides are hidden, never deleted
     if (!info.video_url || info.video_url !== post.photo_url) return 'video_removed';
   } else if (!info.photos.includes(post.photo_url)) return 'photo_removed';
   if (info.area_id !== areaId) return 'other_region';
@@ -659,7 +661,7 @@ export async function adminSearchThemeGifts(themeId, q) {
       id: g.id, title_nl: g.title_nl, title_en: g.title_en, type: g.type, price_cents: g.price_cents, category: g.category, business_name: g.business_name,
       in_collection: collection.has(g.id),
       photos: g.photos.map((url) => ({ url, added: added.has(`${g.id}|${url}`) })),
-      video: g.video_url && theme.__v259 ? { url: g.video_url, preview_url: await getPlaybackUrl(g.video_url), duration_seconds: g.video_duration, added: added.has(`${g.id}|${g.video_url}`) } : null,
+      video: g.video_url && theme.__v259 && giftVideoEnabled() ? { url: g.video_url, preview_url: await getPlaybackUrl(g.video_url), duration_seconds: g.video_duration, added: added.has(`${g.id}|${g.video_url}`) } : null,
     });
   }
   return out;
@@ -688,6 +690,7 @@ export async function adminAddPosts(themeId, body) {
   const videoUrl = body?.video_url ? String(body.video_url) : null;
   if ((!urls.length && !videoUrl) || urls.length > LIMITS.photosPerAdd) throw fail(400, 'invalid_photos', 'Choose at least one photo.');
   if (videoUrl && !theme.__v259) throw fail(409, 'needs_migration_259', NEEDS_259);
+  if (videoUrl && !giftVideoEnabled()) throw fail(403, 'video_disabled', 'Gift video is not available yet.');
   const geo = await loadGeo();
   const [info, eligible] = await Promise.all([loadGiftInfo([giftId], geo.cities), eligibleSet([giftId])]);
   const g = info.get(giftId);

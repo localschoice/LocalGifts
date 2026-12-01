@@ -33,6 +33,9 @@ import { useBusinessSession } from '@/hooks/useBusinessSession';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { GiftMakerLeaveGuard } from '@/components/business/GiftMakerLeaveGuard';
 import { GiftVideoInput } from '@/components/business/GiftVideoInput';
+
+// Gift video (#9) stays hidden until it moves to Cloudflare (owner decision 1 Dec 2026).
+const GIFT_VIDEO_ENABLED = process.env.NEXT_PUBLIC_GIFT_VIDEO_ENABLED === 'true';
 import { ImageInput } from '@/components/shared/ImageInput';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -717,8 +720,9 @@ export default function GiftDetailsStep() {
                 />
               </div>
 
-              {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). */}
-              <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-video">
+              {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). Hidden until Gift video moves to
+                  Cloudflare (NEXT_PUBLIC_GIFT_VIDEO_ENABLED=true + backend GIFT_VIDEO_ENABLED=true switch it on). */}
+              {GIFT_VIDEO_ENABLED && <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-video">
                 <label className="text-sm font-semibold">{t('maker.video_title', 'Video')} <span className="font-normal text-muted-foreground">{t('maker.video_optional', '(optional)')}</span></label>
                 <Controller
                   name="video"
@@ -727,7 +731,7 @@ export default function GiftDetailsStep() {
                     <GiftVideoInput value={field.value ?? null} onChange={(v) => field.onChange(v)} locationId={locationId} t={t} isLive={!!editingGiftId && ['published', 'paused'].includes(editingGiftStatus)} />
                   )}
                 />
-              </div>
+              </div>}
             </>
           ) : (
             <>
@@ -767,8 +771,9 @@ export default function GiftDetailsStep() {
                 {errors.imageUrl && <p className="text-xs text-destructive">{errors.imageUrl.message}</p>}
               </div>
 
-              {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). */}
-              <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-video">
+              {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). Hidden until Gift video moves to
+                  Cloudflare (NEXT_PUBLIC_GIFT_VIDEO_ENABLED=true + backend GIFT_VIDEO_ENABLED=true switch it on). */}
+              {GIFT_VIDEO_ENABLED && <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-video">
                 <label className="text-sm font-semibold">{t('maker.video_title', 'Video')} <span className="font-normal text-muted-foreground">{t('maker.video_optional', '(optional)')}</span></label>
                 <Controller
                   name="video"
@@ -777,7 +782,7 @@ export default function GiftDetailsStep() {
                     <GiftVideoInput value={field.value ?? null} onChange={(v) => field.onChange(v)} locationId={locationId} t={t} isLive={!!editingGiftId && ['published', 'paused'].includes(editingGiftStatus)} />
                   )}
                 />
-              </div>
+              </div>}
             </>
           )}
 
