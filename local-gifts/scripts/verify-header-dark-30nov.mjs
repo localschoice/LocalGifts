@@ -107,7 +107,10 @@ for (const theme of ['light', 'dark']) {
             logo, line, pill, chipBox, cal, menu,
             text: label.textContent, whole: label.scrollWidth <= label.clientWidth, font: parseFloat(getComputedStyle(label).fontSize),
             chipBg: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius), lineBg: lcs.backgroundColor,
-            pinColor: getComputedStyle(svgs[0]).color, svgRow: svgs.length === 2 && bx(svgs[0]).right <= bx(label).left + 1 && bx(label).right <= bx(svgs[1]).left + 1,
+            pinColor: getComputedStyle(svgs[0]).color,
+            // 1 Dec 2026 (brief #3): red pin centred ABOVE the name, small chevron right of it, no pill
+            svgRow: svgs.length === 2 && bx(svgs[0]).bottom <= bx(label).top + 2 && Math.abs((bx(svgs[0]).left + bx(svgs[0]).right) / 2 - (bx(label).left + bx(svgs[1]).right) / 2) <= 3 && bx(label).right <= bx(svgs[1]).left + 1,
+            chipBorder: cs.borderTopWidth,
             toggles: document.querySelectorAll('[data-testid=consumer-header] [data-testid$=theme-toggle]').length,
             scroll: document.documentElement.scrollWidth <= innerWidth + 1, headerH: bx(q('nav-logo').closest('header')).height,
           };
@@ -119,14 +122,13 @@ for (const theme of ['light', 'dark']) {
         ok(r.menu.left - r.cal.right <= 8 && r.menu.right <= width, `${tag}: calendar immediately left of the menu`);
         ok(r.toggles === 0, `${tag}: no Light/Dark toggle in the header`);
         for (const [n, b] of [['pill', r.pill], ['calendar', r.cal], ['menu', r.menu]]) ok(b.width >= 43.5 && b.height >= 43.5, `${tag}: ${n} tap target >= 44 px (${b.width}x${b.height})`);
-        ok(r.chipBox.height >= 28 && r.chipBox.height <= 36 && r.radius >= 14, `${tag}: compact rounded pill (${r.chipBox.height}px, r ${r.radius})`);
-        ok(r.svgRow, `${tag}: pin, label, chevron in one row`);
+        ok(r.chipBox.height <= 44 && r.chipBorder === '0px', `${tag}: compact selector without a pill border (${r.chipBox.height}px)`);
+        ok(r.svgRow, `${tag}: pin centred above the name, chevron right of it`);
         ok(r.scroll, `${tag}: no horizontal scroll`);
         ok(Math.abs(r.headerH - (width >= 1024 ? 64 : 56)) <= 1, `${tag}: header height kept (${r.headerH})`);
         await lib(page);
         const c = await page.evaluate(({ bg, pin }) => ({ bg: __rgb(bg), pin: __rgb(pin), page: __rgb(getComputedStyle(document.querySelector('[data-testid=consumer-header]')).backgroundColor) }), { bg: r.chipBg, pin: r.pinColor });
-        ok(chroma(c.bg) <= 6, `${tag}: pill is neutral grey (${JSON.stringify(c.bg)})`);
-        if (theme === 'light') ok(c.bg.r >= 235 && c.bg.r < 255, `${tag}: light-grey pill on white (${c.bg.r})`);
+        ok(c.bg.a === 0, `${tag}: no grey pill, the plain header background (${JSON.stringify(c.bg)})`);
         ok(c.pin.r > 180 && c.pin.g < 120 && c.pin.b < 120, `${tag}: red pin (${JSON.stringify(c.pin)})`);
         if (place === "'s-Hertogenbosch" || (place === 'Haarlem' && [320, 390, 1280].includes(width))) await page.screenshot({ path: `${SHOTS}/header-${theme}-${locale}-${width}-${place.replace(/\W/g, '')}.png`, clip: { x: 0, y: 0, width, height: 72 } });
       }

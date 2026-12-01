@@ -35,6 +35,7 @@ import delivery from './delivery';
 import dashboardV2 from './dashboardV2';
 import bizcenter from './bizcenter';
 import refundResend from './refundResend';
+import giftVideo from './giftVideo';
 import w05 from '../w05';
 import a3 from '../a3';
 import a4 from '../a4';
@@ -42,7 +43,7 @@ import a4 from '../a4';
 export const SUPPORTED_LOCALES = ['en', 'nl'];
 export const DEFAULT_LOCALE = 'nl'; // Review #24 - Dutch is the first-visit default (a signed-in business's saved language wins)
 
-const modules = [shell, gifts, sales, menu, promote, onboarding, settings, redeem, misc, launchPartner, w05, a3, a4, delivery, dashboardV2, logo, maker, bizcenter, refundResend];
+const modules = [shell, gifts, sales, menu, promote, onboarding, settings, redeem, misc, launchPartner, w05, a3, a4, delivery, dashboardV2, logo, maker, bizcenter, refundResend, giftVideo];
 
 export const dictionaries = {
   en: Object.assign({}, ...modules.map((m) => m.en)),

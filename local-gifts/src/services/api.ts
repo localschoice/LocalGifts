@@ -165,6 +165,11 @@ export const lgGiftsApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
+  // #9 Gift video: signed direct upload to private storage, then server-side validation (MP4, <= 15 s, <= 20 MB). Returns { url, playback_url, duration_seconds }.
+  startVideoUpload: (locationId, file) =>
+    apiClient.post(`/api/business/locations/${locationId}/lg/gifts/video/start`, { content_type: file.type, size_bytes: file.size }),
+  completeVideoUpload: (locationId, videoId) =>
+    apiClient.post(`/api/business/locations/${locationId}/lg/gifts/video/complete`, { video_id: videoId }),
   get: (locationId, giftId) => apiClient.get(`/api/business/locations/${locationId}/lg/gifts/${giftId}`),
   create: (locationId, payload) => apiClient.post(`/api/business/locations/${locationId}/lg/gifts`, payload),
   update: (locationId, giftId, payload) =>
@@ -268,9 +273,11 @@ export const redeemApi = {
   verifyPin: (locationId, pin) => apiClient.post('/api/lg/redeem-pin/verify', { locationId, pin }),
   checkGift: (locationId, giftIdPublic, authHeaders = {}) =>
     apiClient.get(`/api/business/locations/${locationId}/lg/scan/check-gift/${giftIdPublic}`, { headers: authHeaders }),
-  redeem: (locationId, payload, authHeaders = {}) =>
+  // #11 (1 Dec 2026): `idempotencyKey` is one per confirm attempt (the Redeem screen keeps it until a definite answer), so a repeated tap
+  // or a retry after a lost response replays the first result instead of deducting again.
+  redeem: (locationId, payload, authHeaders = {}, idempotencyKey = null) =>
     apiClient.post(`/api/business/locations/${locationId}/lg/scan/redeem`, payload, {
-      headers: { ...authHeaders, ...idempotencyHeaders() },
+      headers: { ...authHeaders, ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : idempotencyHeaders()) },
     }),
   recent: (locationId, params, authHeaders = {}) =>
     apiClient.get(`/api/business/locations/${locationId}/lg/scan/recent`, { params, headers: authHeaders }),

@@ -42,7 +42,7 @@ async function signIn(page, email, password) {
 }
 
 async function navLabels(page) {
-  return page.locator('nav a').allTextContents();
+  return page.locator('nav.fixed a, nav.fixed button').allTextContents(); // the phone bottom bar (its fifth logged-in entry is the Menu button)
 }
 
 async function main() {
@@ -88,7 +88,7 @@ async function main() {
 
     await page.goto(`${BASE}/discover`, { waitUntil: 'networkidle' });
     const labels = (await navLabels(page)).map((l) => l.trim());
-    check('exactly 5 tabs, order Home/Discover/Give/Gift/Profile', JSON.stringify(labels) === JSON.stringify(['Home', 'Discover', 'Give', 'Gift', 'Profile']), JSON.stringify(labels));
+    check('exactly 5 tabs, order Home/Discover/Give/My Gifts/Menu (Likes & Wishlist V3)', JSON.stringify(labels) === JSON.stringify(['Home', 'Discover', 'Give', 'My Gifts', 'Menu']), JSON.stringify(labels));
 
     await page.goto(`${BASE}/give`, { waitUntil: 'networkidle' });
     check('/give renders for a signed-in session', await page.locator('body').isVisible());

@@ -55,8 +55,8 @@ for (const locale of ['nl', 'en']) {
   await btn(locale === 'nl' ? /Prijs: hoog naar laag/ : /Price: high to low/).first().click();
   await page.waitForTimeout(1200);
   check('Sort price_desc reaches the URL', urlParams().get('sort') === 'price_desc');
-  await btn(/^10 km/).first().click(); await page.waitForTimeout(800);
-  check('Radius 10 km reaches the URL', urlParams().get('radius_km') === '10');
+  // 1 Dec 2026 (brief #2): distance lives in the shared Location & distance selector; the Filters sheet only opens it.
+  check('Location row opens the shared selector', (await sheet.locator('[data-testid=filters-location]').count()) === 1);
   const noRating = (await sheet.getByText(/Highest rated|Best beoordeeld|Beschikbaarheid|Popular/i).count()) === 0;
   check('No rating/availability/popularity sort offered', noRating);
 

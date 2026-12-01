@@ -10,6 +10,7 @@
  * for the full design writeup.
  */
 
+import { publicGiftVideo } from '../services/business.giftVideo.service.js';
 import { cardForInstance } from '../services/lg.cardCopy.service.js';
 import { getPurchaseFlowForInstance, getRevealShareByToken, getRevealShareDelivery, markRevealShareOpened } from '../services/lg.purchaseFlow.service.js';
 import { getGiftDeliveryPublic } from '../services/lg.homeDelivery.service.js';
@@ -28,6 +29,7 @@ import { getRevealByToken, isRevealable, markGiftRevealed } from '../services/lg
 import { getFrozenCardLook } from '../services/lg.cardTemplates.service.js';
 import { buildVoucherPayload, exposableGiftIdPublic, getPurchasedTerms, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock } from '../services/lg.voucher.service.js';
 import { regionSelectionFromQuery } from '../lib/regionFilter.js';
+import { USAGE_FILTER_OPTIONS } from '../services/lg.discoverFilters.service.js';
 import { getLatestRedemptionAt } from '../services/lg.customer.service.js';
 import { getOptionalCustomer } from '../middleware/requireCustomerAuth.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
@@ -48,7 +50,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Parses/validates the query params shared by Discover Gifts and Places.
  * Returns `{ error }` on a validation failure, or the parsed filter object.
  */
-function parseDiscoverQuery(query, allowedSorts = SORT_MODES) {
+export function parseDiscoverQuery(query, allowedSorts = SORT_MODES) {
   const { category, gift_type: giftType, search, sort = 'recommended' } = query;
 
   // Review #9 — `category` is now a comma-separated multi-select (a single
@@ -77,6 +79,18 @@ function parseDiscoverQuery(query, allowedSorts = SORT_MODES) {
     : undefined;
   if (subcategories && !subcategories.every((id) => UUID_RE.test(id))) {
     return { error: 'subcategories must be a comma-separated list of category ids' };
+  }
+  // Ontdek filters (brief 1 Dec 2026, #7): subcategories to leave out of their own category ("all experiences except Workshops") and the
+  // usage options ("Waar te gebruiken", any-of). Both comma-separated; see services/lg.discoverFilters.service.js.
+  const excludeSubcategories = query.exclude_subcategories
+    ? String(query.exclude_subcategories).split(',').map((s) => s.trim()).filter(Boolean)
+    : undefined;
+  if (excludeSubcategories && !excludeSubcategories.every((id) => UUID_RE.test(id))) {
+    return { error: 'exclude_subcategories must be a comma-separated list of category ids' };
+  }
+  const usage = query.usage ? String(query.usage).split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+  if (usage && !usage.every((u) => USAGE_FILTER_OPTIONS.includes(u))) {
+    return { error: `usage must be a comma-separated list of: ${USAGE_FILTER_OPTIONS.join(', ')}` };
   }
   if (giftType && !GIFT_TYPES.includes(giftType)) {
     return { error: `gift_type must be one of: ${GIFT_TYPES.join(', ')}` };
@@ -108,7 +122,7 @@ function parseDiscoverQuery(query, allowedSorts = SORT_MODES) {
   // Region / place selection (30 Nov 2026): area_ids / city_ids, comma-separated uuids (lib/regionFilter.js).
   const region = regionSelectionFromQuery(query);
 
-  return { categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort, page, limit };
+  return { categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort, page, limit };
 }
 
 // ─── GET /api/lg/gifts ────────────────────────────────────────────────────────
@@ -235,7 +249,9 @@ export async function getGiftDetail(req, res) {
     }
     // Home Delivery (migration 227): delivery terms + allergens of a Gift on sale with delivery (never the PC4 areas themselves).
     const homeDelivery = gift.type === 'offer' ? await getGiftDeliveryPublic(gift.id).catch(() => null) : null;
-    const payload = { ...gift, home_delivery: homeDelivery };
+    // #9 (migration 259): the Gift's optional video, played through a signed link (null when none / before the migration).
+    const video = await publicGiftVideo(gift.id).catch(() => null);
+    const payload = { ...gift, home_delivery: homeDelivery, video };
     return res.status(200).json(allowDraft ? { ...payload, is_preview: true } : payload);
   } catch (err) {
     console.error('[lg.public] getGiftDetail error:', err);

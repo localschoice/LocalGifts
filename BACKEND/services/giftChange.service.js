@@ -22,6 +22,7 @@
  * Since then the route covers every customer-visible Gift field, not only the material ones: REVIEWED_GIFT_FIELDS. It also covers a PAUSED
  * Gift: resuming needs no review, so an edit made while paused would otherwise reach customers unreviewed.
  */
+import { pruneRemovedVideoSlides } from './lg.discoverThemes.service.js';
 import { confirmGiftTranslations, TRANSLATION_MESSAGES } from './giftTranslation.service.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { REVIEWED_GIFT_FIELDS } from './business.onboarding.service.js';
@@ -232,6 +233,9 @@ export async function approveChangeRequest(requestId, adminId, { expectedUpdated
     await releaseApproval('gift_change_requests', request);
     throw giftErr;
   }
+
+  // #9: an approved video removal / replacement takes the old video's story slides with it.
+  if ('video_url' in request.proposed_fields) await pruneRemovedVideoSlides(request.gift_id);
 
   await logAuditEvent({
     partnerId: request.partner_id,

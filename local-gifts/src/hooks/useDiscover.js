@@ -9,10 +9,11 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useDiscoverStore } from '@/stores/discoverStore';
-import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { usePreferencesQuery } from './useCustomerProfile';
 import { useRegionsQuery } from './useRegions';
-import { defaultRegionSelection, findPlace, isPlaceSelectable, placesSelection, selectionParams } from '@/lib/regionSelection';
+import { defaultRegionSelection, selectionParams, validateSelection } from '@/lib/regionSelection';
+import { applyLocation, loadSavedLocation } from '@/lib/appliedLocation';
+import { useGiveStore } from '@/stores/giveStore';
 
 /**
  * Fetches the real Haarlem reference point once and seeds the store's
@@ -28,38 +29,38 @@ import { defaultRegionSelection, findPlace, isPlaceSelectable, placesSelection, 
  * signed-in customer who hasn't set a preference, sees identical behavior
  * to before this — zero regression for the common case.
  */
+// The regions data this page load already checked the applied selection against (module level: several components call the hook).
+let checkedRegions = null;
+
+/**
+ * Brief 1 Dec 2026 (#2, 02): the applied location. First visit or no valid saved selection = the whole Haarlem Area with the existing
+ * default distance ("25-50 km"); otherwise the last applied selection (this session's, else the one saved on the device), re-checked
+ * against the current regions (a place / region switched off in Admin, a stale id): still-valid places are kept, else Haarlem again.
+ * Geolocation is never requested here. If the regions cannot be loaded, the old Haarlem reference point is used.
+ */
 export function useEnsureDefaultReferenceLocation() {
   const defaultReferencePoint = useDiscoverStore((s) => s.defaultReferencePoint);
   const setDefaultReferencePoint = useDiscoverStore((s) => s.setDefaultReferencePoint);
-  const { session } = useCustomerAuth();
-  const { data: preferences, isLoading: preferencesLoading } = usePreferencesQuery();
-  // 30 Nov 2026 (nationwide regions): the default is the whole active region ("Regio Haarlem" in the header); a signed-in customer's
-  // preferred place (when it lies in an active region) is that one place.
   const { data: regions, isLoading: regionsLoading, isError: regionsError } = useRegionsQuery();
 
   useEffect(() => {
-    if (defaultReferencePoint) return;
-    // A signed-in customer's own preference, once it resolves, wins — wait
-    // for it rather than racing (which would otherwise flash the generic
-    // default for a beat, then jump to their real preferred city).
-    if (session && preferencesLoading) return;
-    if (regionsLoading) return;
-
-    const preferredCity = preferences?.preferred_city;
-    const preferred = preferredCity?.id ? findPlace(regions, preferredCity.id) : null;
-    if (preferred && isPlaceSelectable(preferred.region, preferred.place)) {
-      setDefaultReferencePoint(placesSelection([{ ...preferred.place, areaId: preferred.region.id }], regions));
-      return;
+    if (regionsLoading) return undefined;
+    const fallbackDefault = !regionsError ? defaultRegionSelection(regions) : null;
+    if (fallbackDefault) {
+      if (checkedRegions === regions) return undefined;
+      checkedRegions = regions;
+      const store = useDiscoverStore.getState();
+      const saved = store.referencePoint ? null : loadSavedLocation();
+      const candidate = store.referencePoint ?? saved?.point ?? null;
+      const valid = validateSelection(candidate, regions);
+      useDiscoverStore.setState({ defaultReferencePoint: fallbackDefault });
+      const next = valid ?? fallbackDefault;
+      const radius = valid ? (store.referencePoint ? store.radiusKm : saved?.radiusKm ?? null) : null;
+      const same = JSON.stringify(next) === JSON.stringify(store.referencePoint) && JSON.stringify(next) === JSON.stringify(useGiveStore.getState().referencePoint);
+      if (!same) applyLocation(next, radius);
+      return undefined;
     }
-    const regionDefault = !regionsError ? defaultRegionSelection(regions) : null;
-    if (regionDefault?.lat != null) {
-      setDefaultReferencePoint(regionDefault);
-      return;
-    }
-    if (preferredCity?.coordinates?.lat != null && preferredCity?.coordinates?.lng != null) {
-      setDefaultReferencePoint({ label: preferredCity.name, lat: preferredCity.coordinates.lat, lng: preferredCity.coordinates.lng });
-      return;
-    }
+    if (defaultReferencePoint) return undefined;
 
     // No regions (API not reachable): the old Haarlem reference point.
     let active = true;
@@ -73,11 +74,11 @@ export function useEnsureDefaultReferenceLocation() {
     return () => {
       active = false;
     };
-  }, [defaultReferencePoint, setDefaultReferencePoint, session, preferencesLoading, preferences, regions, regionsLoading, regionsError]);
+  }, [defaultReferencePoint, setDefaultReferencePoint, regions, regionsLoading, regionsError]);
 }
 
 function buildDiscoverParams(store, page, limit) {
-  const { tab, search, categories, occasions, subcategories, giftType, priceMin, priceMax, sort, radiusKm, referencePoint } = store;
+  const { tab, search, categories, occasions, subcategories, excludedSubcategories, usageOptions, giftType, priceMin, priceMax, sort, radiusKm, referencePoint } = store;
   const isGiftsTab = tab !== 'places';
   return {
     search: search || undefined,
@@ -87,6 +88,9 @@ function buildDiscoverParams(store, page, limit) {
     // only ever populated) alongside a selected main `category`; comma-
     // joined to match every other multi-value param this API already uses.
     subcategories: subcategories?.length ? subcategories.join(',') : undefined,
+    // Ontdek filters (brief 1 Dec 2026, #7): subcategories left out of their own category, and the usage options (any-of).
+    exclude_subcategories: excludedSubcategories?.length ? excludedSubcategories.join(',') : undefined,
+    usage: usageOptions?.length ? usageOptions.join(',') : undefined,
     // Gift type/price are forwarded on BOTH tabs (spec §20.1): on Places,
     // the backend uses them to keep only Places with at least one eligible
     // matching Gift — they don't just vanish because the tab is Places.
@@ -113,7 +117,7 @@ export function useDiscoverGifts(page = 1, limit = 20) {
 
   return useQuery({
     queryKey: ['discover-gifts', params],
-    queryFn: () => lgCustomerApi.discoverGifts(params).then((res) => res.data),
+    queryFn: ({ signal }) => lgCustomerApi.discoverGifts(params, { signal }).then((res) => res.data),
     placeholderData: (prev) => prev, // keep prior page's cards visible while the next page loads — no empty flash (§16)
   });
 }
@@ -124,7 +128,7 @@ export function useDiscoverPlaces(page = 1, limit = 20) {
 
   return useQuery({
     queryKey: ['discover-places', params],
-    queryFn: () => lgCustomerApi.discoverPlaces(params).then((res) => res.data),
+    queryFn: ({ signal }) => lgCustomerApi.discoverPlaces(params, { signal }).then((res) => res.data),
     placeholderData: (prev) => prev,
   });
 }
@@ -144,7 +148,7 @@ function useDiscoverGiftsPreview(sort, enabled, limit = 8) {
 
   return useQuery({
     queryKey: ['discover-gifts-preview', sort, params],
-    queryFn: () => lgCustomerApi.discoverGifts(params).then((res) => res.data),
+    queryFn: ({ signal }) => lgCustomerApi.discoverGifts(params, { signal }).then((res) => res.data),
     enabled,
     placeholderData: (prev) => prev,
   });
@@ -182,12 +186,12 @@ export function useDiscoverRecommendedPreview(enabled, limit = 8) {
 
   return useQuery({
     queryKey: ['discover-gifts-preview', 'recommended', params],
-    queryFn: async () => {
-      const first = (await lgCustomerApi.discoverGifts(params)).data;
+    queryFn: async ({ signal }) => {
+      const first = (await lgCustomerApi.discoverGifts(params, { signal })).data;
       // A very narrow subcategory pick can match nothing nearby: fall back to
       // their categories alone rather than showing an empty "for you" row.
       if (preferredSubcategories && !first.gifts?.length) {
-        return (await lgCustomerApi.discoverGifts({ ...params, subcategories: undefined })).data;
+        return (await lgCustomerApi.discoverGifts({ ...params, subcategories: undefined }, { signal })).data;
       }
       return first;
     },
@@ -205,13 +209,15 @@ export function useDiscoverNewestPreview(enabled, limit = 8) {
  * button. Same params/endpoint as the real list (limit 1, only `total` is
  * read), so the number always equals what the list will show.
  */
-export function useDiscoverCount() {
-  const store = useDiscoverStore();
+export function useDiscoverCount(draft = null) {
+  const live = useDiscoverStore();
+  // The filter panel passes its unapplied draft, so the button shows the count of what applying would show (brief 1 Dec 2026, #7).
+  const store = draft ? { ...live, ...draft } : live;
   const isGifts = store.tab !== 'places';
   const params = buildDiscoverParams(store, 1, 1);
   const query = useQuery({
     queryKey: ['discover-count', isGifts ? 'gifts' : 'places', params],
-    queryFn: () => (isGifts ? lgCustomerApi.discoverGifts(params) : lgCustomerApi.discoverPlaces(params)).then((res) => res.data.total),
+    queryFn: ({ signal }) => (isGifts ? lgCustomerApi.discoverGifts(params, { signal }) : lgCustomerApi.discoverPlaces(params, { signal })).then((res) => res.data.total),
     placeholderData: (prev) => prev,
   });
   return query.data ?? null;

@@ -46,7 +46,7 @@ try {
   await p.getByTestId('fav-next').click();
   const occChip = p.getByTestId('fav-occasion').first();
   const occLabel = (await occChip.innerText()).trim();
-  check('Then an optional occasion with a Not now choice', (await p.getByTestId('fav-not-now').count()) === 1);
+  check('Then an optional occasion (1 Dec #8: Save enabled without a choice, no Not now row)', !(await p.getByTestId('fav-save').isDisabled()));
   await p.screenshot({ path: 'scripts/_bug10-sheet-occasion.png' });
   await occChip.click();
   await p.getByTestId('fav-save').click();

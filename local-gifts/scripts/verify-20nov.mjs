@@ -120,25 +120,23 @@ for (const width of (process.env.WIDTHS || '390,1280').split(',').map(Number)) {
       ok(errs.length === 0, `${tag} give: no page errors ${errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }
-    // ── Discover: banner + subcategory chips in the parent colour ──
+    // ── Discover: banner + subcategory chips ──
+    // Brief 1 Dec 2026 (#7) supersedes the 20 Nov banner and chip colours: no banner on Ontdek; chips unselected = page background +
+    // light-grey border, selected = accent tint + darker label; no removable badges (exact colours in verify-discover-1dec.mjs).
     {
       const { ctx, page, errs } = await open({ width, locale });
       await page.goto(`${APP}/discover`, { waitUntil: 'networkidle' });
-      await page.getByTestId('discover-banner').waitFor({ timeout: 20000 });
-      ok((await page.getByTestId('discover-banner').locator('img').getAttribute('src'))?.includes('discover'), `${tag} discover: banner photo`);
+      await page.getByTestId('discover-cat-shops').waitFor({ timeout: 20000 });
+      ok(await page.getByTestId('discover-banner').count() === 0, `${tag} discover: no banner (brief 1 Dec #7)`);
       await page.getByTestId('discover-cat-experiences').click();
       await page.getByTestId('discover-cat-eat_drink').click();
       const chip = page.getByTestId('discover-sub-s-workshops');
       await chip.waitFor({ timeout: 8000 });
-      const st0 = await chip.evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, border: c.borderTopColor, w: c.borderTopWidth }; });
-      ok(st0.bg === 'rgb(245, 245, 245)' && st0.border === 'rgb(233, 107, 0)' && st0.w === '1px', `${tag} discover: unselected = light grey + 1px orange border (${JSON.stringify(st0)})`);
-      const coffee = await page.getByTestId('discover-sub-s-coffee').evaluate((e) => getComputedStyle(e).borderTopColor);
-      ok(coffee === 'rgb(8, 123, 64)', `${tag} discover: Eat & Drink sub border green (${coffee})`);
+      const st0 = await chip.evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, w: c.borderTopWidth }; });
       await chip.click(); await page.waitForTimeout(300);
       const st1 = await chip.evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, fg: c.color }; });
-      ok(st1.bg === 'rgb(199, 82, 0)' && st1.fg === 'rgb(255, 255, 255)', `${tag} discover: selected = solid parent colour, white text (${JSON.stringify(st1)})`);
-      const tagBg = await page.getByTestId('active-chip-subcategory-s-workshops').evaluate((e) => getComputedStyle(e).backgroundColor);
-      ok(tagBg === 'rgb(255, 240, 227)', `${tag} discover: active filter tag = soft parent tint (${tagBg})`);
+      ok(st0.w === '1px' && st1.bg !== st0.bg && st1.fg !== 'rgb(255, 255, 255)', `${tag} discover: selected chip = tint, readable label (${JSON.stringify({ st0, st1 })})`);
+      ok(await page.locator('[data-testid^=active-chip-]').count() === 0, `${tag} discover: no removable badges`);
       await page.screenshot({ path: `${SHOTS}/discover-${width}-${locale}.png` });
       ok(errs.length === 0, `${tag} discover: no page errors ${errs.slice(0, 2).join(' | ')}`);
       await ctx.close();

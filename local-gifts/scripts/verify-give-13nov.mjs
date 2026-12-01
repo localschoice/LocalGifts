@@ -162,13 +162,12 @@ for (const width of WIDTHS) {
     await page.getByTestId('s2-group-toggle-A').click(); await page.waitForTimeout(200);
     ok(await page.getByTestId('s2-offer-dinner').count() === 1, `${tag} a group with an active choice stays open (no hidden filter)`);
     await page.locator('[data-testid=give1-acc-place] > button').click(); await page.waitForTimeout(400);
-    ok(await page.getByTestId('s2-location').count() === 1 && await page.getByTestId('s2-loc-near').count() === 1 && await page.getByTestId('s2-radius-10').count() === 1, `${tag} inline location: city / near me / radius (no extra page)`);
+    // 1 Dec 2026 (brief #2): one central location - the row opens the shared Location & distance selector (verify-location-1dec.mjs).
+    ok(await page.getByTestId('s2-location').count() === 1 && (await page.getByTestId('s2-location').getAttribute('href')) === '/give/location', `${tag} location row opens the shared selector`);
     const first5 = await page.locator('[data-testid^=s2-feat-]:not([data-testid$=-count])').count();
     ok(first5 === 5 && await page.getByTestId('s2-fac-parking').count() === 0, `${tag} five first features, the rest under "More"`);
-    await page.getByTestId('s2-radius-10').click(); await page.waitForTimeout(800);
-    ok(countsReq.at(-1)?.radius_km === '10', `${tag} radius 10 km recalculates counts`);
     const sel = await page.getByTestId('give1-selection').innerText();
-    ok(sel.includes('10 km') && sel.includes(locale === 'nl' ? 'Kerst' : 'Christmas') && sel.includes(locale === 'nl' ? 'Uit eten' : 'Dining Out'), `${tag} Jouw selectie: occasion, offer, radius (${sel.replace(/\s+/g, ' ').slice(0, 90)})`);
+    ok(sel.includes(locale === 'nl' ? 'Kerst' : 'Christmas') && sel.includes(locale === 'nl' ? 'Uit eten' : 'Dining Out'), `${tag} Jouw selectie: occasion, offer (${sel.replace(/\s+/g, ' ').slice(0, 90)})`);
     ok(!/\(\d+\)|\d+ (cadeaus|gifts)/i.test(sel) && !/\(\d+\)/.test(await page.getByTestId('give3-show-results').innerText()), `${tag} no number on summary or CTA`);
     // zero + unavailable
     ok(await page.locator('[data-testid=give1-acc-who], [data-testid^=s2-who-]').count() === 0, `${tag} no "Met wie?" row (removed 26 Nov)`);

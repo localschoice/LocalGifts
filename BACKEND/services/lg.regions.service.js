@@ -93,3 +93,29 @@ export async function getRegions({ fresh = false } = {}) {
 }
 
 export function clearRegionsCache() { cache = null; }
+
+/**
+ * Brief 1 Dec 2026 (#2): results combine the radius around EVERY selected place. The centres of a selection: the selected places
+ * (city_ids) and every active place of a selected region (area_ids). Only selectable places count - a place or region that is switched
+ * off (or a stale id) never becomes a centre, so a locked area cannot be reached through an old link or saved state. Pure (tests).
+ */
+export function centresForSelection(regions, sel) {
+  if (!sel) return [];
+  const cityIds = new Set((sel.cityIds ?? []).map((x) => String(x).toLowerCase()));
+  const areaIds = new Set((sel.areaIds ?? []).map((x) => String(x).toLowerCase()));
+  const out = [];
+  for (const r of regions ?? []) {
+    if (!r.is_active) continue;
+    const wholeRegion = areaIds.has(String(r.id).toLowerCase());
+    for (const p of r.places ?? []) {
+      if (p.is_active === false || p.lat == null || p.lng == null) continue;
+      if (wholeRegion || cityIds.has(String(p.id).toLowerCase())) out.push({ lat: p.lat, lng: p.lng, id: p.id });
+    }
+  }
+  return out;
+}
+
+export async function resolveSelectionCentres(sel) {
+  if (!sel || ((sel.cityIds?.length ?? 0) + (sel.areaIds?.length ?? 0)) === 0) return [];
+  return centresForSelection(await getRegions(), sel);
+}

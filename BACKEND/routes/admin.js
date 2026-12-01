@@ -210,6 +210,9 @@ router.post("/discover-themes/:id/posts", requireAdmin, discoverThemesController
 router.put("/discover-themes/:id/posts/order", requireAdmin, discoverThemesController.adminOrderPosts);
 router.patch("/discover-themes/:id/posts/:postId", requireAdmin, discoverThemesController.adminUpdatePost);
 router.delete("/discover-themes/:id/posts/:postId", requireAdmin, discoverThemesController.adminDeletePost);
+// 1 Dec 2026 (migration 259): Reset now (all visitors see the story fresh) and the collection page's Gifts.
+router.post("/discover-themes/:id/reset", requireAdmin, discoverThemesController.adminReset);
+router.put("/discover-themes/:id/gifts", requireAdmin, discoverThemesController.adminSetGifts);
 
 // Review #10 - consumer availability states (live / stopped_for_sale / not_redeemable) on a business or a Gift
 router.get("/availability/location/:id", requireAdmin, adminAvailabilityController.getLocation);

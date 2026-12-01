@@ -6,6 +6,7 @@
  * requirePartnerAuth + requirePartnerPermission('lg_gifts').
  */
 
+import { startGiftVideoUpload, completeGiftVideoUpload, withGiftVideo } from '../services/business.giftVideo.service.js';
 import * as lgService from '../services/business.lg.service.js';
 import { getActiveChangeRequestsForGifts, getCurrentChangeRequestForLocation, dismissGiftChangeRequest } from '../services/giftChange.service.js';
 import { isOnboardingInProgress, getOnboardingReadiness } from '../services/business.onboarding.service.js';
@@ -188,7 +189,9 @@ export const getGift = async (req, res, next) => {
     // (not a new gifts.status value — a UI-derived state from this row).
     const reviewRequest = await lgService.getLatestGiftReviewRequest(gift.id);
     const changeRequests = await getActiveChangeRequestsForGifts([gift.id]);
-    res.status(200).json({ ...gift, ...stats, review_request: reviewRequest, pending_change: toPendingChange(changeRequests[gift.id]) });
+    // #9: the Gift's video with a signed preview link (the bucket is private).
+    const withVideo = await withGiftVideo(gift);
+    res.status(200).json({ ...withVideo, ...stats, review_request: reviewRequest, pending_change: toPendingChange(changeRequests[gift.id]) });
   } catch (error) {
     next(error);
   }
@@ -258,6 +261,29 @@ export const uploadGiftImage = async (req, res, next) => {
     const url = await uploadLocationImage(req.params.locationId, req.file.buffer, req.file.mimetype);
     res.status(200).json({ url });
   } catch (error) {
+    next(error);
+  }
+};
+
+// ─── #9 Gift video: POST /api/business/locations/:locationId/lg/gifts/video/start | /complete ──────────────
+// Not gift-scoped (like the photo upload): the wizard uploads before the Gift row exists. Upload goes straight to private storage.
+
+export const startGiftVideo = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await startGiftVideoUpload(req.params.locationId, { mimeType: req.body?.content_type, sizeBytes: Number(req.body?.size_bytes) }));
+  } catch (error) {
+    if (error.status && error.code) return res.status(error.status).json({ error: error.code, message: error.message });
+    next(error);
+  }
+};
+
+export const completeGiftVideo = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await completeGiftVideoUpload(req.params.locationId, String(req.body?.video_id ?? '')));
+  } catch (error) {
+    if (error.status && error.code) return res.status(error.status).json({ error: error.code, message: error.message });
     next(error);
   }
 };

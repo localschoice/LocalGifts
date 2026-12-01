@@ -32,6 +32,7 @@ import { storeContentApi, lgGiftsApi } from '@/services/api';
 import { useBusinessSession } from '@/hooks/useBusinessSession';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { GiftMakerLeaveGuard } from '@/components/business/GiftMakerLeaveGuard';
+import { GiftVideoInput } from '@/components/business/GiftVideoInput';
 import { ImageInput } from '@/components/shared/ImageInput';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -715,6 +716,18 @@ export default function GiftDetailsStep() {
                   )}
                 />
               </div>
+
+              {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). */}
+              <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-video">
+                <label className="text-sm font-semibold">{t('maker.video_title', 'Video')} <span className="font-normal text-muted-foreground">{t('maker.video_optional', '(optional)')}</span></label>
+                <Controller
+                  name="video"
+                  control={control}
+                  render={({ field }) => (
+                    <GiftVideoInput value={field.value ?? null} onChange={(v) => field.onChange(v)} locationId={locationId} t={t} isLive={!!editingGiftId && ['published', 'paused'].includes(editingGiftStatus)} />
+                  )}
+                />
+              </div>
             </>
           ) : (
             <>
@@ -752,6 +765,18 @@ export default function GiftDetailsStep() {
                   }}
                 />
                 {errors.imageUrl && <p className="text-xs text-destructive">{errors.imageUrl.message}</p>}
+              </div>
+
+              {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). */}
+              <div className="space-y-2 rounded-2xl bg-muted/70 p-4" data-testid="details-video">
+                <label className="text-sm font-semibold">{t('maker.video_title', 'Video')} <span className="font-normal text-muted-foreground">{t('maker.video_optional', '(optional)')}</span></label>
+                <Controller
+                  name="video"
+                  control={control}
+                  render={({ field }) => (
+                    <GiftVideoInput value={field.value ?? null} onChange={(v) => field.onChange(v)} locationId={locationId} t={t} isLive={!!editingGiftId && ['published', 'paused'].includes(editingGiftStatus)} />
+                  )}
+                />
               </div>
             </>
           )}

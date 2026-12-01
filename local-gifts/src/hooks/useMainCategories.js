@@ -45,13 +45,19 @@ export function useBrowsableCategories() {
  * omitted. `allSubIdsByCategory(giftCategory)` is used to clear a removed
  * category's children.
  */
+const SMOKE_RE = /\[SMOKE TEST\]/i;
+
 export function useCategorySubGroups(selectedGiftCategories) {
   const { locale } = useLocalization();
   const { data } = useMainCategories();
   const all = (data ?? []).filter((c) => c.is_active && MAIN_CATEGORY_ID_TO_GIFT_CATEGORY[c.id]);
   const byGift = new Map(all.map((c) => [MAIN_CATEGORY_ID_TO_GIFT_CATEGORY[c.id], c]));
-  const toSubs = (c) => (c?.subcategories ?? []).filter((s) => s.is_active).map((s) => ({ ...s, name: resolveCategoryName(s, locale) }));
-  const groups = (selectedGiftCategories ?? [])
+  // Brief 1 Dec 2026 (#7): test records ("[SMOKE TEST] ...") never show to customers; groups follow the category tile order.
+  const toSubs = (c) => (c?.subcategories ?? []).filter((s) => s.is_active && !SMOKE_RE.test(`${s.name ?? ''} ${s.name_nl ?? ''}`)).map((s) => ({ ...s, name: resolveCategoryName(s, locale) }));
+  const selected = new Set(selectedGiftCategories ?? []);
+  const groups = all
+    .map((c) => MAIN_CATEGORY_ID_TO_GIFT_CATEGORY[c.id])
+    .filter((g, i, arr) => selected.has(g) && arr.indexOf(g) === i)
     .map((g) => ({ giftCategory: g, name: resolveCategoryName(byGift.get(g) ?? {}, locale), subs: toSubs(byGift.get(g)) }))
     .filter((g) => g.subs.length > 0);
   const subIdsOf = (giftCategory) => toSubs(byGift.get(giftCategory)).map((s) => s.id);

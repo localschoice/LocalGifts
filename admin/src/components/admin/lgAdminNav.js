@@ -109,7 +109,7 @@ export const lgAdminNavGroups = [
       // #37: the two Gift rows on the customer Home (seasonal by date + evergreen), Gifts picked and ordered here (migration 238).
       { label: "Home carousels", href: "/lg-admin/home-carousels", icon: GalleryHorizontal },
       // Discover theme circles per region: photo posts of LIVE Gifts in Admin order (migration 251).
-      { label: "Discover themes", href: "/lg-admin/discover-themes", icon: CircleDot },
+      { label: "Stories & collections", href: "/lg-admin/discover-themes", icon: CircleDot },
     ],
   },
   {

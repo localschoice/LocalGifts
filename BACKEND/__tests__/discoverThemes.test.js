@@ -1,5 +1,5 @@
 /**
- * Discover theme circles (migration 251, brief 04): region resolution, photos -> posts, free order across Gifts and businesses, offline
+ * Discover theme circles (migration 251, brief 04) + story / collection / video additions (migration 259, brief 1 Dec #6 #9 #10): region resolution, photos -> posts, free order across Gifts and businesses, offline
  * Gift = posts gone, circle only with >= 1 available post, per-post edit, validation, delete, missing table.
  * In-memory DB (voucherHarness createDb), Discover eligibility stubbed. Run:
  *   node --test --experimental-test-module-mocks __tests__/discoverThemes.test.js
@@ -103,7 +103,8 @@ test('validateTheme / validatePost', () => {
   assert.equal(svc.validateTheme({ name_nl: 'a', name_en: 'b', area_id: HAARLEM, thumbnail_url: 'javascript:alert(1)' }).errors.thumbnail_url, 'invalid_media');
   assert.equal(svc.validateTheme({ name_nl: 'a', name_en: 'b', area_id: HAARLEM, category: 'cars' }).errors.category, 'invalid_category');
   assert.deepEqual(svc.validateTheme({ published: false }, { existing: {} }).value, { published: false });
-  assert.deepEqual(svc.validatePost({ headline_nl: '  Nog even blijven liggen.  ', description_nl: '', text_position: 'top_left' }).value, { headline_nl: 'Nog even blijven liggen.', description_nl: null, text_position: 'top_left' });
+  assert.deepEqual(svc.validatePost({ headline_nl: '  Nog even blijven liggen.  ', description_nl: '', text_position: 'top_right' }).value, { headline_nl: 'Nog even blijven liggen.', description_nl: null, text_position: 'top_right' });
+  assert.equal(svc.validatePost({ text_position: 'top_left' }).value.text_position, 'top_right', 'older Admin value maps to top right');
   assert.equal(svc.validatePost({ text_position: 'center' }).errors.text_position, 'invalid_position');
   assert.equal(svc.validatePost({ description_en: 'x'.repeat(161) }).errors.description_en, 'too_long');
 });
@@ -217,7 +218,7 @@ test('editing one post changes only that post; cleared short text collapses; emp
   const t = await newTheme();
   const d = await svc.adminAddPosts(t.id, { gift_id: U(1), photo_urls: photos(1, 5).slice(0, 3) });
   const [p1, p2, p3] = d.posts;
-  let after = await svc.adminUpdatePost(t.id, p2.id, { headline_nl: 'Nog even blijven liggen.', description_nl: 'Een ontbijtje voor twee, thuisbezorgd.', text_position: 'top_left' });
+  let after = await svc.adminUpdatePost(t.id, p2.id, { headline_nl: 'Nog even blijven liggen.', description_nl: 'Een ontbijtje voor twee, thuisbezorgd.', text_position: 'top_right' });
   const before = (id) => d.posts.find((p) => p.id === id);
   for (const id of [p1.id, p3.id]) {
     const now = after.posts.find((p) => p.id === id);
@@ -226,7 +227,7 @@ test('editing one post changes only that post; cleared short text collapses; emp
   let pub = (await publicThemes()).themes[0].posts.find((p) => p.id === p2.id);
   assert.deepEqual(pub.headline, { nl: 'Nog even blijven liggen.', en: 'Breakfast in bed' });
   assert.deepEqual(pub.description, { nl: 'Een ontbijtje voor twee, thuisbezorgd.', en: null });
-  assert.equal(pub.text_position, 'top_left');
+  assert.equal(pub.text_position, 'top_right');
 
   after = await svc.adminUpdatePost(t.id, p2.id, { description_nl: '', headline_nl: '' });
   assert.equal(after.posts.find((p) => p.id === p2.id).description_nl, null);
@@ -267,4 +268,142 @@ test('migration 251 not applied: public = no themes, Admin list = unavailable, w
   assert.equal((await svc.adminListThemes()).available, false);
   db.failNext = { discover_themes: { insert: { code: '42P01', message: 'relation "discover_themes" does not exist' } } };
   await assert.rejects(svc.adminCreateTheme({ name_nl: 'a', name_en: 'b', area_id: HAARLEM, sort_order: 5 }), { status: 503 });
+});
+
+// ─── 1 Dec 2026: stories (#6), collections (#10), video slides (#9) ─────────────────────────────────────────────────────────────────
+
+const VIDEO = 'https://x.supabase.co/storage/v1/object/public/gift-videos/gift-media/loc/clip.mp4';
+function seedVideo() {
+  db.rows('gifts').find((g) => g.id === U(1)).video_url = VIDEO;
+  db.seed('gift_media_videos', [{ id: U(600), location_id: U(701), url: VIDEO, status: 'ready', duration_seconds: 9.5, storage_path: 'gift-media/loc/clip.mp4' }]);
+}
+
+test('new story: readable unique slug, purple mixed indicator, description', async () => {
+  seed();
+  const a = await newTheme();
+  const b = await newTheme({ category: 'mixed', description_nl: 'Verras iemand met ontbijt.', description_en: 'Surprise someone with breakfast.' });
+  assert.equal(a.slug, 'ontbijt-op-bed');
+  assert.equal(b.slug, 'ontbijt-op-bed-2');
+  assert.equal(b.category, 'mixed');
+  assert.equal(svc.slugify('Café & Crème brûlée!'), 'cafe-creme-brulee');
+  assert.equal(svc.uniqueSlug('x', ['x', 'x-2']), 'x-3');
+  await svc.adminAddPosts(b.id, { gift_id: U(1), photo_urls: [photos(1, 5)[0]] });
+  const pub = (await publicThemes()).themes.find((t) => t.id === b.id);
+  assert.equal(pub.category, 'mixed', 'Admin-selected purple indicator wins');
+  assert.equal(pub.slug, 'ontbijt-op-bed-2');
+  assert.deepEqual(pub.description, { nl: 'Verras iemand met ontbijt.', en: 'Surprise someone with breakfast.' });
+  assert.equal(svc.validateTheme({ name_nl: 'a', name_en: 'b', area_id: HAARLEM, description_nl: 'x'.repeat(201) }).errors.description_nl, 'too_long');
+});
+
+test('cover: first photo by default, Admin picks another photo slide (clears an upload), never a video', async () => {
+  seed(); seedVideo();
+  const t = await newTheme();
+  let d = await svc.adminAddPosts(t.id, { gift_id: U(1), photo_urls: [photos(1, 5)[1], photos(1, 5)[3]], video_url: VIDEO });
+  assert.equal(d.posts.at(-1).media_type, 'video');
+  assert.equal((await publicThemes()).themes[0].cover_url, photos(1, 5)[1], 'first photo = default cover');
+  await svc.adminUpdateTheme(t.id, { cover_post_id: d.posts[1].id });
+  assert.equal((await publicThemes()).themes[0].cover_url, photos(1, 5)[3], 'chosen photo is the cover');
+  assert.deepEqual((await publicThemes()).themes[0].posts.map((p) => p.id), d.posts.map((p) => p.id), 'cover choice does not change playback order');
+  await assert.rejects(svc.adminUpdateTheme(t.id, { cover_post_id: d.posts[2].id }), { code: 'validation_failed' });
+  await svc.adminUpdateTheme(t.id, { thumbnail_url: 'https://img.test/upload.jpg' });
+  d = await svc.adminGetTheme(t.id);
+  assert.equal(d.cover_post_id, null, 'an uploaded image replaces the chosen slide');
+  assert.equal(d.cover_url, 'https://img.test/upload.jpg');
+});
+
+test('content version: adding a slide bumps it (content update), reorder does not, Reset now bumps it (manual)', async () => {
+  seed();
+  const t = await newTheme();
+  let d = await svc.adminAddPosts(t.id, { gift_id: U(1), photo_urls: [photos(1, 5)[0]] });
+  assert.equal(d.content_version, 2);
+  assert.equal(d.last_reset_type, 'content_update');
+  assert.ok(d.last_reset_at);
+  d = await svc.adminAddPosts(t.id, { gift_id: U(2), photo_urls: ['https://img.test/2/only.jpg'] });
+  assert.equal(d.content_version, 3);
+  d = await svc.adminOrderPosts(t.id, [d.posts[1].id, d.posts[0].id]);
+  assert.equal(d.content_version, 3, 'reordering keeps the viewing status');
+  const r = await svc.adminResetTheme(t.id);
+  assert.equal(r.content_version, 4);
+  assert.equal(r.last_reset_type, 'manual');
+  assert.equal((await publicThemes()).themes[0].view_version, 4);
+  await svc.adminUpdateTheme(t.id, { name_nl: 'Ander', published: true });
+  assert.equal((await publicThemes()).themes[0].view_version, 4, 'text / activation edits do not reset');
+});
+
+test('video slides: the Gift video joins a story, plays with its duration, signed link; removing it prunes the slide and deactivates an empty story', async () => {
+  seed(); seedVideo();
+  const t = await newTheme();
+  const solo = await newTheme({ name_nl: 'Alleen video', name_en: 'Video only' });
+  await assert.rejects(svc.adminAddPosts(t.id, { gift_id: U(1), video_url: 'https://evil.test/x.mp4' }), { code: 'unknown_video' });
+  const d = await svc.adminAddPosts(t.id, { gift_id: U(1), photo_urls: [photos(1, 5)[0]], video_url: VIDEO });
+  await svc.adminAddPosts(solo.id, { gift_id: U(1), video_url: VIDEO });
+  const found = (await svc.adminSearchThemeGifts(t.id, 'ontbijt'))[0];
+  assert.equal(found.video.url, VIDEO);
+  assert.equal(found.video.added, true);
+  let pub = await publicThemes();
+  const story = pub.themes.find((x) => x.id === t.id);
+  assert.deepEqual(story.posts.map((p) => p.media_type), ['photo', 'video']);
+  assert.equal(story.posts[1].video_duration, 9.5);
+  assert.equal(pub.themes.find((x) => x.id === solo.id).cover_url, photos(1, 5)[0], 'a story of only videos uses the Gift photo as cover');
+
+  // The business removes the video: slides gone, other slides / order / links unchanged, the empty story is deactivated.
+  db.rows('gifts').find((g) => g.id === U(1)).video_url = null;
+  assert.equal((await svc.adminGetTheme(t.id)).posts[1].hidden_reason, 'video_removed', 'never a broken slide, even before pruning');
+  const res = await svc.pruneRemovedVideoSlides(U(1));
+  assert.deepEqual(res, { removed: 2, deactivated: 1 });
+  const left = await svc.adminGetTheme(t.id);
+  assert.deepEqual(left.posts.map((p) => p.id), [d.posts[0].id]);
+  assert.equal((await svc.adminGetTheme(solo.id)).published, false);
+  pub = await publicThemes();
+  assert.deepEqual(pub.themes.map((x) => x.id), [t.id]);
+
+  // A replacement video is never added by itself.
+  db.rows('gifts').find((g) => g.id === U(1)).video_url = `${VIDEO}?v=2`;
+  assert.deepEqual(await svc.pruneRemovedVideoSlides(U(1)), { removed: 0 });
+  assert.equal((await svc.adminGetTheme(t.id)).posts.length, 1);
+});
+
+test('collection: slides seed the Gift list, Admin adds / orders Gifts, only LIVE Gifts of the region, inactive = not public', async () => {
+  seed();
+  const t = await newTheme({ description_nl: 'Verras iemand.', description_en: 'Surprise someone.' });
+  await svc.adminAddPosts(t.id, { gift_id: U(1), photo_urls: photos(1, 5).slice(0, 2) });
+  await svc.adminAddPosts(t.id, { gift_id: U(2), photo_urls: ['https://img.test/2/only.jpg'] });
+  let d = await svc.adminGetTheme(t.id);
+  assert.deepEqual(d.collection_gifts.map((g) => g.gift_id), [U(1), U(2)], 'no duplicates, slide order');
+  assert.equal(d.public_path, '/collections/ontbijt-op-bed');
+  await assert.rejects(svc.adminSetCollectionGifts(t.id, [U(1), U(5)]), { code: 'gift_not_in_region' });
+  await assert.rejects(svc.adminSetCollectionGifts(t.id, [U(1), U(6)]), { code: 'gift_not_live' });
+  d = await svc.adminSetCollectionGifts(t.id, [U(4), U(2), U(1), U(4)]);
+  assert.deepEqual(d.collection_gifts.map((g) => g.gift_id), [U(4), U(2), U(1)]);
+  let c = await svc.getCollection('ontbijt-op-bed');
+  assert.deepEqual(c.gift_ids, [U(4), U(2), U(1)]);
+  assert.deepEqual(c.name, { nl: 'Ontbijt op bed', en: 'Breakfast in bed' });
+  assert.deepEqual(c.description, { nl: 'Verras iemand.', en: 'Surprise someone.' });
+  assert.equal(c.cover_url, photos(1, 5)[0]);
+  eligibleIds.delete(U(2));
+  c = await svc.getCollection('ontbijt-op-bed');
+  assert.deepEqual(c.gift_ids, [U(4), U(1)], 'an offline Gift leaves the collection');
+  assert.equal((await svc.adminGetTheme(t.id)).collection_gifts[1].hidden_reason, 'not_live');
+  await svc.adminUpdateTheme(t.id, { published: false });
+  assert.equal(await svc.getCollection('ontbijt-op-bed'), null, 'inactive collection is not public');
+  assert.equal(await svc.getCollection('Bad Slug!'), null);
+  assert.equal(await svc.getCollection('onbekend'), null);
+});
+
+test('before migration 259: stories keep working (photos, top_left stored, no slug / reset / collection writes)', async () => {
+  seed();
+  svc.__setSchema259(false);
+  try {
+    const t = await newTheme();
+    assert.equal(t.slug, undefined);
+    const d = await svc.adminAddPosts(t.id, { gift_id: U(1), photo_urls: [photos(1, 5)[0]] });
+    await svc.adminUpdatePost(t.id, d.posts[0].id, { text_position: 'top_right' });
+    assert.equal(db.rows('discover_theme_posts')[0].text_position, 'top_left', 'stored in the old column value');
+    assert.equal((await publicThemes()).themes[0].posts[0].text_position, 'top_right', 'shown as top right');
+    await assert.rejects(svc.adminResetTheme(t.id), { code: 'needs_migration_259' });
+    await assert.rejects(svc.adminCreateTheme({ name_nl: 'a', name_en: 'b', area_id: HAARLEM, category: 'mixed' }), { code: 'needs_migration_259' });
+    assert.equal(await svc.getCollection('ontbijt-op-bed'), null);
+  } finally {
+    svc.__setSchema259(true);
+  }
 });

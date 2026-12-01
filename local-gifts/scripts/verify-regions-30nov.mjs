@@ -3,12 +3,10 @@
 //   APP=http://localhost:3100 node scripts/verify-regions-30nov.mjs
 //   1. default selection = the whole active region: header pill "Regio Haarlem" (NL) / "Haarlem Area" (EN); Discover asks the API for
 //      area_ids=<Regio Haarlem>, no city_ids; the theme circles follow the region (area_id)
-//   2. location sheet: every region listed (NL/EN names), inactive ones greyed "Binnenkort" / "Coming soon" and not selectable (also
-//      their places); search finds regions, places and municipalities (accent/case-insensitive), inactive results disabled
-//   3. one place -> pill "Zandvoort", API city_ids=<Zandvoort> (no area_ids), themes area_id = its region; several places ->
-//      "Zandvoort +1"; whole region again -> "Regio Haarlem"; the distance slider only for the current location
-//   4. Give location sheet: the same picker, Apply stores the selection; Give 1.0 match params carry city_ids
-//   5. phone 320 / 375 / 430 + desktop 1280, light + dark: no horizontal scroll, picker inside the sheet, no page errors
+//   2. the location selector (rebuilt 1 Dec, details in verify-location-1dec.mjs): locked regions in NL/EN ("The Hague Area")
+//   3. one place -> header "Zandvoort", API city_ids=<Zandvoort>
+//   4. Give opens the same selector, Apply stores the selection for Give too
+//   5. phone 320 / 375 / 430 + desktop 1280, light + dark: no horizontal scroll, selector fits, no page errors
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -81,138 +79,76 @@ const last = (list) => list[list.length - 1] ?? {};
 const noHScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth + 1);
 async function openSheet(page) {
   await page.locator('[data-testid="nav-location-pill"]').first().click();
-  await page.locator('[data-testid="region-picker"]').first().waitFor({ timeout: 30000 });
+  await page.locator('[data-testid="location-selector"]').first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(300);
 }
-const sheet = (page) => page.locator('[data-testid="region-picker"]').first();
 async function applyDiscover(page) {
   await page.getByRole('button', { name: /Locatie toepassen|Apply location/ }).first().click();
   await page.waitForTimeout(900);
 }
 
-// ── 1-3. Header + Discover + location sheet, NL / EN ──────────────────────────────────────────────────────────────────────────
+// 1 Dec 2026: the selector itself was rebuilt (brief #2) - its full acceptance checks live in verify-location-1dec.mjs. This suite keeps
+// the 30 Nov region behaviour: default whole region, NL/EN names, API params, one place, Home, Give, layout.
+const sel = (page) => page.locator('[data-testid="location-selector"]').first();
+async function openSel(page) { await openSheet(page); }
+
+// ── 1-3. Header + Discover + location selector, NL / EN ──────────────────────────────────────────────────────────────────────
 for (const locale of ['nl', 'en']) {
   const { ctx, page, errs, calls } = await open({ width: 390, locale });
   await go(page, '/discover');
   const regionLabel = locale === 'nl' ? 'Regio Haarlem' : 'Haarlem Area';
-  ok((await pillText(page)).includes(regionLabel), `${locale}: header pill shows "${regionLabel}" by default (got "${await pillText(page)}")`);
+  ok((await pillText(page)).includes(regionLabel), `${locale}: header shows "${regionLabel}" by default (got "${await pillText(page)}")`);
   ok(calls.regions > 0, `${locale}: regions loaded`);
   const g = last(calls.gifts);
-  ok(g.area_ids === HAARLEM_AREA && !g.city_ids, `${locale}: Discover filters on the whole region (area_ids), got ${JSON.stringify(g)}`);
-  ok(g.radius_km == null, `${locale}: no radius with a region selection`);
-  ok(calls.themes.length === 0 || last(calls.themes).area_id === HAARLEM_AREA, `${locale}: theme circles get the region id (${JSON.stringify(last(calls.themes))})`);
-
-  await openSheet(page);
-  const rows = sheet(page).locator('[data-testid="region-row"]');
-  ok((await rows.count()) === 3, `${locale}: every region listed`);
-  const names = await rows.allInnerTexts();
-  ok(names.some((t) => t.includes(locale === 'nl' ? 'Regio Amsterdam' : 'Amsterdam Area')), `${locale}: region names in the locale`);
-  ok(names.some((t) => t.includes(locale === 'nl' ? 'Regio Den Haag' : 'The Hague Area')), `${locale}: Den Haag is "Regio Den Haag" / "The Hague Area"`);
-  const ams = sheet(page).locator('[data-testid="region-row"][data-region="Amsterdam"]');
-  ok(await ams.locator('[data-testid="region-choose"]').isDisabled(), `${locale}: inactive region not selectable`);
-  ok((await ams.innerText()).includes(locale === 'nl' ? 'Binnenkort' : 'Coming soon'), `${locale}: inactive region marked coming soon`);
-  await ams.locator('[data-testid="region-expand"]').click();
-  ok(await ams.locator('[data-testid="region-place"]').first().isDisabled(), `${locale}: places of an inactive region not selectable`);
-  const hrl = sheet(page).locator('[data-testid="region-row"][data-region="Haarlem"]');
-  ok((await hrl.locator('[data-testid="region-choose"]').getAttribute('aria-checked')) === 'true', `${locale}: whole Regio Haarlem ticked`);
-  ok(!(await page.locator('[data-testid="location-distance"]').count()), `${locale}: no distance slider for a region`);
-
-  // search: place, municipality, accents/case, inactive results
-  const search = page.locator('[data-testid="region-search"]').first();
-  await search.fill('ZAND');
-  ok((await sheet(page).locator('[data-testid="region-search-results"] [data-place="Zandvoort"]').count()) === 1, `${locale}: search finds a place (case-insensitive)`);
-  await search.fill('velsen');
-  ok((await sheet(page).locator('[data-testid="region-search-results"] [data-place="IJmuiden"]').count()) === 1, `${locale}: search finds a place by municipality`);
-  await search.fill('amst');
-  const amsPlace = sheet(page).locator('[data-testid="region-search-results"] [data-place="Amstelveen"]');
-  ok((await amsPlace.count()) === 1 && await amsPlace.isDisabled(), `${locale}: inactive place found but not selectable`);
-  ok((await sheet(page).locator('[data-testid="region-search-region"]').count()) === 1, `${locale}: search finds the region`);
-  await search.fill('xyzzy');
-  ok((await sheet(page).innerText()).includes('xyzzy'), `${locale}: no-results message`);
-  await search.fill('');
-
-  // one place
-  await hrl.locator('[data-place="Zandvoort"]').click();
+  ok(g.area_ids === HAARLEM_AREA && !g.city_ids, `${locale}: Discover asks for the whole region (area_ids), got ${JSON.stringify(g)}`);
+  ok(calls.themes.length === 0 || last(calls.themes).area_id === HAARLEM_AREA, `${locale}: theme circles get the region id`);
+  await openSel(page);
+  const text = await sel(page).innerText();
+  ok(text.includes(locale === 'nl' ? 'Regio Amsterdam' : 'Amsterdam Area') && text.includes(locale === 'nl' ? 'Regio Den Haag' : 'The Hague Area'), `${locale}: locked region names in the locale`);
+  ok((await sel(page).locator('[data-testid="loc-locked"]').count()) === 2 && (await sel(page).locator('[data-testid="loc-locked"] button').count()) === 0, `${locale}: inactive regions locked`);
+  ok((await sel(page).locator('[data-testid="loc-chip"]').count()) === 5 && (await sel(page).locator('[data-testid="loc-more"]').count()) === 0, `${locale}: nine or fewer places -> all shown, no "More"`);
+  await sel(page).locator('[data-testid="loc-entire"]').click();
+  await sel(page).locator('[data-testid="loc-chip"][data-place="Zandvoort"]').click();
   await applyDiscover(page);
-  ok((await pillText(page)).startsWith('Zandvoort') && !(await pillText(page)).includes('+'), `${locale}: one place -> "Zandvoort" (got "${await pillText(page)}")`);
-  const g1 = last(calls.gifts);
-  ok(g1.city_ids === ZANDVOORT.id && !g1.area_ids, `${locale}: one place -> city_ids only (${JSON.stringify(g1)})`);
-  ok(calls.themes.length === 0 || last(calls.themes).area_id === HAARLEM_AREA, `${locale}: themes keep the place's region`);
-
-  // several places
-  await openSheet(page);
-  await sheet(page).locator('[data-testid="region-row"][data-region="Haarlem"] [data-place="Bloemendaal"]').click();
-  await applyDiscover(page);
-  ok((await pillText(page)).replace(/\s/g, '').includes('Zandvoort+1'), `${locale}: two places -> "Zandvoort +1" (got "${await pillText(page)}")`);
-  const g2 = last(calls.gifts);
-  ok(new Set((g2.city_ids ?? '').split(',')).size === 2 && (g2.city_ids ?? '').includes(BLOEMENDAAL.id), `${locale}: two places -> two city_ids`);
-  await page.screenshot({ path: `${SHOTS}/${locale}-two-places.png` });
-
-  // back to the whole region
-  await openSheet(page);
-  await sheet(page).locator('[data-testid="region-row"][data-region="Haarlem"] [data-testid="region-choose"]').click();
-  const giftCallsBefore = calls.gifts.length;
-  await applyDiscover(page);
-  ok((await pillText(page)).includes(regionLabel), `${locale}: whole region again -> "${regionLabel}"`);
-  // the whole region is the default selection, so its results may come from the query cache (no new request): then check the stored selection
-  const storedSel = await page.evaluate(() => JSON.parse(sessionStorage.getItem('lg-discover-filters') || '{}')?.state ?? {});
-  ok(calls.gifts.length > giftCallsBefore
-    ? last(calls.gifts).area_ids === HAARLEM_AREA && !last(calls.gifts).city_ids
-    : storedSel.referencePoint?.kind === 'region' && storedSel.areaIds?.[0] === HAARLEM_AREA && !storedSel.cityIds?.length, `${locale}: whole region again -> area_ids`);
-
-  // unticking the last place returns to the whole region
-  await openSheet(page);
-  const z = sheet(page).locator('[data-testid="region-row"][data-region="Haarlem"] [data-place="Zandvoort"]');
-  await z.click(); await z.click();
-  ok((await sheet(page).locator('[data-testid="region-row"][data-region="Haarlem"] [data-testid="region-choose"]').getAttribute('aria-checked')) === 'true', `${locale}: unticking the last place = whole region`);
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
-
+  ok((await pillText(page)).startsWith('Zandvoort'), `${locale}: one place -> "Zandvoort"`);
+  ok(last(calls.gifts).city_ids === ZANDVOORT.id && !last(calls.gifts).area_ids, `${locale}: one place -> city_ids`);
   ok(errs.length === 0, `${locale}: no page errors (${errs.join(' | ')})`);
   await ctx.close();
 }
 
-// ── Home page copy follows the selection ────────────────────────────────────────────────────────────────────────────────────────
+// ── Home ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 {
   const { ctx, page, errs } = await open({ width: 390, locale: 'nl' });
   await go(page, '/home');
   ok((await pillText(page)).includes('Regio Haarlem'), 'Home: header "Regio Haarlem"');
-  ok(!(await page.locator('main').innerText().catch(() => '')).includes('in Haarlem & Coast'), 'Home: no old area name');
   ok(errs.length === 0, `Home: no page errors (${errs.join(' | ')})`);
   await ctx.close();
 }
 
-// ── 4. Give location sheet ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── 4. Give opens the same selector ──────────────────────────────────────────────────────────────────────────────────────────
 {
   const { ctx, page, errs } = await open({ width: 390, locale: 'nl' });
   await go(page, '/give/location');
-  const picker = page.locator('[data-testid="region-picker"]').first();
-  ok(await picker.isVisible().catch(() => false), 'Give: location sheet shows the region picker');
-  if (await picker.isVisible().catch(() => false)) {
-    if (!(await picker.locator('[data-place="Haarlem"]').first().isVisible().catch(() => false))) {
-      await picker.locator('[data-testid="region-row"][data-region="Haarlem"] [data-testid="region-expand"]').click();
-    }
-    await picker.locator('[data-place="Haarlem"]').first().click();
-    await page.locator('[data-testid="give-location-apply"]').click();
-    await page.waitForTimeout(800);
-    const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('lg-give-answers') || '{}')?.state?.referencePoint ?? null);
-    ok(stored?.kind === 'places' && stored.cityIds?.[0] === HAARLEM.id, `Give: Apply stores the place selection (${JSON.stringify(stored)})`);
-  }
+  ok(await sel(page).isVisible().catch(() => false), 'Give: the shared location selector');
+  await sel(page).locator('[data-testid="loc-entire"]').click();
+  await sel(page).locator('[data-testid="loc-chip"][data-place="Haarlem"]').click();
+  await sel(page).locator('[data-testid="loc-apply"]').click();
+  await page.waitForTimeout(800);
+  const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('lg-give-answers') || '{}')?.state?.referencePoint ?? null);
+  ok(stored?.kind === 'places' && stored.cityIds?.[0] === HAARLEM.id, `Give: Apply stores the place selection (${JSON.stringify(stored)})`);
   ok(errs.length === 0, `Give: no page errors (${errs.join(' | ')})`);
   await ctx.close();
 }
 
-// ── 5. Layout: widths x themes ───────────────────────────────────────────────────────────────────────────────────────────────────
+// ── 5. Layout ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 375, 430, 1280]) {
     const { ctx, page, errs } = await open({ width, theme, locale: 'nl' });
     await go(page, '/discover');
     ok(await noHScroll(page), `${theme} ${width}: no horizontal scroll`);
-    await openSheet(page);
-    const box = await sheet(page).boundingBox();
-    ok(box && box.x >= 0 && box.x + box.width <= width + 1, `${theme} ${width}: picker fits the sheet`);
-    const bg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="region-row"]')).backgroundColor);
-    ok(Boolean(bg), `${theme} ${width}: region rows styled (${bg})`);
+    await openSel(page);
+    const box = await sel(page).boundingBox();
+    ok(box && box.x >= 0 && box.x + box.width <= width + 1, `${theme} ${width}: selector fits`);
     await page.screenshot({ path: `${SHOTS}/${theme}-${width}-sheet.png` });
     ok(errs.length === 0, `${theme} ${width}: no page errors (${errs.join(' | ')})`);
     await ctx.close();

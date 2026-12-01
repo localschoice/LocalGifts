@@ -270,7 +270,7 @@ export async function checkGiftCodeRateLimited(gift_id_public, locationId) {
  *   controllers/lg.scan.controller.js and constants/auditEvents.js's
  *   ACTOR_TYPE.SYSTEM doc comment for the reasoning.
  */
-export async function redeemGiftInstance({ gift_id_public, amount_cents, locationId, device, actor }) {
+export async function redeemGiftInstance({ gift_id_public, amount_cents, expected_balance_cents, locationId, device, actor }) {
   const rateLimit = await checkRateLimit(`gift_code:${locationId}`);
   if (rateLimit.locked) return { result: 'rate_limited', retryAfterSeconds: rateLimit.retryAfterSeconds };
 
@@ -329,6 +329,13 @@ export async function redeemGiftInstance({ gift_id_public, amount_cents, locatio
     let balanceAfter = instance.balance_cents;
 
     if (instance.type === 'value') {
+      // #11 duplicate protection: the staff app sends the balance its confirmation was based on. When another redemption changed it
+      // meanwhile (a second device confirming the same Gift, a repeat that lost its idempotency key), this one is a duplicate of a
+      // decision made on stale data: refuse it, never deduct. Checked again after a lost race below, which is exactly the concurrent case.
+      // Optional, so the public scan route and older clients keep working; a following partial redemption sends the new balance.
+      if (Number.isInteger(expected_balance_cents) && expected_balance_cents !== instance.balance_cents) {
+        return reject(REDEMPTION_REJECT_REASON.BALANCE_CHANGED);
+      }
       const amount = Number(amount_cents);
       if (!Number.isInteger(amount) || amount <= 0) return reject(REDEMPTION_REJECT_REASON.OVER_BALANCE);
       if (amount > (instance.balance_cents ?? 0)) return reject(REDEMPTION_REJECT_REASON.OVER_BALANCE);
@@ -514,7 +521,11 @@ function isMissingFunction(error) {
 }
 
 async function logRedemptionAttempt(row) {
-  const { error } = await supabaseAdmin.from('gift_redemptions').insert(row);
+  let { error } = await supabaseAdmin.from('gift_redemptions').insert(row);
+  // 'balance_changed' needs migration 262 (reject_reason check). Until it is applied, keep the audit row under 'invalid_status'.
+  if (error && error.code === '23514' && row.reject_reason === REDEMPTION_REJECT_REASON.BALANCE_CHANGED) {
+    ({ error } = await supabaseAdmin.from('gift_redemptions').insert({ ...row, reject_reason: REDEMPTION_REJECT_REASON.INVALID_STATUS }));
+  }
   if (error) console.error('[lg.scan.service] logRedemptionAttempt error:', error.message);
 }
 

@@ -263,6 +263,9 @@ export const REDEMPTION_REJECT_REASON = {
   NOT_YET_DELIVERED: 'not_yet_delivered',
   // Voucher Strategy 1.0: a refund is in progress or failed; the Gift stays locked until that is resolved (lg.refund.service.js).
   REFUND_LOCKED: 'refund_locked',
+  // #11 (1 Dec 2026): the staff screen confirmed against a balance that another redemption has changed meanwhile (a second device,
+  // a re-sent confirmation without its idempotency key). Never deducts; staff check the Gift again and can redeem against the new balance.
+  BALANCE_CHANGED: 'balance_changed',
 };
 
 /** `payments.product` discriminator used to branch webhook handling. */

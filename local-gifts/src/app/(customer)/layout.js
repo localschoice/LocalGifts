@@ -1,6 +1,7 @@
 import { CustomerAuthProvider } from "@/lib/auth/CustomerAuthProvider";
 import { LocalizationProvider } from "@/providers/LocalizationProvider";
 import { FavoriteSaveSheet } from "@/components/favorites/FavoriteSaveSheet";
+import { WishlistDialogs } from "@/components/wishlist/WishlistDialogs";
 import { GoogleTermsGate } from "@/components/auth/GoogleTermsGate";
 import { TrackingProvider } from "@/components/tracking/TrackingProvider";
 import { ThemeSync } from "@/components/theme/ThemeSync";
@@ -25,6 +26,8 @@ export default function CustomerLayout({ children }) {
         <TrackingProvider>
           {children}
           <FavoriteSaveSheet />
+          {/* Likes & Wishlist V3 (1 Dec 2026): "Je Wishlist is vol" + "Ook uit je Wishlist verwijderen?" */}
+          <WishlistDialogs />
           <GoogleTermsGate />
         </TrackingProvider>
       </LocalizationProvider>

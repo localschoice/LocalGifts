@@ -16,6 +16,7 @@ const check = (m, c, d = '') => { if (c) pass += 1; else fail += 1; if (!c) cons
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
 const AREA = '00000000-0000-4000-8000-0000000000a1';
 const IMG = (g, n) => `http://localhost:3001/img/${g}-${n}.png`;
+const VIDEO_URL = 'http://localhost:3001/img/g1-video.mp4';
 const GIFTS = [
   { id: 'g1', title_nl: 'Ontbijt op bed', title_en: 'Breakfast in bed', business_name: 'Café De Test', category: 'eat_drink', photos: [1, 2, 3, 4, 5].map((n) => IMG('g1', n)) },
   { id: 'g2', title_nl: 'Taart', title_en: 'Cake', business_name: 'Bakkerij Zand', category: 'eat_drink', photos: [IMG('g2', 1), IMG('g2', 2)] },
@@ -25,8 +26,8 @@ const GIFTS = [
 
 function makeState() {
   return {
-    themes: [{ id: 't1', area_id: AREA, name_nl: 'Ontbijt op bed', name_en: 'Breakfast in bed', thumbnail_url: null, category: null, published: true, sort_order: 10 }],
-    posts: [], seq: 0, writes: [],
+    themes: [{ id: 't1', area_id: AREA, name_nl: 'Ontbijt op bed', name_en: 'Breakfast in bed', thumbnail_url: null, category: null, published: true, sort_order: 10, slug: 'ontbijt-op-bed', description_nl: null, description_en: null, cover_post_id: null, content_version: 1, last_reset_at: null, last_reset_type: null }],
+    posts: [], seq: 0, writes: [], collection: [],
   };
 }
 const detail = (st, id) => {
@@ -34,9 +35,12 @@ const detail = (st, id) => {
   if (!t) return null;
   const posts = st.posts.filter((p) => p.theme_id === id).sort((a, b) => a.sort_order - b.sort_order).map((p) => {
     const g = GIFTS.find((x) => x.id === p.gift_id);
-    return { ...p, gift_title_nl: g.title_nl, gift_title_en: g.title_en, gift_category: g.category, business_name: g.business_name, hidden_reason: null };
+    return { ...p, media_type: p.media_type ?? 'photo', preview_url: p.photo_url, gift_title_nl: g.title_nl, gift_title_en: g.title_en, gift_category: g.category, business_name: g.business_name, business_logo_url: null, hidden_reason: null };
   });
-  return { ...t, area_name: 'Haarlem & Coast', area_label: { nl: 'Haarlem & Coast', en: 'Haarlem & Coast' }, effective_category: t.category ?? (posts[0] ? 'eat_drink' : null), posts };
+  const photos = posts.filter((p) => p.media_type === 'photo');
+  const cover = (t.cover_post_id && photos.find((p) => p.id === t.cover_post_id)?.photo_url) || t.thumbnail_url || photos[0]?.photo_url || null;
+  const collection_gifts = st.collection.filter((c) => c.theme_id === id).map((c) => { const g = GIFTS.find((x) => x.id === c.gift_id); return { gift_id: g.id, title_nl: g.title_nl, title_en: g.title_en, business_name: g.business_name, image_url: g.photos[0], hidden_reason: null }; });
+  return { ...t, stories_v2: true, area_name: 'Haarlem & Coast', area_label: { nl: 'Haarlem & Coast', en: 'Haarlem & Coast' }, effective_category: t.category ?? (posts[0] ? 'eat_drink' : null), cover_url: cover, public_path: `/collections/${t.slug}`, posts, collection_gifts };
 };
 
 const browser = await chromium.launch();
@@ -72,14 +76,19 @@ async function open(width, locale, st = makeState()) {
         if (rest === '/gift-search') {
           const q = (url.searchParams.get('q') ?? '').toLowerCase();
           const added = new Set(st.posts.filter((x) => x.theme_id === id).map((x) => `${x.gift_id}|${x.photo_url}`));
-          return json({ gifts: GIFTS.filter((g) => !q || `${g.title_nl} ${g.business_name}`.toLowerCase().includes(q)).map((g) => ({ ...g, type: 'offer', price_cents: 2500, photos: g.photos.map((u) => ({ url: u, added: added.has(`${g.id}|${u}`) })) })) });
+          return json({ gifts: GIFTS.filter((g) => !q || `${g.title_nl} ${g.business_name}`.toLowerCase().includes(q)).map((g) => ({ ...g, type: 'offer', price_cents: 2500, in_collection: st.collection.some((c) => c.theme_id === id && c.gift_id === g.id), photos: g.photos.map((u) => ({ url: u, added: added.has(`${g.id}|${u}`) })), video: g.id === 'g1' ? { url: VIDEO_URL, preview_url: VIDEO_URL, duration_seconds: 9, added: added.has(`g1|${VIDEO_URL}`) } : null })) });
         }
         if (rest === '/posts' && m === 'POST') {
           const g = GIFTS.find((x) => x.id === body.gift_id);
           const max = Math.max(0, ...st.posts.filter((x) => x.theme_id === id).map((x) => x.sort_order));
-          body.photo_urls.forEach((u, i) => st.posts.push({ id: `p${++st.seq}`, theme_id: id, gift_id: g.id, photo_url: u, headline_nl: g.title_nl, headline_en: g.title_en, description_nl: null, description_en: null, text_position: 'bottom_left', sort_order: max + (i + 1) * 10 }));
+          const media = [...body.photo_urls.map((u) => ({ u, type: 'photo' })), ...(body.video_url ? [{ u: body.video_url, type: 'video' }] : [])];
+          media.forEach((x, i) => st.posts.push({ id: `p${++st.seq}`, theme_id: id, gift_id: g.id, photo_url: x.u, media_type: x.type, headline_nl: g.title_nl, headline_en: g.title_en, description_nl: null, description_en: null, text_position: 'bottom_left', sort_order: max + (i + 1) * 10 }));
+          if (!st.collection.some((c) => c.theme_id === id && c.gift_id === g.id)) st.collection.push({ theme_id: id, gift_id: g.id });
+          t.content_version += 1; t.last_reset_at = new Date().toISOString(); t.last_reset_type = 'content_update';
           return json(detail(st, id), 201);
         }
+        if (rest === '/reset' && m === 'POST') { t.content_version += 1; t.last_reset_at = '2026-12-01T10:30:00.000Z'; t.last_reset_type = 'manual'; return json(t); }
+        if (rest === '/gifts' && m === 'PUT') { st.collection = [...st.collection.filter((c) => c.theme_id !== id), ...body.gift_ids.map((gift_id) => ({ theme_id: id, gift_id }))]; return json(detail(st, id)); }
         if (rest === '/posts/order' && m === 'PUT') { body.post_ids.forEach((pid, i) => { st.posts.find((x) => x.id === pid).sort_order = (i + 1) * 10; }); return json(detail(st, id)); }
         const mp = rest.match(/^\/posts\/(p\d+)$/);
         if (mp && m === 'PATCH') { const post = st.posts.find((x) => x.id === mp[1]); for (const [k, v] of Object.entries(body)) post[k] = typeof v === 'string' && !v && k !== 'text_position' ? null : v; return json(detail(st, id)); }
@@ -95,8 +104,8 @@ async function open(width, locale, st = makeState()) {
 }
 const rowIds = (page) => page.getByTestId('post-row').evaluateAll((els) => els.map((e) => e.dataset.postId));
 const L = {
-  nl: { add3: '3 toevoegen', edit: 'Post bewerken', head: 'Kop', short: 'Korte tekst (optioneel)', pos: 'Tekstpositie', bl: 'Linksonder', tl: 'Linksboven', save: 'Post opslaan', cta: 'Bekijk deze Gift', title: "Ontdek-thema's" },
-  en: { add3: 'Add 3', edit: 'Edit post', head: 'Headline', short: 'Short text (optional)', pos: 'Text position', bl: 'Bottom left', tl: 'Top left', save: 'Save post', cta: 'View this Gift', title: 'Discover themes' },
+  nl: { add3: '3 toevoegen', add1: '1 toevoegen', edit: 'Post bewerken', head: 'Kop', short: 'Korte tekst (optioneel)', pos: 'Tekstpositie', bl: 'Linksonder', tl: 'Rechtsboven', save: 'Post opslaan', cta: 'Bekijk cadeau', title: 'Verhalen & collecties', reset: 'Nu resetten', manual: 'Handmatig' },
+  en: { add3: 'Add 3', add1: 'Add 1', edit: 'Edit post', head: 'Headline', short: 'Short text (optional)', pos: 'Text position', bl: 'Bottom left', tl: 'Top right', save: 'Save post', cta: 'View gift', title: 'Stories & collections', reset: 'Reset now', manual: 'Manual' },
 };
 
 for (const width of [1280, 390]) {
@@ -109,7 +118,7 @@ for (const width of [1280, 390]) {
       await page.getByTestId('theme-row').first().waitFor({ timeout: 30000 });
       check(`${tag} list page title`, (await page.locator('h1').first().innerText()).includes(c.title));
       check(`${tag} nav entry`, await page.locator('a[href="/lg-admin/discover-themes"]').count() >= 1);
-      check(`${tag} empty theme is not on Discover`, /no available post|geen beschikbare post/i.test(await page.getByTestId('theme-visibility').first().innerText()));
+      check(`${tag} empty theme is not on Discover`, /no available slide|geen beschikbare slide/i.test(await page.getByTestId('theme-visibility').first().innerText()));
       await page.getByTestId('theme-publish').first().click();
       await page.waitForTimeout(300);
       check(`${tag} unpublish sends published=false`, st.writes.some((w) => w.m === 'PATCH' && w.body?.published === false));
@@ -191,12 +200,13 @@ for (const width of [1280, 390]) {
       check(`${tag} editor subtitle Gift / business`, dlgText.includes('Ontbijt op bed / Café De Test'));
       const prev = page.getByTestId('post-preview');
       check(`${tag} preview: headline starts as the Gift name`, (await page.getByTestId('post-preview-headline').innerText()) === 'Ontbijt op bed');
-      check(`${tag} preview button in NL`, (await prev.innerText()).includes('Bekijk deze Gift'));
+      check(`${tag} preview button in NL`, (await prev.innerText()).includes('Bekijk cadeau') && (await prev.innerText()).includes('Bekijk alle cadeaus'));
       check(`${tag} default bottom left`, (await prev.getAttribute('data-position')) === 'bottom_left' && (await page.getByTestId('post-position-bottom_left').getAttribute('aria-pressed')) === 'true');
       await page.getByTestId('post-field-headline').fill('Nog even blijven liggen.');
       check(`${tag} preview follows the headline at once`, (await page.getByTestId('post-preview-headline').innerText()) === 'Nog even blijven liggen.');
-      await page.getByTestId('post-position-top_left').click();
-      check(`${tag} switching position updates the preview immediately`, (await prev.getAttribute('data-position')) === 'top_left');
+      await page.getByTestId('post-position-top_right').click();
+      check(`${tag} switching position updates the preview immediately`, (await prev.getAttribute('data-position')) === 'top_right');
+      { const tb = await page.getByTestId('post-preview-text').boundingBox(); const pb = await prev.boundingBox(); check(`${tag} top right text is right-aligned`, tb.x + tb.width > pb.x + pb.width - 20); }
       const textBox = await page.getByTestId('post-preview-text').boundingBox(); const prevBox = await prev.boundingBox();
       check(`${tag} top left text sits in the upper part`, textBox.y - prevBox.y < prevBox.height * 0.35);
       await page.getByTestId('post-field-description').fill('Een ontbijtje voor twee, thuisbezorgd.');
@@ -207,22 +217,53 @@ for (const width of [1280, 390]) {
       check(`${tag} cleared short text collapses`, await page.getByTestId('post-preview-description').count() === 0 && h2 < h1 - 4, `${h1} -> ${h2}`);
       await page.getByTestId('post-field-description').fill('Een ontbijtje voor twee, thuisbezorgd.');
       await page.getByTestId('post-lang-en').click();
-      check(`${tag} EN preview: EN button and EN headline`, (await prev.innerText()).includes('View this Gift') && (await page.getByTestId('post-preview-headline').innerText()) === 'Breakfast in bed');
+      check(`${tag} EN preview: EN button and EN headline`, (await prev.innerText()).includes('View gift') && (await page.getByTestId('post-preview-headline').innerText()) === 'Breakfast in bed');
       if (width === 1280) await page.screenshot({ path: `${SHOTS}/post-editor-${locale}.png` });
       await page.getByTestId('post-save').click();
       await page.getByTestId('post-editor').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
       const patch = st.writes.filter((w) => w.m === 'PATCH' && w.p.includes('/posts/')).at(-1);
-      check(`${tag} save post sends only this post`, patch?.p.endsWith(`/posts/${targetId}`) && patch.body.headline_nl === 'Nog even blijven liggen.' && patch.body.text_position === 'top_left' && patch.body.description_nl === 'Een ontbijtje voor twee, thuisbezorgd.');
+      check(`${tag} save post sends only this post`, patch?.p.endsWith(`/posts/${targetId}`) && patch.body.headline_nl === 'Nog even blijven liggen.' && patch.body.text_position === 'top_right' && patch.body.description_nl === 'Een ontbijtje voor twee, thuisbezorgd.');
       const changed = st.posts.filter((p) => JSON.stringify(p) !== JSON.stringify(before.find((b) => b.id === p.id))).map((p) => p.id);
       check(`${tag} only the edited post changed`, JSON.stringify(changed) === JSON.stringify([targetId]), changed.join());
       // reopen: values kept
       await page.getByTestId('post-edit').nth(idx).click();
-      check(`${tag} reopened post keeps its text`, (await page.getByTestId('post-field-headline').inputValue()) === 'Nog even blijven liggen.' && (await page.getByTestId('post-position-top_left').getAttribute('aria-pressed')) === 'true');
+      check(`${tag} reopened post keeps its text`, (await page.getByTestId('post-field-headline').inputValue()) === 'Nog even blijven liggen.' && (await page.getByTestId('post-position-top_right').getAttribute('aria-pressed')) === 'true');
       await page.keyboard.press('Escape');
       // delete one post
       await page.getByTestId('post-delete').first().click();
       await page.waitForTimeout(300);
       check(`${tag} delete post`, (await rowIds(page)).length === 5);
+      // cover: the first photo by default, Admin picks another photo slide (circular preview), slide order unchanged
+      const orderBeforeCover = await rowIds(page);
+      check(`${tag} cover preview shows the first photo by default`, (await page.getByTestId('theme-cover-preview').locator('img').getAttribute('src')) === st.posts.find((p) => p.id === orderBeforeCover[0]).photo_url);
+      await page.getByTestId('theme-cover-option').nth(1).click();
+      await page.waitForTimeout(400);
+      const coverPatch = st.writes.filter((w) => w.m === 'PATCH' && w.body?.cover_post_id).at(-1);
+      check(`${tag} choose another photo as cover`, coverPatch && coverPatch.body.cover_post_id === orderBeforeCover[1] && (await page.getByTestId('theme-cover-preview').locator('img').getAttribute('src')) === st.posts.find((p) => p.id === orderBeforeCover[1]).photo_url);
+      check(`${tag} cover choice keeps the slide order`, JSON.stringify(await rowIds(page)) === JSON.stringify(orderBeforeCover));
+      // video slide: the Gift's video is selectable next to its photos
+      await page.locator('[data-testid="theme-gift-result"][data-gift-id="g1"]').click();
+      await page.getByTestId('theme-video').click();
+      check(`${tag} video counts on the add button "${c.add1}"`, (await page.getByTestId('theme-add-button').innerText()).trim() === c.add1);
+      await page.getByTestId('theme-add-button').click();
+      await page.waitForTimeout(400);
+      const vAdd = st.writes.filter((w) => w.p.endsWith('/posts') && w.m === 'POST').at(-1);
+      check(`${tag} video becomes a slide`, vAdd?.body?.video_url === VIDEO_URL && await page.getByTestId('post-row-video').count() === 1);
+      // collection Gifts: seeded with the slides' Gifts, Admin reorders and saves
+      check(`${tag} collection seeded with the slide Gifts`, await page.getByTestId('collection-row').count() === 4);
+      await page.getByTestId('collection-down').first().click();
+      await page.getByTestId('collection-save').click();
+      await page.waitForTimeout(400);
+      const gPut = st.writes.filter((w) => w.p.endsWith('/gifts') && w.m === 'PUT').at(-1);
+      check(`${tag} collection order saved`, gPut && gPut.body.gift_ids.length === 4 && gPut.body.gift_ids[0] === 'g2' && gPut.body.gift_ids[1] === 'g1', JSON.stringify(gPut?.body));
+      // public URL + Reset now (manual, shows last reset and type)
+      check(`${tag} public collection URL`, (await page.getByTestId('theme-public-url').innerText()).endsWith('/collections/ontbijt-op-bed'));
+      check(`${tag} reset type after content updates`, /Content update|Inhoudsupdate/.test(await page.getByTestId('theme-reset-type').innerText()));
+      await page.getByTestId('theme-reset').click();
+      await page.getByTestId('theme-reset-confirm').click();
+      await page.waitForTimeout(400);
+      check(`${tag} Reset now`, st.writes.some((w) => w.m === 'POST' && w.p.endsWith('/reset')) && (await page.getByTestId('theme-reset-type').innerText()) === c.manual && !/Never|Nooit/.test(await page.getByTestId('theme-last-reset').innerText()));
+      if (width === 1280) await page.screenshot({ path: `${SHOTS}/story-editor-${locale}.png`, fullPage: true });
       // unpublish + delete theme from the editor
       await page.getByTestId('theme-detail-publish').click();
       await page.waitForTimeout(300);

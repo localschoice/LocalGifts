@@ -12,6 +12,7 @@
  * classified only by Admin, so there is no second mapping to match them against.
  */
 import { regionSelectionFromQuery } from '../lib/regionFilter.js';
+import { resolveSelectionCentres } from '../services/lg.regions.service.js';
 import { buildMatchResult } from '../services/lg.give3.matchExplain.service.js';
 import { getGive3Taxonomy } from '../services/lg.give3.taxonomy.service.js';
 import {
@@ -133,6 +134,7 @@ export const getGive3Match = async (req, res, next) => {
     if (s2.error) return res.status(400).json({ error: s2.error.code, message: s2.error.message });
     query.step2 = s2.step2;
 
+    query.centres = await resolveSelectionCentres(query.region); // brief 1 Dec #2: radius around every selected place
     const { refPoint, activeLocation, activeLocationId } = await resolveActiveLocation({ lat: query.lat, lng: query.lng, activeLocationId: query.activeLocationId });
     const [candidates, categories, ctx, inventory] = await Promise.all([
       fetchGive3Candidates({ lat: refPoint?.lat, lng: refPoint?.lng }),
@@ -193,6 +195,7 @@ export const getGive3Counts = async (req, res, next) => {
     if (s2.error) return res.status(400).json({ error: s2.error.code, message: s2.error.message });
     const { query, broaden } = parsed;
 
+    query.centres = await resolveSelectionCentres(query.region);
     const { refPoint } = await resolveActiveLocation({ lat: query.lat, lng: query.lng, activeLocationId: query.activeLocationId });
     const [candidates, ctx] = await Promise.all([fetchGive3Candidates({ lat: refPoint?.lat, lng: refPoint?.lng }), buildMatchContext(query)]);
     const poolIds = (step2) => matchGive3(candidates, { ...query, step2 }, ctx, [], { broaden }).pool.map((r) => r.gift.gift_id);

@@ -13,3 +13,10 @@ export const CATEGORY_COLORS = {
 };
 export const DEFAULT_CATEGORY_COLOR = { on: 'bg-primary', tint: 'bg-[#FFF8F8] hover:bg-[#FFF1F1]', icon: 'text-primary', chip: 'bg-accent text-accent-foreground', border: 'border-primary', solid: 'border-primary bg-primary', arrow: 'bg-primary/10 text-navy' };
 export const categoryColor = (giftCategory) => CATEGORY_COLORS[giftCategory] ?? DEFAULT_CATEGORY_COLOR;
+
+/**
+ * Ontdek accents (client brief 1 Dec 2026, #7): one accent per category for its icon, selected state and subcategories on Ontdek and in
+ * the filter panel. Selected = 1 px accent border + 9% accent mixed with the page background, dark label; see DiscoverShell.jsx.
+ */
+export const CATEGORY_ACCENTS = { shops: '#FF1744', groceries: '#FF1744', eat_drink: '#57CE00', experiences: '#FF7800', services_care: '#00A8EF', services: '#00A8EF' };
+export const categoryAccent = (giftCategory) => CATEGORY_ACCENTS[giftCategory] ?? '#EC0005';

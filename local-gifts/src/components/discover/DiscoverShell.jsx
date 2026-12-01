@@ -16,26 +16,23 @@
  * is never disturbed mid-scroll.
  */
 import { useState, useEffect, useRef, Suspense } from 'react';
-import { CATEGORY_COLORS, DEFAULT_CATEGORY_COLOR } from '@/lib/categoryColors';
+import { categoryAccent } from '@/lib/categoryColors';
+import { groupState, selectAll, tapChip } from '@/lib/discoverSubcategories';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search, MapPin, SlidersHorizontal, X, ChevronDown, PackageSearch,
-  ArrowUpDown, Utensils, Ticket, ShoppingBag, Flower2, ChevronRight, Info,
+  ArrowUpDown, Utensils, Ticket, ShoppingBag, Flower2, ChevronRight, Info, Check,
 } from 'lucide-react';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import {
   useDiscoverGifts, useDiscoverPlaces, useEnsureDefaultReferenceLocation,
   useDiscoverRecommendedPreview, useDiscoverNewestPreview,
 } from '@/hooks/useDiscover';
-import { toast } from 'sonner';
-import { useGeolocation } from '@/hooks/useGeolocation';
 import { useDiscoverUrlSync } from '@/hooks/useDiscoverUrlSync';
 import { useBrowsableCategories, useCategorySubGroups } from '@/hooks/useMainCategories';
 import { usePreferencesQuery } from '@/hooks/useCustomerProfile';
-import { useGiveTaxonomy } from '@/hooks/useGive';
-import Image from 'next/image';
 import { DiscoverTabs } from './DiscoverTabs';
 import { GiftCard } from './GiftCard';
 import { LgCardPromoTile } from './LgCardPromoTile';
@@ -62,21 +59,6 @@ const SORT_LABELS = {
 };
 // Review #9 — gift-only sorts; Places can only sort Recommended / A–Z.
 const GIFT_ONLY_SORTS = ['price_asc', 'price_desc', 'newest'];
-// Fallback only — used before the live admin-managed taxonomy
-// (`useBrowsableCategories`, GET /api/categories) has loaded, or for a
-// stored `gifts.category` value that taxonomy doesn't currently resolve
-// (see categoryTaxonomy.js's own doc comment on why that's a real,
-// possible case, not just defensive padding).
-const CATEGORY_LABELS = {
-  shops: 'Shops',
-  eat_drink: 'Eat & Drink',
-  experiences: 'Experiences',
-  services_care: 'Services & Care',
-  groceries: 'Shops',
-  services: 'Services & Care',
-};
-const GIFT_TYPE_LABELS = { offer: 'Offer', value: 'Value' };
-
 // Decorative icon badge only — real name/image for each quick-filter chip
 // now come from the live admin-managed taxonomy (`useBrowsableCategories`),
 // not a hardcoded value/label/image set. Keyed by the legacy
@@ -88,12 +70,13 @@ const QUICK_CATEGORY_ICONS = {
   services_care: Flower2,
 };
 
-// UI-C01 (16 Nov 2026): each category has its own vivid selected state (white icon + label) and a muted inactive state (light tint, dark
-// label, quiet category-coloured icon). The removable filter chip follows the category's light colour. Unknown categories keep LG red.
-// Category colours: one shared definition (lib/categoryColors.js), also used by the Home category cards and the brand pages.
-// Ontdek subcategory chips (client 20 Nov 2026): the parent category's EXISTING colour only, no new palette. Not selected = very light grey
-// with a 1px border in the parent colour; selected = solid parent colour, white text; the removable filter tag = the parent's soft tint.
-// Experiences' solid uses the darker stop of its own existing gradient (#C75200) so white text stays readable.
+// Ontdek categories & subcategories (client brief 1 Dec 2026, #7): one accent per category (lib/categoryColors.js CATEGORY_ACCENTS), set as
+// the CSS variable --cat on each tile / row. Selected = dark label, accent icon + checkmark, 1 px accent border, 9% accent mixed with the
+// page background; unselected = accent icon, dark label, page background, light-grey border. A selected subcategory uses the same tint with
+// a darker (dark mode: lighter) shade of the accent as its label. No removable category / distance badges any more (duplicates).
+const SEL_BG = 'border-[color:var(--cat)] bg-[color-mix(in_srgb,var(--cat)_9%,var(--background))]';
+const SEL_LABEL = 'text-[color-mix(in_srgb,var(--cat)_62%,black)] dark:text-[color-mix(in_srgb,var(--cat)_65%,white)]';
+const catStyle = (giftCategory) => ({ '--cat': categoryAccent(giftCategory) });
 
 // Responsive card grid — 2 columns on mobile up to 5 on large desktop
 // screens, matched exactly by GiftCard/PlaceCard's own `sizes` attribute
@@ -131,7 +114,7 @@ const LG_CARD_PROMO_SENTINEL = { id: '__lg_card_promo__' };
 // gave the bottom just enough room; the top had none at all, cutting the
 // ring off exactly as reported. `py-1.5` gives both edges equal, sufficient
 // clearance.
-const SCROLL_RAIL = 'flex gap-2 overflow-x-auto px-4 py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+const SCROLL_RAIL = 'flex gap-1.5 overflow-x-auto px-4 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 
 // Debounce the search input before it reaches the store — store.search
 // drives a real API call (useDiscover.js) AND the URL sync effect
@@ -261,18 +244,18 @@ function InfoPopover({ label, text }) {
 // "See all" isn't a real navigation (it's already on /discover) — it sets
 // the shared sort and flips the page into its normal flat-grid view, same
 // results the row is a preview of.
-function CuratedGiftRow({ title, gifts, isLoading, onSeeAll, t, infoLabel, infoText }) {
+function CuratedGiftRow({ title, gifts, isLoading, onSeeAll, t, infoLabel, infoText, total = null, testId }) {
   if (!isLoading && !gifts?.length) return null;
   return (
-    <section className="space-y-3">
+    <section className="space-y-2" data-testid={testId}>
       <div className="flex items-center justify-between px-4">
         <div className="flex items-center gap-1.5">
           <h2 className="text-base font-bold">{title}</h2>
           {infoText && <InfoPopover label={infoLabel} text={infoText} />}
         </div>
         {onSeeAll && (
-          <button type="button" onClick={onSeeAll} className="flex items-center gap-0.5 text-sm font-semibold text-primary">
-            {t('discover.see_all', 'View all')} <ChevronRight className="size-4" aria-hidden="true" />
+          <button type="button" onClick={onSeeAll} data-testid={testId ? `${testId}-see-all` : undefined} className="flex items-center gap-0.5 text-sm font-semibold text-primary">
+            {total != null ? t('od.see_all_count', 'View all ({count})').replace('{count}', total) : t('od.see_all', 'View all')} <ChevronRight className="size-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -297,63 +280,6 @@ function CuratedGiftRow({ title, gifts, isLoading, onSeeAll, t, infoLabel, infoT
   );
 }
 
-function ActiveFilterChips({ store, noun, toggleSubcategory, subcategoryOptions, subGroups = [], browsableCategories, removeCategory, occasionLabel }) {
-  const chips = [];
-  if (store.referencePoint && store.radiusKm != null) chips.push({ key: 'radius', label: `Within ${store.radiusKm} km`, onRemove: () => store.setRadiusKm(null) });
-  for (const cat of store.categories) {
-    const liveLabel = browsableCategories?.find((c) => c.giftCategory === cat)?.name;
-    chips.push({ key: `category-${cat}`, label: liveLabel ?? CATEGORY_LABELS[cat] ?? cat, onRemove: () => removeCategory(cat), className: (CATEGORY_COLORS[cat] ?? DEFAULT_CATEGORY_COLOR).chip });
-  }
-  // Second filter level (direct user request) — one removable chip per
-  // selected subcategory, same as every other active filter here.
-  for (const id of store.subcategories) {
-    const label = subcategoryOptions.find((s) => s.id === id)?.name ?? id;
-    const parent = subGroups.find((g) => g.subs.some((s) => s.id === id))?.giftCategory;
-    chips.push({ key: `subcategory-${id}`, label, onRemove: () => toggleSubcategory(id), className: (CATEGORY_COLORS[parent] ?? DEFAULT_CATEGORY_COLOR).chip });
-  }
-  for (const key of store.occasions) {
-    chips.push({ key: `occasion-${key}`, label: occasionLabel(key), onRemove: () => store.toggleOccasion(key) });
-  }
-  // Gift type and price are gift-specific concepts (spec §2: "filters are
-  // context-aware per tab") — never shown as active chips on the Places tab,
-  // even if a stale value lingers in the store from a prior Gifts session.
-  if (store.tab === 'gifts') {
-    if (store.giftType) chips.push({ key: 'giftType', label: GIFT_TYPE_LABELS[store.giftType] ?? store.giftType, onRemove: () => store.setGiftType(null) });
-    if (store.priceMin != null || store.priceMax != null) {
-      chips.push({
-        key: 'price',
-        label: `€${(store.priceMin ?? 0) / 100}–€${store.priceMax != null ? store.priceMax / 100 : '100+'}`,
-        onRemove: () => store.setPriceRange(null, null),
-      });
-    }
-  }
-  if (!chips.length) return null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 px-4">
-      <AnimatePresence initial={false}>
-        {chips.map((c) => (
-          <motion.span
-            key={c.key}
-            layout
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${c.className ?? 'bg-accent text-accent-foreground'}`}
-            data-testid={`active-chip-${c.key}`}
-          >
-            {c.label}
-            <button type="button" onClick={c.onRemove} aria-label={`Remove ${c.label} filter`} className="rounded-full transition-opacity hover:opacity-70">
-              <X className="size-3" />
-            </button>
-          </motion.span>
-        ))}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 /**
  * Public export — wraps the real shell in Suspense because
  * useDiscoverUrlSync() (below) reads useSearchParams(), which Next.js
@@ -371,45 +297,30 @@ export function DiscoverShell(props) {
 
 function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
   const router = useRouter();
-  const { t, locale } = useLocalization();
+  const { t } = useLocalization();
   const store = useDiscoverStore();
   const setTab = useDiscoverStore((s) => s.setTab);
   const setSearch = useDiscoverStore((s) => s.setSearch);
   const setSort = useDiscoverStore((s) => s.setSort);
-  const setReferencePoint = useDiscoverStore((s) => s.setReferencePoint);
-  const toggleSubcategory = useDiscoverStore((s) => s.toggleSubcategory);
+  const setSubcategorySelection = useDiscoverStore((s) => s.setSubcategorySelection);
   const reset = useDiscoverStore((s) => s.reset);
   const [sortOpen, setSortOpen] = useState(false);
   const { groups: subGroups, subIdsOf } = useCategorySubGroups(store.categories);
-  const subcategoryOptions = subGroups.flatMap((g) => g.subs);
-  const { data: giveTaxonomy } = useGiveTaxonomy();
-  const occasionLabel = (key) => {
-    const o = giveTaxonomy?.occasions?.find((x) => x.system_key === key || x.systemKey === key);
-    return (locale === 'nl' ? o?.label_nl ?? o?.labelNl : o?.label_en ?? o?.labelEn) ?? key;
-  };
-  const removeCategory = (cat) => store.toggleCategory(cat, subIdsOf(cat));
+  // A chip narrows its own category; "Alles" restores it (lib/discoverSubcategories.js). Categories are independent.
+  const pickChip = (group, id) => setSubcategorySelection(tapChip(group.subs.map((x) => x.id), store.subcategories, store.excludedSubcategories, id));
+  const pickAll = (group) => setSubcategorySelection(selectAll(group.subs.map((x) => x.id), store.subcategories, store.excludedSubcategories));
+  // Panel refinements outside the visible rows (type, price, usage, occasion): a small count on the Filters button instead of badges.
+  const refinementCount = (store.giftType ? 1 : 0) + (store.priceMin != null || store.priceMax != null ? 1 : 0) + (store.usageOptions?.length ? 1 : 0) + (store.occasions?.length ? 1 : 0);
   const { data: browsableCategories, isLoading: categoriesLoading } = useBrowsableCategories();
 
   useEnsureDefaultReferenceLocation();
   useDiscoverUrlSync();
 
-  // "Nearest" is only meaningful relative to the visitor's own position —
-  // request real geolocation when the point is still the untouched default
-  // (value comparison: the store rehydrates from sessionStorage as separate
-  // objects, so reference equality would be wrong).
-  const { locate: locateForNearest } = useGeolocation({
-    onSuccess: ({ lat, lng, label }) => setReferencePoint({ lat, lng, label: label ?? 'Your location' }),
-    onError: (message) => toast.error(message),
-  });
-
+  // Brief 1 Dec 2026 (#2): geolocation is never requested automatically and the location is one central state (the selector); "Nearest"
+  // sorts by the distance to the nearest selected place.
   function selectSort(value) {
     setSort(value);
     setSortOpen(false);
-    const stillOnDefault =
-      store.defaultReferencePoint &&
-      store.referencePoint?.lat === store.defaultReferencePoint.lat &&
-      store.referencePoint?.lng === store.defaultReferencePoint.lng;
-    if (value === 'nearest' && stillOnDefault) locateForNearest();
   }
 
   // Debounced search: the input's own displayed value updates instantly
@@ -510,6 +421,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
   // accumulating forward, never replacing an earlier page.
   const paramsKey = JSON.stringify({
     tab: store.tab, search: store.search, categories: store.categories, occasions: store.occasions, subcategories: store.subcategories, giftType: store.giftType,
+    excludedSubcategories: store.excludedSubcategories, usageOptions: store.usageOptions,
     priceMin: store.priceMin, priceMax: store.priceMax, sort: store.sort, radiusKm: store.radiusKm,
     ref: store.referencePoint ? `${store.referencePoint.lat},${store.referencePoint.lng}` : null,
   });
@@ -600,7 +512,11 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
 
   const tabs = <DiscoverTabs active={isGifts ? 'gifts' : 'places'} />;
 
-  const pillBase = 'flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  const pillBase = 'flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  // "Binnen 10 km" (brief 1 Dec 2026, #7): the chosen distance; without one, the chosen place / region as before.
+  const distanceLabel = store.referencePoint && store.radiusKm != null
+    ? t('od.within_km', 'Within {km} km').replace('{km}', store.radiusKm)
+    : selectionDisplayLabel(store.referencePoint, t) ?? t('discover.set_location', 'Set location');
 
   return (
     // The BottomNav is `fixed` (components/customer/BottomNav.jsx), so it
@@ -608,10 +524,10 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
     // bottom padding is what has to clear it (a direct user bug fix,
     // 2026-09-15, found the last grid row sat underneath it). `pb-24`
     // matches the same clearance FavoritesListScreen.jsx uses.
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 pt-1 pb-24 lg:px-4 lg:pt-6">
-      {!searchLed && (
-        <h1 className="px-4 text-[28px] font-extrabold leading-tight text-navy">{t('discover.title', 'Discover')}</h1>
-      )}
+    // Brief 1 Dec 2026 (#7): compact, results as early as possible: no banner, no visible page title (the bottom nav already says
+    // Ontdek; the h1 stays for screen readers), tighter gaps.
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 pt-1 pb-24 lg:px-4 lg:pt-4" data-testid="discover-page">
+      <h1 className="sr-only">{t('od.title', 'Discover')}</h1>
       {searchLed ? (
         <>
           {searchField}
@@ -620,39 +536,29 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
       ) : (
         <>
           {tabs}
-          {/* Theme circles (client brief 04, 30 Nov 2026): curated photo posts per region; hidden when the region has none. */}
+          {/* Theme circles (client brief 04, 30 Nov 2026): curated photo posts per region; hidden when the region has none. Stays above the tiles. */}
           <ThemeCircles />
-          {/* Ontdek banner (client handoff 20 Nov 2026): the supplied text-free photo, decorative only. */}
-          <div className="px-4">
-            <div className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-muted lg:aspect-[5/1]" data-testid="discover-banner">
-              <Image src="/discover/banner.jpg" alt="" fill priority sizes="(min-width: 1280px) 1240px, 100vw" className="object-cover" />
-            </div>
-          </div>
         </>
       )}
 
-      {/* Phone: search → tiles → pills stacked. Desktop: search and the
-          Location/Filters/Sort pills share one row, tiles sit below as a
+      {/* Phone: search → tiles → control row stacked. Desktop: search and the
+          distance/Filters/Sort pills share one row, tiles sit below as a
           compact strip — a wide screen shouldn't get a phone column. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6">
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6">
         {!searchLed && <div className="lg:col-start-1 lg:row-start-1">{searchField}</div>}
 
-      {/* Category shortcuts — the mock's four soft-tint icon tiles. Real
-          names/ids still come from the live admin-managed taxonomy
-          (`useBrowsableCategories`); only the presentation changed (the old
-          photo-backed chips are gone). Hidden while searching, same as the
-          mock; an active category still shows as a removable chip below. */}
+      {/* Category tiles: all four in one row on every width, multi-select. Names / ids from the live admin-managed taxonomy. Hidden while
+          searching. */}
       {!searchLed && (
-        <div className="grid grid-cols-4 gap-2 px-4 lg:col-span-2 lg:row-start-2 lg:gap-4">
+        <div className="grid grid-cols-4 gap-2 px-4 lg:col-span-2 lg:row-start-2 lg:gap-4" data-testid="discover-cat-row">
           {categoriesLoading &&
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-21 animate-pulse rounded-2xl bg-muted" />
+              <div key={i} className="h-15 animate-pulse rounded-2xl bg-muted" />
             ))}
           {browsableCategories.map((category) => {
             const value = category.giftCategory;
             const Icon = QUICK_CATEGORY_ICONS[value];
             const active = store.categories.includes(value);
-            const color = CATEGORY_COLORS[value] ?? DEFAULT_CATEGORY_COLOR;
             return (
               <motion.button
                 key={category.id}
@@ -662,36 +568,41 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
                 aria-pressed={active}
                 data-testid={`discover-cat-${value}`}
                 data-category={value}
-                className={`flex min-h-21 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-center text-[11px] leading-tight lg:min-h-0 lg:h-20 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:text-left lg:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 ${
-                  active ? `${color.on} border border-transparent font-bold text-white shadow-md` : `${color.tint} border ${color.border} font-semibold text-navy`
+                style={catStyle(value)}
+                className={`flex min-h-15 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-1.5 text-center text-[11px] font-semibold leading-tight text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 lg:h-16 lg:min-h-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-5 lg:text-left lg:text-sm ${
+                  active ? SEL_BG : 'border-border bg-background hover:bg-muted/60'
                 }`}
               >
-                {Icon && <Icon className={`size-6 ${active ? 'text-white' : color.icon}`} aria-hidden="true" />}
-                <span>{category.name}</span>
+                {Icon && <Icon className="size-5 shrink-0 text-[color:var(--cat)]" aria-hidden="true" data-testid="discover-cat-icon" />}
+                <span className="min-w-0 break-words">
+                  {category.name}
+                  {active && <Check className="ml-0.5 inline size-3 align-[-1px] text-[color:var(--cat)]" strokeWidth={3} aria-hidden="true" data-testid="discover-cat-check" />}
+                </span>
               </motion.button>
             );
           })}
         </div>
       )}
 
-      {/* Location / Filters / Sort — the mock's three outline pills in one
-          non-scrolling row (so Sort's dropdown can open below it). Location
-          opens the same location sheet the old "Near me" button did, which
-          has its own Near me action. */}
-      <div className={`flex items-center gap-2 px-4 lg:w-[34rem] ${searchLed ? 'lg:col-span-2 lg:w-auto' : 'lg:col-start-2 lg:row-start-1'}`}>
-        <Link href="/discover/location" className={pillBase}>
+      {/* "Binnen 10 km" / Filters / Sorteren in one compact row (so Sort's dropdown can open below it). Distance opens the shared location
+          selector. */}
+      <div className={`flex items-center gap-2 px-4 lg:w-[34rem] ${searchLed ? 'lg:col-span-2 lg:w-auto' : 'lg:col-start-2 lg:row-start-1'}`} data-testid="discover-controls">
+        <Link href="/discover/location" className={pillBase} data-testid="discover-distance">
           <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">{selectionDisplayLabel(store.referencePoint, t) ?? t('discover.set_location', 'Set location')}</span>
+          <span className="truncate">{distanceLabel}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
-        <Link href="/discover/filters" className={pillBase}>
+        <Link href="/discover/filters" className={pillBase} data-testid="discover-filters">
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{t('discover.filters', 'Filters')}</span>
+          <span className="truncate">{t('od.filters', 'Filters')}</span>
+          {refinementCount > 0 && (
+            <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground" aria-label={t('od.filters_active', '{count} active filters').replace('{count}', refinementCount)} data-testid="discover-filters-count">{refinementCount}</span>
+          )}
         </Link>
         <div className="relative min-w-0 flex-1">
-          <button type="button" onClick={() => setSortOpen((v) => !v)} aria-expanded={sortOpen} className={`${pillBase} w-full ${store.sort !== 'recommended' ? 'border-primary text-primary' : ''}`}>
+          <button type="button" onClick={() => setSortOpen((v) => !v)} aria-expanded={sortOpen} data-testid="discover-sort" className={`${pillBase} w-full ${store.sort !== 'recommended' ? 'border-primary text-primary' : ''}`}>
             <ArrowUpDown className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{store.sort !== 'recommended' ? t(`discover.sort.${store.sort}`, SORT_LABELS[store.sort]) : t('discover.sort', 'Sort')}</span>
+            <span className="truncate">{store.sort !== 'recommended' ? t(`discover.sort.${store.sort}`, SORT_LABELS[store.sort]) : t('od.sort', 'Sort')}</span>
           </button>
           <AnimatePresence>
             {sortOpen && (
@@ -723,56 +634,54 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
 
       </div>
 
-      {/* Second filter level (direct user request) — this main category's
-          own subcategories, multi-select. Only shown once a main category
-          chip is active AND it actually has any (a location whose main
-          category has no active subcategories yet just sees the row
-          disappear, no empty-looking row). */}
-      <AnimatePresence initial={false}>
-        {subGroups.length > 0 && (
-          <motion.div
-            key="subcategory-rail"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="flex flex-col gap-2 overflow-hidden"
-          >
-            {/* Review #9 — subcategories grouped under their selected main
-                category, one labelled rail per group. */}
-            {subGroups.map((group) => (
-              <div key={group.giftCategory}>
-                <p className="px-4 pb-1 text-xs font-semibold text-muted-foreground">{group.name}</p>
-                <div className={SCROLL_RAIL}>
+      {/* Subcategories: one compact horizontally scrolling row per selected category (never wrapping), in tile order. With several
+          categories a small category label sits above each row. "Alles" = the whole category; a chip narrows only its own category. */}
+      {subGroups.length > 0 && (
+        <div className="flex flex-col gap-1.5" data-testid="discover-sub-rows">
+          {subGroups.map((group) => {
+            const st = groupState(group.subs.map((x) => x.id), store.subcategories, store.excludedSubcategories);
+            const chipCls = (on) => `flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors ${on ? `${SEL_BG} ${SEL_LABEL} font-semibold` : 'border-border bg-background text-foreground hover:bg-muted/60'}`;
+            const check = <Check className="size-3" strokeWidth={3} aria-hidden="true" />;
+            return (
+              <div key={group.giftCategory} style={catStyle(group.giftCategory)} data-testid={`discover-sub-row-${group.giftCategory}`}>
+                {subGroups.length > 1 && (
+                  <p className="px-4 pb-0.5 text-[11px] font-semibold leading-4 text-muted-foreground" data-testid="discover-sub-label">{group.name}</p>
+                )}
+                <div className={SCROLL_RAIL} role="group" aria-label={t('od.subcats_of', 'Subcategories of {category}').replace('{category}', group.name)}>
+                  <motion.button
+                    whileTap={{ scale: 0.94 }}
+                    type="button"
+                    onClick={() => pickAll(group)}
+                    aria-pressed={st.mode === 'all'}
+                    data-testid={`discover-sub-all-${group.giftCategory}`}
+                    data-parent={group.giftCategory}
+                    className={chipCls(st.mode === 'all')}
+                  >
+                    {t('od.all', 'All')}{st.mode === 'all' && check}
+                  </motion.button>
                   {group.subs.map((sub) => {
-                    const active = store.subcategories.includes(sub.id);
-                    const color = CATEGORY_COLORS[group.giftCategory] ?? DEFAULT_CATEGORY_COLOR;
+                    const active = st.mode !== 'all' && st.checked.has(sub.id);
                     return (
                       <motion.button
                         key={sub.id}
                         whileTap={{ scale: 0.94 }}
                         type="button"
-                        onClick={() => toggleSubcategory(sub.id)}
+                        onClick={() => pickChip(group, sub.id)}
                         aria-pressed={active}
                         data-testid={`discover-sub-${sub.id}`}
                         data-parent={group.giftCategory}
-                        className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                          active ? `${color.solid} text-white shadow-sm` : `${color.border} bg-[#F5F5F5] text-navy hover:bg-white`
-                        }`}
+                        className={chipCls(active)}
                       >
-                        {sub.name}
+                        {sub.name}{active && check}
                       </motion.button>
                     );
                   })}
                 </div>
               </div>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <ActiveFilterChips store={store} noun={noun} toggleSubcategory={toggleSubcategory} subcategoryOptions={subcategoryOptions} subGroups={subGroups} browsableCategories={browsableCategories} removeCategory={removeCategory} occasionLabel={occasionLabel} />
-
+            );
+          })}
+        </div>
+      )}
       {showCuratedBrowse ? (
         // Discover §2's no-search curated browse state (mock screen 001) —
         // "Recommended for you" + "New Gifts in [city]", in place of the
@@ -783,12 +692,15 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
           <NoGiftsNearby city={cityLabel} km={searchRadiusKm} t={t} />
         ) : (
         <>
+          {/* "Alles bekijken (N)": N = the main list's total, the same params as the filter panel's "Toon N cadeaus", so both match. */}
           <CuratedGiftRow
             title={t('discover.recommended_for_you', 'Recommended for you')}
             gifts={recommendedPreview.data?.gifts}
             isLoading={recommendedPreview.isLoading}
             onSeeAll={() => { setSort('recommended'); setBrowseAllGifts(true); }}
             t={t}
+            testId="discover-recommended"
+            total={activeQuery.data ? total : null}
             infoLabel={t('discover.recommended_info_label', 'Why these are recommended')}
             infoText={
               activePreferredCategory
@@ -808,6 +720,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
             isLoading={newestPreview.isLoading}
             onSeeAll={() => { setSort('newest'); setBrowseAllGifts(true); }}
             t={t}
+            testId="discover-newest"
           />
         </>
         )
@@ -818,7 +731,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
             {isInitialLoading ? (
               <Skeleton className="h-4 w-24 rounded-full" />
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground" data-testid="discover-results-count">
                 {t('discover.results_count', '{count} results').replace('{count}', total)}
               </p>
             )}

@@ -39,10 +39,13 @@ import suggest from './suggest';
 import answers30nov from './answers30nov';
 import themes from './themes';
 import regions from './regions';
+import ontdek from './ontdek';
+import wishlist from './wishlist';
+import invite from './invite';
 
 export const SUPPORTED_LOCALES = ['en', 'nl'];
 
 // Review #24 - Dutch is the first-visit default. (A signed-in account's saved language still wins.)
 export const DEFAULT_LOCALE = 'nl';
 
-export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...storepage.en, ...brand.en, ...giftpage.en, ...account.en, ...howitworks.en, ...calendar.en, ...header.en, ...suggest.en, ...answers30nov.en, ...themes.en, ...selfreveal.en, ...regions.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...storepage.nl, ...brand.nl, ...giftpage.nl, ...account.nl, ...howitworks.nl, ...calendar.nl, ...header.nl, ...suggest.nl, ...answers30nov.nl, ...themes.nl, ...selfreveal.nl, ...regions.nl } };
+export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...storepage.en, ...brand.en, ...giftpage.en, ...account.en, ...howitworks.en, ...calendar.en, ...header.en, ...suggest.en, ...answers30nov.en, ...themes.en, ...selfreveal.en, ...regions.en, ...ontdek.en, ...wishlist.en, ...invite.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...storepage.nl, ...brand.nl, ...giftpage.nl, ...account.nl, ...howitworks.nl, ...calendar.nl, ...header.nl, ...suggest.nl, ...answers30nov.nl, ...themes.nl, ...selfreveal.nl, ...regions.nl, ...ontdek.nl, ...wishlist.nl, ...invite.nl } };

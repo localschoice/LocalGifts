@@ -11,8 +11,8 @@
  *    forces Gift Credit. Choices that become invisible are pruned (no hidden filter).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronDown, MapPin, Check, LocateFixed, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronDown, ChevronRight, MapPin, Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGive3Store } from '@/stores/give3Store';
@@ -21,13 +21,11 @@ import { give3Label, useGive3Counts } from '@/hooks/useGive3';
 import { visibleOfferGroups, isFoodVisible, letThemChoose, effectiveStep2 } from '@/lib/give3Step2';
 import { GIVE3_BUDGET_BANDS } from '@/lib/give3Budget';
 import { cn } from '@/lib/utils';
-import { useGeolocation } from '@/hooks/useGeolocation';
 import { selectionDisplayLabel } from '@/lib/headerLocation';
 
 const FIRST_CUISINES = 8;
 // ONE MASTER 13 Nov §04: the five features shown first; the rest sits under "Meer kenmerken".
 const FIRST_FEATURES = [['accessibility', 'wheelchair'], ['environment', 'water'], ['environment', 'beach'], ['environment', 'city_centre'], ['facility', 'terrace']];
-const RADII = [5, 10, 25, null]; // km; null = no radius limit
 
 function CountChip({ label, count, selected, disabled, onClick, testId, showCount = true }) {
   return (
@@ -109,17 +107,6 @@ export function Give1SpecificPreferences({ taxonomy }) {
   const [moreFeatures, setMoreFeatures] = useState(false);
   const [openGroups, setOpenGroups] = useState({});
   const [showDiet, setShowDiet] = useState(false);
-  const applyReferencePoint = useGiveStore((s) => s.applyReferencePoint);
-  const defaultReferencePoint = useGiveStore((s) => s.defaultReferencePoint);
-  const setRadiusKm = useGiveStore((s) => s.setRadiusKm);
-  const nearMe = useGiveStore((s) => s.nearMeActive);
-  const [geoError, setGeoError] = useState(null);
-  // Inline location (no extra page): Haarlem / near me / radius. Near me only after the browser grants a usable position.
-  const { locate, locating } = useGeolocation({
-    onSuccess: ({ lat, lng, label }) => { setGeoError(null); applyReferencePoint({ label: label || t('give.location.near_me', 'Near me'), lat, lng }, { nearMe: true }); },
-    onError: (message) => setGeoError(message),
-  });
-
   // No hidden filters: drop choices that are no longer visible when the main interests change.
   useEffect(() => { if (tax) pruneStep2(tax); }, [tax, preferenceKeys, pruneStep2]);
 
@@ -259,28 +246,14 @@ export function Give1SpecificPreferences({ taxonomy }) {
       </Row>
 
       <Row id="place" title={t('give1.s2.place', 'Location & features')} summary={placeSummary} open={!!open.place} onToggle={() => toggleOpen('place')}>
-        {/* Search location, inline (ONE MASTER §04): city fallback / near me / radius. Not a preference: never counted, never changed by a feature. */}
-        <div className="space-y-2 rounded-xl bg-muted/40 p-3" data-testid="s2-location">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-navy"><MapPin className="size-4 text-primary" aria-hidden="true" /><span className="min-w-0 truncate" data-testid="s2-location-label">{selectionDisplayLabel(referencePoint, t) ?? 'Haarlem'}</span></p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => { if (defaultReferencePoint) applyReferencePoint(defaultReferencePoint, { nearMe: false }); }} aria-pressed={!nearMe} className={cn('min-h-9 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', !nearMe ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-navy')} data-testid="s2-loc-city">
-              {defaultReferencePoint?.label ?? 'Haarlem'}
-            </button>
-            <button type="button" onClick={() => locate()} disabled={locating} aria-pressed={!!nearMe} className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', nearMe ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-navy')} data-testid="s2-loc-near">
-              {locating ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <LocateFixed className="size-3.5" aria-hidden="true" />}
-              {t('give.location.near_me', 'Near me')}
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('give1.s2.radius', 'Distance')}>
-            <span className="text-xs font-semibold text-muted-foreground">{t('give1.s2.radius', 'Distance')}</span>
-            {RADII.map((r) => (
-              <button key={r ?? 'all'} type="button" onClick={() => setRadiusKm(r)} aria-pressed={(radiusKm ?? null) === r} className={cn('min-h-8 rounded-full border px-2.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', (radiusKm ?? null) === r ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-navy')} data-testid={`s2-radius-${r ?? 'all'}`}>
-                {r ? `${r} km` : t('give1.s2.radius_all', 'Any')}
-              </button>
-            ))}
-          </div>
-          {geoError && <p role="alert" className="text-xs text-destructive">{geoError}</p>}
-        </div>
+        {/* Search location (ONE MASTER §04). Brief 1 Dec 2026 (#2): one central location - this row opens the same Location & distance
+            selector as the header, Discover and Give. Not a preference: never counted, never changed by a feature. */}
+        <Link href="/give/location" className="flex min-h-11 items-center gap-2 rounded-xl bg-muted/40 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="s2-location">
+          <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-sm font-bold text-navy" data-testid="s2-location-label">{selectionDisplayLabel(referencePoint, t) ?? 'Haarlem'}</span>
+          <span className="shrink-0 text-xs font-semibold text-muted-foreground" data-testid="s2-location-radius">{radiusKm ? `${radiusKm} km` : '25–50 km'}</span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
         <Group>
           {FIRST_FEATURES.map(([dim, key]) => {
             const list = { environment: tax.environment, accessibility: tax.accessibility, facility: tax.facilities }[dim] ?? [];

@@ -14,7 +14,8 @@ import { useGiveStore } from '@/stores/giveStore';
 import { systemKeyForTaxonomyId } from '@/lib/giveTaxonomyResolve';
 import { GIVE2_REFINE_GROUPS } from '@/lib/constants/give';
 import { useRegionsQuery } from './useRegions';
-import { defaultRegionSelection, selectionParams } from '@/lib/regionSelection';
+import { selectionParams } from '@/lib/regionSelection';
+import { useEnsureDefaultReferenceLocation } from './useDiscover';
 
 /**
  * Fetches the real Haarlem reference point once and seeds the store's
@@ -22,19 +23,15 @@ import { defaultRegionSelection, selectionParams } from '@/lib/regionSelection';
  * set one). Never re-fetches once resolved.
  */
 export function useEnsureDefaultGiveReferenceLocation() {
+  // Brief 1 Dec 2026 (#2, 08): Give uses the one central applied location (lib/appliedLocation.js keeps giveStore in sync).
+  useEnsureDefaultReferenceLocation();
   const defaultReferencePoint = useGiveStore((s) => s.defaultReferencePoint);
   const setDefaultReferencePoint = useGiveStore((s) => s.setDefaultReferencePoint);
-  // 30 Nov 2026 (nationwide regions): the default is the whole active region (Regio Haarlem), as in the header.
-  const { data: regions, isLoading: regionsLoading, isError: regionsError } = useRegionsQuery();
+  const { isError: regionsError } = useRegionsQuery();
 
   useEffect(() => {
-    if (defaultReferencePoint) return;
-    if (regionsLoading) return;
-    const regionDefault = !regionsError ? defaultRegionSelection(regions) : null;
-    if (regionDefault?.lat != null) {
-      setDefaultReferencePoint(regionDefault);
-      return;
-    }
+    // Only when the regions cannot be loaded: the old Haarlem reference point.
+    if (!regionsError || defaultReferencePoint) return undefined;
     let active = true;
     lgCustomerApi
       .referenceLocation()
@@ -46,7 +43,7 @@ export function useEnsureDefaultGiveReferenceLocation() {
     return () => {
       active = false;
     };
-  }, [defaultReferencePoint, setDefaultReferencePoint, regions, regionsLoading, regionsError]);
+  }, [defaultReferencePoint, setDefaultReferencePoint, regionsError]);
 }
 
 /**

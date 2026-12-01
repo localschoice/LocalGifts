@@ -82,11 +82,18 @@ import * as homeCarousels from '../controllers/lg.homeCarousels.controller.js';
 import * as discoverThemes from '../controllers/lg.discoverThemes.controller.js';
 import { memoryRateLimit } from '../middleware/memoryRateLimit.js';
 import { getRevealRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
+import { getSharedWishlist } from '../controllers/lg.wishlist.controller.js';
+import * as invites from '../controllers/lg.invites.controller.js';
 
 const router = Router();
 const deliveryBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
 // Additional task #3 (30 Nov): the Gift link's QR screen polls every few seconds while visible (~150 calls per 10 minutes per tab).
 const redemptionStatusBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 600 });
+const wishlistShareBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 120 });
+// Invite V2 (1 Dec 2026): public invitation reads and RSVP writes, per IP.
+const inviteReadBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 300 });
+const inviteRespondBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 20 });
+const inviteEditBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
 
 // LocalGifts 1.0 section 7 (Video). The video no longer passes through this server (the API runs as a serverless function with a ~4.5 MB request
 // cap, so a real video could never reach it): the browser uploads straight to private storage with a single-use signed link, then asks us to
@@ -115,6 +122,8 @@ router.get('/occasion-pages/:key', occasionPages.getPublic);
 router.get('/home/carousels', homeCarousels.getPublic);
 // Discover theme circles (migration 251): published themes of the selected region, only posts whose Gift is LIVE.
 router.get('/discover/themes', discoverThemes.getPublic);
+// Shoppable collections (brief 1 Dec 2026, #10, migration 259): one active story's collection page; Ontdek location / distance / sort only.
+router.get('/collections/:slug', discoverThemes.getCollectionPublic);
 router.get('/places', getDiscoverPlaces);
 router.get('/reference-location', getReferenceLocation);
 // Nationwide regions + places for the location selector (migration 252): region on/off is Admin's areas toggle.
@@ -215,6 +224,13 @@ router.get('/reveal/:secure_token/voucher-download', getRevealVoucherDownload); 
 router.get('/reveal-share/:share_token', getRevealShare); // 23 Nov 2026: Self Receive Reveal-only link (no QR / code / claim)
 router.post('/reveal-share/:share_token/opened', markRevealShareOpenedHandler); // 30 Nov 2026: Reveal recipient opened the emailed link (Reveal only)
 router.get('/reveal/:secure_token', getReveal);
+router.get('/wishlist-share/:token', wishlistShareBrake, getSharedWishlist); // Likes & Wishlist V3 (1 Dec 2026): public, no-store, noindex
+// Invite V2 (1 Dec 2026): the format library and the guest side of an invitation (no account; never cached or indexed).
+router.get('/invite-formats', inviteReadBrake, invites.getFormats);
+router.get('/invite/:token', inviteReadBrake, invites.getPublic);
+router.get('/invite/:token/response', inviteReadBrake, invites.getOwnResponse); // header X-Invite-Response-Token
+router.post('/invite/:token/responses', inviteRespondBrake, invites.postResponse);
+router.put('/invite/:token/response', inviteEditBrake, invites.putOwnResponse); // header X-Invite-Response-Token
 
 router.get('/reviews/:review_token', getReview);
 router.post('/reviews/:review_token', postReview);

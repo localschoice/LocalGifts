@@ -57,9 +57,9 @@ export default function DiscoverThemesAdminPage() {
   return (
     <>
       <PageHeader
-        title="Discover themes"
-        description="The round theme circles at the top of Discover, per region. Each post is a photo of a LIVE Gift; a theme shows only while it is published and has at least one available post."
-        actions={<Button size="sm" disabled={!data?.available} onClick={() => setEditing({})} className="cursor-pointer bg-gold text-black hover:bg-gold-hover" data-testid="theme-new"><Plus className="size-4" aria-hidden="true" />New theme</Button>}
+        title="Stories & collections"
+        description="The story circles at the top of Discover, per region, and their collection pages. Each slide is a photo or video of a LIVE Gift; a story shows only while it is active and has at least one available slide."
+        actions={<Button size="sm" disabled={!data?.available} onClick={() => setEditing({})} className="cursor-pointer bg-gold text-black hover:bg-gold-hover" data-testid="theme-new"><Plus className="size-4" aria-hidden="true" />New story</Button>}
       />
       <div className="space-y-4 p-4 sm:p-6">
         {isLoading && <div className="h-40 animate-pulse rounded-lg bg-surface-muted" />}
@@ -86,39 +86,39 @@ export default function DiscoverThemesAdminPage() {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-charcoal" data-no-translate>{t.name_nl} <span className="font-normal text-muted-fg">/ {t.name_en}</span></p>
                       <p className="text-xs text-muted-fg">
-                        <span data-no-translate>{t.area_name}</span> · <span>{`${t.post_count} posts · ${t.available_post_count} available`}</span>
+                        <span data-no-translate>{t.area_name}</span> · <span>{`${t.post_count} slides · ${t.available_post_count} available`}</span>
                       </p>
                     </div>
                     <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", t.is_visible ? "bg-success/10 text-success" : "bg-muted text-muted-fg")} data-testid="theme-visibility">
-                      {t.is_visible ? "On Discover" : t.published ? "Hidden: no available post" : "Not published"}
+                      {t.is_visible ? "On Discover" : t.published ? "Hidden: no available slide" : "Inactive"}
                     </span>
-                    <Switch checked={t.published} onCheckedChange={(on) => { setRowError(""); patch.mutate({ id: t.id, body: { published: on } }); }} aria-label="Published" data-testid="theme-publish" />
+                    <Switch checked={t.published} onCheckedChange={(on) => { setRowError(""); patch.mutate({ id: t.id, body: { published: on } }); }} aria-label="Active" data-testid="theme-publish" />
                     <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="cursor-pointer rounded p-1 hover:bg-border/40 disabled:opacity-30"><ArrowUp size={15} /></button>
                     <button type="button" aria-label="Move down" disabled={i === themes.length - 1} onClick={() => move(i, 1)} className="cursor-pointer rounded p-1 hover:bg-border/40 disabled:opacity-30"><ArrowDown size={15} /></button>
                     <Button size="sm" variant="outline" asChild className="cursor-pointer">
-                      <Link href={`${base}/${t.id}`} data-testid="theme-posts-link"><Images className="size-3.5" aria-hidden="true" />Posts</Link>
+                      <Link href={`${base}/${t.id}`} data-testid="theme-posts-link"><Images className="size-3.5" aria-hidden="true" />Slides & Gifts</Link>
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => setEditing(t)} className="cursor-pointer" data-testid="theme-edit"><Pencil className="size-3.5" aria-hidden="true" />Edit</Button>
                     <Button size="sm" variant="outline" onClick={() => setDeleting(t)} className="cursor-pointer text-destructive" data-testid="theme-delete"><Trash2 className="size-3.5" aria-hidden="true" />Delete</Button>
                   </div>
                 </li>
               ))}
-              {themes.length === 0 && <li className="text-xs text-muted-fg">No themes yet: create one with the button above.</li>}
+              {themes.length === 0 && <li className="text-xs text-muted-fg">No stories yet: create one with the button above.</li>}
             </ul>
           </>
         )}
       </div>
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{editing?.id ? "Edit theme" : "New theme"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editing?.id ? "Edit story" : "New story"}</DialogTitle></DialogHeader>
           {editing !== null && <ThemeForm initial={editing} areas={areas} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
       <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete theme?</DialogTitle>
-            <DialogDescription>The theme and all its posts are removed. The Gifts and their photos stay as they are.</DialogDescription>
+            <DialogTitle>Delete story?</DialogTitle>
+            <DialogDescription>The story, its slides and its collection page are removed. The Gifts and their photos stay as they are.</DialogDescription>
           </DialogHeader>
           <p className="text-sm font-medium text-charcoal" data-no-translate>{deleting?.name_nl} / {deleting?.name_en}</p>
           <div className="flex justify-end gap-2">

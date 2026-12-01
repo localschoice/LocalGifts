@@ -168,19 +168,18 @@ for (const width of WIDTHS) {
       const tab = page.locator('[aria-label=Discover] a').first();
       // the design system caps every weight at 600 (globals.css); the tabs grow from 14px to 16px with a darker inactive colour
       ok(Number(await tab.evaluate((e) => getComputedStyle(e).fontWeight)) >= 600 && parseFloat(await tab.evaluate((e) => getComputedStyle(e).fontSize)) >= 16, `${tag} C01 tabs larger`);
+      // Brief 1 Dec 2026 (#7) supersedes the 16 Nov solid tiles: unselected = page background + light-grey border; selected = 1px accent border
+      // + a 9% accent tint, dark label, check mark; no removable category badge (verify-discover-1dec.mjs checks the exact colours).
       const muted = await Promise.all(['shops', 'eat_drink', 'experiences', 'services_care'].map((k) => rgb(page, `[data-testid=discover-cat-${k}]`)));
-      ok(new Set(muted).size === 4 && !muted.includes('rgb(214, 40, 40)'), `${tag} C01 nothing selected: four muted tints ${muted.join(' ')}`);
-      const want = { shops: 'rgb(214, 40, 40)', eat_drink: 'rgb(8, 123, 64)', services_care: 'rgb(8, 117, 181)' };
-      for (const [k, c] of Object.entries(want)) {
+      ok(new Set(muted).size === 1, `${tag} C01 nothing selected: four plain tiles ${muted.join(' ')}`);
+      for (const k of ['shops', 'eat_drink', 'services_care']) {
         await page.getByTestId(`discover-cat-${k}`).click(); await page.waitForTimeout(250);
-        ok((await rgb(page, `[data-testid=discover-cat-${k}]`)) === c && (await rgb(page, `[data-testid=discover-cat-${k}]`, 'color')) === 'rgb(255, 255, 255)', `${tag} C01 ${k} selected ${c}, white label`);
-        const chip = page.locator('[data-testid^=active-chip-category-]').first();
-        ok(await chip.count() === 1 && (await chip.evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(255, 255, 255)', `${tag} C01 ${k} chip in category tint`);
+        ok((await rgb(page, `[data-testid=discover-cat-${k}]`)) !== muted[0] && (await rgb(page, `[data-testid=discover-cat-${k}]`, 'color')) !== 'rgb(255, 255, 255)', `${tag} C01 ${k} selected: tinted, dark label`);
+        ok(await page.locator('[data-testid^=active-chip-category-]').count() === 0, `${tag} C01 ${k} no duplicate category badge`);
         await page.getByTestId(`discover-cat-${k}`).click(); await page.waitForTimeout(200);
       }
       await page.getByTestId('discover-cat-experiences').click(); await page.waitForTimeout(250);
-      ok((await rgb(page, '[data-testid=discover-cat-experiences]', 'backgroundImage')).includes('linear-gradient'), `${tag} C01 Ervaringen orange gradient`);
-      ok((await rgb(page, '[data-testid=discover-cat-shops]')) !== 'rgb(214, 40, 40)', `${tag} C01 other tiles stay muted`);
+      ok((await rgb(page, '[data-testid=discover-cat-shops]')) === muted[0], `${tag} C01 other tiles stay plain`);
       await page.screenshot({ path: `${SHOTS}/${width}-${locale}-discover.png` });
       ok(await noH(page), `${tag} C01 no horizontal scroll`);
       ok(errs.length === 0, `${tag} C01 no page errors ${errs.slice(0, 2).join(' | ')}`);

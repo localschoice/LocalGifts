@@ -97,8 +97,8 @@ export async function listLikes(req, res) {
 export async function listLikedIds(req, res) {
   try {
     const { customerId } = req.customer;
-    const { location_ids, deal_ids, gift_ids } = await LikesService.getLikedIds(customerId);
-    return res.json({ location_ids, deal_ids, gift_ids });
+    const ids = await LikesService.getLikedIds(customerId); // + the wish identities (Likes & Wishlist V3)
+    return res.json(ids);
   } catch (err) {
     console.error('[likes] listLikedIds error', err);
     return res.status(500).json({ error: 'Internal server error' });

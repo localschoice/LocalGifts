@@ -1,146 +1,145 @@
 'use client';
 
 /**
- * redeem.success (spec §8.2/§8.4, TASK 14) — the confirm outcome, success
- * or a genuine race-condition rejection (see redeem.verified's own doc
- * comment: the common "already redeemed" case is caught BEFORE reaching
- * here, at the check step itself; a rejection landing on this screen means
- * the gift's state changed in the brief window between check and confirm).
+ * redeem.success: the outcome of a confirmed redemption, for a QR scan and a typed code alike (both reach it only through the confirm
+ * step on redeem.verified, so scanning alone never shows success).
+ *
+ * #11 Business Redemption Confirmation (1 Dec 2026): success = large green checkmark, "Cadeau succesvol verzilverd", the Gift name, the
+ * redeemed amount (Value; an Offer has none), the remaining balance after a partial redemption, and "Gereed" back to the scanner.
+ * Only reached after the server confirmed the redemption (or replayed that confirmation for the same attempt's Idempotency-Key).
+ * A definite refusal shows "Verzilvering mislukt", or "Deze verzilvering is al verwerkt" when the Gift was already redeemed or its
+ * balance changed because of another redemption; "Probeer opnieuw" checks the Gift again so staff see its current state before any
+ * new redemption. A refusal never deducted anything.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { Check, XCircle } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
+import { useRedeemAuth } from '@/hooks/useRedeemAuth';
+import { redeemApi } from '@/services/api';
 import { useRedeemFlowStore } from '@/stores/redeemFlowStore';
-import { NEGATIVE_STATE, money } from '@/lib/constants/redeem';
+import { money } from '@/lib/constants/redeem';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
+
+const rise = (delay) => ({ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.25, ease: 'easeOut' } });
 
 export default function RedeemSuccessPage() {
   const { t } = useBusinessLocalization();
   const router = useRouter();
-  const { redeemResult, checkData } = useRedeemFlowStore();
+  const auth = useRedeemAuth();
+  const { redeemResult, giftIdPublic, setChecked } = useRedeemFlowStore();
+  const [rechecking, setRechecking] = useState(false);
 
+  // Not while "Try again" re-checks: setChecked() clears the result right before that navigates to the confirm screen.
   useEffect(() => {
-    if (!redeemResult) router.replace('/business/redeem');
-  }, [redeemResult, router]);
+    if (!redeemResult && !rechecking) router.replace('/business/redeem');
+  }, [redeemResult, rechecking, router]);
 
   if (!redeemResult) return null;
 
-  function nextGift() {
+  function done() {
     useRedeemFlowStore.getState().reset();
     router.push('/business/redeem');
   }
 
-  // Real, pre-existing bug found while fixing the LG Card redeem flow
-  // (direct user report): NEGATIVE_STATE.over_balance.title is a literal
-  // `'Amount cannot exceed {balance}'` template that was never actually
-  // interpolated anywhere — it rendered as the raw placeholder text,
-  // verbatim, whenever an over-balance rejection reached this screen (a
-  // real, if normally rare, race-condition path — see this page's own
-  // header comment). The reject response itself carries no balance
-  // (BACKEND's redeemGift/redeemLgCard 409 body is just `{error, reason}`),
-  // so the last-known balance from the CHECK step (`checkData`, still in
-  // scope here) is the best real data available, same "last-known state"
-  // precedent redeem.verified's own expired/terminal receipts already use.
-  const rejectCopy = !redeemResult.ok ? (NEGATIVE_STATE[redeemResult.reason] ?? null) : null;
-  const rejectTitle = rejectCopy?.title?.includes('{balance}') && checkData
-    ? rejectCopy.title.replace('{balance}', money(checkData.balance_cents))
-    : rejectCopy?.title;
+  // Try again after a refusal: check the same Gift again (a harmless read) and show its current state on the confirm screen.
+  async function checkAgain() {
+    if (!giftIdPublic || !auth.locationId) return done();
+    setRechecking(true);
+    try {
+      const { data } = await redeemApi.checkGift(auth.locationId, giftIdPublic, auth.authHeaders);
+      setChecked(giftIdPublic, data);
+      router.push('/business/redeem/verified');
+    } catch (err) {
+      if (err.response?.status === 404) {
+        setChecked(giftIdPublic, null);
+        router.push('/business/redeem/verified');
+      } else {
+        setRechecking(false);
+      }
+    }
+  }
+
+  const r = redeemResult;
+  const partial = r.ok && r.isValue && r.status === 'partially_redeemed';
 
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader title={t('redeem.common.title', 'Redeem')} backHref="/business/redeem" />
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        {redeemResult.ok ? (
-          <>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        {r.ok ? (
+          <div data-testid="redeem-success" data-status={r.status} className="flex w-full flex-col items-center gap-4">
             <motion.div
               initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 18 }}
+              className="flex size-28 items-center justify-center rounded-full bg-success shadow-lg shadow-success/30"
+              aria-hidden="true"
             >
-              <CheckCircle2 className="size-12 text-success" />
+              <Check className="size-16 text-success-foreground" strokeWidth={3} />
             </motion.div>
-            <motion.h2
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.25, ease: 'easeOut' }}
-              className="text-base font-semibold text-navy"
-            >
-              {t('redeem.success.redeemed', 'Redeemed!')}
+            <motion.h2 {...rise(0.1)} className="text-xl font-bold text-navy">
+              {t('redeem.done.title', 'Gift successfully redeemed')}
             </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.18, duration: 0.25, ease: 'easeOut' }}
-              className="max-w-xs text-sm text-muted-foreground"
-            >
-              {redeemResult.status === 'redeemed'
-                ? t('redeem.success.fullyUsed', 'This gift has now been fully used.')
-                : `${t('redeem.success.remainingBalancePrefix', 'Remaining balance:')} ${money(redeemResult.balance_cents)}`}
-            </motion.p>
-            {redeemResult.status === 'redeemed' && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.26, duration: 0.25 }}
-                className="text-xs text-muted-foreground"
-              >
-                {t('redeem.success.reviewInviteSent', 'A review invite has been emailed to the customer.')}
+            {r.giftTitle && (
+              <motion.p {...rise(0.16)} data-testid="redeem-success-gift" className="max-w-xs text-base font-medium text-navy">
+                {r.giftTitle}
               </motion.p>
             )}
-          </>
+            {r.isValue && (
+              <motion.dl {...rise(0.22)} className="w-full max-w-xs space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
+                {Number.isFinite(r.redeemed_cents) && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t('redeem.done.redeemedAmount', 'Redeemed amount')}</dt>
+                    <dd data-testid="redeem-success-amount" className="font-semibold text-navy">{money(r.redeemed_cents)}</dd>
+                  </div>
+                )}
+                {partial && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{t('redeem.done.remainingBalance', 'Remaining balance')}</dt>
+                    <dd data-testid="redeem-success-balance" className="font-semibold text-navy">{money(r.balance_cents)}</dd>
+                  </div>
+                )}
+              </motion.dl>
+            )}
+            {r.status === 'redeemed' && (
+              <motion.p {...rise(0.28)} className="max-w-xs text-xs text-muted-foreground">
+                {t('redeem.success.fullyUsed', 'This gift has now been fully used.')}
+              </motion.p>
+            )}
+          </div>
         ) : (
-          <>
-            <motion.div
-              initial={{ scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-            >
-              <XCircle className="size-12 text-destructive" />
+          <div data-testid="redeem-failed" data-reason={r.reason} className="flex w-full flex-col items-center gap-3">
+            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }}>
+              <XCircle className="size-16 text-destructive" aria-hidden="true" />
             </motion.div>
-            <motion.h2
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.25, ease: 'easeOut' }}
-              className="text-base font-semibold text-navy"
-            >
-              {rejectTitle ?? t('redeem.success.redemptionFailed', 'Redemption failed')}
+            <motion.h2 {...rise(0.1)} className="text-lg font-bold text-navy">
+              {r.alreadyProcessed ? t('redeem.failed.alreadyProcessed', 'This redemption has already been processed') : t('redeem.failed.title', 'Redemption failed')}
             </motion.h2>
-            {checkData && (
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.18, duration: 0.25, ease: 'easeOut' }}
-                className="max-w-xs text-sm text-muted-foreground"
-              >
-                {/* Review-doc item 6 ("LG Card") — a card has no gift_title field. */}
-                {checkData.is_lg_card ? t('redeem.verified.lgCardTitle', 'LocalGifts Card') : checkData.gift_title}
+            {r.giftTitle && (
+              <motion.p {...rise(0.16)} className="max-w-xs text-sm font-medium text-navy">
+                {r.giftTitle}
               </motion.p>
             )}
-            {!rejectCopy && redeemResult.message && (
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.18, duration: 0.25, ease: 'easeOut' }}
-                className="max-w-xs text-sm text-muted-foreground"
-              >
-                {redeemResult.message}
-              </motion.p>
-            )}
-          </>
+            <motion.p {...rise(0.2)} className="max-w-xs text-sm text-muted-foreground">
+              {r.alreadyProcessed
+                ? t('redeem.failed.alreadyProcessedBody', 'Check the Gift again to see its current balance.')
+                : t(`redeem.failed.reason.${r.reason}`, t('redeem.failed.reason.invalid_status', "This Gift can't be redeemed right now"))}
+            </motion.p>
+          </div>
         )}
 
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.32, duration: 0.25, ease: 'easeOut' }}
-          className="mt-2 w-full max-w-xs"
-        >
-          <Button onClick={nextGift} className="w-full">
-            {t('redeem.success.nextGift', 'Next Gift')}
+        <motion.div {...rise(0.32)} className="mt-2 flex w-full max-w-xs flex-col gap-2">
+          {!r.ok && (
+            <Button onClick={checkAgain} disabled={rechecking} data-testid="redeem-failed-retry" className="w-full">
+              {t('redeem.failed.retry', 'Try again')}
+            </Button>
+          )}
+          <Button onClick={done} data-testid="redeem-done" variant={r.ok ? 'default' : 'outline'} className="h-12 w-full text-base font-semibold">
+            {t('redeem.done.button', 'Done')}
           </Button>
         </motion.div>
       </div>

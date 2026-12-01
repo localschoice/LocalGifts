@@ -62,7 +62,8 @@ function idempotencyHeaders() {
 
 export const lgCustomerApi = {
   // TASK 21 — Discover
-  discoverGifts: (params) => customerApiClient.get('/api/lg/gifts', { params }),
+  // config: e.g. { signal } so a newer location / filter aborts the older request (brief 1 Dec #2: no stale results)
+  discoverGifts: (params, config = {}) => customerApiClient.get('/api/lg/gifts', { params, ...config }),
   // Give Home V15 (migration 229): Admin-managed occasion pages and their eligible linked Gifts.
   occasionPages: () => customerApiClient.get('/api/lg/occasion-pages'),
   occasionPage: (key, params) => customerApiClient.get(`/api/lg/occasion-pages/${encodeURIComponent(key)}`, { params }),
@@ -70,7 +71,9 @@ export const lgCustomerApi = {
   homeCarousels: (params) => customerApiClient.get('/api/lg/home/carousels', { params }),
   // Discover theme circles (migration 251): published themes of the selected region with their available posts.
   discoverThemes: (params) => customerApiClient.get('/api/lg/discover/themes', { params }),
-  discoverPlaces: (params) => customerApiClient.get('/api/lg/places', { params }),
+  // Shoppable collections (brief 1 Dec 2026, #10): one active story's collection page (header + Gift cards, location / distance / sort only).
+  collection: (slug, params) => customerApiClient.get(`/api/lg/collections/${encodeURIComponent(slug)}`, { params }),
+  discoverPlaces: (params, config = {}) => customerApiClient.get('/api/lg/places', { params, ...config }),
   referenceLocation: () => customerApiClient.get('/api/lg/reference-location'),
   // Nationwide regions with their places (30 Nov 2026, migration 252): the location selector.
   regions: () => customerApiClient.get('/api/lg/regions'),
@@ -113,7 +116,7 @@ export const lgCustomerApi = {
   giveResults: (params) => customerApiClient.get('/api/lg/give/results', { params }),
   giveResultsByCategory: (params) => customerApiClient.get('/api/lg/give/results-by-category', { params }),
   giveMatch: (params) => customerApiClient.get('/api/lg/give/match', { params }), // #52 Give 2.0
-  giveMatch3: (params) => customerApiClient.get('/api/lg/give/match3', { params }), // Give 2.0 / GMC R2 results
+  giveMatch3: (params, config = {}) => customerApiClient.get('/api/lg/give/match3', { params, ...config }), // Give 2.0 / GMC R2 results
   giveCounts3: (params, config = {}) => customerApiClient.get('/api/lg/give/counts3', { params, ...config }), // Give 1.0 Step 2 live counts
   givePlaces: (params) => customerApiClient.get('/api/lg/give/places', { params }),
 
@@ -184,6 +187,17 @@ export const lgCustomerApi = {
       occasion_key: meta.occasion_key ?? null,
     }),
   unlike: (entityType, entityId) => customerApiClient.delete(`/api/likes/${entityType}/${entityId}`),
+
+  // Likes & Wishlist V3 (1 Dec 2026): the signed-in customer's Wishlist (max nine) and its share link; the shared view is public.
+  wishlist: () => customerApiClient.get('/api/lg/me/wishlist'),
+  addWish: (giftId, replaceItemId = null) =>
+    customerApiClient.post('/api/lg/me/wishlist/items', { gift_id: giftId, ...(replaceItemId ? { replace_item_id: replaceItemId } : {}) }),
+  removeWishItem: (itemId) => customerApiClient.delete(`/api/lg/me/wishlist/items/${encodeURIComponent(itemId)}`),
+  removeWishForGift: (giftId) => customerApiClient.delete(`/api/lg/me/wishlist/gift/${encodeURIComponent(giftId)}`),
+  unlikeWithWishes: (giftId) => customerApiClient.delete(`/api/lg/me/wishlist/source/${encodeURIComponent(giftId)}`),
+  shareWishlist: () => customerApiClient.post('/api/lg/me/wishlist/share'),
+  revokeWishlistShare: () => customerApiClient.delete('/api/lg/me/wishlist/share'),
+  sharedWishlist: (token) => customerApiClient.get(`/api/lg/wishlist-share/${encodeURIComponent(token)}`),
 
   // Reveal (guest-accessible, no auth attached even if signed in)
   reveal: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}`),

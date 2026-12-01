@@ -13,7 +13,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { useRedeemAuth } from '@/hooks/useRedeemAuth';
 import { useRecentRedemptions } from '@/hooks/useRedeem';
-import { NEGATIVE_STATE, money } from '@/lib/constants/redeem';
+import { negativeCopy, money } from '@/lib/constants/redeem';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
 
 // motion.dev, direct user request (2026-09-22) — shared entrance variants,
@@ -69,7 +69,7 @@ export default function RedeemActivityPage() {
                   {r.result === 'success' ? (
                     <span className="shrink-0 text-sm font-semibold text-navy">{money(r.amount_cents)}</span>
                   ) : (
-                    <Badge variant="destructive">{NEGATIVE_STATE[r.reject_reason]?.title ?? 'Rejected'}</Badge>
+                    <Badge variant="destructive">{negativeCopy(t, r.reject_reason).title}</Badge>
                   )}
                 </motion.li>
               ))}

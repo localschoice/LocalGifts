@@ -1,117 +1,140 @@
 'use client';
 
 /**
- * Full-screen theme post viewer (client brief 04 p1/p3). Per post: progress segments, the theme thumbnail + name, a storefront icon
- * with the business name and region, the Gift photo as background, the post's headline + short text as live text at its own position
- * (bottom left = just above the button, top left = below the header) and the "Bekijk deze Gift" / "View this Gift" button.
- * Tap right / left (or the arrow keys) for the next / previous post; past a theme's last post the next theme follows, past the last one
- * the viewer closes. × / Escape closes and returns to the same place on Discover (the page never navigates).
- * The slide is photo-based, so it keeps its own light-on-dark look in both themes (`theme-light`).
+ * Full-screen story viewer (brief 1 Dec 2026, #6 viewer / playback, #9 video slides, #10 collection links). Per slide: progress
+ * segments, the business logo (Admin-approved Store Page logo, else initials) and name at the top left with the story title under it
+ * (a link to the collection page, separate from the business), Pause / Play (and Sound for a video) beside ×, the photo or video as
+ * background, the slide's text at its position (bottom left above the Gift button, or top right below the controls), the primary
+ * "Bekijk cadeau" / "View gift" button to the slide's Gift and the secondary "Bekijk alle cadeaus" / "View all gifts" link.
+ * Playback: a photo shows for 6 s, a video for its own duration (starts muted); timer and progress start once the media is visible.
+ * Tap the left third / the rest to go back / forward, hold to pause and release to resume; the Pause button pauses until Play.
+ * Controls and buttons never move the slides. After the last slide the viewer closes; it always opens on the first slide.
+ * A slide counts as seen (lib/storyViews.js) once it played for at least half its time.
+ * Photo-based, so it keeps its light-on-dark look in both themes (`theme-light`).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { ChevronRight, Store, X } from 'lucide-react';
+import { ChevronRight, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { markSeen } from '@/lib/storyViews';
 
-// Ring colours = the category colours of lib/categoryColors.js (Shops red, Eat & Drink green, Experiences orange, Services blue).
-export const THEME_RING = { shops: '#D62828', eat_drink: '#087B40', experiences: '#E96B00', services_care: '#0875B5' };
-export const ringColor = (category) => THEME_RING[category] ?? '#EC0005';
+// Ring colours (brief 1 Dec 2026 #6): one colour per main category, purple only for a mixed story.
+export const THEME_RING = { shops: '#FF1744', eat_drink: '#57CE00', experiences: '#FF7800', services_care: '#00A8EF', mixed: '#A855F7' };
+export const VIEWED_RING = '#D4D4D8';
+export const ringColor = (category) => THEME_RING[category] ?? '#FF1744';
+const mix = (hex, to, amount) => {
+  const n = parseInt(hex.slice(1), 16); const t = to === 'white' ? 255 : 0;
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (t - v) * amount));
+  return `rgb(${c.join(', ')})`;
+};
+/** Static glossy ring: a lighter tone at the top left, the colour itself, a darker tone at the bottom right. No multicolour. */
+export const ringGradient = (category) => {
+  const c = ringColor(category);
+  return `linear-gradient(135deg, ${mix(c, 'white', 0.45)} 0%, ${c} 42%, ${c} 58%, ${mix(c, 'black', 0.28)} 100%)`;
+};
 
-export function ThemeSlide({ theme, post, index, total, regionName, pick, t, onClose }) {
-  const description = pick(post.description);
-  const top = post.text_position === 'top_left';
-  const business = [post.business_name, regionName].filter(Boolean).join(' · ');
+export const PHOTO_MS = 6000;
+const HOLD_MS = 220;
+
+/** A tap zone: a short press calls onTap(dir); a press held longer than HOLD_MS pauses (onHold(true)) until it is released. */
+function TapZone({ dir, label, testId, className, onTap, onHold }) {
+  const timer = useRef(null);
+  const held = useRef(false);
+  const start = () => {
+    clearTimeout(timer.current);
+    held.current = false;
+    timer.current = setTimeout(() => { held.current = true; onHold(true); }, HOLD_MS);
+  };
+  const end = (navigate) => {
+    clearTimeout(timer.current);
+    if (held.current) { held.current = false; onHold(false); return; }
+    if (navigate) onTap(dir);
+  };
   return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- the Gift's own photo from storage */}
-      <img src={post.photo_url} alt="" className="absolute inset-0 size-full object-cover" data-testid="theme-post-photo" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
-      {top && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-black/55 to-transparent" />}
-
-      <div className="absolute inset-x-0 top-0 z-20 px-3 pt-[max(12px,env(safe-area-inset-top))]">
-        <ol className="flex gap-1" aria-hidden="true" data-testid="theme-progress">
-          {Array.from({ length: total }).map((_, i) => (
-            <li key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
-              <span className={`block h-full rounded-full bg-white transition-[width] duration-300 ${i <= index ? 'w-full' : 'w-0'}`} data-done={i <= index ? '1' : '0'} />
-            </li>
-          ))}
-        </ol>
-        <div className="mt-3 flex items-center gap-2.5">
-          <span className="size-9 shrink-0 rounded-full border-2 p-[1.5px]" style={{ borderColor: ringColor(theme.category) }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- theme thumbnail */}
-            <img src={theme.thumbnail_url} alt="" className="size-full rounded-full object-cover" />
-          </span>
-          <div className="min-w-0 flex-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,.45)]">
-            <p className="truncate text-[15px] font-bold leading-tight" data-testid="theme-viewer-name">{pick(theme.name)}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[12px] leading-tight text-white/90" data-testid="theme-post-business">
-              <Store className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{business}</span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('themes.close', 'Close')}
-            data-testid="theme-viewer-close"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <X className="size-6" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`pointer-events-none absolute inset-x-0 z-10 px-5 text-white [text-shadow:0_1px_3px_rgba(0,0,0,.45)] ${top ? 'top-[calc(max(12px,env(safe-area-inset-top))+80px)]' : 'bottom-[calc(max(24px,env(safe-area-inset-bottom))+68px)]'}`}
-        data-testid="theme-post-text"
-        data-position={top ? 'top_left' : 'bottom_left'}
-      >
-        <h2 className="max-w-[17ch] text-[32px] font-extrabold leading-[1.05] tracking-tight sm:text-[34px]" data-testid="theme-post-headline">{pick(post.headline)}</h2>
-        {description && <p className="mt-2 max-w-[34ch] text-[15px] leading-snug text-white/95" data-testid="theme-post-description">{description}</p>}
-      </div>
-
-      <Link
-        href={`/gift/${post.gift_id}`}
-        data-testid="theme-post-cta"
-        className="absolute bottom-[max(24px,env(safe-area-inset-bottom))] left-5 z-20 inline-flex h-12 items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-bold text-[#101622] shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-      >
-        {t('themes.cta', 'View this Gift')}
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </Link>
-    </>
+    <button
+      type="button"
+      data-tapzone
+      tabIndex={-1}
+      aria-label={label}
+      data-testid={testId}
+      className={`absolute inset-y-0 z-[5] cursor-default touch-none ${className}`}
+      onPointerDown={start}
+      onPointerUp={() => end(true)}
+      onPointerLeave={() => end(false)}
+      onPointerCancel={() => end(false)}
+      onContextMenu={(e) => e.preventDefault()}
+    />
   );
 }
 
-export function ThemeViewer({ themes, startTheme = 0, regionName, onClose }) {
+const initialsOf = (name) => String(name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '·';
+
+export function ThemeViewer({ story, collectionHref, onClose }) {
   const { t, locale } = useLocalization();
-  const [pos, setPos] = useState({ theme: startTheme, post: 0 });
+  const pick = useCallback((v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '', [locale]);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false); // the Pause button: stays until Play
+  const [holding, setHolding] = useState(false); // press and hold
+  const [readyFor, setReadyFor] = useState(null); // id of the slide whose media is visible
+  const [muted, setMuted] = useState(true);
   const dialogRef = useRef(null);
+  const fillRef = useRef(null);
+  const videoRef = useRef(null);
+  const elapsedRef = useRef(0);
+  const seenRef = useRef(false);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
-  const pick = useCallback((v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '', [locale]);
 
-  const theme = themes[pos.theme];
-  const post = theme?.posts?.[pos.post];
+  const slides = useMemo(() => story.posts ?? [], [story.posts]);
+  const slide = slides[index];
+  const isVideo = slide?.media_type === 'video';
+  const ready = !!slide && readyFor === slide.id;
+  const running = ready && !paused && !holding;
 
-  const next = useCallback(() => {
-    setPos((p) => {
-      const th = themes[p.theme];
-      if (p.post < th.posts.length - 1) return { ...p, post: p.post + 1 };
-      if (p.theme < themes.length - 1) return { theme: p.theme + 1, post: 0 };
-      queueMicrotask(() => closeRef.current?.());
-      return p;
+  const go = useCallback((d) => {
+    setIndex((i) => {
+      const n = i + d;
+      if (n >= slides.length) { queueMicrotask(() => closeRef.current?.()); return i; }
+      return Math.max(0, n);
     });
-  }, [themes]);
-  const prev = useCallback(() => {
-    setPos((p) => {
-      if (p.post > 0) return { ...p, post: p.post - 1 };
-      if (p.theme > 0) return { theme: p.theme - 1, post: themes[p.theme - 1].posts.length - 1 };
-      return p;
-    });
-  }, [themes]);
+  }, [slides.length]);
 
-  // Lock the page behind the viewer; restoring it leaves Discover exactly where it was.
+  // New slide: reset timer, progress and the "seen" flag; wait for the media to become visible.
+  useEffect(() => {
+    elapsedRef.current = 0;
+    seenRef.current = false;
+    if (fillRef.current) fillRef.current.style.transform = 'scaleX(0)';
+  }, [index]);
+
+  // One clock for photos (6 s) and videos (their own duration).
+  useEffect(() => {
+    if (!running || !slide) return undefined;
+    let raf = 0;
+    let last = performance.now();
+    const video = videoRef.current;
+    if (isVideo && video) video.play().catch(() => {});
+    const tick = (nowTs) => {
+      let progress;
+      if (isVideo && video) {
+        const dur = video.duration || slide.video_duration || 0;
+        progress = dur ? video.currentTime / dur : 0;
+        if (video.ended) progress = 1;
+      } else {
+        elapsedRef.current += nowTs - last;
+        progress = elapsedRef.current / PHOTO_MS;
+      }
+      last = nowTs;
+      if (fillRef.current) fillRef.current.style.transform = `scaleX(${Math.min(1, progress)})`;
+      if (!seenRef.current && progress >= 0.5) { seenRef.current = true; markSeen(story, slide.id); }
+      if (progress >= 1) { go(1); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); if (isVideo && video && !video.ended) video.pause(); };
+  }, [running, slide, isVideo, story, go]);
+
+  // Lock the page behind the viewer; restoring it leaves Ontdek exactly where it was.
   useEffect(() => {
     const html = document.documentElement;
     const before = html.style.overflow;
@@ -123,10 +146,10 @@ export function ThemeViewer({ themes, startTheme = 0, regionName, onClose }) {
   useEffect(() => {
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current?.(); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); next(); return; }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); return; }
       if (e.key === 'Tab' && dialogRef.current) {
-        const items = [...dialogRef.current.querySelectorAll('button, a[href]')].filter((el) => !el.disabled);
+        const items = [...dialogRef.current.querySelectorAll('button:not([data-tapzone]), a[href]')].filter((el) => !el.disabled);
         if (!items.length) return;
         const first = items[0]; const last = items[items.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -136,18 +159,20 @@ export function ThemeViewer({ themes, startTheme = 0, regionName, onClose }) {
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [next, prev]);
+  }, [go]);
 
   // Warm the next photo so a tap shows it at once.
   useEffect(() => {
-    const th = themes[pos.theme];
-    const upcoming = th?.posts?.[pos.post + 1]?.photo_url ?? themes[pos.theme + 1]?.posts?.[0]?.photo_url;
-    if (upcoming) { const img = new window.Image(); img.src = upcoming; }
-  }, [pos, themes]);
+    const next = slides[index + 1];
+    if (next && next.media_type !== 'video') { const img = new window.Image(); img.src = next.photo_url; }
+  }, [index, slides]);
 
-  if (!theme || !post || typeof document === 'undefined') return null;
-  const total = theme.posts.length;
-  const name = pick(theme.name);
+  if (!slide || typeof document === 'undefined') return null;
+  const title = pick(story.name);
+  const description = pick(slide.description);
+  const top = slide.text_position === 'top_right';
+  const business = slide.business ?? { name: slide.business_name };
+  const iconBtn = 'flex size-10 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
   return createPortal(
     <div className="theme-light fixed inset-0 z-[100] flex items-center justify-center bg-black/90" data-testid="theme-viewer-backdrop">
@@ -155,18 +180,118 @@ export function ThemeViewer({ themes, startTheme = 0, regionName, onClose }) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t('themes.viewer_label', 'Theme {name}').replace('{name}', name)}
+        aria-label={title}
         data-testid="theme-viewer"
-        data-theme-id={theme.id}
-        data-post-id={post.id}
-        className="relative h-dvh w-full overflow-hidden bg-black sm:h-[min(calc(100dvh-2rem),860px)] sm:max-w-[430px] sm:rounded-3xl sm:shadow-2xl"
+        data-theme-id={story.id}
+        data-post-id={slide.id}
+        data-index={index}
+        data-paused={paused || holding ? '1' : '0'}
+        className="relative h-dvh w-full select-none overflow-hidden bg-black sm:h-[min(calc(100dvh-2rem),860px)] sm:max-w-[430px] sm:rounded-3xl sm:shadow-2xl"
       >
-        <ThemeSlide theme={theme} post={post} index={pos.post} total={total} regionName={regionName} pick={pick} t={t} onClose={() => closeRef.current?.()} />
-        {/* Tap zones: left third = previous, the rest = next (under the header, text and button). */}
-        <button type="button" onClick={prev} aria-label={t('themes.prev', 'Previous post')} data-testid="theme-viewer-prev" className="absolute inset-y-0 left-0 z-[5] w-1/3 cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70" />
-        <button type="button" onClick={next} aria-label={t('themes.next', 'Next post')} data-testid="theme-viewer-next" className="absolute inset-y-0 right-0 z-[5] w-2/3 cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70" />
+        {isVideo ? (
+          <video
+            key={slide.id}
+            ref={videoRef}
+            src={slide.photo_url}
+            muted={muted}
+            playsInline
+            preload="auto"
+            onLoadedData={() => setReadyFor(slide.id)}
+            onError={() => go(1)}
+            className="absolute inset-0 size-full object-cover"
+            data-testid="theme-post-video"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- the Gift's own photo from storage
+          <img
+            key={slide.id}
+            src={slide.photo_url}
+            alt=""
+            ref={(el) => { if (el?.complete && el.naturalWidth) queueMicrotask(() => setReadyFor(slide.id)); }}
+            onLoad={() => setReadyFor(slide.id)}
+            onError={() => go(1)}
+            className="absolute inset-0 size-full object-cover"
+            data-testid="theme-post-photo"
+          />
+        )}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
+        {top && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-black/55 to-transparent" />}
+
+        {/* Tap zones (below the header, text and buttons): left third back, the rest forward; hold = pause. */}
+        <TapZone dir={-1} label={t('themes.prev', 'Previous post')} testId="theme-viewer-prev" className="left-0 w-1/3" onTap={go} onHold={setHolding} />
+        <TapZone dir={1} label={t('themes.next', 'Next post')} testId="theme-viewer-next" className="right-0 w-2/3" onTap={go} onHold={setHolding} />
+
+        <div className="absolute inset-x-0 top-0 z-20 px-3 pt-[max(12px,env(safe-area-inset-top))]">
+          <ol className="flex gap-1" aria-hidden="true" data-testid="theme-progress">
+            {slides.map((s, i) => (
+              <li key={s.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
+                <span
+                  ref={i === index ? fillRef : undefined}
+                  className="block h-full w-full origin-left rounded-full bg-white"
+                  style={{ transform: i < index ? 'scaleX(1)' : 'scaleX(0)' }}
+                  data-done={i < index ? '1' : i === index ? 'active' : '0'}
+                />
+              </li>
+            ))}
+          </ol>
+          <div className="mt-3 flex items-start gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-[13px] font-bold text-[#101622] ring-2 ring-white/80" data-testid="theme-post-logo">
+              {business.logo_url
+                // eslint-disable-next-line @next/next/no-img-element -- the business's approved Store Page logo
+                ? <img src={business.logo_url} alt="" className="size-full object-contain" />
+                : <span aria-hidden="true" data-testid="theme-post-initials">{initialsOf(business.name)}</span>}
+            </span>
+            <div className="min-w-0 flex-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,.45)]">
+              <p className="truncate text-[15px] font-bold leading-tight" data-testid="theme-post-business">{business.name}</p>
+              {collectionHref ? (
+                <Link href={collectionHref} className="mt-0.5 inline-flex max-w-full items-center gap-0.5 truncate text-[12px] font-medium leading-tight text-white/90 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="theme-viewer-name">
+                  <span className="truncate">{title}</span><ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+              ) : (
+                <p className="mt-0.5 truncate text-[12px] font-medium leading-tight text-white/90" data-testid="theme-viewer-name">{title}</p>
+              )}
+            </div>
+            {isVideo && (
+              <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? t('stories.sound_on', 'Sound on') : t('stories.sound_off', 'Sound off')} aria-pressed={!muted} className={iconBtn} data-testid="theme-viewer-sound">
+                {muted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
+              </button>
+            )}
+            <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? t('stories.play', 'Play') : t('stories.pause', 'Pause')} aria-pressed={paused} className={iconBtn} data-testid="theme-viewer-pause">
+              {paused ? <Play className="size-5 fill-current" aria-hidden="true" /> : <Pause className="size-5 fill-current" aria-hidden="true" />}
+            </button>
+            <button type="button" onClick={() => closeRef.current?.()} aria-label={t('themes.close', 'Close')} className={iconBtn} data-testid="theme-viewer-close">
+              <X className="size-6" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`pointer-events-none absolute z-10 px-5 text-white [text-shadow:0_1px_3px_rgba(0,0,0,.45)] ${top ? 'inset-x-0 top-[calc(max(12px,env(safe-area-inset-top))+76px)] flex flex-col items-end text-right' : 'inset-x-0 bottom-[calc(max(20px,env(safe-area-inset-bottom))+90px)]'}`}
+          data-testid="theme-post-text"
+          data-position={top ? 'top_right' : 'bottom_left'}
+        >
+          <h2 className="max-w-[17ch] text-[32px] font-extrabold leading-[1.05] tracking-tight sm:text-[34px]" data-testid="theme-post-headline">{pick(slide.headline)}</h2>
+          {description && <p className="mt-2 max-w-[34ch] text-[15px] leading-snug text-white/95" data-testid="theme-post-description">{description}</p>}
+        </div>
+
+        <div className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] left-5 z-20 flex flex-col items-start gap-2">
+          <Link
+            href={`/gift/${slide.gift_id}`}
+            data-testid="theme-post-cta"
+            className="inline-flex h-12 items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-bold text-[#101622] shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          >
+            {t('stories.cta', 'View gift')}
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+          {collectionHref && (
+            <Link href={collectionHref} className="px-1 text-[13px] font-semibold text-white/90 underline underline-offset-2 [text-shadow:0_1px_2px_rgba(0,0,0,.5)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="theme-post-all">
+              {t('stories.view_all', 'View all gifts')}
+            </Link>
+          )}
+        </div>
         <p className="sr-only" aria-live="polite" data-testid="theme-viewer-status">
-          {t('themes.progress', 'Post {n} of {total}').replace('{n}', String(pos.post + 1)).replace('{total}', String(total))}
+          {t('themes.progress', 'Post {n} of {total}').replace('{n}', String(index + 1)).replace('{total}', String(slides.length))}
         </p>
       </div>
     </div>,

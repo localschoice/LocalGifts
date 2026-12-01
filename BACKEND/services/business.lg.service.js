@@ -18,6 +18,8 @@ import { getLocationSubcategoryOptions } from './business.locationCategories.ser
 import { stageOrMergeGiftChange } from './giftChange.service.js';
 import { getCanonicalLgFinancialOverview } from './lg.financial.service.js';
 import { getBusinessUsageOptions, USAGE_OPTIONS } from './business.preferences.service.js';
+import { applyGiftVideo } from './business.giftVideo.service.js';
+import { pruneRemovedVideoSlides } from './lg.discoverThemes.service.js';
 
 const GIFT_FIELDS = `
   id, location_id, type, title_nl, title_en, description_nl, description_en,
@@ -34,7 +36,9 @@ const GIFT_FIELDS = `
 // Same for "Toon waarde op de cadeaubon" (migration 242, Surprise only).
 const MENU_REF_FIELD = 'menu_photo_id';
 export const SHOW_VALUE_FIELD = 'show_value_on_voucher';
-const OPTIONAL_GIFT_COLUMNS = [MENU_REF_FIELD, SHOW_VALUE_FIELD];
+// #9 (migration 259): the Gift's one optional video (identity URL of a validated upload, business.giftVideo.service.js).
+export const VIDEO_FIELD = 'video_url';
+const OPTIONAL_GIFT_COLUMNS = [MENU_REF_FIELD, SHOW_VALUE_FIELD, VIDEO_FIELD];
 export const isMissingGiftColumn = (error, column) => !!error
   && new RegExp(column).test(error.message ?? '')
   && (error.code === '42703' || error.code === 'PGRST204' || /does not exist|schema cache/i.test(error.message ?? ''));
@@ -80,6 +84,8 @@ const EDITABLE_FIELDS = [
   'menu_photo_id',
   // Client request 26 Nov 2026 (migration 242): Surprise only, print the t.w.v. on the voucher (for the purchaser only, lg.voucher.service.js).
   'show_value_on_voucher',
+  // #9 (migration 259): one optional video per Gift (applyGiftVideo checks it is a validated upload of this location).
+  'video_url',
 ];
 
 function pickEditable(body) {
@@ -477,6 +483,7 @@ export async function createGift(locationId, body) {
   applyDeliveryRules(editable, body);
   await applyUsageOptions(editable, locationId);
   await applyMenuPhotoReference(editable, locationId);
+  await applyGiftVideo(editable, locationId);
   normalizeAmounts(editable);
   normalizeReferenceValue(editable, { type: editable.type, priceCents: editable.price_cents });
 
@@ -645,6 +652,7 @@ export async function updateGift(giftId, locationId, body, { isAdmin = false } =
   applyDeliveryRules(updateData, body, await getGiftByIdAndLocation(giftId, locationId).catch(() => null));
   await applyUsageOptions(updateData, locationId, { isAdmin });
   await applyMenuPhotoReference(updateData, locationId);
+  await applyGiftVideo(updateData, locationId);
   if (updateData.enabled_value_cents !== undefined || updateData.flexible_markup_cents !== undefined) {
     const { data: curAmounts, error: amtErr } = await supabaseAdmin.from('gifts').select('type, flexible_markup_cents, enabled_value_cents').eq('id', giftId).eq('location_id', locationId).maybeSingle();
     if (amtErr) throw amtErr;
@@ -734,6 +742,8 @@ export async function updateGift(giftId, locationId, body, { isAdmin = false } =
   }
 
   if (error) throw error;
+  // #9: a removed / replaced video takes its story slides with it (never a broken slide; a replacement is not added by itself).
+  if (restPatch.video_url !== undefined) await pruneRemovedVideoSlides(giftId);
   return { ...data, pending_change_request: changeRequest };
 }
 

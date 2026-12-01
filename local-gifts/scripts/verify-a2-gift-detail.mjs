@@ -118,7 +118,7 @@ for (const width of WIDTHS) {
     ok(await page.locator('[data-testid=voucher-amounts], [data-testid=voucher-amount-fixed]').count() === 0, `${tag} offer: no amount chooser`);
     const box = await page.locator('[data-testid=gift-price-box]').innerText();
     // 30 Nov 2026: price (+ person count) only; the type is the badge on the photo, the one Like sits beside the title
-    ok(box.includes('€15') && !box.includes(T.badgeO) && await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1, `${tag} offer price €15, no repeated type, Like beside the title`);
+    ok(box.includes('€15') && !box.includes(T.badgeO) && await page.locator('[data-testid=gift-merchant-row] [data-testid=gift-like]').count() === 1, `${tag} offer price €15, no repeated type, Like on the row below the photo (V3)`);
     const ofacts = await page.locator('[data-testid=gift-chips]').innerText();
     ok(T.facts.offer.every((f) => ofacts.includes(f)), `${tag} offer fact tiles`);
     ok(body.includes(T.get), `${tag} "${T.get}" block present`);

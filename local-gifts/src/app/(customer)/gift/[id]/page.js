@@ -47,9 +47,13 @@
  * small red icons and subtle dividers (only "Where to use" keeps its subtitle, the enabled modes); a lighter sticky bar with the two
  * actions side by side, a short ownership line under each and "Total to pay" with "Including €x Gift service" under the label. The page
  * reserves exactly the bar's measured height at the bottom, so the bar never covers content.
+ *
+ * #1 (client brief 1 Dec 2026): block order Dit krijg je / Waar te gebruiken / Alle voorwaarden / Menu & Prijzen; "Dit krijg je" is built
+ * from the Gift's existing content, so it shows for Choice and Surprise Gifts (see includedFacts).
  */
 import { SavedForBanner } from '@/components/favorites/SavedForBanner';
 import { PhotoViewer } from '@/components/shared/PhotoViewer';
+import { GiftVideoSlide } from '@/components/gift/GiftVideoSlide';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
@@ -58,12 +62,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Heart, Share2, Calendar, CheckCircle2, Store, Home, ChevronRight, ChevronLeft,
+  Share2, Calendar, CheckCircle2, Store, Home, ChevronRight, ChevronLeft,
   ImageOff, Check, AlertCircle, Info, Gift, CreditCard, ShieldCheck, Loader2, MapPin, ShoppingBag, Truck, Utensils,
 } from 'lucide-react';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useDiscoverStore } from '@/stores/discoverStore';
-import { useFavoriteToggle } from '@/hooks/useFavorites';
+import { GiftPageSaveIcons } from '@/components/wishlist/GiftPageSaveIcons';
 import { GiftDeliveryCheck } from '@/components/gift/GiftDeliveryCheck';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { PageHeader } from '@/components/customer/PageHeader';
@@ -119,7 +123,7 @@ function useAlternativeGifts(enabled) {
  * 0-1 real images — the counter/nav controls only render once there's
  * actually more than one photo to page through.
  */
-function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels }) {
+function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels, video }) {
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState(false); // Addendum 16 Nov (3): tap a photo for the large viewer
   // Gift Page V2 ("preserve photo order, swipe and full-screen viewing"): a horizontal swipe pages the photos; the tap that ends a swipe
@@ -129,7 +133,8 @@ function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels }) {
   // Review #3 — a fixed-amount Value Gift always leads with its premium
   // rendered voucher card; any extra merchant photos follow it.
   const photos = images?.length ? images : voucherGift ? [] : fallbackUrl ? [fallbackUrl] : [];
-  const gallery = voucherGift ? [null, ...photos] : photos;
+  // #9 (1 Dec 2026): the Gift's optional business video is the last gallery item, with a play icon.
+  const gallery = [...(voucherGift ? [null, ...photos] : photos), ...(video?.url ? [{ video }] : [])];
 
   if (!gallery.length) {
     return (
@@ -157,6 +162,8 @@ function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels }) {
     <div className="absolute inset-0 touch-pan-y" data-gallery onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {current === null ? (
         <VoucherFill gift={voucherGift} businessName={voucherGift.location?.name} />
+      ) : current?.video ? (
+        <GiftVideoSlide video={current.video} />
       ) : (
         <button type="button" onClick={() => { if (swiped.current) { swiped.current = false; return; } setViewer(true); }} aria-label={labels?.open ?? 'View photo'} className="absolute inset-0 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary" data-testid="gift-photo-open">
           <Image src={current} alt={alt} fill sizes="(min-width: 1024px) 500px, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized priority />
@@ -329,7 +336,6 @@ export default function GiftDetailPage() {
   const wantsPreview = searchParams.get('preview') === '1';
   const amountParam = searchParams.get('amount');
   const { data: gift, isLoading, error } = useGiftDetail(id, wantsPreview);
-  const { isFavorited, toggle } = useFavoriteToggle('gift', id);
   // UXUI pack §5/§6 — a flexible Value gift's customer-chosen tile; lives
   // here (not inside the gallery component) since both the price display
   // AND the two CTA buttons need it. `Touched` only gates the inline
@@ -542,8 +548,23 @@ export default function GiftDetailPage() {
     isOffer ? { key: 'redeem', icon: CheckCircle2, label: t('gift.a2.fact_once', 'Use once') } : { key: 'redeem', icon: CheckCircle2, label: t('gift.a2.fact_parts', 'Spend in parts') },
     { key: 'valid', icon: Calendar, label: t('gift.a2.fact_valid', 'Valid {period}').replace('{period}', period) },
   ];
-  // "Dit krijg je": the saved, ordered included items (any Gift type); the block is hidden when there are none.
+  // "Dit krijg je" (#1, client brief 1 Dec 2026: restored, always the first block). It used to render only with saved inclusion lines, which
+  // almost no Gift has (every Choice and most Surprises), so the page skipped straight to "Waar te gebruiken". Now built from the Gift's
+  // existing content: Choice = the credit (chosen / fixed amount), where it is spent and the partial-spending rule; Surprise = the person
+  // count; then the saved inclusions in order, and the full description when no inclusions were saved (Choice always: its description
+  // is not shown above). Hidden only when none of that exists.
   const whatYouGet = inclusions.filter((line) => typeof line === 'string' && line.trim());
+  const includedFacts = isOffer
+    ? (peopleCount ? [peopleCount === 1 ? t('gp.persons_one', 'For 1 person') : t('gp.persons', 'For {n} people').replace('{n}', peopleCount)] : [])
+    : [
+      creditSelected
+        ? t('gp.included.credit', 'Gift credit of {amount}').replace('{amount}', formatEuro(creditSelected))
+        : t('gp.included.credit_choose', 'Gift credit in the amount you choose'),
+      t('gift.a2.value_desc', 'To spend anywhere in the shop.'),
+      t('gift.a2.term_parts', 'Use the credit in one go or in parts; the rest stays available.'),
+    ];
+  const includedText = (!isOffer || !whatYouGet.length) ? description : null;
+  const hasIncluded = includedFacts.length > 0 || whatYouGet.length > 0 || !!includedText;
   const termLines = [
     t('gift.a2.term_valid', 'Valid for {period} after purchase.').replace('{period}', period),
     isOffer ? t('gift.a2.term_once', 'You use this Gift in one visit; it cannot be used in parts.') : t('gift.a2.term_parts', 'Use the credit in one go or in parts; the rest stays available.'),
@@ -558,18 +579,8 @@ export default function GiftDetailPage() {
       document.querySelector('[data-testid=gift-delivery-pc4]')?.focus({ preventScroll: true });
     }, 60);
   }
-  const likeButton = (
-    <button
-      type="button"
-      onClick={() => toggle().catch(() => {})}
-      aria-pressed={isFavorited}
-      aria-label={isFavorited ? t('place.header.remove_favorite', 'Remove from favorites') : t('place.header.save_favorite', 'Save to favorites')}
-      className="-mr-2 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      data-testid="gift-like"
-    >
-      <Heart className={`size-6 ${isFavorited ? 'fill-primary' : ''}`} aria-hidden="true" />
-    </button>
-  );
+  // Likes & Wishlist V3 (1 Dec 2026): heart + gift box, right-aligned on the first row below the photo (not in the business preview).
+  const saveIcons = gift.is_preview ? null : <GiftPageSaveIcons gift={gift} canWish={!isUnavailable} />;
   const typeLabel = isOffer ? t('gift.detail.badge_offer', 'Surprise') : t('gift.detail.badge_value', 'Choice');
   const viewerLabels = { open: t('gift.photo.open', 'View photo'), close: t('gift.photo.close', 'Close'), prev: t('gift.photo.prev', 'Previous photo'), next: t('gift.photo.next', 'Next photo') };
 
@@ -669,7 +680,7 @@ export default function GiftDetailPage() {
         {/* 1. Compact hero with the small type badge (phone ~2.4:1; desktop keeps the square photo column). */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="group relative mx-4 mt-1 aspect-[12/5] overflow-hidden rounded-2xl bg-muted lg:mx-0 lg:mt-0 lg:aspect-square lg:rounded-3xl lg:border lg:border-border/50 lg:shadow-md" data-testid="gift-hero">
-            <GiftImageGallery images={gift.images} fallbackUrl={displayImageUrl} alt={heading} voucherGift={isVoucherGift(gift) ? voucherVisualGift : null} labels={viewerLabels} />
+            <GiftImageGallery images={gift.images} fallbackUrl={displayImageUrl} alt={heading} voucherGift={isVoucherGift(gift) ? voucherVisualGift : null} labels={viewerLabels} video={gift.video} />
             {/* A voucher prints the business name top-left, so its type badge sits top-right (12 Nov live review); photos keep top-left. */}
             <div className={`absolute top-2.5 ${isVoucherGift(gift) ? 'right-2.5' : 'left-2.5'}`} data-testid="gift-type-badge">
               <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-primary shadow-sm">
@@ -683,16 +694,18 @@ export default function GiftDetailPage() {
         <div className="space-y-3 px-4 pt-3 lg:space-y-4 lg:p-0">
           {/* 2-4. Business · city, Gift name, t.w.v. (only a verified value above the price), description */}
           <div>
-            {placeName && (
-              <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground" data-testid="gift-merchant">
-                <Store className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                <Link href={`/place/${gift.location?.id}`} className="font-bold text-navy transition-colors hover:text-primary">{placeName}</Link>
-                {cityName && <span>· {cityName}</span>}
-              </p>
-            )}
-            <div className="mt-1 flex items-start justify-between gap-3" data-testid="gift-title-row">
+            <div className="flex min-h-11 items-center justify-between gap-3" data-testid="gift-merchant-row">
+              {placeName ? (
+                <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground" data-testid="gift-merchant">
+                  <Store className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <Link href={`/place/${gift.location?.id}`} className="truncate font-bold text-navy transition-colors hover:text-primary">{placeName}</Link>
+                  {cityName && <span className="shrink-0">· {cityName}</span>}
+                </p>
+              ) : <span />}
+              {saveIcons}
+            </div>
+            <div className="flex items-start justify-between gap-3" data-testid="gift-title-row">
               <h1 className="min-w-0 text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-3xl" data-testid="gift-title">{heading}</h1>
-              {likeButton}
             </div>
             {worthCents != null && <p className="mt-0.5 text-[14px] font-bold text-navy" data-testid="gift-worth">{t('gp.worth', 'Worth {amount}').replace('{amount}', formatEuro(worthCents))}</p>}
             {subline && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[14px] leading-snug text-navy/80" data-testid="gift-description">{subline}</p>}
@@ -767,6 +780,25 @@ export default function GiftDetailPage() {
           </div>
 
           <div className="divide-y divide-border/70" data-testid="gift-panels">
+            {hasIncluded && (
+              <InfoPanel
+                variant="flat"
+                id="included" idPrefix="gift-panel" icon={Gift}
+                title={t('gift.a2.what_you_get', 'What you get')}
+                open={openPanels.has('included')} onToggle={togglePanel}
+              >
+                <ul className="space-y-1 text-[13px] leading-snug text-navy/80" data-testid="gift-what-you-get">
+                  {includedFacts.map((line) => (
+                    <li key={`fact-${line}`} className="flex items-start gap-2" data-testid="gift-included-fact"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>{line}</span></li>
+                  ))}
+                  {whatYouGet.map((line, i) => (
+                    <li key={`${i}-${line}`} className="flex items-start gap-2" data-testid="gift-included-item"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>{line}</span></li>
+                  ))}
+                </ul>
+                {includedText && <p className="whitespace-pre-line text-[13px] leading-snug text-navy/80" data-testid="gift-included-text">{includedText}</p>}
+              </InfoPanel>
+            )}
+
             <InfoPanel
               variant="flat"
               id="where" idPrefix="gift-panel" icon={MapPin}
@@ -796,21 +828,6 @@ export default function GiftDetailPage() {
                 </div>
               )}
             </InfoPanel>
-
-            {whatYouGet.length > 0 && (
-              <InfoPanel
-                variant="flat"
-                id="included" idPrefix="gift-panel" icon={Gift}
-                title={t('gift.a2.what_you_get', 'What you get')}
-                open={openPanels.has('included')} onToggle={togglePanel}
-              >
-                <ul className="space-y-1 text-[13px] leading-snug text-navy/80" data-testid="gift-what-you-get">
-                  {whatYouGet.map((line, i) => (
-                    <li key={`${i}-${line}`} className="flex items-start gap-2" data-testid="gift-included-item"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>{line}</span></li>
-                  ))}
-                </ul>
-              </InfoPanel>
-            )}
 
             <InfoPanel
               variant="flat"

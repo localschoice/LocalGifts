@@ -32,6 +32,10 @@ const en = {
 
   'gp.self_hint_plain': 'For personal use.',
 
+  // #1 (client brief 1 Dec 2026): "Dit krijg je" body lines for a Choice Gift (the credit) when the amount is or is not chosen yet.
+  'gp.included.credit': 'Gift credit of {amount}',
+  'gp.included.credit_choose': 'Gift credit in the amount you choose',
+
   // Gift page refinement (client brief 30 Nov 2026): the two purchase actions with their short ownership line, and the total.
   'gp.cta.self': 'Receive yourself',
   'gp.cta.send': 'Send a Gift',
@@ -72,6 +76,9 @@ const nl = {
   'gp.place.sub': 'Adres, reviews en meer.',
 
   'gp.self_hint_plain': 'Voor eigen gebruik.',
+
+  'gp.included.credit': 'Cadeautegoed van {amount}',
+  'gp.included.credit_choose': 'Cadeautegoed ter waarde van het bedrag dat je kiest',
 
   'gp.cta.self': 'Zelf ontvangen',
   'gp.cta.send': 'Cadeau versturen',

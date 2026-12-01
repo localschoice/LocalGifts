@@ -65,23 +65,7 @@ export function FavoritesListScreen({ type }) {
 
   return (
     <div className="mx-auto w-full max-w-5xl p-4 pb-24">
-      <motion.h1 initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="text-xl font-bold">{t('favorites.title', 'Favorites')}</motion.h1>
-
-      {/* Tab bar */}
-      <div className="mt-3 flex border-b text-sm font-medium">
-        <Link
-          href="/favorites"
-          className={`flex-1 border-b-2 py-2.5 text-center ${isGifts ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
-        >
-          {t('favorites.tabs.gifts', 'Gifts')}
-        </Link>
-        <Link
-          href="/favorites/places"
-          className={`flex-1 border-b-2 py-2.5 text-center ${!isGifts ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
-        >
-          {t('favorites.tabs.places', 'Places')}
-        </Link>
-      </div>
+      <FavoritesHeader active={isGifts ? 'gifts' : 'places'} />
 
       {/* Loading skeleton */}
       {isLoading && <FavoritesListSkeleton />}
@@ -118,9 +102,15 @@ export function FavoritesListScreen({ type }) {
       {/* Grid of cards — same GiftCard/PlaceCard Discover uses, not new components */}
       {!isLoading && !isError && items.length > 0 && (
         <>
-          <p className="mt-4 text-sm text-muted-foreground">
-            {items.length} {t('favorites.saved', 'saved')} {isGifts ? `${t('given.gift', 'Gift')}${items.length === 1 ? '' : 's'}` : `${t('favorites.place', 'Place')}${items.length === 1 ? '' : 's'}`}
-          </p>
+          {/* V3 (1 Dec 2026): "2 opgeslagen Gifts" + the sort (newest first, the order the list already has) */}
+          <div className="mt-4 flex items-center justify-between gap-3 text-sm text-muted-foreground" data-testid="fav-count-row">
+            <p data-testid="fav-count">
+              {isGifts
+                ? (items.length === 1 ? t('wl.fav.count_gifts_one', '1 saved Gift') : t('wl.fav.count_gifts', '{n} saved Gifts').replace('{n}', String(items.length)))
+                : (items.length === 1 ? t('wl.fav.count_places_one', '1 saved Place') : t('wl.fav.count_places', '{n} saved Places').replace('{n}', String(items.length)))}
+            </p>
+            <p className="shrink-0 text-xs" data-testid="fav-sort"><span className="sr-only">{t('wl.fav.sort_by', 'Sort by')}: </span>{t('wl.fav.newest', 'Newest first')}</p>
+          </div>
           <motion.div layout className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <AnimatePresence mode="popLayout">
             {items.map((item, index) => {
@@ -141,6 +131,33 @@ export function FavoritesListScreen({ type }) {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Likes & Wishlist V3 (1 Dec 2026): the Favorites title + three tabs (Gifts / Plekken / Wishlist), shared by the three routes.
+ */
+export function FavoritesHeader({ active }) {
+  const { t } = useLocalization();
+  const tab = (key, href, label) => (
+    <Link
+      href={href}
+      aria-current={active === key ? 'page' : undefined}
+      data-testid={`fav-tab-${key}`}
+      className={`flex min-h-11 flex-1 items-center justify-center border-b-2 py-2.5 text-center ${active === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <>
+      <motion.h1 initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="text-xl font-bold">{t('wl.fav.title', 'Favorites')}</motion.h1>
+      <nav aria-label={t('wl.fav.title', 'Favorites')} className="mt-3 flex border-b text-sm font-medium">
+        {tab('gifts', '/favorites', t('wl.tab.gifts', 'Gifts'))}
+        {tab('places', '/favorites/places', t('wl.tab.places', 'Places'))}
+        {tab('wishlist', '/favorites/wishlist', t('wl.tab.wishlist', 'Wishlist'))}
+      </nav>
+    </>
   );
 }
 
@@ -220,20 +237,22 @@ function SavedGiftTile({ item, occasionLabel, t, index = 0 }) {
           </Button>
         )}
       </div>
-      <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+      {/* V3 (1 Dec 2026): one compact "Voor wie?" action per card (the long "add person or occasion" text overlapped at 2 columns) */}
+      <div className="mt-1 flex min-w-0 items-center justify-end gap-1 text-xs text-muted-foreground" data-testid="fav-link-row">
         {hasLink && (
-          <span className="truncate">
+          <span className="min-w-0 flex-1 truncate" data-testid="fav-link-label">
             {[item.person_name, item.occasion_key ? occasionLabel(item.occasion_key) : null].filter(Boolean).join(' - ')}
           </span>
         )}
         <button
           type="button"
-          aria-label={t('favorites.editLink', 'Change who or what this is for')}
-          className="flex shrink-0 items-center gap-1 text-primary"
+          aria-label={hasLink ? t('favorites.editLink', 'Change who or what this is for') : t('wl.fav.add_link', 'Add a person or occasion')}
+          className="flex min-h-11 shrink-0 items-center gap-1 rounded-full px-1 font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           onClick={() => openSheet({ type: 'gift', id: item.entity_id, mode: 'edit', person_name: item.person_name, occasion_key: item.occasion_key })}
+          data-testid="fav-who"
         >
           <Pencil className="size-3" aria-hidden="true" />
-          {!hasLink && t('favorites.addLink', 'Add person or occasion')}
+          {!hasLink && <span className="whitespace-nowrap">{t('wl.fav.who', 'Who is it for?')}</span>}
         </button>
       </div>
       {unavailable && hasSimilar && (

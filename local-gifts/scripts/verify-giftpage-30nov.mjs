@@ -77,7 +77,7 @@ const style = (page, sel, props) => page.locator(sel).first().evaluate((e, ps) =
   .then(async (o) => { for (const k of Object.keys(o)) if (COLOR_PROPS.has(k)) o[k] = await page.evaluate((c) => window.__rgba(c), o[k]); return o; });
 const rgbaOf = (page, c) => page.evaluate((x) => window.__rgba(x), c);
 const transparent = (c) => c[3] === 0;
-// dark mode uses a lighter brand red for text (WCAG AA on near-black), e.g. rgb(255,100,95)
+// dark mode (brief 1 Dec #12): small red text uses the same-hue AA red rgb(255,71,63); fills, borders and icons the official red rgb(211,0,20)
 const reddish = (c) => c[3] > 0 && c[0] > 150 && c[0] - c[1] > 120 && c[0] - c[2] > 120;
 const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -101,7 +101,7 @@ for (const theme of ['light', 'dark']) {
       ok((await txt(page, '[data-testid=voucher-amounts] h2')) === L.choose, `${tag} heading "${L.choose}" alone`);
       const panel = await style(page, '[data-testid=voucher-amounts]', ['backgroundColor', 'paddingLeft']);
       ok(transparent(panel.backgroundColor), `${tag} no pink amount panel (${panel.backgroundColor})`);
-      ok(await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-like] svg.lucide-heart').count() === 1, `${tag} the heart beside the title, once`);
+      ok(await page.locator('[data-testid=gift-merchant-row] [data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-like] svg.lucide-heart').count() === 1, `${tag} the heart on the row below the photo, once (V3)`);
       const chips = page.locator('[data-testid=amount-chip]');
       ok(await chips.count() === 2, `${tag} two amount buttons`);
       const pageBg = await rgbaOf(page, await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
@@ -156,9 +156,10 @@ for (const theme of ['light', 'dark']) {
       ok(facts.length === 2 && facts[0].t === L.parts && facts[1].t === L.valid, `${tag} facts "${L.parts}" | "${L.valid}"`);
       ok(facts.length === 2 && Math.abs(facts[0].y - facts[1].y) <= 1 && facts.every((f) => transparent(f.bg) && f.h < 44), `${tag} facts side by side on one compact line, no grey cards`);
       const rows = await page.locator('[data-testid=gift-panels] > *').evaluateAll((els) => els.map((e) => { const cs = getComputedStyle(e); return { v: e.dataset.variant, bt: cs.borderTopWidth, bb: cs.borderBottomWidth, bl: cs.borderLeftWidth, sh: cs.boxShadow, bg: window.__rgba(cs.backgroundColor), r: cs.borderTopLeftRadius }; }));
-      ok(rows.length === 3 && rows.every((r) => r.v === 'flat' && r.bl === '0px' && r.sh === 'none' && transparent(r.bg) && r.r === '0px'), `${tag} three flat rows: no card border, shadow, background (${JSON.stringify(rows[0])})`);
+      // 1 Dec #1: a Choice now also has "What you get" (built from the credit), so four rows
+      ok(rows.length === 4 && rows.every((r) => r.v === 'flat' && r.bl === '0px' && r.sh === 'none' && transparent(r.bg) && r.r === '0px'), `${tag} four flat rows: no card border, shadow, background (${JSON.stringify(rows[0])})`);
       ok(rows.filter((r) => r.bt !== '0px' || r.bb !== '0px').length >= rows.length - 1, `${tag} subtle dividers between the rows`);
-      ok(await page.locator('[data-testid=gift-panels] [data-panel-tile]').count() === 0 && await page.locator('[data-testid=gift-panels] [data-panel-icon]').count() === 3, `${tag} small icons without pink tiles`);
+      ok(await page.locator('[data-testid=gift-panels] [data-panel-tile]').count() === 0 && await page.locator('[data-testid=gift-panels] [data-panel-icon]').count() === 4, `${tag} small icons without pink tiles`);
       const iconColors = await page.locator('[data-testid=gift-panels] [data-panel-icon]').evaluateAll((els) => els.map((e) => window.__rgba(getComputedStyle(e).color)));
       ok(iconColors.every(reddish), `${tag} red icons (${iconColors[0]})`);
       ok(await page.locator('[data-testid=gift-panels] [data-panel-sub]').count() === 1 && (await txt(page, '[data-testid=gift-panel-where] [data-panel-sub]')) === L.modes, `${tag} only Where keeps its subtitle = the Gift's modes "${L.modes}"`);

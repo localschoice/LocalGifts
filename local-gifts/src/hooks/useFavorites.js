@@ -28,6 +28,8 @@ import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useGuestFavoritesStore } from '@/stores/guestFavoritesStore';
 import { useFavoriteSheetStore } from '@/stores/favoriteSheetStore';
+import { useWishlistUiStore } from '@/stores/wishlistUiStore';
+import { useLocalization } from '@/providers/LocalizationProvider';
 
 // In-flight concurrency set to guard against rapid double-clicks and race conditions
 const inFlightToggles = new Set();
@@ -61,6 +63,9 @@ export function useFavoritesQuery(type) {
  * and user-visible toast notifications on network drop or API errors.
  */
 export function useFavoriteToggle(targetType, targetId) {
+  // Likes & Wishlist V3 (1 Dec 2026): unliking a Gift that is the source of a wish asks "Ook uit je Wishlist verwijderen?" first
+  // (WishlistDialogs.jsx; cancel changes nothing); an unlike confirms with "Verwijderd uit je Favorieten" once the server removed it.
+  const { t } = useLocalization();
   const { session } = useCustomerAuth();
   const queryClient = useQueryClient();
   const { data: likedIds } = useLikedIdsQuery();
@@ -92,6 +97,12 @@ export function useFavoriteToggle(targetType, targetId) {
 
     if (!session) {
       guestStore.toggle(targetType, targetId);
+      if (isFavorited) toast.success(t('wl.toast.unliked', 'Removed from your Favorites'));
+      return;
+    }
+
+    if (targetType === 'gift' && isFavorited && (likedIds?.wish_source_gift_ids ?? []).includes(targetId)) {
+      useWishlistUiStore.getState().openUnlike({ giftId: targetId });
       return;
     }
 
@@ -146,6 +157,7 @@ export function useFavoriteToggle(targetType, targetId) {
       // Reconcile both caches with real server result
       queryClient.invalidateQueries({ queryKey: ['liked-ids'] });
       queryClient.invalidateQueries({ queryKey: ['favorites', targetType] });
+      toast.success(currentlyFavorited ? t('wl.toast.unliked', 'Removed from your Favorites') : t('wl.toast.liked', 'Added to your Favorites'));
     } catch (err) {
       // Graceful error recovery: roll back optimistic state cleanly
       queryClient.setQueryData(['liked-ids'], previous);
@@ -153,17 +165,7 @@ export function useFavoriteToggle(targetType, targetId) {
         queryClient.setQueryData(favKey, previousFavList);
       }
 
-      const isNetworkError =
-        (typeof navigator !== 'undefined' && !navigator.onLine) ||
-        err?.message === 'Network Error' ||
-        err?.code === 'ERR_NETWORK' ||
-        !err?.response;
-
-      toast.error(
-        isNetworkError
-          ? 'Network error. Could not update favorites.'
-          : 'Could not update favorites. Please try again.'
-      );
+      toast.error(t('wl.toast.failed', 'Could not save. Please try again.')); // V3: one NL / EN failure message (was English only)
       throw err;
     } finally {
       inFlightToggles.delete(toggleKey);
@@ -181,6 +183,7 @@ export function useFavoriteToggle(targetType, targetId) {
  * Signed-in: real API with an optimistic liked-ids update; guest: local store.
  */
 export function useSaveFavorite() {
+  const { t } = useLocalization();
   const { session } = useCustomerAuth();
   const queryClient = useQueryClient();
   const guestStore = useGuestFavoritesStore();
@@ -205,7 +208,7 @@ export function useSaveFavorite() {
       queryClient.invalidateQueries({ queryKey: ['favorites', targetType] });
     } catch (err) {
       queryClient.setQueryData(['liked-ids'], previous);
-      toast.error('Could not update favorites. Please try again.');
+      toast.error(t('wl.toast.failed', 'Could not save. Please try again.'));
       throw err;
     }
   }

@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import './helpers/voucherHarness.js';
 
 const { parseIdList, regionSelectionFromQuery, inRegionSelection, hasRegionSelection, placeOfLocation } = await import('../lib/regionFilter.js');
-const { applyLocationSelection, withDistance, resolveReferencePoint } = await import('../services/lg.public.service.js');
-const { shapeRegions, regionShortName } = await import('../services/lg.regions.service.js');
-const { matchGive3 } = await import('../services/lg.give3.service.js');
+const { withDistanceToNearest, applyRadiusFilter } = await import('../services/lg.public.service.js');
+const { shapeRegions, regionShortName, centresForSelection } = await import('../services/lg.regions.service.js');
+const { matchGive3, nearestKm } = await import('../services/lg.give3.service.js');
 const { emptyStep2 } = await import('../services/lg.give3.step2.service.js');
 
 const HAARLEM_AREA = '0680b788-add2-4f1f-aa46-1a2769379599';
@@ -41,22 +41,28 @@ test('inRegionSelection: whole region, several places, either one; no place neve
   assert.deepEqual(placeOfLocation({ city_id: HAARLEM, city: { name: 'Haarlem', area_id: HAARLEM_AREA } }), { cityId: HAARLEM, areaId: HAARLEM_AREA });
 });
 
-test('applyLocationSelection: a selection replaces the 50 km wide-area cap; an explicit radius still applies; no selection = radius filter as before', () => {
-  const loc = (id, cityId, areaId, lat, lng) => ({ id, location: { city_id: cityId, city: { area_id: areaId }, coordinates: { lat, lng } } });
-  const rows = [
-    loc('haarlem', HAARLEM, HAARLEM_AREA, 52.3885, 4.6388),
-    loc('zandvoort', ZANDVOORT, HAARLEM_AREA, 52.3595, 4.5350),
-    loc('amsterdam', AMSTERDAM, AMS_AREA, 52.3734, 4.9045),
-    loc('groningen', null, null, 53.2194, 6.5665),
-    loc('no-place', null, null, 52.39, 4.64),
+test('brief 1 Dec #2: centres = selected places / every active place of a selected region; locked or stale ids never count', () => {
+  const regions = [
+    { id: HAARLEM_AREA, is_active: true, places: [{ id: HAARLEM, lat: 52.3885, lng: 4.6388 }, { id: ZANDVOORT, lat: 52.3595, lng: 4.535 }, { id: 'off', is_active: false, lat: 52.3, lng: 4.6 }] },
+    { id: AMS_AREA, is_active: false, places: [{ id: AMSTERDAM, lat: 52.3734, lng: 4.9045 }] },
   ];
-  const ref = resolveReferencePoint(52.3885, 4.6388);
-  const withD = withDistance(rows, ref, (r) => r.location.coordinates);
+  assert.deepEqual(centresForSelection(regions, { cityIds: [], areaIds: [HAARLEM_AREA] }).map((c) => c.id), [HAARLEM, ZANDVOORT], 'whole region = its active places');
+  assert.deepEqual(centresForSelection(regions, { cityIds: [ZANDVOORT, AMSTERDAM, 'off'], areaIds: [] }).map((c) => c.id), [ZANDVOORT], 'inactive region / place ignored');
+  assert.deepEqual(centresForSelection(regions, { cityIds: [], areaIds: [AMS_AREA] }), [], 'a locked region gives no centre');
+});
+
+test('combined results: distance to the nearest selected place, radius around every centre, one row per Gift (no duplicates)', () => {
+  const row = (id, lat, lng) => ({ id, location: { coordinates: { lat, lng } } });
+  const rows = [row('near-haarlem', 52.39, 4.64), row('near-zandvoort', 52.36, 4.53), row('between', 52.375, 4.59), row('amsterdam', 52.3734, 4.9045), row('none', null, null)];
+  const centres = [{ lat: 52.3885, lng: 4.6388 }, { lat: 52.3595, lng: 4.535 }];
+  const withD = withDistanceToNearest(rows, centres, (r) => r.location.coordinates);
+  assert.equal(withD.length, rows.length, 'no row added or duplicated');
+  assert.ok(withD.find((r) => r.id === 'near-zandvoort').distance_m < 1000, 'measured to the nearest centre');
   const ids = (list) => list.map((r) => r.id).sort();
-  assert.deepEqual(ids(applyLocationSelection(withD, ref, undefined, null, (r) => r.location)), ['amsterdam', 'haarlem', 'no-place', 'zandvoort'], 'no selection: 50 km cap (Groningen out)');
-  assert.deepEqual(ids(applyLocationSelection(withD, ref, undefined, { cityIds: [], areaIds: [HAARLEM_AREA] }, (r) => r.location)), ['haarlem', 'zandvoort'], 'whole region');
-  assert.deepEqual(ids(applyLocationSelection(withD, ref, undefined, { cityIds: [ZANDVOORT, AMSTERDAM], areaIds: [] }, (r) => r.location)), ['amsterdam', 'zandvoort'], 'several places');
-  assert.deepEqual(ids(applyLocationSelection(withD, ref, 2, { cityIds: [], areaIds: [HAARLEM_AREA] }, (r) => r.location)), ['haarlem'], 'explicit radius on top of the selection');
+  assert.deepEqual(ids(applyRadiusFilter(withD, centres[0], 2)), ['near-haarlem', 'near-zandvoort'], '2 km around each centre');
+  assert.deepEqual(ids(applyRadiusFilter(withD, centres[0], undefined)), ['amsterdam', 'between', 'near-haarlem', 'near-zandvoort'], 'no radius chosen = the 50 km wide area, never broader');
+  assert.equal(nearestKm({ lat: 52.36, lng: 4.53 }, centres) < 1, true);
+  assert.equal(nearestKm(null, centres), Infinity);
 });
 
 test('shapeRegions: NL/EN names, short name for the header, places with coordinates, inactive regions kept, places outside NL dropped', () => {
@@ -91,14 +97,14 @@ test('shapeRegions before migration 252: only the LC live area is selectable, na
   assert.equal(regionShortName(null, 'Utrecht Area'), 'Utrecht');
 });
 
-test('Give matching: a region / place selection keeps only Gifts of businesses inside it, without the 50 km cap', () => {
+test('Give matching: distance to the nearest selected place, the radius around every centre', () => {
   const base = { business_live: true, gift_live: true, valid_now: true, sellable: true, location_valid: true, matching_complete: true, category_active: true, categories: new Set(['c']), category: 'c', interestKeys: new Set(), momentKeys: new Set(), rating: 0, review_count: 0, optionTags: new Set() };
-  const g = (id, cityId, areaId, km) => ({ ...base, gift_id: id, business_id: `b-${id}`, gift_type: 'offer', price_cents: 2500, city_id: cityId, area_id: areaId, distance_km: km });
-  const cands = [g('zandvoort', ZANDVOORT, HAARLEM_AREA, 7), g('amsterdam', AMSTERDAM, AMS_AREA, 18), g('far-haarlem', HAARLEM, HAARLEM_AREA, 80)];
-  const run = (region, radius) => matchGive3(cands, { preferenceKeys: new Set(), budget: { minCents: 1, maxCents: null }, radius_km: radius, step2: emptyStep2(), region }, { legacyOccasionIds: new Set() }, []);
+  const g = (id, lat, lng) => ({ ...base, gift_id: id, business_id: `b-${id}`, gift_type: 'offer', price_cents: 2500, coordinates: { lat, lng }, distance_km: 999 });
+  const cands = [g('zandvoort', 52.36, 4.53), g('haarlem', 52.39, 4.64), g('amsterdam', 52.3734, 4.9045)];
+  const centres = [{ lat: 52.3595, lng: 4.535 }];
+  const run = (radius) => matchGive3(cands, { preferenceKeys: new Set(), budget: { minCents: 1, maxCents: null }, radius_km: radius, step2: emptyStep2(), centres }, { legacyOccasionIds: new Set() }, []);
   const ids = (r) => r.pool.map((x) => x.gift.gift_id).sort();
-  assert.deepEqual(ids(run(null)), ['amsterdam', 'zandvoort'], 'no selection: the 50 km wide area');
-  assert.deepEqual(ids(run({ cityIds: [], areaIds: [HAARLEM_AREA] })), ['far-haarlem', 'zandvoort'], 'whole region, no distance cap');
-  assert.deepEqual(ids(run({ cityIds: [AMSTERDAM], areaIds: [] })), ['amsterdam']);
-  assert.deepEqual(ids(run({ cityIds: [], areaIds: [HAARLEM_AREA] }, 10)), ['zandvoort'], 'explicit radius still applies');
+  assert.deepEqual(ids(run(2)), ['zandvoort'], '2 km around Zandvoort');
+  assert.deepEqual(ids(run(10)), ['haarlem', 'zandvoort']);
+  assert.deepEqual(ids(run(undefined)), ['amsterdam', 'haarlem', 'zandvoort'], 'no radius = 50 km wide area');
 });

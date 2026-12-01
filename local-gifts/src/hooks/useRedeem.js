@@ -20,7 +20,7 @@ export function useCheckGift(locationId, giftIdPublic, authHeaders, enabled) {
 
 export function useRedeemGift(locationId, authHeaders) {
   return useMutation({
-    mutationFn: (payload) => redeemApi.redeem(locationId, payload, authHeaders).then((res) => res.data),
+    mutationFn: ({ payload, idempotencyKey }) => redeemApi.redeem(locationId, payload, authHeaders, idempotencyKey).then((res) => res.data),
   });
 }
 

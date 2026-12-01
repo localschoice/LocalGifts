@@ -43,6 +43,8 @@ export function buildGiftPayload({ type, details, rules }) {
     ...(Array.isArray(rules.usageOptions) ? { usage_options: rules.usageOptions.length ? rules.usageOptions : null } : {}),
     // Gift Page V2 (migration 240): optional Menu & Prijzen reference (Step 1). Omitted = keep what is saved; null/'' = no preference.
     ...(details.menuPhotoId !== undefined ? { menu_photo_id: details.menuPhotoId || null } : {}),
+    // #9 (migration 259): the Gift's optional video. Omitted = keep what is saved; null = remove it.
+    ...(details.video !== undefined ? { video_url: details.video?.url ?? null } : {}),
   };
 
   if (type === GIFT_TYPE.VALUE) {
@@ -148,6 +150,7 @@ export function giftToWizardState(gift) {
           togetherTermsNl: gift.together_terms_nl ?? '',
           togetherTermsEn: gift.together_terms_en ?? '',
           menuPhotoId: gift.menu_photo_id ?? null,
+          video: gift.video_url ? { url: gift.video_url, previewUrl: gift.video?.url ?? null } : null,
           name: gift.title_nl ?? '',
           shortDescription: gift.description_nl ?? '',
           // Task 1: a draft may not have its amount / price yet; show an empty field, never 0.
@@ -164,6 +167,7 @@ export function giftToWizardState(gift) {
           togetherTermsNl: gift.together_terms_nl ?? '',
           togetherTermsEn: gift.together_terms_en ?? '',
           menuPhotoId: gift.menu_photo_id ?? null,
+          video: gift.video_url ? { url: gift.video_url, previewUrl: gift.video?.url ?? null } : null,
           name: gift.title_nl ?? '',
           shortDescription: gift.description_nl ?? '',
           sellingPrice: gift.price_cents != null ? gift.price_cents / 100 : undefined,

@@ -36,9 +36,11 @@
  */
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
-import { hasRegionSelection, inRegionSelection, placeOfLocation } from '../lib/regionFilter.js';
+import { hasRegionSelection } from '../lib/regionFilter.js';
+import { resolveSelectionCentres } from './lg.regions.service.js';
 import { getBusinessPreferences, getBusinessUsageOptions } from './business.preferences.service.js';
 import { publicLogoUrl } from './business.logo.service.js';
+import { buildSubcategoryRules, filterRowsByUsage, giftPassesSubcategoryRules, isSmokeTestGift, loadSubcategoryParents } from './lg.discoverFilters.service.js';
 import { placeStorePage } from '../lib/googlePlaces.js';
 import { resolveStorePagePlaceId } from './googlePlaceLinks.service.js';
 import { normalizeGoogleHours } from '../lib/googleHours.js';
@@ -185,13 +187,13 @@ async function loadGiftIdsByActiveCategory() {
     if (!bySlug.has(slug)) bySlug.set(slug, new Set());
     bySlug.get(slug).add(l.gift_id);
   }
-  return { classified, bySlug };
+  return { classified, bySlug, slugById };
 }
 
-async function fetchDiscoverableGiftRows({ categories, subcategories, giftType, occasions, giftIds } = {}) {
+async function fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds } = {}) {
   // Give Home V15 occasion pages: restrict to an explicit (Admin-linked) id list. Same eligibility as Discover.
   if (giftIds && !giftIds.length) return [];
-  const { classified, bySlug } = await loadGiftIdsByActiveCategory();
+  const { classified, bySlug, slugById } = await loadGiftIdsByActiveCategory();
   let occasionGiftIds;
   if (occasions?.length) {
     occasionGiftIds = await resolveGiftIdsForOccasions(occasions);
@@ -213,10 +215,9 @@ async function fetchDiscoverableGiftRows({ categories, subcategories, giftType, 
   }
   if (occasionGiftIds) query = query.in('id', occasionGiftIds);
   if (giftIds) query = query.in('id', giftIds);
-  // Second filter level (direct user request) — one or more of the main
-  // category's own subcategories, ANDed with `category` above (not an
-  // alternative to it; the frontend only ever sends these together).
-  if (subcategories?.length) query = query.in('category_label_id', subcategories);
+  // Second filter level: with categories selected, subcategories narrow only their OWN category (brief 1 Dec 2026, #7; applied below in
+  // JS, lg.discoverFilters.service.js). Without a category the old global include filter stays.
+  if (subcategories?.length && !categories?.length) query = query.in('category_label_id', subcategories);
   if (giftType) query = query.eq('type', giftType);
 
   const { data, error } = await query;
@@ -228,8 +229,19 @@ async function fetchDiscoverableGiftRows({ categories, subcategories, giftType, 
   // eligibility rule (TASK 21's Part A fix) expressed the same simple way
   // rather than a `!inner` embedded-filter join that nothing else in this
   // codebase's LG surface currently relies on.
-  return (data ?? []).filter(
+  let subRules = null;
+  if (categories?.length && (subcategories?.length || excludeSubcategories?.length)) {
+    const slugs = [...new Set(categories.map((c) => DISCOVER_CATEGORY_SLUG[c] ?? c))];
+    const parents = await loadSubcategoryParents([...new Set([...(subcategories ?? []), ...(excludeSubcategories ?? [])])], slugById);
+    subRules = { slugs, rules: buildSubcategoryRules(slugs, parents, subcategories, excludeSubcategories) };
+  }
+  const globalExclude = !categories?.length && excludeSubcategories?.length ? new Set(excludeSubcategories) : null;
+
+  const eligible = (data ?? []).filter(
     (g) =>
+      !isSmokeTestGift(g) &&
+      (!subRules || giftPassesSubcategoryRules(g, subRules.slugs.filter((s) => bySlug.get(s)?.has(g.id)), subRules.rules)) &&
+      (!globalExclude || !globalExclude.has(g.category_label_id)) &&
       g.location?.active === true &&
       // Review #10 - only LIVE Gifts of a LIVE business are discoverable.
       consumerAvailability({ gift: g, location: g.location }).state === 'live' &&
@@ -237,6 +249,7 @@ async function fetchDiscoverableGiftRows({ categories, subcategories, giftType, 
       classified.has(g.id) &&
       isCategoryTaxonomyActive(g)
   );
+  return usage?.length ? filterRowsByUsage(eligible, usage) : eligible;
 }
 
 // ─── Aggregates (Part C) — bulk-computed, small scale, see file header ─────
@@ -444,14 +457,31 @@ export function applyRadiusFilter(rows, refPoint, radiusKm) {
 }
 
 /**
- * Region / place selection (30 Nov 2026, lib/regionFilter.js): keeps rows whose location lies in the selected region(s) / place(s).
- * With a selection the wide-area default cap does not apply (the selection is the area); an explicitly chosen radius still does.
- * Without a selection this is exactly applyRadiusFilter.
+ * Distance to the NEAREST of several centres (brief 1 Dec 2026, #2: "combine results around every selected centre"). One row per
+ * Gift / Place stays one row, so nothing is duplicated; `distance_m` is the distance to the closest selected place.
  */
-export function applyLocationSelection(rows, refPoint, radiusKm, region, locationOf) {
-  if (!hasRegionSelection(region)) return applyRadiusFilter(rows, refPoint, radiusKm);
-  const inside = rows.filter((r) => inRegionSelection(placeOfLocation(locationOf(r)), region));
-  return radiusKm != null ? applyRadiusFilter(inside, refPoint, radiusKm) : inside;
+export function withDistanceToNearest(rows, points, coordsOf) {
+  if (!points?.length) return rows.map((r) => ({ ...r, distance_m: null }));
+  return rows.map((r) => {
+    const c = coordsOf(r);
+    const lat = Number(c?.lat); const lng = Number(c?.lng);
+    if (!c || !Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) return { ...r, distance_m: null };
+    let best = Infinity;
+    for (const p of points) best = Math.min(best, haversineKm(lat, lng, p.lat, p.lng));
+    return { ...r, distance_m: Math.round(best * 1000) };
+  });
+}
+
+/**
+ * The location filter of Discover / Places: the selected places (region / place selection, lib/regionFilter.js) are the centres,
+ * else the given reference point. A row stays when it lies within the radius of at least one centre; no radius chosen ("25-50 km")
+ * = the existing wide-area cap, the radius is never broadened silently.
+ */
+export async function applyLocationFilter(rows, refPoint, radiusKm, region, coordsOf) {
+  const centres = hasRegionSelection(region) ? await resolveSelectionCentres(region) : [];
+  const points = centres.length ? centres : refPoint ? [refPoint] : [];
+  const withD = withDistanceToNearest(rows, points, coordsOf);
+  return applyRadiusFilter(withD, points[0] ?? null, radiusKm);
 }
 
 // ─── Search relevance tiering (§20.3) ───────────────────────────────────────
@@ -623,13 +653,17 @@ function pickPlaceSortFn(sort) {
  * @param {number} [opts.limit=20]
  */
 export async function listPublishedGifts({
-  categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
+  categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
+  // Shoppable collections (brief 1 Dec 2026, #10): only these Gifts; 'recommended' then keeps Admin's collection order (onlyGiftIds order).
+  onlyGiftIds,
 } = {}) {
-  const rows = await fetchDiscoverableGiftRows({ categories, subcategories, giftType, occasions });
+  if (onlyGiftIds && !onlyGiftIds.length) return { gifts: [], page, limit, total: 0 };
+  const rows = [];
+  if (onlyGiftIds) for (const part of chunk([...new Set(onlyGiftIds)], IN_CHUNK_SIZE)) rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds: part })));
+  else rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions })));
 
   const refPoint = resolveReferencePoint(lat, lng);
-  let candidates = withDistance(rows, refPoint, (g) => g.location?.coordinates);
-  candidates = applyLocationSelection(candidates, refPoint, radiusKm, region, (g) => g.location);
+  let candidates = await applyLocationFilter(rows, refPoint, radiusKm, region, (g) => g.location?.coordinates);
 
   if (priceMin != null) candidates = candidates.filter((g) => g.price_cents >= priceMin);
   if (priceMax != null) candidates = candidates.filter((g) => g.price_cents <= priceMax);
@@ -652,7 +686,8 @@ export async function listPublishedGifts({
       .filter((g) => g._searchRank !== null);
   }
 
-  const sortFn = pickGiftSortFn(sort);
+  const adminOrder = onlyGiftIds && sort === 'recommended' ? new Map(onlyGiftIds.map((id, i) => [id, i])) : null;
+  const sortFn = adminOrder ? (x, y) => (adminOrder.get(x.id) ?? 0) - (adminOrder.get(y.id) ?? 0) : pickGiftSortFn(sort);
   candidates.sort((a, b) => {
     if (search) {
       const rankDiff = a._searchRank - b._searchRank;
@@ -709,9 +744,9 @@ export async function listDiscoverableGiftsByIds(giftIds, { lat, lng } = {}) {
  * which are LG's own.
  */
 export async function listPlaces({
-  categories, occasions, subcategories, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
+  categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
 } = {}) {
-  const giftRows = await fetchDiscoverableGiftRows({ categories, subcategories, giftType, occasions });
+  const giftRows = await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions });
   let eligibleGifts = giftRows;
   if (priceMin != null) eligibleGifts = eligibleGifts.filter((g) => g.price_cents >= priceMin);
   if (priceMax != null) eligibleGifts = eligibleGifts.filter((g) => g.price_cents <= priceMax);
@@ -730,8 +765,7 @@ export async function listPlaces({
   }));
 
   const refPoint = resolveReferencePoint(lat, lng);
-  places = withDistance(places, refPoint, (p) => p.coordinates);
-  places = applyLocationSelection(places, refPoint, radiusKm, region, (p) => p);
+  places = await applyLocationFilter(places, refPoint, radiusKm, region, (p) => p.coordinates);
 
   const ratingMap = await getRatingAggregatesForLocations(places.map((p) => p.id));
   places = places.map((p) => ({

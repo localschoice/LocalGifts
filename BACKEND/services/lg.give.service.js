@@ -711,6 +711,7 @@ export async function fetchGiveCandidateGifts(query) {
       business_id: g.location_id,
       // the business's place and region (30 Nov 2026 region / place selection, lib/regionFilter.js)
       city_id: g.location?.city_id ?? null,
+      coordinates: g.location?.coordinates ?? null, // distance to several selected places (lg.give3.service.js nearestKm)
       area_id: g.location?.city?.area_id ?? null,
       price_cents: g.price_cents,
       // Client decision 11 Nov: a multi-amount Value Gift is one candidate with several prices (amount + markup, ascending). Budget

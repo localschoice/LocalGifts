@@ -22,8 +22,8 @@
  * existing selector) and the menu button (right-side panel, ConsumerMenu.jsx). The NL | EN switch moved into the menu; the search /
  * favourites shortcuts left the header (Discover keeps its own search field, Favourites is in Profile). Every control is a 44 x 44 px target.
  *
- * 30 Nov 2026 (client brief "Header refinement"): logo left, then a subtle vertical line and the location selector right next to it (a
- * compact light-grey rounded pill: red pin, the dynamic place label from lib/headerLocation.js, a dropdown chevron); on the right only the
+ * 30 Nov 2026 (client brief "Header refinement"): logo left, then a subtle vertical line and the location selector right next to it
+ * (1 Dec 2026, brief #3: no pill, red pin centred above the dynamic region / place label, small chevron right of it); on the right only the
  * Gift Calendar, directly left of the menu button. The Light/Dark switch moved into the menu (ConsumerMenu.jsx). Below 390 px the logo is
  * 26% (< 340 px) / 28% of the width instead of 30%, so a long place name ("'s-Hertogenbosch") stays readable down to 320 px.
  *
@@ -116,20 +116,22 @@ export function TopNav() {
           <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
         </Link>
         <span className="mx-1 h-6 w-px shrink-0 bg-border min-[390px]:mx-2 lg:mx-3" aria-hidden="true" data-testid="nav-location-divider" />
+        {/* 1 Dec 2026 (brief #3, definitive header): no pill - the red pin centred above the selected region / place, a small chevron
+            right of the name, on the plain header background (light + dark). Opens the Location & distance selector (#2). */}
         <Link
           href="/discover/location"
           aria-label={locAria}
           title={loc.full || undefined}
           data-testid="nav-location-pill"
-          className="group flex h-11 min-w-11 max-w-[200px] shrink items-center rounded-full focus-visible:outline-none lg:max-w-[240px]"
+          className="group flex min-h-11 min-w-11 max-w-[170px] shrink flex-col items-center justify-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[390px]:max-w-[200px] lg:max-w-[240px]"
         >
-          <span className="flex h-8 w-full min-w-0 items-center rounded-full border border-border bg-muted pl-1.5 pr-1.5 transition-[border-color,opacity] group-hover:border-foreground/25 group-active:opacity-70 group-focus-visible:ring-2 group-focus-visible:ring-primary min-[375px]:pl-2.5 min-[375px]:pr-2" data-testid="nav-location-chip">
-            <MapPin className="size-3.5 shrink-0 text-primary" strokeWidth={2.25} aria-hidden="true" />
-            <span className="flex min-w-0 flex-1 items-baseline pl-[3px] text-xs font-medium leading-none text-foreground" aria-hidden="true">
+          <span className="flex min-w-0 max-w-full flex-col items-center transition-opacity group-active:opacity-70" data-testid="nav-location-chip">
+            <MapPin className="size-[18px] shrink-0 text-primary" strokeWidth={2} aria-hidden="true" data-testid="nav-location-pin" />
+            <span className="mt-0.5 flex min-w-0 max-w-full items-center text-xs font-medium leading-none text-foreground" aria-hidden="true">
               <span ref={placeRef} className="min-w-0 truncate" data-testid="nav-location-label">{loc.name}</span>
               {loc.extra && <span className="shrink-0 pl-1" data-testid="nav-location-extra">{loc.extra}</span>}
+              <ChevronDown className="ml-0.5 size-3 shrink-0 text-muted-foreground" strokeWidth={2.25} aria-hidden="true" data-testid="nav-location-chevron" />
             </span>
-            <ChevronDown className="ml-0.5 size-3 shrink-0 text-muted-foreground" strokeWidth={2.25} aria-hidden="true" data-testid="nav-location-chevron" />
           </span>
         </Link>
       </div>

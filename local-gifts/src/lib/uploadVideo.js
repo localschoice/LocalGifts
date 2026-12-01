@@ -12,7 +12,7 @@ import { lgCustomerApi } from '@/services/customerApi';
 
 const fail = (code, message) => Object.assign(new Error(message ?? code), { code });
 
-function putWithProgress(url, file, onProgress, signal) {
+export function putWithProgress(url, file, onProgress, signal) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);

@@ -151,6 +151,7 @@ export const REVIEWED_GIFT_FIELDS = [
   'usage_options', // #34 / #40 (migration 237): customer-visible, so a live change goes through review like the rest
   'menu_photo_id', // Gift Page V2 (migration 240): the Menu & Prijzen reference is customer-visible too
   'show_value_on_voucher', // migration 242: whether the purchaser's voucher prints the t.w.v. (customer-visible)
+  'video_url', // #9 (migration 259): the Gift's optional video is customer-visible media, reviewed like the photos
 ];
 
 /**

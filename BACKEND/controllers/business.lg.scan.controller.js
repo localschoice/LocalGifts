@@ -162,7 +162,7 @@ export const redeemGift = async (req, res, next) => {
       ? (location.partner_id ? { partnerId: location.partner_id, actorId: null, actorType: ACTOR_TYPE.REDEEM_PIN_STAFF } : undefined)
       : { partnerId: req.partner.partnerId, actorId: req.partner.profileId, actorType: actorTypeFromPartnerRole(req.partner.role) };
 
-    const { gift_id_public, amount_cents } = req.body;
+    const { gift_id_public, amount_cents, expected_balance_cents } = req.body;
     if (!gift_id_public) {
       return sendIdempotent(req, res, 400, { error: 'gift_id_public is required' });
     }
@@ -172,6 +172,7 @@ export const redeemGift = async (req, res, next) => {
     const outcome = await redeemGiftInstance({
       gift_id_public,
       amount_cents,
+      expected_balance_cents,
       locationId: location.id,
       device,
       actor: auditActor,
@@ -191,6 +192,8 @@ export const redeemGift = async (req, res, next) => {
         result: 'success',
         status: outcome.instance.status,
         balance_cents: outcome.instance.balance_cents,
+        // #11: the confirmation screen shows what was deducted (Value only; an Offer has no amount). Part of the replayed body too.
+        redeemed_cents: outcome.instance.type === 'value' ? Number(amount_cents) : null,
       });
     }
 

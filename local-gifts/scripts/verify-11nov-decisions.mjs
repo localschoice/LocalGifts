@@ -131,7 +131,7 @@ for (const locale of ['nl', 'en']) {
   // My Gifts: three tabs, Active / Used / All
   const me = await open(locale, { session: true });
   await go(me, '/my-gifts', 'mygifts-filter');
-  const tabs = await me.locator('main nav a, div.max-w-5xl nav a').filter({ hasNotText: /^(Mijn Cadeaus|My Gifts)$/ }).allInnerTexts();
+  const tabs = await me.locator('main nav a, div.max-w-5xl nav a').filter({ hasNotText: /^(Mijn Gifts|Mijn Cadeaus|My Gifts)$/ }).allInnerTexts();
   ok(tabs.length === 3 && !tabs.some((t) => /History|Geschiedenis/.test(t)), `${locale} My Gifts: three tabs, no History (${tabs.join(', ')})`);
   ok(tabs.includes(locale === 'nl' ? 'Zelf gekocht' : 'Purchased'), `${locale} My Gifts: "${locale === 'nl' ? 'Zelf gekocht' : 'Purchased'}" tab`);
   const labels = await me.locator('[data-testid=mygifts-filter] [role=radio]').allInnerTexts();

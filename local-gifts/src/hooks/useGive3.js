@@ -113,7 +113,7 @@ export function useGive3Match(answers, giveLoc, { broaden = false, enabled = tru
   const params = buildGive3MatchParams(answers, giveLoc, { broaden });
   return useQuery({
     queryKey: ['give-match3', params],
-    queryFn: () => lgCustomerApi.giveMatch3(params).then((res) => res.data),
+    queryFn: ({ signal }) => lgCustomerApi.giveMatch3(params, { signal }).then((res) => res.data), // an older selection is aborted
     enabled: enabled && params.budget_min_cents != null,
     staleTime: 60 * 1000,
   });

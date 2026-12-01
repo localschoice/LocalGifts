@@ -34,10 +34,6 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useDiscoverStore } from '@/stores/discoverStore';
 
 const DEFAULT_SORT = 'recommended';
-// Direct user bug fix — discoverStore's own default changed from 10 to
-// null (no cap); this must track it or a default-state visitor would get
-// a spurious `?radius_km=` written into their URL on load.
-const DEFAULT_RADIUS_KM = null;
 
 export function useDiscoverUrlSync() {
   const store = useDiscoverStore();
@@ -61,21 +57,15 @@ export function useDiscoverUrlSync() {
       const raw = searchParams.get('subcategories');
       patch.subcategories = raw ? raw.split(',').filter(Boolean) : [];
     }
+    // Ontdek filters (brief 1 Dec 2026, #7)
+    if (searchParams.has('exclude_subcategories')) patch.excludedSubcategories = (searchParams.get('exclude_subcategories') || '').split(',').filter(Boolean);
+    if (searchParams.has('usage')) patch.usageOptions = (searchParams.get('usage') || '').split(',').filter(Boolean);
     if (searchParams.has('gift_type')) patch.giftType = searchParams.get('gift_type') || null;
     if (searchParams.has('price_min')) patch.priceMin = Number(searchParams.get('price_min'));
     if (searchParams.has('price_max')) patch.priceMax = Number(searchParams.get('price_max'));
     if (searchParams.has('sort')) patch.sort = searchParams.get('sort');
-    if (searchParams.has('radius_km')) {
-      const raw = searchParams.get('radius_km');
-      patch.radiusKm = raw === '' ? null : Number(raw);
-    }
-    if (searchParams.has('lat') && searchParams.has('lng')) {
-      patch.referencePoint = {
-        label: searchParams.get('location_label') || 'Shared location',
-        lat: Number(searchParams.get('lat')),
-        lng: Number(searchParams.get('lng')),
-      };
-    }
+    // Brief 1 Dec 2026 (#2): location + distance are one central applied state (lib/appliedLocation.js, remembered on the device),
+    // no longer part of the Discover URL.
     if (Object.keys(patch).length) useDiscoverStore.setState(patch);
     setHydrated(true);
   }
@@ -91,16 +81,12 @@ export function useDiscoverUrlSync() {
     if (store.categories.length) params.set('category', store.categories.join(','));
     if (store.occasions.length) params.set('occasion', store.occasions.join(','));
     if (store.subcategories.length) params.set('subcategories', store.subcategories.join(','));
+    if (store.excludedSubcategories?.length) params.set('exclude_subcategories', store.excludedSubcategories.join(','));
+    if (store.usageOptions?.length) params.set('usage', store.usageOptions.join(','));
     if (store.giftType) params.set('gift_type', store.giftType);
     if (store.priceMin != null) params.set('price_min', String(store.priceMin));
     if (store.priceMax != null) params.set('price_max', String(store.priceMax));
     if (store.sort !== DEFAULT_SORT) params.set('sort', store.sort);
-    if (store.radiusKm !== DEFAULT_RADIUS_KM) params.set('radius_km', store.radiusKm == null ? '' : String(store.radiusKm));
-    if (store.referencePoint && store.referencePoint.label !== store.defaultReferencePoint?.label) {
-      params.set('lat', String(store.referencePoint.lat));
-      params.set('lng', String(store.referencePoint.lng));
-      params.set('location_label', store.referencePoint.label);
-    }
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,12 +97,12 @@ export function useDiscoverUrlSync() {
     store.categories,
     store.occasions,
     store.subcategories,
+    store.excludedSubcategories,
+    store.usageOptions,
     store.giftType,
     store.priceMin,
     store.priceMax,
     store.sort,
-    store.radiusKm,
-    store.referencePoint,
     store.defaultReferencePoint,
   ]);
 }

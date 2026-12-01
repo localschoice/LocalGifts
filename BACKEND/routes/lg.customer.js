@@ -59,7 +59,18 @@ import {
 
 import { requireLgCardEnabled } from '../middleware/requireLgCardEnabled.js';
 import { getMyGiftRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
+import * as wishlist from '../controllers/lg.wishlist.controller.js';
+import * as invites from '../controllers/lg.invites.controller.js';
+import multer from 'multer';
 const router = Router();
+
+// Invite V2 (1 Dec 2026): the card-front photo. 5 MB (lib/imageValidation checks the real bytes), one file field "image".
+const invitePhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const invitePhotoUpload = (req, res, next) => invitePhoto.single('image')(req, res, (err) => {
+  if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'image_too_large', message: 'File exceeds 5MB limit' });
+  if (err) return res.status(400).json({ error: 'upload_failed', message: err.message });
+  return next();
+});
 
 router.use(requireCustomerAuth);
 
@@ -74,6 +85,27 @@ router.post('/me/gifts/:instanceId/resend', requireIdempotencyKey(IDEMPOTENT_COM
 router.patch('/me/gifts/:instanceId/schedule', rescheduleGift); // TASK 28, Part D — no Idempotency-Key, see controller's own doc comment
 router.post('/me/gifts/:instanceId/cancel-schedule', cancelScheduledDelivery); // TASK 28, Part E — no Idempotency-Key, see controller's own doc comment
 router.post('/reveal/:secure_token/claim', claimReceivedGift);
+
+// Likes & Wishlist V3 (1 Dec 2026): the signed-in customer's own Wishlist (max nine) and its share link.
+router.get('/me/wishlist', wishlist.getMyWishlist);
+router.post('/me/wishlist/items', wishlist.postWish); // { gift_id, replace_item_id? }
+router.delete('/me/wishlist/items/:itemId', wishlist.deleteWishItem); // Manage: remove one wish, the Like stays
+router.delete('/me/wishlist/gift/:giftId', wishlist.deleteWishForGift); // Gift page toggle off, the Like stays
+router.delete('/me/wishlist/source/:giftId', wishlist.deleteSourceLikeAndWishes); // "Uit beide verwijderen": linked wish(es) + Like
+router.post('/me/wishlist/share', wishlist.postShare);
+router.delete('/me/wishlist/share', wishlist.deleteShare);
+
+// Invite V2 (1 Dec 2026): the signed-in organiser's own invitations ("Mijn uitnodigingen"), their responses and the Wishlist link.
+router.get('/me/invites', invites.listMine);
+router.post('/me/invites', invites.createMine);
+router.post('/me/invites/photo', invitePhotoUpload, invites.uploadPhoto);
+router.get('/me/invites/:id', invites.getMine);
+router.patch('/me/invites/:id', invites.updateMine); // edit; the share link stays the same
+router.post('/me/invites/:id/cancel', invites.cancelMine);
+router.patch('/me/invites/:id/responses/:responseId', invites.correctResponse);
+router.delete('/me/invites/:id/responses/:responseId', invites.deleteResponse);
+router.post('/me/invites/:id/wishlist', invites.enableWishlist); // { consent: true }
+router.delete('/me/invites/:id/wishlist', invites.disableWishlist);
 
 // Review-doc item 6 ("LG Card") — "My Cards" + claim, same shape as the
 // gift routes directly above.

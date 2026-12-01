@@ -152,6 +152,8 @@ export function getValueDetailsSchema(t) {
     // genuinely valid, common state (a merchant who never adds extra
     // photos), not an error.
     extraImages: z.array(z.string()).optional().default([]),
+    // #9 (1 Dec 2026): the Gift's one optional video ({ url, previewUrl }), validated by the server on upload.
+    video: z.object({ url: z.string(), previewUrl: z.string().nullable().optional() }).nullable().optional(),
     // Gift Wrapped 2.0: Together eligibility (yes | no | unknown) and optional extra terms.
     togetherEligible: z.enum(['yes', 'no', 'unknown']).optional().default('unknown'),
     togetherTermsNl: z.string().max(500).optional().default(''),
@@ -234,6 +236,8 @@ export function getOfferDetailsSchema(t, { legacyOffer = false } = {}) {
     // 26 Nov 2026: "Toon waarde op de cadeaubon" (optional, unchecked by default)
     showValueOnVoucher: z.boolean().optional().default(false),
     extraImages: z.array(z.string()).optional().default([]),
+    // #9 (1 Dec 2026): the Gift's one optional video ({ url, previewUrl }), validated by the server on upload.
+    video: z.object({ url: z.string(), previewUrl: z.string().nullable().optional() }).nullable().optional(),
     // Gift Wrapped 2.0: Together eligibility (yes | no | unknown) and optional extra terms.
     togetherEligible: z.enum(['yes', 'no', 'unknown']).optional().default('unknown'),
     togetherTermsNl: z.string().max(500).optional().default(''),

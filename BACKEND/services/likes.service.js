@@ -89,6 +89,11 @@ async function giftSignals(gift_id, occasion_key) {
   ];
 }
 
+/** Likes & Wishlist V3 (1 Dec 2026): a wish likes its source Gift inside lg_wishlist_put; this strengthens the signals for that new Like. */
+export async function strengthenGiftSignals(customer_id, gift_id) {
+  await adjustSignals(customer_id, await giftSignals(gift_id, null), +1);
+}
+
 // ─── Like an entity (idempotent) ─────────────────────────────────────────────
 
 export async function likeEntity(customer_id, entity_type, entity_id, link = {}) {
@@ -199,7 +204,16 @@ export async function getLikedIds(customer_id) {
     else if (row.entity_type === 'deal') deal_ids.push(row.entity_id);
     else if (row.entity_type === 'gift') gift_ids.push(row.entity_id);
   }
-  return { location_ids, deal_ids, gift_ids };
+  // Likes & Wishlist V3 (1 Dec 2026): the wish identities ride along so every heart knows when an unlike needs the "remove from both"
+  // confirmation, and every Gift page knows its Wishlist state, without a second request. Never fails the liked-ids read.
+  let wish = { wish_source_gift_ids: [], wish_choice_location_ids: [], wish_surprise_gift_ids: [] };
+  try {
+    const { getWishIdentities } = await import('./lg.wishlist.service.js');
+    wish = await getWishIdentities(customer_id);
+  } catch (err) {
+    console.error('[likes] wish identities unavailable:', err.message);
+  }
+  return { location_ids, deal_ids, gift_ids, ...wish };
 }
 
 // ─── Full hydrated list for the Settings → Likes page ────────────────────────

@@ -1,154 +1,110 @@
 'use client';
 
 /**
- * discover.filters (spec §3, screen 037) — Review #9 redesign.
+ * discover.filters — the Ontdek filter panel (client brief 1 Dec 2026, #7; layout per the page-15 mock-up).
  *
- * A true overlay openable from anywhere in the app, rendered from TWO places
- * that share it:
- *   1. src/app/(customer)/(shell)/@modal/(.)discover/filters/page.js — the
- *      intercepted route (Next's documented modal pattern; the page
+ * A true overlay openable from anywhere in the app, rendered from TWO places that share it:
+ *   1. src/app/(customer)/(shell)/@modal/(.)discover/filters/page.js — the intercepted route (Next's documented modal pattern; the page
  *      underneath is never unmounted).
- *   2. src/app/(customer)/(shell)/discover/filters/page.js — the real,
- *      non-intercepted fallback at the same URL, for a hard load.
+ *   2. src/app/(customer)/(shell)/discover/filters/page.js — the real, non-intercepted fallback at the same URL, for a hard load.
  *
- * Sections: Location (city / near me + 1/2/5/10/25+ km), Category
- * (multi-select), Subcategories (DB-driven, grouped under each selected
- * category, cleared when their category is removed), Gift type, Price
- * (presets + custom min/max), Occasion (the Give taxonomy's own admin-managed
- * list), Sort, and a live "Show results (N)" count. Everything writes to the
- * shared discoverStore; the backend ANDs every param.
+ * Categories and location are chosen on Ontdek; here they are context chips (the distance chip opens the one shared Location & distance
+ * selector, brief #2, no location controls of its own). The panel edits a DRAFT: per selected category the subcategories (checkboxes,
+ * preselected from Ontdek), and for Cadeaus price per Gift, Gift type and usage options. Plekken show only filters backed by business data
+ * (subcategories, usage options). The fixed red button shows the real result count of the draft for the active tab and applies it;
+ * "Wis filters" clears the panel refinements (all subcategories of the selected categories again, sort back to the default); categories
+ * and location stay. Sorteren stays on Ontdek. Closing without applying keeps Ontdek unchanged.
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
-import {
-  X, MapPin, Navigation, Tag, Layers, Gift as GiftIcon, Coins, CalendarHeart, ArrowUpDown, Check, ChevronDown,
-  ShoppingBag, Utensils, Ticket, Flower2,
-} from 'lucide-react';
+import { Slider } from '@base-ui/react/slider';
+import { X, MapPin, ChevronDown, Tag, Gift as GiftIcon, Check, ShoppingBag, Utensils, Ticket, Flower2 } from 'lucide-react';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useBrowsableCategories, useCategorySubGroups } from '@/hooks/useMainCategories';
-import { useGiveTaxonomy } from '@/hooks/useGive';
 import { useDiscoverCount } from '@/hooks/useDiscover';
-import { useGeolocation } from '@/hooks/useGeolocation';
-import { useRegionsQuery } from '@/hooks/useRegions';
-import { regionName, regionSelection, placesSelection, isPlaceSelectable } from '@/lib/regionSelection';
 import { selectionDisplayLabel } from '@/lib/headerLocation';
+import { categoryAccent } from '@/lib/categoryColors';
+import { groupState, toggleCheck } from '@/lib/discoverSubcategories';
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle } from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
-
-// Local, self-contained dictionary — same pattern as
-// components/reveal/RevealScreen.jsx's own `R` object.
-const COPY = {
-  en: {
-    title: 'Filter & sort',
-    reset: 'Reset',
-    close: 'Close',
-    location: 'Location',
-    nearMe: 'Near me',
-    km: (km) => `${km} km`,
-    km25: '25-50 km',
-    category: 'Category',
-    multiple: '(multiple allowed)',
-    subcategories: 'Subcategories',
-    subcategoriesHint: '(depends on chosen categories)',
-    giftType: 'Gift type',
-    price: 'Price',
-    upTo: (n) => `Up to €${n}`,
-    min: 'Min',
-    max: 'Max',
-    occasion: 'Occasion',
-    sortBy: 'Sort by',
-    showResults: 'Show results',
-    all: 'All',
-    giftTypes: { offer: 'Surprise', value: 'Choice' },
-    sorts: { recommended: 'Recommended', nearest: 'Nearest', price_asc: 'Price: low to high', price_desc: 'Price: high to low', newest: 'Newest', name_asc: 'A–Z' },
-  },
-  nl: {
-    title: 'Filters & sorteren',
-    reset: 'Reset',
-    close: 'Sluiten',
-    location: 'Locatie',
-    nearMe: 'Near me',
-    km: (km) => `${km} km`,
-    km25: '25-50 km',
-    category: 'Categorie',
-    multiple: '(meerdere mogelijk)',
-    subcategories: 'Subcategorieën',
-    subcategoriesHint: '(afhankelijk van gekozen categorieën)',
-    giftType: 'Cadeau type',
-    price: 'Prijs',
-    upTo: (n) => `Tot €${n}`,
-    min: 'Min',
-    max: 'Max',
-    occasion: 'Gelegenheid',
-    sortBy: 'Sorteren',
-    showResults: 'Resultaten tonen',
-    all: 'Alles',
-    giftTypes: { offer: 'Verrassing', value: 'Zelf kiezen' },
-    sorts: { recommended: 'Aanbevolen', nearest: 'Dichtstbij', price_asc: 'Prijs: laag naar hoog', price_desc: 'Prijs: hoog naar laag', newest: 'Nieuwste', name_asc: 'A–Z' },
-  },
-};
 
 const CATEGORY_ICONS = { shops: ShoppingBag, eat_drink: Utensils, experiences: Ticket, services_care: Flower2 };
-const RADIUS_OPTIONS = [1, 2, 5, 10, null];
-const PRICE_PRESETS = [
-  { key: 'p25', min: null, max: 2500, label: (c) => c.upTo(25) },
-  { key: 'p50', min: 2500, max: 5000, label: () => '€25 – €50' },
-  { key: 'p100', min: 5000, max: 10000, label: () => '€50 – €100' },
-  { key: 'p100plus', min: 10000, max: null, label: () => '€100+' },
-];
-const GIFT_SORTS = ['recommended', 'nearest', 'price_asc', 'price_desc', 'newest', 'name_asc'];
-const PLACE_SORTS = ['recommended', 'nearest', 'name_asc'];
+const USAGE = ['on_site', 'pickup', 'delivery', 'at_home'];
+// The existing price ranges (up to €25, €25-50, €50-100, €100+) as the stops of one range slider: index 0..4 = €0, €25, €50, €100, €100+.
+const STOPS = [0, 2500, 5000, 10000, null];
+const nearest = (cents, idxs) => idxs.reduce((best, i) => (Math.abs(STOPS[i] - cents) < Math.abs(STOPS[best] - cents) ? i : best), idxs[0]);
+const stopOfMin = (cents) => (cents == null ? 0 : nearest(cents, [0, 1, 2, 3]));
+const stopOfMax = (cents) => (cents == null ? 4 : nearest(cents, [1, 2, 3]));
+const euro = (cents) => `€${Math.round(cents / 100)}`;
 
-// Chip language shared with the rest of the redesigned Discover shell: soft
-// `bg-muted` at rest, solid brand red + a check mark when active (a
-// non-colour selected signal).
-function Pill({ active, onClick, children, className = '' }) {
+const SEL_BG = 'border-[color:var(--cat)] bg-[color-mix(in_srgb,var(--cat)_9%,var(--background))]';
+const SEL_LABEL = 'text-[color-mix(in_srgb,var(--cat)_62%,black)] dark:text-[color-mix(in_srgb,var(--cat)_65%,white)]';
+const THUMB = 'size-5 rounded-full border-2 border-primary bg-background shadow-sm select-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary';
+
+function draftFrom(store) {
+  return {
+    subcategories: store.subcategories ?? [], excludedSubcategories: store.excludedSubcategories ?? [], usageOptions: store.usageOptions ?? [],
+    giftType: store.giftType, priceMin: store.priceMin, priceMax: store.priceMax, occasions: store.occasions ?? [], sort: store.sort,
+  };
+}
+
+function CheckRow({ checked, onChange, children, testId, locked }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-        active ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-foreground hover:bg-muted/70'
-      } ${className}`}
-    >
-      {children}
-      {active && <Check className="size-4" aria-hidden="true" />}
-    </button>
+    <label className={`flex min-h-8 items-center gap-2 text-[13px] leading-tight text-foreground ${locked ? 'cursor-default' : 'cursor-pointer'}`} data-testid={testId} data-checked={checked ? 'true' : 'false'}>
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} aria-disabled={locked || undefined} />
+      <span aria-hidden="true" className={`flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary ${checked ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background'} ${locked ? 'opacity-60' : ''}`}>
+        {checked && <Check className="size-3" strokeWidth={3.5} />}
+      </span>
+      <span className="min-w-0">{children}</span>
+    </label>
   );
 }
 
-function SectionLabel({ icon: Icon, children, hint }) {
-  return (
-    <p className="flex items-center gap-2 text-[15px] font-bold text-foreground">
-      <Icon className="size-5 text-primary" aria-hidden="true" /> {children}
-      {hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}
-    </p>
-  );
-}
-
-function SubGroup({ group, store }) {
+function SubGroup({ group, draft, setDraft }) {
   const [open, setOpen] = useState(true);
   const Icon = CATEGORY_ICONS[group.giftCategory] ?? Tag;
+  const ids = group.subs.map((s) => s.id);
+  const st = groupState(ids, draft.subcategories, draft.excludedSubcategories);
   return (
-    <div className="rounded-2xl border border-border p-3">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between">
-        <span className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <Icon className="size-5 text-primary" aria-hidden="true" /> {group.name}
+    <div className="border-b border-border py-1 last:border-b-0" style={{ '--cat': categoryAccent(group.giftCategory) }} data-testid={`filter-group-${group.giftCategory}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-9 w-full items-center justify-between">
+        <span className="flex items-center gap-2 text-[15px] font-bold text-foreground">
+          <Icon className="size-5 text-[color:var(--cat)]" aria-hidden="true" /> {group.name}
         </span>
         <ChevronDown className={`size-4 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {group.subs.map((sub) => (
-            <Pill key={sub.id} active={store.subcategories.includes(sub.id)} onClick={() => store.toggleSubcategory(sub.id)} className="px-3.5 py-1.5">
-              {sub.name}
-            </Pill>
-          ))}
+        <div className="grid grid-cols-2 gap-x-3 pb-1 pl-7">
+          {group.subs.map((sub) => {
+            const checked = st.checked.has(sub.id);
+            return (
+              <CheckRow
+                key={sub.id}
+                checked={checked}
+                locked={checked && st.checked.size === 1}
+                testId={`filter-sub-${sub.id}`}
+                onChange={() => {
+                  const next = toggleCheck(ids, draft.subcategories, draft.excludedSubcategories, sub.id);
+                  if (next) setDraft((d) => ({ ...d, subcategories: next.include, excludedSubcategories: next.exclude }));
+                }}
+              >
+                {sub.name}
+              </CheckRow>
+            );
+          })}
         </div>
       )}
+    </div>
+  );
+}
+
+function SectionLabel({ icon: Icon, children, right }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <p className="flex items-center gap-2 text-[15px] font-bold text-foreground">
+        <Icon className="size-4.5 text-foreground" aria-hidden="true" /> {children}
+      </p>
+      {right}
     </div>
   );
 }
@@ -156,224 +112,152 @@ function SubGroup({ group, store }) {
 export function FiltersSheet() {
   const router = useRouter();
   const store = useDiscoverStore();
-  const { locale } = useLocalization();
-  const copy = COPY[locale] ?? COPY.en;
-  const { data: browsable } = useBrowsableCategories();
-  const { groups: subGroups, subIdsOf } = useCategorySubGroups(store.categories);
-  const { data: taxonomy } = useGiveTaxonomy();
-  const { data: regions } = useRegionsQuery();
   const { t } = useLocalization();
-  const lang = locale;
-  const count = useDiscoverCount();
-  const { locate, locating } = useGeolocation({
-    onSuccess: ({ lat, lng, label }) => store.setReferencePoint({ lat, lng, label: label ?? 'Your location' }),
-    onError: (message) => toast.error(message),
-  });
+  const { data: browsable } = useBrowsableCategories();
+  const { groups: subGroups } = useCategorySubGroups(store.categories);
+  const [draft, setDraft] = useState(() => draftFrom(useDiscoverStore.getState()));
+  const count = useDiscoverCount(draft);
+  const isGiftsTab = store.tab !== 'places';
 
-  // router.back() — not a push to a computed href — is Next's own
-  // documented dismissal for an intercepted modal: it un-intercepts and
-  // restores whatever page was already mounted underneath, preserving its
-  // scroll position/state, rather than a fresh navigation.
+  // router.back() — not a push to a computed href — is Next's own documented dismissal for an intercepted modal: it un-intercepts and
+  // restores whatever page was already mounted underneath, preserving its scroll position/state, rather than a fresh navigation.
   function close() {
     router.back();
   }
-
-  // Gift type, price and occasion are gift-only concepts (spec §2: filters
-  // are context-aware per tab); location, category and sort are shared.
-  const isGiftsTab = store.tab !== 'places';
-  const sorts = isGiftsTab ? GIFT_SORTS : PLACE_SORTS;
-  const onDefaultPoint =
-    store.defaultReferencePoint &&
-    store.referencePoint?.lat === store.defaultReferencePoint.lat &&
-    store.referencePoint?.lng === store.defaultReferencePoint.lng;
-
-  // 30 Nov 2026: quick pick of a whole active region or one of its places (several places: the location sheet).
-  const activeRegions = (regions ?? []).filter((r) => r.is_active);
-  const point = store.referencePoint;
-  const cityValue =
-    point?.kind === 'region' && point.areaIds?.length === 1 ? `area:${point.areaIds[0]}`
-      : point?.kind === 'places' && point.cityIds?.length === 1 ? `city:${point.cityIds[0]}`
-        : '';
-
-  function pickCity(value) {
-    const [kind, id] = String(value).split(':');
-    const region = kind === 'area' ? activeRegions.find((r) => r.id === id) : activeRegions.find((r) => r.places?.some((p) => p.id === id));
-    if (!region) return;
-    if (kind === 'area') { store.setReferencePoint(regionSelection(region)); return; }
-    const place = region.places.find((p) => p.id === id);
-    if (isPlaceSelectable(region, place)) store.setReferencePoint(placesSelection([{ ...place, areaId: region.id }], regions));
+  function apply() {
+    store.applyRefinements(draft);
+    close();
+  }
+  // "Wis filters": panel refinements only; categories and location stay; all subcategories of the selected categories again; default sort.
+  function clearAll() {
+    setDraft({ subcategories: [], excludedSubcategories: [], usageOptions: [], giftType: null, priceMin: null, priceMax: null, occasions: [], sort: 'recommended' });
+  }
+  // Brief 1 Dec 2026 (#2): every entry point opens the one Location & distance selector.
+  function openLocation() {
+    router.push('/discover/location');
   }
 
-  function selectSort(value) {
-    store.setSort(value);
-    // Nearest only means something relative to the visitor's own position —
-    // ask for real geolocation when still on the untouched default point.
-    if (value === 'nearest' && onDefaultPoint) locate();
+  const selectedCats = (browsable ?? []).filter((c) => store.categories.includes(c.giftCategory));
+  const distance = store.referencePoint && store.radiusKm != null
+    ? t('od.within_km', 'Within {km} km').replace('{km}', store.radiusKm)
+    : selectionDisplayLabel(store.referencePoint, t);
+
+  const priceValue = [stopOfMin(draft.priceMin), stopOfMax(draft.priceMax)];
+  const priceLabel = `${euro(draft.priceMin ?? 0)} – ${draft.priceMax == null ? '€100+' : euro(draft.priceMax)}`;
+  function setPrice(value) {
+    const [lo, hi] = Array.isArray(value) ? value : [value, 4];
+    setDraft((d) => ({ ...d, priceMin: lo === 0 ? null : STOPS[lo], priceMax: hi === 4 ? null : STOPS[hi] }));
   }
 
-  const activePreset = PRICE_PRESETS.find((p) => p.min === store.priceMin && p.max === store.priceMax)?.key ?? null;
-  const euro = (cents) => (cents == null ? '' : String(cents / 100));
-  function setCustom(which, raw) {
-    const cents = raw === '' || Number.isNaN(Number(raw)) ? null : Math.round(Number(raw) * 100);
-    store.setPriceRange(which === 'min' ? cents : store.priceMin, which === 'max' ? cents : store.priceMax);
+  // Usage options: [] = all four (shown all checked); the last checked one cannot be unchecked.
+  const usageChecked = draft.usageOptions.length ? draft.usageOptions : USAGE;
+  function toggleUsage(key) {
+    const next = usageChecked.includes(key) ? usageChecked.filter((k) => k !== key) : [...usageChecked, key];
+    if (!next.length) return;
+    setDraft((d) => ({ ...d, usageOptions: next.length === USAGE.length ? [] : USAGE.filter((k) => next.includes(k)) }));
   }
+
+  const noun = isGiftsTab ? 'gifts' : 'places';
+  const applyLabel = count == null ? t(`od.apply.${noun}_none`, isGiftsTab ? 'Show gifts' : 'Show places')
+    : count === 1 ? t(`od.apply.${noun}_one`, isGiftsTab ? 'Show 1 gift' : 'Show 1 place')
+      : t(`od.apply.${noun}_many`, isGiftsTab ? 'Show {count} gifts' : 'Show {count} places').replace('{count}', count);
+
+  const typeChip = (gt) => {
+    const on = draft.giftType === gt;
+    return (
+      <button
+        key={gt}
+        type="button"
+        aria-pressed={on}
+        data-testid={`filter-type-${gt}`}
+        onClick={() => setDraft((d) => ({ ...d, giftType: on ? null : gt }))}
+        style={{ '--cat': '#EC0005' }}
+        className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-4 text-[13px] font-medium transition-colors ${on ? `${SEL_BG} ${SEL_LABEL} font-semibold` : 'border-border bg-background text-foreground hover:bg-muted/60'}`}
+      >
+        {t(`od.panel.type.${gt}`, gt === 'value' ? 'Choice' : 'Surprise')}
+        {on && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
+      </button>
+    );
+  };
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) close(); }}>
-      <SheetContent aria-describedby={undefined}>
-        <SheetHeader>
-          <SheetTitle className="text-xl font-extrabold">{copy.title}</SheetTitle>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={store.reset} className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-accent">{copy.reset}</button>
-            <button type="button" onClick={close} aria-label={copy.close} className="flex size-9 items-center justify-center rounded-full bg-muted transition-colors hover:bg-muted/70">
-              <X className="size-4" />
+      <SheetContent aria-describedby={undefined} data-testid="filters-panel">
+        <SheetHeader className="flex-col items-stretch gap-2 px-5 pb-2 pt-3">
+          <div className="flex items-center justify-between">
+            <SheetTitle className="text-xl font-extrabold">{t('od.panel.title', 'Filters')}</SheetTitle>
+            <button type="button" onClick={close} aria-label={t('od.panel.close', 'Close')} className="flex size-9 items-center justify-center rounded-full transition-colors hover:bg-muted">
+              <X className="size-5" />
             </button>
+          </div>
+          {/* Context: what is chosen on Ontdek (not a second set of category controls). */}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('od.panel.context', 'Your selection on Discover')} data-testid="filter-context">
+            {selectedCats.map((c) => (
+              <span key={c.id} style={{ '--cat': categoryAccent(c.giftCategory) }} className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${SEL_BG} ${SEL_LABEL}`} data-testid={`filter-context-cat-${c.giftCategory}`}>
+                {c.name}
+              </span>
+            ))}
+            {distance && (
+              <button type="button" onClick={openLocation} data-testid="filters-location" className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted">
+                <MapPin className="size-3.5 text-primary" aria-hidden="true" /> {distance}
+                <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </SheetHeader>
 
-        <SheetBody className="space-y-6 p-5">
-          {/* Location: city / near me + radius */}
-          <div className="space-y-2.5">
-            <SectionLabel icon={MapPin}>{copy.location}</SectionLabel>
-            <div className="flex gap-2">
-              <div className="relative min-w-0 flex-1">
-                <select
-                  value={cityValue}
-                  onChange={(e) => pickCity(e.target.value)}
-                  aria-label={copy.location}
-                  className="h-11 w-full appearance-none rounded-xl border border-border bg-muted/50 px-3.5 pr-9 text-base font-medium text-foreground md:text-sm"
-                >
-                  {!cityValue && <option value="">{selectionDisplayLabel(store.referencePoint, t) ?? copy.location}</option>}
-                  {activeRegions.map((r) => (
-                    <optgroup key={r.id} label={regionName(r, lang)}>
-                      <option value={`area:${r.id}`}>{t('loc.whole_region', 'All of {region}').replace('{region}', regionName(r, lang))}</option>
-                      {(r.places ?? []).filter((p) => isPlaceSelectable(r, p)).map((p) => <option key={p.id} value={`city:${p.id}`}>{p.name}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              </div>
-              <button
-                type="button"
-                onClick={locate}
-                disabled={locating}
-                className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-muted px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted/70 disabled:opacity-60"
-              >
-                <Navigation className="size-4" aria-hidden="true" /> {copy.nearMe}
-              </button>
+        <SheetBody className="space-y-3 px-5 pb-3 pt-1">
+          {subGroups.length > 0 ? (
+            <div data-testid="filter-subcategories">
+              {subGroups.map((g) => <SubGroup key={g.giftCategory} group={g} draft={draft} setDraft={setDraft} />)}
             </div>
-            <div className="grid grid-cols-5 gap-2">
-              {RADIUS_OPTIONS.map((km) => (
-                <Pill key={km ?? '25+'} active={store.radiusKm === km} onClick={() => store.setRadiusKm(km)} className="gap-1 px-1">
-                  {km == null ? copy.km25 : copy.km(km)}
-                </Pill>
-              ))}
-            </div>
-          </div>
+          ) : (
+            <p className="text-[13px] text-muted-foreground" data-testid="filter-no-category">{t('od.panel.no_category', 'Choose a category on Discover to refine by subcategory.')}</p>
+          )}
 
-          {/* Category — multi-select */}
-          <div className="space-y-2.5">
-            <SectionLabel icon={Tag} hint={copy.multiple}>{copy.category}</SectionLabel>
-            <div className="grid grid-cols-4 gap-2">
-              {browsable.map((c) => {
-                const active = store.categories.includes(c.giftCategory);
-                const Icon = CATEGORY_ICONS[c.giftCategory] ?? Tag;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => store.toggleCategory(c.giftCategory, subIdsOf(c.giftCategory))}
-                    aria-pressed={active}
-                    className={`relative flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-center text-[12px] font-semibold leading-tight transition-colors ${
-                      active ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-foreground hover:bg-muted/70'
-                    }`}
-                  >
-                    {active && <Check className="absolute right-1.5 top-1.5 size-3.5" aria-hidden="true" />}
-                    <Icon className="size-5" aria-hidden="true" />
-                    <span>{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Subcategories — grouped under each selected category */}
-          {subGroups.length > 0 && (
-            <div className="space-y-2.5">
-              <SectionLabel icon={Layers} hint={copy.subcategoriesHint}>{copy.subcategories}</SectionLabel>
-              {subGroups.map((g) => <SubGroup key={g.giftCategory} group={g} store={store} />)}
+          {isGiftsTab && (
+            <div className="space-y-1 border-t border-border pt-3" data-testid="filter-price">
+              <SectionLabel icon={Tag} right={<span className="text-[13px] font-bold text-foreground" data-testid="filter-price-label">{priceLabel}</span>}>
+                {t('od.panel.price', 'Price per gift')}
+              </SectionLabel>
+              <Slider.Root value={priceValue} onValueChange={setPrice} min={0} max={4} step={1} minStepsBetweenValues={1} thumbAlignment="edge" className="px-1">
+                <Slider.Control className="flex w-full touch-none items-center py-3 select-none">
+                  <Slider.Track className="h-1 w-full rounded-full bg-border select-none">
+                    <Slider.Indicator className="rounded-full bg-primary select-none" />
+                    <Slider.Thumb index={0} aria-label={t('od.panel.price_min', 'Minimum price')} data-testid="filter-price-min" className={THUMB} />
+                    <Slider.Thumb index={1} aria-label={t('od.panel.price_max', 'Maximum price')} data-testid="filter-price-max" className={THUMB} />
+                  </Slider.Track>
+                </Slider.Control>
+              </Slider.Root>
             </div>
           )}
 
           {isGiftsTab && (
-            <div className="space-y-2.5">
-              <SectionLabel icon={GiftIcon}>{copy.giftType}</SectionLabel>
-              <div className="flex flex-wrap gap-2">
-                <Pill active={store.giftType == null} onClick={() => store.setGiftType(null)}>{copy.all}</Pill>
-                {['offer', 'value'].map((gt) => (
-                  <Pill key={gt} active={store.giftType === gt} onClick={() => store.setGiftType(gt)}>{copy.giftTypes[gt]}</Pill>
-                ))}
-              </div>
+            <div className="space-y-2 border-t border-border pt-3" data-testid="filter-type">
+              <SectionLabel icon={GiftIcon}>{t('od.panel.type', 'Gift type')}</SectionLabel>
+              <div className="flex flex-wrap gap-2 pl-6.5">{['value', 'offer'].map(typeChip)}</div>
             </div>
           )}
 
-          {isGiftsTab && (
-            <div className="space-y-2.5">
-              <SectionLabel icon={Coins}>{copy.price}</SectionLabel>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {PRICE_PRESETS.map((p) => (
-                  <Pill
-                    key={p.key}
-                    active={activePreset === p.key}
-                    onClick={() => (activePreset === p.key ? store.setPriceRange(null, null) : store.setPriceRange(p.min, p.max))}
-                    className="px-2"
-                  >
-                    {p.label(copy)}
-                  </Pill>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border px-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-primary">
-                  €
-                  <input type="number" inputMode="numeric" min="0" value={euro(store.priceMin)} onChange={(e) => setCustom('min', e.target.value)} placeholder={copy.min} aria-label={copy.min} className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none md:text-sm" />
-                </label>
-                <span className="text-muted-foreground">–</span>
-                <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border px-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-primary">
-                  €
-                  <input type="number" inputMode="numeric" min="0" value={euro(store.priceMax)} onChange={(e) => setCustom('max', e.target.value)} placeholder={copy.max} aria-label={copy.max} className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none md:text-sm" />
-                </label>
-              </div>
-            </div>
-          )}
-
-          {isGiftsTab && (taxonomy?.occasions?.length ?? 0) > 0 && (
-            <div className="space-y-2.5">
-              <SectionLabel icon={CalendarHeart}>{copy.occasion}</SectionLabel>
-              <div className="flex flex-wrap gap-2">
-                <Pill active={store.occasions.length === 0} onClick={store.clearOccasions}>{copy.all}</Pill>
-                {taxonomy.occasions.map((o) => (
-                  <Pill key={o.id} active={store.occasions.includes(o.system_key)} onClick={() => store.toggleOccasion(o.system_key)}>
-                    {locale === 'nl' ? o.label_nl : o.label_en}
-                  </Pill>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2.5">
-            <SectionLabel icon={ArrowUpDown}>{copy.sortBy}</SectionLabel>
-            <div className="flex flex-wrap gap-2">
-              {sorts.map((value) => (
-                <Pill key={value} active={store.sort === value} onClick={() => selectSort(value)}>{copy.sorts[value]}</Pill>
+          <div className="space-y-1 border-t border-border pt-3" data-testid="filter-usage">
+            <SectionLabel icon={MapPin}>{t('od.panel.usage', 'Where to use')}</SectionLabel>
+            <div className="grid grid-cols-2 gap-x-3 pl-6.5 sm:grid-cols-4">
+              {USAGE.map((key) => (
+                <CheckRow key={key} checked={usageChecked.includes(key)} locked={usageChecked.length === 1 && usageChecked.includes(key)} testId={`filter-usage-${key}`} onChange={() => toggleUsage(key)}>
+                  {t(`od.usage.${key}`, key)}
+                </CheckRow>
               ))}
             </div>
           </div>
         </SheetBody>
 
-        <SheetFooter>
-          <Button className="h-12 w-full rounded-full font-bold" size="lg" onClick={close}>
-            {copy.showResults}{count != null ? ` (${count})` : ''}
-          </Button>
+        <SheetFooter className="space-y-1 px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+          <button type="button" onClick={apply} data-testid="filter-apply" className="flex h-12 w-full items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            {applyLabel}
+          </button>
+          <button type="button" onClick={clearAll} data-testid="filter-clear" className="mx-auto block min-h-8 px-3 text-[13px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground">
+            {t('od.clear', 'Clear filters')}
+          </button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

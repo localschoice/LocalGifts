@@ -29,7 +29,7 @@ const THEMES = {
       posts: [
         post('p1', 1, 'Café De Test', { headline: { nl: 'Nog even blijven liggen.', en: 'Stay in bed a little longer.' }, description: { nl: 'Een ontbijtje voor twee, thuisbezorgd.', en: 'Breakfast for two, delivered.' } }),
         post('p2', 2, 'Bakkerij Zand'),
-        post('p3', 1, 'Café De Test', { text_position: 'top_left', description: { nl: null, en: null } }),
+        post('p3', 1, 'Café De Test', { text_position: 'top_right', description: { nl: null, en: null } }),
         post('p4', 3, 'Spa Haarlem'),
       ],
     },
@@ -41,8 +41,11 @@ const CATS = [
   ['53c1bc93-bc29-4647-a3a1-3909dc375fdc', 'Experiences', 'Ervaringen'], ['7f391da4-2212-41c1-8d6e-eff1b83ebeb8', 'Services & Care', 'Diensten & Zorg'],
 ].map(([id, name, nameNl], i) => ({ id, name, name_nl: nameNl, name_en: name, is_active: true, sort_order: i + 1, subcategories: [] }));
 const gift = (n) => ({ id: G(100 + n), type: 'offer', title_nl: `Gift ${n}`, title_en: `Gift ${n}`, price_cents: 2500, image_url: null, images: [], location: { id: `l${n}`, name: 'Zaak', city: { name: 'Haarlem' } }, availability_state: 'live' });
+const TILE_ACCENT = { eat_drink: 'rgb(87, 206, 0)', experiences: 'rgb(255, 120, 0)', shops: 'rgb(255, 23, 68)', services_care: 'rgb(0, 168, 239)' };
 const RING = { eat_drink: 'rgb(8, 123, 64)', experiences: 'rgb(233, 107, 0)', shops: 'rgb(214, 40, 40)', services_care: 'rgb(8, 117, 181)' };
-const T = { nl: { cta: 'Bekijk deze Gift', close: 'Sluiten', open: 'Open thema Ontbijt op bed' }, en: { cta: 'View this Gift', close: 'Close', open: 'Open theme Breakfast in bed' } };
+// brief 1 Dec 2026 (#6): story rings in the new colours (verify-stories-1dec.mjs covers rings, playback and viewing status in depth)
+const STORY_RING = { eat_drink: '#57CE00', experiences: '#FF7800' };
+const T = { nl: { cta: 'Bekijk cadeau', close: 'Sluiten', open: 'Open Ontbijt op bed' }, en: { cta: 'View gift', close: 'Close', open: 'Open Breakfast in bed' } };
 
 const browser = await chromium.launch();
 async function open({ width, locale, theme, themes = THEMES }) {
@@ -78,7 +81,7 @@ const viewerState = (page) => page.evaluate(() => {
   const cta = v.querySelector('[data-testid="theme-post-cta"]');
   return {
     postId: v.dataset.postId, themeId: v.dataset.themeId, modal: v.getAttribute('aria-modal'), label: v.getAttribute('aria-label'),
-    segments: [...v.querySelectorAll('[data-testid="theme-progress"] [data-done]')].map((s) => s.dataset.done).join(''),
+    segments: [...v.querySelectorAll('[data-testid="theme-progress"] [data-done]')].map((s) => s.dataset.done).join(','),
     name: v.querySelector('[data-testid="theme-viewer-name"]')?.innerText ?? '',
     business: v.querySelector('[data-testid="theme-post-business"]')?.innerText.trim() ?? '',
     hasStoreIcon: !!v.querySelector('[data-testid="theme-post-business"] svg'),
@@ -106,16 +109,17 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
         // ── Circle row ──
         const circles = page.getByTestId('discover-theme-circle');
         ok(await circles.count() === 2, `${tag}: two circles`);
-        const labels = await circles.evaluateAll((els) => els.map((e) => e.innerText.trim()));
+        const labels = await page.getByTestId('discover-theme-title').evaluateAll((els) => els.map((e) => e.innerText.trim()));
         ok(JSON.stringify(labels) === JSON.stringify(locale === 'nl' ? ['Ontbijt op bed', 'Workshops'] : ['Breakfast in bed', 'Workshops']), `${tag}: circle labels ${labels}`);
-        const rings = await page.getByTestId('discover-theme-ring').evaluateAll((els) => els.map((e) => getComputedStyle(e).borderTopColor));
-        ok(await toRgb(page, rings[0]) === RING.eat_drink && await toRgb(page, rings[1]) === RING.experiences, `${tag}: ring colours by category (${rings})`);
+        const rings = await page.getByTestId('discover-theme-ring').evaluateAll((els) => els.map((e) => e.dataset.color));
+        ok(rings[0] === STORY_RING.eat_drink && rings[1] === STORY_RING.experiences, `${tag}: ring colours by category (${rings})`);
         ok((await circles.first().getAttribute('aria-label')) === L.open, `${tag}: circle aria-label`);
         const order = await page.evaluate(() => {
           const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? null;
-          return { tabs: y('[role="tablist"], [data-testid="discover-tabs"]'), row: y('[data-testid="discover-themes-row"]'), banner: y('[data-testid="discover-banner"]') };
+          return { tabs: y('[role="tablist"], [data-testid="discover-tabs"]'), row: y('[data-testid="discover-themes-row"]'), tiles: y('[data-testid="discover-cat-row"]') };
         });
-        ok(order.row != null && order.banner != null && order.row < order.banner, `${tag}: circles at the top, above the banner (${JSON.stringify(order)})`);
+        // brief 1 Dec 2026 (#7): the Discover banner is gone; the circle row stays above the category tiles
+        ok(order.row != null && order.tiles != null && order.row < order.tiles, `${tag}: circles at the top, above the category tiles (${JSON.stringify(order)})`);
 
         // ── Category tile outlines ──
         for (const [cat, rgb] of Object.entries(RING)) {
@@ -123,66 +127,37 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
           const st = await tile.evaluate((e) => { const s = getComputedStyle(e); return { w: parseFloat(s.borderTopWidth), c: s.borderTopColor, icon: getComputedStyle(e.querySelector('svg')).color }; });
           const border = await toRgb(page, st.c); const icon = await toRgb(page, st.icon);
           const near = (a, b) => { const p = (x) => x.match(/\d+/g).map(Number); return p(a).every((v, i) => Math.abs(v - p(b)[i]) <= 6); };
-          ok(st.w >= 1 && st.w <= 2 && near(border, rgb), `${tag}: ${cat} tile thin outline in the category colour (${st.w}px ${border})`);
-          ok(near(icon, rgb), `${tag}: ${cat} icon matches the outline (${icon})`);
+          // brief 1 Dec 2026 (#7): unselected tiles have a light-grey 1px border and an icon in the category accent (verify-discover-1dec.mjs)
+          ok(st.w >= 1 && st.w <= 2 && !near(border, rgb), `${tag}: ${cat} tile thin light-grey outline (${st.w}px ${border})`);
+          ok(near(icon, TILE_ACCENT[cat]), `${tag}: ${cat} icon in the category accent (${icon})`);
         }
         ok(await noHScroll(page), `${tag}: no horizontal scroll on Discover`);
 
-        // ── Viewer ──
+        // ── Viewer (1 Dec 2026: logo + business, story title, "Bekijk cadeau"; one story per viewer) ──
         await page.evaluate(() => window.scrollTo(0, 120));
         const scrollBefore = await page.evaluate(() => window.scrollY);
         await circles.first().click();
         await page.getByTestId('theme-viewer').waitFor();
         let s = await viewerState(page);
-        ok(s.modal === 'true' && s.label.includes(locale === 'nl' ? 'Ontbijt op bed' : 'Breakfast in bed'), `${tag}: dialog aria (${s.label})`);
-        ok(s.postId === 'p1' && s.segments === '1000', `${tag}: first post, 4 segments, first filled (${s.segments})`);
-        ok(s.name === (locale === 'nl' ? 'Ontbijt op bed' : 'Breakfast in bed'), `${tag}: theme name ${s.name}`);
-        ok(s.business === `Café De Test · ${locale === 'nl' ? 'Regio Haarlem' : 'Haarlem region'}` && s.hasStoreIcon, `${tag}: storefront line "${s.business}"`);
+        ok(s.modal === 'true' && s.label === (locale === 'nl' ? 'Ontbijt op bed' : 'Breakfast in bed'), `${tag}: dialog aria (${s.label})`);
+        ok(s.postId === 'p1' && s.segments.split(',').length === 4, `${tag}: first post, 4 segments (${s.segments})`);
+        ok(s.name.startsWith(locale === 'nl' ? 'Ontbijt op bed' : 'Breakfast in bed'), `${tag}: story title ${s.name}`);
+        ok(s.business === 'Café De Test', `${tag}: business name "${s.business}"`);
         ok(s.headline === (locale === 'nl' ? 'Nog even blijven liggen.' : 'Stay in bed a little longer.') && s.description === (locale === 'nl' ? 'Een ontbijtje voor twee, thuisbezorgd.' : 'Breakfast for two, delivered.'), `${tag}: live headline + text`);
         ok(s.photo === IMG('p1'), `${tag}: post photo as background`);
         ok(s.cta === L.cta && s.href === `/gift/${G(1)}`, `${tag}: Gift button "${s.cta}" -> ${s.href}`);
-        ok(s.position === 'bottom_left' && s.text.bottom <= s.ctaBox.top && s.ctaBox.top - s.text.bottom < 60, `${tag}: bottom left = just above the button`);
-        ok(s.text.left < s.box.left + 40 && s.ctaBox.left < s.box.left + 40, `${tag}: text and button left aligned`);
+        ok(s.position === 'bottom_left' && s.text.bottom <= s.ctaBox.top, `${tag}: bottom left = above the button`);
         ok(await page.evaluate(() => document.activeElement?.dataset?.testid) === 'theme-viewer-close', `${tag}: focus moves into the viewer`);
         if (width >= 1280) ok(s.box.width <= 431 && s.box.height <= 861, `${tag}: desktop viewer is phone-sized (${s.box.width}x${s.box.height})`);
         else ok(Math.abs(s.box.width - width) < 1, `${tag}: phone viewer is full width`);
-        if (width === 390) await page.screenshot({ path: `${SHOTS}/viewer-${locale}-${theme}-bottom.png` });
-
-        // tap right = next (other business, other Gift)
         await page.mouse.click(s.box.left + s.box.width * 0.8, s.box.top + s.box.height * 0.45);
         s = await viewerState(page);
-        ok(s.postId === 'p2' && s.segments === '1100' && s.business.startsWith('Bakkerij Zand') && s.href === `/gift/${G(2)}`, `${tag}: tap right -> post 2, Bakkerij Zand, Gift 2 (${s.postId} ${s.business} ${s.href})`);
-        // tap left = previous
-        await page.mouse.click(s.box.left + s.box.width * 0.12, s.box.top + s.box.height * 0.45);
-        ok((await viewerState(page)).postId === 'p1', `${tag}: tap left -> post 1`);
-        await page.keyboard.press('ArrowRight');
-        await page.keyboard.press('ArrowRight');
-        s = await viewerState(page);
-        ok(s.postId === 'p3' && s.position === 'top_left', `${tag}: arrow keys -> post 3 (top left)`);
-        ok(s.description === null, `${tag}: empty short text renders nothing`);
-        ok(s.text.top >= s.header.bottom && s.text.top - s.header.bottom < 80 && s.ctaBox.bottom > s.box.bottom - 80, `${tag}: top left = below the header, button stays at the bottom`);
-        if (width === 390) await page.screenshot({ path: `${SHOTS}/viewer-${locale}-${theme}-top.png` });
-        await page.keyboard.press('ArrowRight');
-        await page.keyboard.press('ArrowRight');
-        s = await viewerState(page);
-        ok(s.themeId === 'theme-workshops' && s.postId === 'p5' && s.segments === '1', `${tag}: after the last post the next theme follows`);
-        await page.keyboard.press('ArrowLeft');
-        ok((await viewerState(page)).postId === 'p4', `${tag}: back from the next theme to the last post`);
-
-        // × closes, back to the same place, focus on the circle
+        ok(s.postId === 'p2' && s.business.startsWith('Bakkerij Zand') && s.href === `/gift/${G(2)}`, `${tag}: tap right -> post 2 (${s.postId} ${s.business} ${s.href})`);
         await page.getByTestId('theme-viewer-close').click();
         await page.getByTestId('theme-viewer').waitFor({ state: 'detached' });
         ok(Math.abs(await page.evaluate(() => window.scrollY) - scrollBefore) <= 2, `${tag}: same Discover scroll position after ×`);
         ok(await page.evaluate(() => document.activeElement?.dataset?.testid) === 'discover-theme-circle', `${tag}: focus back on the circle`);
         ok(await page.evaluate(() => getComputedStyle(document.documentElement).overflow) !== 'hidden', `${tag}: page scroll released`);
-        // keyboard open + Escape
-        await circles.nth(1).focus();
-        await page.keyboard.press('Enter');
-        await page.getByTestId('theme-viewer').waitFor();
-        ok((await viewerState(page)).postId === 'p5', `${tag}: second circle opens its first post`);
-        await page.keyboard.press('Escape');
-        await page.getByTestId('theme-viewer').waitFor({ state: 'detached' });
-        ok(true, `${tag}: Escape closes`);
         ok(await noHScroll(page), `${tag}: no horizontal scroll after closing`);
         ok(!errs.length, `${tag}: no page errors (${errs.join(' | ')})`);
       } catch (e) {
@@ -198,7 +173,7 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
 {
   const { ctx, page, errs } = await open({ width: 390, locale: 'nl', theme: 'light', themes: { area: THEMES.area, themes: [] } });
   await page.goto(`${APP}/discover`, { waitUntil: 'networkidle', timeout: 180000 });
-  await page.getByTestId('discover-banner').waitFor({ timeout: 120000 });
+  await page.getByTestId('discover-cat-shops').waitFor({ timeout: 120000 });
   ok(await page.getByTestId('discover-themes').count() === 0, 'no themes: no circle row');
   ok(!errs.length, `no themes: no page errors (${errs.join(' | ')})`);
   await ctx.close();

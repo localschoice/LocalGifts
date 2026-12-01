@@ -273,6 +273,9 @@ router.post("/locations/:locationId/lg/gifts", requirePartnerAuth, requireGiftsC
 // resource-agnostic (keyed by locationId + timestamp, not by what it's
 // attached to).
 router.post("/locations/:locationId/lg/gifts/image", requirePartnerAuth, requireGiftsCapability, requireActiveSubscription, requireLgGifts, uploadMiddleware, businessLgController.uploadGiftImage);
+// #9 (migration 259): one optional Gift video, uploaded straight to private storage with a signed link, then validated (MP4, <= 15 s, <= 20 MB).
+router.post("/locations/:locationId/lg/gifts/video/start", requirePartnerAuth, requireGiftsCapability, requireActiveSubscription, requireLgGifts, businessLgController.startGiftVideo);
+router.post("/locations/:locationId/lg/gifts/video/complete", requirePartnerAuth, requireGiftsCapability, requireActiveSubscription, requireLgGifts, businessLgController.completeGiftVideo);
 router.get("/locations/:locationId/lg/gifts/:giftId", requirePartnerAuth, requireGiftsCapability, requireActiveSubscription, requireLgGifts, businessLgController.getGift);
 router.patch("/locations/:locationId/lg/gifts/:giftId", requirePartnerAuth, requireGiftsCapability, requireActiveSubscription, requireLgGifts, businessLgController.updateGift);
 router.delete("/locations/:locationId/lg/gifts/:giftId", requirePartnerAuth, requireGiftsCapability, requireActiveSubscription, requireLgGifts, businessLgController.deleteGift);

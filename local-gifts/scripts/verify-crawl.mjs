@@ -20,8 +20,8 @@ const LOC = { id: 'loc-1', name: 'Bistro Noor', city: 'Haarlem', active: true };
 const GUEST = ['/', '/about', '/how-it-works', '/contact', '/coming-soon', '/support', '/suggest-a-local-favourite', '/sign-in', '/sign-up', '/forgot-password',
   '/home', '/discover', '/discover/places', '/discover/search', '/give', '/give/wish', '/give/occasions', '/give/personalise', '/calendar',
   '/profile/terms', '/profile/privacy-policy', '/profile/cookies', '/profile/legal', '/onboarding', '/business', '/business/sign-in',
-  '/state/error', '/state/invalid-link', '/state/payment-failed', '/state/delivery-failed', '/state/empty-results', '/checkout/thank-you'];
-const CUSTOMER = ['/home', '/my-gifts', '/my-gifts/bought', '/my-gifts/used', '/my-gifts/history', '/given', '/given/scheduled', '/favorites', '/favorites/places',
+  '/wishlist/unknownunknownunknownunknownunknown12', '/state/error', '/state/invalid-link', '/state/payment-failed', '/state/delivery-failed', '/state/empty-results', '/checkout/thank-you'];
+const CUSTOMER = ['/home', '/my-gifts', '/my-gifts/bought', '/my-gifts/used', '/my-gifts/history', '/given', '/given/scheduled', '/favorites', '/favorites/places', '/favorites/wishlist',
   '/profile', '/profile/details', '/profile/settings', '/profile/preferences', '/profile/privacy-choices', '/calendar']; // LG Card pages (/cards, /discover/cards) are off by feature flag
 const BUSINESS = ['/business/home', '/business/gifts', '/business/gifts/create/details', '/business/menu', '/business/menu/photos', '/business/menu/structured',
   '/business/more', '/business/more/account', '/business/more/business-preferences', '/business/more/billing', '/business/more/delivery', '/business/more/gallery',

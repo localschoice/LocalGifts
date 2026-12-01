@@ -105,7 +105,7 @@ for (const locale of ['nl', 'en']) {
       const whyHrefs = await page.getByTestId('home-why-link').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
       ok(JSON.stringify(whyHrefs) === JSON.stringify(['/ons-verhaal', '/om-te-geven-en-te-beleven', '/geef-het-op-jouw-manier']), `${tag}: CTA 1/2/3 -> concept / every moment / make someone's day (${whyHrefs})`);
       const whyImgs = await page.getByTestId('home-why-card').evaluateAll((els) => els.map((e) => decodeURIComponent(e.querySelector('img')?.getAttribute('src') ?? '')));
-      ok(['why-concept', 'why-everyone', 'why-gift-your-way'].every((f, i) => whyImgs[i].includes(f)), `${tag}: brand card photos unchanged, same order`);
+      ok(['why-concept-shop-owner', 'why-moment-lunch', 'why-day-gift-reveal'].every((f, i) => whyImgs[i].includes(f)), `${tag}: brand card photos (client originals, 1 Dec #4), same order`);
       const ctaColor = await toRgb(page, await page.getByTestId('home-why-link').first().evaluate((e) => getComputedStyle(e).color));
       ok(/^rgb\((1[5-9]\d|2\d\d), \d{1,2}, \d{1,2}\)$/.test(ctaColor) || theme === 'dark', `${tag}: card CTA red (${ctaColor})`);
 
@@ -116,7 +116,7 @@ for (const locale of ['nl', 'en']) {
       const steps = await page.getByTestId('home-how-step').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('p, h3')].map((x) => x.innerText.replace(/\s+/g, ' ').trim())));
       ok(JSON.stringify(steps) === JSON.stringify(L.how), `${tag}: three steps copy (${JSON.stringify(steps)})`);
       const stepImgs = await page.getByTestId('home-how-step').evaluateAll((els) => els.map((e) => decodeURIComponent(e.querySelector('img')?.getAttribute('src') ?? '')));
-      ok(['how-discover', 'how-choose', 'how-enjoy'].every((f, i) => stepImgs[i].includes(f)), `${tag}: step photos unchanged, same order`);
+      ok(['how-step-1-discover', 'how-step-2-buy-give', 'how-step-3-enjoy'].every((f, i) => stepImgs[i].includes(f)), `${tag}: step images (client originals, 1 Dec #5), same order`);
       const cta = page.getByTestId('home-how-cta');
       ok(norm(await cta.innerText()) === L.howCta && await cta.getAttribute('href') === '/hoe-localgifts-werkt', `${tag}: section CTA -> /hoe-localgifts-werkt`);
 

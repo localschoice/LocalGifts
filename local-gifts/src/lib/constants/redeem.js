@@ -47,8 +47,34 @@ export const NEGATIVE_STATE = {
   // backend (fixed, lg.scan.service.js:computeLiveEligibility) and this
   // page (no branch handled it, so it fell through to the real confirm
   // UI). No mockup copy exists for this real state (not in §8.5's table).
-  not_yet_delivered: { title: 'This Gift has not been delivered to its recipient yet', primaryAction: 'Try again', secondaryAction: 'Scan another Gift' },
+  not_yet_delivered: { title: 'This Gift has not been delivered to its recipient yet', primaryAction: 'Try again', secondaryAction: 'Scan another Gift' },  // Ledger reasons shown on the Recent activity list (BACKEND REDEMPTION_REJECT_REASON).
+  not_redeemable: { title: "This Gift can't be redeemed right now", primaryAction: 'Scan another Gift', secondaryAction: null },
+  balance_changed: { title: 'This redemption has already been processed', primaryAction: 'Scan another Gift', secondaryAction: null },
 };
+
+// English action labels above -> their i18n key (redeem.negative.action.*).
+const ACTION_KEYS = {
+  'Scan another Gift': 'scanAnother',
+  'Try again': 'tryAgain',
+  'Enter another code': 'enterAnother',
+  'Show expiry': 'showExpiry',
+  'Show receipt': 'showReceipt',
+  'Enable LG Card': 'enableLgCard',
+  'Open Settings': 'openSettings',
+  'Enter code instead': 'enterCode',
+  'confirm nothing was changed': 'nothingChanged',
+};
+
+/**
+ * NEGATIVE_STATE in the staff's language: titles from `redeem.negative.<key>.title`, actions from `redeem.negative.action.*`
+ * (lib/i18n/business/redeem.js). The English entries above stay the fallback. `t` = useBusinessLocalization().t.
+ */
+export function negativeCopy(t, key) {
+  const base = NEGATIVE_STATE[key];
+  if (!base) return { title: t('redeem.negative.rejected', 'Rejected'), primaryAction: null, secondaryAction: null };
+  const action = (label) => (label && ACTION_KEYS[label] ? t(`redeem.negative.action.${ACTION_KEYS[label]}`, label) : label ?? null);
+  return { ...base, title: t(`redeem.negative.${key}.title`, base.title), primaryAction: action(base.primaryAction), secondaryAction: action(base.secondaryAction) };
+}
 
 export function money(cents) {
   return `€${((cents ?? 0) / 100).toFixed(2)}`;

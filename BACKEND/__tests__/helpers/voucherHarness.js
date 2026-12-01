@@ -81,7 +81,7 @@ export function createDb() {
     select(_c, opts) { if (this.op === 'select') this.head = !!opts?.head; this.returning = true; return this; }
     insert(p) { this.op = 'insert'; this.payload = p; return this; }
     update(p) { this.op = 'update'; this.payload = p; return this; }
-    upsert(p, opts) { this.op = 'upsert'; this.payload = p; this.conflict = opts?.onConflict; return this; }
+    upsert(p, opts) { this.op = 'upsert'; this.payload = p; this.conflict = opts?.onConflict; this.ignoreDuplicates = !!opts?.ignoreDuplicates; return this; }
     delete() { this.op = 'delete'; return this; }
     eq(c, v) { this.filters.push((r) => r[c] === v); return this; }
     neq(c, v) { this.filters.push((r) => r[c] !== v); return this; }
@@ -115,6 +115,15 @@ export function createDb() {
           rows(this.table).push(row);
         }
         return this.finish(list);
+      }
+      if (this.op === 'upsert' && this.table === 'idempotent_requests') {
+        // INSERT ... ON CONFLICT (command, idempotency_key) DO NOTHING, the claim services/idempotency.service.js makes.
+        const cols = this.conflict.split(',');
+        const existing = rows(this.table).find((r) => cols.every((c) => r[c] === this.payload[c]));
+        if (existing && this.ignoreDuplicates) return { data: [], error: null };
+        const row = existing ? Object.assign(existing, this.payload) : { id: randomUUID(), ...this.payload };
+        if (!existing) rows(this.table).push(row);
+        return { data: [row], error: null };
       }
       if (this.op === 'upsert') {
         const key = this.conflict?.split(',')[0];

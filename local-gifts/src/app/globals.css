@@ -163,6 +163,11 @@
  * (every grey has zero chroma; the old deep red --accent tint is now a neutral raised grey). Brand red, the four category colours and the
  * green Local Impact block keep their colour. Contrast (WCAG AA) is measured by scripts/verify-header-dark-30nov.mjs:
  *   foreground #F5F5F6 on page 18.3:1, on card 16.8:1; muted text #ABACAE on page 8.8:1, on card 8.1:1, on accent 6.2:1; red text 4.9-6.9:1.
+ * 1 Dec 2026 (brief #12 "Global dark mode - red colour consistency"): no pinkish reds. Fills, borders, badges, active indicators, focus
+ * rings, icons and large text use the official red #D30014 itself (3.0-3.6:1 on page / card / raised, enough for non-text and large
+ * text). Small red text uses --primary-text: the same hue (oklch 27.32) at full sRGB chroma, lightened only as far as WCAG AA needs on
+ * page, card, raised, muted and secondary surfaces (5.9 / 5.4 / 5.0 / 4.8 / 4.6:1); on the raised grey --accent red text uses
+ * --accent-foreground, the same hue a step lighter (4.6:1 on accent). Light mode is untouched.
  */
 .dark {
   --background: #08090a;
@@ -181,15 +186,16 @@
   --muted: #202124;
   --muted-foreground: #abacae;
   --accent: #2b2c2e; /* selected / highlighted surfaces: a raised neutral grey (no red-brown tint); red stays in the text / icon */
-  --accent-foreground: oklch(0.8 0.12 27.32);
-  --destructive: oklch(0.68 0.2 25);
+  --accent-foreground: oklch(0.69 0.199 27.32); /* #FF5D52: red text on --accent / --secondary (AA), same hue as #D30014 */
+  --primary-text: oklch(0.665 0.2215 27.32); /* #FF473F: small red text on page / card / raised / muted (AA), same hue as #D30014 */
+  --destructive: oklch(0.5451 0.2224 27.32); /* #D30014: destructive fills; destructive TEXT uses --primary-text (rule below) */
   --success: oklch(0.72 0.15 145);
   --success-foreground: #08090a;
   --warning: oklch(0.78 0.15 70);
   --warning-foreground: #08090a;
   --border: rgb(255 255 255 / 0.13);
   --input: rgb(255 255 255 / 0.17);
-  --ring: oklch(0.62 0.2 27.32);
+  --ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -202,7 +208,7 @@
   --sidebar-accent: #232427;
   --sidebar-accent-foreground: #f5f5f6;
   --sidebar-border: rgb(255 255 255 / 0.13);
-  --sidebar-ring: oklch(0.62 0.2 27.32);
+  --sidebar-ring: oklch(0.5451 0.2224 27.32); /* #D30014 */
   color-scheme: dark;
 }
 
@@ -331,9 +337,6 @@
 .dark :is(.text-neutral-600, .text-neutral-500, .text-gray-600, .text-gray-500, .text-zinc-600, .text-zinc-500, .text-stone-600, .text-stone-500, .text-slate-600, .text-slate-500):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
   color: var(--muted-foreground);
 }
-.dark :is([class~="text-[#7a1424]"], [class~="text-[#b3122a]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
-  color: var(--accent-foreground);
-}
 .dark :is(.border-neutral-100, .border-neutral-200, .border-gray-100, .border-gray-200, .border-white):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
   border-color: var(--border);
 }
@@ -351,9 +354,24 @@
 .dark [class~="text-[#066332]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #6fd39b; }
 .dark [class~="text-[#A84500]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #ffab66; }
 .dark [class~="text-[#065D90]"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) { color: #74bdf0; }
-/* Brand red as TEXT on a dark surface is brightened for legibility (buttons keep the exact brand red behind white text). */
-.dark :is(.text-primary, .text-accent-foreground):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
-  color: oklch(0.7 0.19 25);
+/* Brand red on a dark surface (1 Dec 2026, brief #12; tokens and contrast in the .dark block above). Small red text: --primary-text
+   (the same hue as #D30014, only as light as AA needs); large text and icons: the official red itself; red text on the raised grey
+   accent / secondary surfaces: --accent-foreground. Buttons, badges, borders, rings and active indicators read --primary directly. */
+.dark :is(.text-primary, .text-destructive, [class~="text-[#7a1424]"], [class~="text-[#b3122a]"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: var(--primary-text);
+}
+.dark .text-accent-foreground:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: var(--accent-foreground);
+}
+.dark :is(.text-primary, .text-destructive, .text-accent-foreground):where(.text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl, .text-xl.font-bold, .text-xl.font-extrabold, .text-xl.font-black):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *, .theme-light) {
+  color: var(--primary);
+}
+.dark :is(svg:is(.text-primary, .text-destructive, .text-accent-foreground), :is(.text-primary, .text-destructive, .text-accent-foreground) > svg:not([class*="text-"])):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  color: var(--primary);
+}
+.dark :is(.bg-accent, .bg-secondary) :is(.text-primary, .text-destructive):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *),
+.dark :is(.bg-accent, .bg-secondary):is(.text-primary, .text-destructive):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  color: var(--accent-foreground);
 }
 /* Navy surfaces (footer, banners) become a neutral charcoal surface (30 Nov: no blue cast); their text (text-navy-foreground /
    text-white) stays light. Home's "For businesses" banner (#101622 navy) gets the same surface plus a hairline, like the other cards. */

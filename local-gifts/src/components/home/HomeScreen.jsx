@@ -27,9 +27,9 @@
  *   - Gift rows — only the two #37 carousels (HomeCarousels). The old
  *     "Featured Gifts" row was removed (client 30 Nov 2026, Additional
  *     tasks #1): no fallback row, no placeholder when both are hidden.
- *   - Imagery — /home/hero-haarlem.jpg, /home/why-{1..3}.jpg and
- *     /home/step-{1..3}.jpg are the approved photos; swap the files to
- *     update them, no code change needed.
+ *   - Imagery — /home/hero-haarlem.jpg plus the client's original "Waarom
+ *     LocalGifts?" and "How LocalGifts works" images (1 Dec 2026, brief #4
+ *     and #5, WHY_CARDS / STEPS below), framed by FramedImage.
  */
 import Link from 'next/link';
 import { BRAND_PAGE_HREFS, HOW_IT_WORKS_HREF } from '@/lib/brandPages';
@@ -63,20 +63,42 @@ const CATEGORY_ICONS = {
   services_care: Sparkles,
 };
 
-// 26 Oct review (item 3): "Great things happen locally" - three cards. The photos are the client's approved images with the
-// baked-in text panel cropped away, so the text below stays real, searchable and translatable (NL/EN).
+// "Waarom LocalGifts?" - three cards (26 Oct review, item 3). Images: the client's original photos (brief 1 Dec 2026, #4). `position` keeps
+// the framing rules in every box FramedImage can produce (4:5 - 6:5 on phones, 4:3 on desktop): 01 her face and raised hand, 02 both faces
+// and the lunch table, 03 the LocalGifts logo, gift box and red bow.
 const WHY_CARDS = [
-  { n: 1, image: '/home/why-concept.jpg' },
-  { n: 2, image: '/home/why-everyone.jpg' },
-  { n: 3, image: '/home/why-gift-your-way.jpg' },
+  { n: 1, image: '/home/why-concept-shop-owner.webp', position: '50% 15%' },
+  { n: 2, image: '/home/why-moment-lunch.webp', position: '50% 55%' },
+  { n: 3, image: '/home/why-day-gift-reveal.webp', position: '50% 45%' },
 ];
 
-// 26 Oct review (item 3): "Three simple steps from discovering to enjoying".
+// "How LocalGifts works" - three steps. Images: the client's original phone shots (brief 1 Dec 2026, #5), each LEFT of its text on phones and
+// desktop. Every box is 3:4 - 6:7, where the three phones show at the same scale (step 3's portrait shot fills the width, the square shots
+// fill the height) and only background is cropped: 01 story circles + all four category tiles, 02 "Lunch voor 2", EUR 15 and both buttons,
+// 03 the full QR code and the Gift code under it.
 const STEPS = [
-  { n: 1, image: '/home/how-discover.jpg', key: 'discover' },
-  { n: 2, image: '/home/how-choose.jpg', key: 'choose' },
-  { n: 3, image: '/home/how-enjoy.jpg', key: 'enjoy' },
+  { n: 1, image: '/home/how-step-1-discover.webp', key: 'discover', position: '42% 50%' },
+  { n: 2, image: '/home/how-step-2-buy-give.webp', key: 'choose', position: '60% 50%' },
+  { n: 3, image: '/home/how-step-3-enjoy.webp', key: 'enjoy', position: '50% 45%' },
 ];
+
+/**
+ * A card's image column (brief 1 Dec 2026, #4 / #5). The column stretches with the card's text; `spacer` sets its minimum height and `box`
+ * the tallest frame, so the sharp picture always sits in a frame between those two proportions (no stretching, only a predictable crop
+ * set by `position`). When the text makes the card taller still (narrow phones), the frame stays centred and a blurred copy of the same
+ * picture fills the column above and below it instead of cropping the subject. Same file and sizes for both layers: one download.
+ */
+function FramedImage({ src, position, sizes, className, spacerClassName, boxClassName, testId }) {
+  return (
+    <div className={`relative shrink-0 overflow-hidden ${className}`} data-testid={testId}>
+      <div aria-hidden="true" className={spacerClassName} />
+      <Image src={src} alt="" aria-hidden="true" fill sizes={sizes} loading="lazy" className="scale-110 object-cover opacity-80 blur-xl" style={{ objectPosition: position }} />
+      <div className={`absolute inset-x-0 top-1/2 max-h-full -translate-y-1/2 overflow-hidden ${boxClassName}`} data-testid={`${testId}-frame`}>
+        <Image src={src} alt="" aria-hidden="true" fill sizes={sizes} loading="lazy" className="object-cover" style={{ objectPosition: position }} data-testid={`${testId}-img`} />
+      </div>
+    </div>
+  );
+}
 
 // Client 24 Nov 2026 "Homepage category colours" mockup, colours sampled from the PDF (25 Nov 2026): card tint, the lighter
 // illustration panel and the round arrow button per category; the chevron itself is navy on all four. Other categories fall back to
@@ -219,9 +241,16 @@ export function HomeScreen() {
         <div className="grid gap-3 lg:grid-cols-3 lg:gap-5">
           {WHY_CARDS.map((item) => (
             <motion.article key={item.n} variants={fadeUp} data-testid="home-why-card" className="relative flex overflow-hidden rounded-2xl bg-[#FDF6F5] ring-1 ring-black/5 transition-shadow focus-within:ring-2 focus-within:ring-primary hover:shadow-md lg:flex-col">
-              <div className="relative w-[44%] shrink-0 lg:aspect-[4/3] lg:w-full">
-                <Image src={item.image} alt="" aria-hidden="true" fill sizes="(min-width: 1024px) 33vw, 44vw" loading="lazy" className="object-cover" />
-              </div>
+              {/* Mock-up (brief #4, p. 7): photo left at about half the card on phones; desktop keeps the 4:3 photo on top. */}
+              <FramedImage
+                src={item.image}
+                position={item.position}
+                sizes="(min-width: 1024px) 320px, 48vw"
+                testId="home-why-image"
+                className="w-[48%] lg:aspect-[4/3] lg:w-full"
+                spacerClassName="aspect-[6/5] lg:hidden"
+                boxClassName="aspect-[4/5] lg:inset-0 lg:h-full lg:max-h-none lg:translate-y-0 lg:aspect-auto"
+              />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3.5 lg:p-5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{t(`home.v2.why${item.n}.label`, '')}</p>
                 <h3 className="text-[17px] font-extrabold leading-tight text-navy lg:text-xl">{t(`home.v2.why${item.n}.title`, '')}</h3>
@@ -311,13 +340,20 @@ export function HomeScreen() {
           <h2 className="text-2xl font-extrabold leading-tight text-navy lg:text-3xl">{t('hiw.home.title', 'Three simple steps to a special moment.')}</h2>
           <p className="max-w-xl text-sm text-muted-foreground lg:text-base">{t('hiw.home.sub', '')}</p>
         </motion.div>
-        <div className="grid gap-3 lg:grid-cols-3 lg:gap-5">
+        {/* Brief 1 Dec 2026 (#5): image left of the text on phones AND desktop, one image-column width per breakpoint. */}
+        <div className="grid gap-3 lg:max-w-3xl lg:gap-4">
           {STEPS.map((step) => (
-            <motion.article key={step.n} variants={fadeUp} data-testid="home-how-step" className="relative flex overflow-hidden rounded-2xl bg-[#FDF6F5] ring-1 ring-black/5 transition-shadow hover:shadow-md lg:flex-col">
-              <div className="relative w-[40%] shrink-0 lg:aspect-[4/3] lg:w-full">
-                <Image src={step.image} alt="" aria-hidden="true" fill sizes="(min-width: 1024px) 33vw, 40vw" loading="lazy" className="object-cover" />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3.5 lg:p-5">
+            <motion.article key={step.n} variants={fadeUp} data-testid="home-how-step" className="relative flex overflow-hidden rounded-2xl bg-[#FDF6F5] ring-1 ring-black/5 transition-shadow hover:shadow-md">
+              <FramedImage
+                src={step.image}
+                position={step.position}
+                sizes="(min-width: 1024px) 224px, 40vw"
+                testId="home-how-image"
+                className="w-[40%] lg:w-56"
+                spacerClassName="aspect-[6/7]"
+                boxClassName="aspect-[3/4]"
+              />
+              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3.5 lg:gap-2 lg:p-7">
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{t(`hiw.home.${step.key}.label`, '')}</p>
                 <h3 className="text-[17px] font-extrabold leading-tight text-navy lg:text-xl">
                   <Link href={HOW_IT_WORKS_HREF} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary" data-testid="home-how-link">

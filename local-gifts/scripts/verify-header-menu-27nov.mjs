@@ -125,10 +125,10 @@ for (const width of [320, 375, 390, 1280]) {
     const lbl = await label(page);
     ok(lbl.name?.startsWith('Zandvo') && lbl.extra === '+2', `${tag} "Zandvoort +2" label (${lbl.name} ${lbl.extra})`);
     ok(lbl.aria.includes('Zandvoort, Haarlem, Bloemendaal'), `${tag} full location list in aria-label (${lbl.aria})`);
-    // 30 Nov: a compact rounded pill, red pin left of the label, dropdown chevron right of it
-    const pill = await page.evaluate(() => { const a = document.querySelector('[data-testid=nav-location-pill]'); const [pin, chev] = [...a.querySelectorAll('svg')].map((s) => s.getBoundingClientRect()); const t = a.querySelector('[data-testid=nav-location-label]').getBoundingClientRect(); const cs = getComputedStyle(a.querySelector('[data-testid=nav-location-chip]')); return { row: pin.right <= t.left + 1 && chev && t.right <= chev.left + 1, radius: parseFloat(cs.borderTopLeftRadius), svgs: a.querySelectorAll('svg').length }; });
-    ok(pill.row && pill.svgs === 2, `${tag} pin, label, chevron in one row`);
-    ok(pill.radius >= 14, `${tag} location pill rounded (${pill.radius})`);
+    // 1 Dec 2026 (brief #3): no pill - red pin centred above the label, dropdown chevron right of it
+    const pill = await page.evaluate(() => { const a = document.querySelector('[data-testid=nav-location-pill]'); const [pin, chev] = [...a.querySelectorAll('svg')].map((s) => s.getBoundingClientRect()); const t = a.querySelector('[data-testid=nav-location-label]').getBoundingClientRect(); const cs = getComputedStyle(a.querySelector('[data-testid=nav-location-chip]')); return { stack: pin.bottom <= t.top + 2 && chev && t.right <= chev.left + 1, bg: cs.backgroundColor, svgs: a.querySelectorAll('svg').length }; });
+    ok(pill.stack && pill.svgs === 2, `${tag} pin above the label, chevron right of it`);
+    ok(/rgba\(0, 0, 0, 0\)|transparent/.test(pill.bg), `${tag} no grey pill (${pill.bg})`);
     ok(await noHScroll(page), `${tag} no horizontal scroll`);
     await page.screenshot({ path: `${SHOTS}/header-${locale}-${width}.png`, clip: { x: 0, y: 0, width, height: 72 } });
     ok(errs.length === 0, `${tag} no page errors (${errs.join(' | ')})`);

@@ -14,12 +14,22 @@
  * over-budget suggestion (finite maximum only, within EUR 20.00, smallest overrun). Only the number of SELECTED interests a Gift matches
  * counts, so tagging a Gift with many options gives it no advantage.
  */
-import { hasRegionSelection, inRegionSelection } from '../lib/regionFilter.js';
+import { haversineKm } from './fulfilment.service.js';
+
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { eligibilityReasons, fetchGiveCandidateGifts } from './lg.give.service.js';
 import { DEFAULT_MAX_DISTANCE_KM } from './lg.public.service.js';
 import { GIVE_ROUTE } from '../constants/give.js';
 import { passesStep2 } from './lg.give3.step2.service.js';
+
+/** Distance in km from a business to the nearest of several centres; Infinity without coordinates (outside any radius). */
+export function nearestKm(coords, centres) {
+  const lat = Number(coords?.lat); const lng = Number(coords?.lng);
+  if (!coords || !Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) return Infinity;
+  let best = Infinity;
+  for (const c of centres) best = Math.min(best, haversineKm(lat, lng, c.lat, c.lng));
+  return best;
+}
 
 export const GIVE3_LEVEL = { LOCAL: 0, GOAL_OR_OCCASION: 1, SUBGOAL: 2, EXPLICIT_WISH: 3 };
 export const GIVE3_TOP_N = 3;
@@ -155,18 +165,19 @@ function sameRelevance(a, b) {
  */
 export function matchGive3(candidates, query, ctx, categories = [], { broaden = false, explain = false } = {}) {
   const lvl = resolveRelevanceLevel(query, { broaden });
-  // A region / place selection (30 Nov 2026) is the area itself: no wide-area cap then, an explicitly chosen radius still applies.
-  const regionSelected = hasRegionSelection(query.region);
-  const engineQuery = { route: GIVE_ROUTE.UNSURE, radius_km: query.businessId ? Infinity : (query.radius_km ?? (regionSelected ? Infinity : DEFAULT_MAX_DISTANCE_KM)) }; // no radius chosen = the wider area (50 km), never the whole world
+  // Brief 1 Dec 2026 (#2): with a region / place selection the distance is measured to the NEAREST selected place (query.centres,
+  // resolved by the controller); the radius (none chosen = the 50 km wide area) applies around every centre.
+  const centres = query.centres?.length ? query.centres : null;
+  const engineQuery = { route: GIVE_ROUTE.UNSURE, radius_km: query.businessId ? Infinity : (query.radius_km ?? DEFAULT_MAX_DISTANCE_KM) }; // no radius chosen = the wider area (50 km), never the whole world
   const budget = query.budget;
   const pool = [];
   const aboveBudgetPool = [];
   const rows = [];
 
-  for (const gift of candidates) {
+  for (const candidate of candidates) {
+    const gift = centres ? { ...candidate, distance_km: nearestKm(candidate.coordinates, centres) } : candidate;
     const reasons = [...eligibilityReasons(gift, engineQuery)];
     if (query.businessId && gift.business_id !== query.businessId) reasons.push('wrong_business');
-    if (regionSelected && !query.businessId && !inRegionSelection({ cityId: gift.city_id, areaId: gift.area_id }, query.region)) reasons.push('outside_selected_area');
     const refinement = evaluateRefinements(gift, query);
     if (!refinement.ok) reasons.push('refinement_not_supported');
     const preference = evaluatePreferences(gift, query, ctx);

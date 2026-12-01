@@ -112,7 +112,7 @@ for (const width of WIDTHS) {
     // ── Surprise: order, t.w.v., price block, one Like ──
     await go(page, 'sur');
     await page.getByTestId('gift-panel-menu').waitFor({ timeout: 10000 }).catch(() => {});
-    const ids = [...(desktop ? [] : ['gift-hero']), 'gift-merchant', 'gift-title', 'gift-worth', 'gift-description', 'gift-price-box', 'gift-chips', 'gift-panel-where', 'gift-panel-included', 'gift-terms', 'gift-panel-menu', 'gift-view-place', ...(desktop ? ['gift-cta-desktop'] : [])];
+    const ids = [...(desktop ? [] : ['gift-hero']), 'gift-merchant', 'gift-title', 'gift-worth', 'gift-description', 'gift-price-box', 'gift-chips', 'gift-panel-included', 'gift-panel-where', 'gift-terms', 'gift-panel-menu', 'gift-view-place', ...(desktop ? ['gift-cta-desktop'] : [])];
     const ys = await page.evaluate((list) => list.map((id) => { const el = document.querySelector(`[data-testid=${id}]`); return el ? el.getBoundingClientRect().top + window.scrollY : -1; }), ids);
     ok(ys.every((y, i) => y >= 0 && (i === 0 || y > ys[i - 1])), `${tag} page order ${ids.map((id, i) => `${id}@${Math.round(ys[i])}`).join(' ')}`);
     ok(await txt(page, '[data-testid=gift-worth]') === L.worth, `${tag} t.w.v. "${L.worth}" for verified €135 vs €115`);
@@ -120,7 +120,7 @@ for (const width of WIDTHS) {
     // 30 Nov 2026: no repeated type label beside the price (the badge on the photo carries it); the one Like sits beside the title
     ok(box.includes('€115') && box.includes(L.persons) && !box.includes(L.typeS), `${tag} price block €115 · ${L.persons}, no repeated type (${box})`);
     ok((await txt(page, '[data-testid=gift-type-badge]')) === L.typeS, `${tag} type badge "${L.typeS}" on the photo`);
-    ok(await page.locator('[data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1, `${tag} exactly one Like, beside the title`);
+    ok(await page.locator('[data-testid=gift-like]').count() === 1 && await page.locator('[data-testid=gift-merchant-row] [data-testid=gift-like]').count() === 1, `${tag} exactly one Like, beside the title`);
     ok(await page.locator('header svg.lucide-heart').count() === 0 && await page.locator('[data-testid=gift-hero] svg.lucide-heart').count() === 0, `${tag} no header / photo heart`);
     ok(await page.locator('[aria-pressed]').filter({ has: page.locator('svg.lucide-heart') }).count() === 1, `${tag} one heart button on the page`);
     const like = page.getByTestId('gift-like');
@@ -137,7 +137,7 @@ for (const width of WIDTHS) {
     ok(chips.includes(L.once) && chips.includes(L.valid) && await page.getByTestId('gift-fact').count() === 2, `${tag} chips "${L.once}" + "${L.valid}" (${chips})`);
 
     // ── four blocks closed by default; each opens on its own; headers keep their size; the page grows ──
-    const panels = ['where', 'included', 'terms', 'menu'];
+    const panels = ['included', 'where', 'terms', 'menu'];
     ok(await page.locator('[data-testid$=-body], [data-testid=gift-terms-body]').count() === 0, `${tag} all blocks closed by default`);
     ok(await page.locator('[data-testid=gift-panel-where] [data-panel-sub]').innerText().then((s) => s.trim()) === L.modes3, `${tag} Where subtitle = saved modes "${L.modes3}"`);
     const headerSizes = () => page.$$eval('[data-info-panel-header]', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
@@ -229,7 +229,10 @@ for (const width of WIDTHS) {
     await panelBtn(page, 'where').click();
     ok(await page.locator('[data-testid=gift-mode]').count() === 1 && await page.getByTestId('gift-delivery').count() === 0, `${tag} pickup only: one tile, no postcode check`);
     ok(await page.getByTestId('gift-reservation').count() === 0, `${tag} pickup only, no reservation: no reservation line`);
-    ok(await page.getByTestId('gift-panel-included').count() === 0, `${tag} no included items: block hidden`);
+    // 1 Dec #1: without saved items "What you get" stays, built from the Gift's own content (person count + the description)
+    await panelBtn(page, 'included').click();
+    ok(await page.getByTestId('gift-included-item').count() === 0 && (await txt(page, '[data-testid=gift-what-you-get]')) === (locale === 'nl' ? 'Voor 1 persoon' : 'For 1 person')
+      && (await txt(page, '[data-testid=gift-included-text]')) === (locale === 'nl' ? base.description_nl : base.description_en), `${tag} no included items: block shows the person count + description`);
     ok((await txt(page, '[data-testid=gift-persons]')) === (locale === 'nl' ? 'Voor 1 persoon' : 'For 1 person'), `${tag} person count 1`);
     await panelBtn(page, 'menu').click();
     const pickIds = await page.locator('[data-testid=gift-menu-photo]').evaluateAll((els) => els.map((e) => e.dataset.photoId));
@@ -256,7 +259,7 @@ for (const width of WIDTHS) {
     await go(page, 'choice');
     const cchips = await txt(page, '[data-testid=gift-chips]');
     ok(cchips.includes(L.parts) && !cchips.includes(L.once), `${tag} Choice chip "${L.parts}"`);
-    ok(!(await txt(page, '[data-testid=voucher-amount-fixed]')).includes(L.typeC) && (await txt(page, '[data-testid=gift-type-badge]')) === L.typeC && await page.locator('[data-testid=gift-title-row] [data-testid=gift-like]').count() === 1, `${tag} Choice: amount without repeated type, badge on the photo, Like beside the title`);
+    ok(!(await txt(page, '[data-testid=voucher-amount-fixed]')).includes(L.typeC) && (await txt(page, '[data-testid=gift-type-badge]')) === L.typeC && await page.locator('[data-testid=gift-merchant-row] [data-testid=gift-like]').count() === 1, `${tag} Choice: amount without repeated type, badge on the photo, Like on the row below the photo (V3)`);
     ok(await page.getByTestId('gift-worth').count() === 0 && await page.getByTestId('gift-persons').count() === 0, `${tag} Choice: no t.w.v., no person count`);
     await panelBtn(page, 'terms').click();
     const cterms = await txt(page, '[data-testid=gift-terms-body]');

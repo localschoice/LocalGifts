@@ -43,7 +43,7 @@ import { selectionIds } from '@/lib/regionSelection';
  */
 export const useDiscoverStore = create(
   persist(
-    (set, get) => ({
+    (set) => ({
       tab: 'gifts', // 'gifts' | 'places'
       search: '',
       // Review #9 — multi-select: [] = "All". Any-of semantics server-side.
@@ -56,6 +56,10 @@ export const useDiscoverStore = create(
       // changes since a different main category has a different
       // subcategory set entirely.
       subcategories: [],
+      // Ontdek filters (brief 1 Dec 2026, #7): subcategories left OUT of their own category ("all experiences except Workshops"; only
+      // for a category without included ones, lib/discoverSubcategories.js) and the usage options ("Waar te gebruiken", [] = all).
+      excludedSubcategories: [],
+      usageOptions: [],
       giftType: null, // null = "All"
       priceMin: null, // cents, null = no floor
       priceMax: null, // cents, null = no ceiling
@@ -72,7 +76,7 @@ export const useDiscoverStore = create(
 
       setTab: (tab) => set({ tab }),
       setSearch: (search) => set({ search }),
-      setCategories: (categories) => set({ categories, subcategories: [] }),
+      setCategories: (categories) => set({ categories, subcategories: [], excludedSubcategories: [] }),
       /**
        * Toggles one main category. Removing it also clears that category's
        * own subcategories (`subIdsOfCategory`, supplied by the caller since
@@ -84,6 +88,7 @@ export const useDiscoverStore = create(
           return {
             categories: on ? s.categories.filter((c) => c !== value) : [...s.categories, value],
             subcategories: on ? s.subcategories.filter((id) => !subIdsOfCategory.includes(id)) : s.subcategories,
+            excludedSubcategories: on ? s.excludedSubcategories.filter((id) => !subIdsOfCategory.includes(id)) : s.excludedSubcategories,
           };
         }),
       toggleOccasion: (key) =>
@@ -95,6 +100,13 @@ export const useDiscoverStore = create(
             ? s.subcategories.filter((x) => x !== id)
             : [...s.subcategories, id],
         })),
+      setSubcategorySelection: ({ include, exclude }) => set({ subcategories: include, excludedSubcategories: exclude }),
+      setUsageOptions: (usageOptions) => set({ usageOptions }),
+      /** The filter panel's "Toon ..." button: its draft refinements in one update (categories and location are not part of it). */
+      applyRefinements: (draft) => set({
+        subcategories: draft.subcategories, excludedSubcategories: draft.excludedSubcategories, usageOptions: draft.usageOptions,
+        giftType: draft.giftType, priceMin: draft.priceMin, priceMax: draft.priceMax, occasions: draft.occasions, sort: draft.sort,
+      }),
       setGiftType: (giftType) => set({ giftType }),
       setPriceRange: (priceMin, priceMax) => set({ priceMin, priceMax }),
       setSort: (sort) => set({ sort }),
@@ -108,21 +120,21 @@ export const useDiscoverStore = create(
           return { defaultReferencePoint: point, referencePoint, ...selectionIds(referencePoint) };
         }),
 
+      // Brief 1 Dec 2026 (#2, 08): the applied location + distance are one central state (lib/appliedLocation.js), changed only in the
+      // location selector; resetting the Discover filters keeps them.
       reset: () => {
-        const { defaultReferencePoint } = get();
         set({
           tab: 'gifts',
           search: '',
           categories: [],
           occasions: [],
           subcategories: [],
+          excludedSubcategories: [],
+          usageOptions: [],
           giftType: null,
           priceMin: null,
           priceMax: null,
           sort: 'recommended',
-          radiusKm: null,
-          referencePoint: defaultReferencePoint, // the default region (Regio Haarlem)
-          ...selectionIds(defaultReferencePoint),
         });
       },
     }),
