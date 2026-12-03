@@ -54,7 +54,7 @@ export function OccasionBanner({ occasion, locale, t }) {
   const showImage = img && !broken;
   return (
     <section
-      className={cn('relative overflow-hidden rounded-2xl', showImage ? 'min-h-[150px] bg-[#F4EDE4] sm:min-h-[200px] lg:min-h-[240px]' : 'bg-accent/50')}
+      className={cn('relative overflow-hidden rounded-2xl', showImage ? 'theme-light min-h-[150px] bg-[#F4EDE4] sm:min-h-[200px] lg:min-h-[240px]' : 'bg-accent/50')}
       data-testid="occasion-banner"
       data-has-image={showImage ? 'true' : 'false'}
     >

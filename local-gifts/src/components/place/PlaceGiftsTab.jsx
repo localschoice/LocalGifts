@@ -14,6 +14,7 @@
  * Gift" button), which has room for it. The Offer/Value filter chips only
  * appear when the place actually sells both kinds.
  */
+import { giftTitle } from '@/lib/giftTitle';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -38,7 +39,8 @@ const staggerContainer = {
 };
 
 function GiftListRow({ gift, t }) {
-  const title = gift.title_en || gift.title_nl;
+  const { locale } = useLocalization();
+  const title = giftTitle(gift, locale);
   const imageUrl = resolveGiftImageUrl(gift);
   // Same flexible-Value convention GiftCard.jsx uses (price_cents is the bare
   // lowest-tier face value; the markup is added live for display).

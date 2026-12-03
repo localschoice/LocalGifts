@@ -7,6 +7,7 @@
  * Detail's "Gifts from this place" strip (Part H) — one component, per the
  * task brief's own instruction not to build a second one.
  */
+import { giftTitle } from '@/lib/giftTitle';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -29,7 +30,7 @@ export function GiftCard({ gift, showGiveButton = false }) {
   const { t, locale } = useLocalization();
   const rating = formatRating(gift.rating_average, gift.rating_count);
   const distance = formatDistance(gift.distance_m);
-  const title = gift.title_en || gift.title_nl;
+  const title = giftTitle(gift, locale);
   const locationName = gift.location?.name;
   const imageUrl = resolveGiftImageUrl(gift);
   // Review-doc item 1 ("Store / Own Business Page") — mock 005 shows a

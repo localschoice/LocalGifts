@@ -33,9 +33,10 @@
 .lge-icon { width: 8.6cqw; height: 8.6cqw; color: #c98a2e; }
 .lge-title { margin-top: 2.2cqw; max-width: 100%; font-family: 'LG Envelope Serif', Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400;
   font-size: 7.4cqw; line-height: 1.08; color: #2b1c14; -webkit-text-stroke: 0.012em #2b1c14; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lge-from { margin-top: 2.6cqw; display: flex; align-items: center; justify-content: center; gap: 2.6cqw; max-width: 100%; color: #3b2a20; }
-.lge-from::before, .lge-from::after { content: ''; flex: 0 0 auto; width: 13cqw; height: 1px; background: linear-gradient(90deg, rgba(201, 138, 46, 0), #c98a2e 30%, #c98a2e 70%, rgba(201, 138, 46, 0)); }
-.lge-from-text { min-width: 0; font-family: 'LG Envelope Serif', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 4.2cqw; line-height: 1.2;
+.lge-from { margin-top: 2.6cqw; display: flex; align-items: center; justify-content: center; gap: 2.6cqw; width: 100%; max-width: 100%; color: #3b2a20; }
+/* A long sender name first shortens the two gold rules (down to 3cqw); only a name wider than the rest of the row ends in an ellipsis. */
+.lge-from::before, .lge-from::after { content: ''; flex: 0 20 13cqw; min-width: 3cqw; height: 1px; background: linear-gradient(90deg, rgba(201, 138, 46, 0), #c98a2e 30%, #c98a2e 70%, rgba(201, 138, 46, 0)); }
+.lge-from-text { flex: 0 0 auto; min-width: 0; max-width: calc(100% - 11.2cqw); font-family: 'LG Envelope Serif', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 4.2cqw; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Opening (V16 phases): the text and seal / bow leave first, the flap turns, the empty envelope falls away. */

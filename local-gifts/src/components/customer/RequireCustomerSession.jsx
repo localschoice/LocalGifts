@@ -26,10 +26,32 @@ import Link from 'next/link';
 import { LogIn } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useLocalization } from '@/providers/LocalizationProvider';
+
+// Dutch versions of the titles/bodies the pages pass in (written in English at the call sites).
+const NL_TITLES = {
+  'your account': 'je account', 'personalise LocalGifts': 'LocalGifts persoonlijk maken', 'your account details': 'je accountgegevens',
+  'your privacy choices': 'je privacykeuzes', 'your preferences': 'je voorkeuren', 'this Gift': 'deze Gift', 'this card': 'deze kaart',
+  'your saved Gifts': 'je bewaarde Gifts', 'your Wishlist': 'je verlanglijst', 'your profile': 'je profiel', 'your saved Places': 'je bewaarde plekken',
+  'your gift calendar': 'je cadeaukalender', 'your Gifts': 'je Gifts', 'this': 'deze pagina',
+};
+const NL_BODIES = {
+  'Create a free account or sign in to keep the moments that matter and get gift ideas in time.':
+    'Maak gratis een account aan of log in om je belangrijke momenten te bewaren en op tijd cadeau-ideeën te krijgen.',
+};
+const COPY = {
+  nl: { signInTo: (x) => `Log in om ${x} te zien`, body: 'Maak gratis een account aan of log in om je Gifts, favorieten en profiel te bekijken.', signIn: 'Inloggen', create: 'Account aanmaken' },
+  en: { signInTo: (x) => `Sign in to see ${x}`, body: 'Create a free account or sign in to view your gifts, favorites, and profile.', signIn: 'Sign in', create: 'Create account' },
+};
 
 // `next`: where sign-in should return to afterwards; `body`: replaces the default sentence under the title.
 export function RequireCustomerSession({ children, title, next, body }) {
   const { session, loading } = useCustomerAuth();
+  const { locale } = useLocalization();
+  const nl = locale === 'nl';
+  const c = nl ? COPY.nl : COPY.en;
+  const shownTitle = nl ? NL_TITLES[title ?? 'this'] ?? title : title ?? 'this';
+  const shownBody = body ? (nl ? NL_BODIES[body] ?? c.body : body) : c.body;
 
   if (loading) {
     return (
@@ -56,17 +78,17 @@ export function RequireCustomerSession({ children, title, next, body }) {
           <LogIn className="size-8 text-primary" aria-hidden="true" />
         </div>
         <p className="text-base font-semibold text-foreground">
-          Sign in to see {title ?? 'this'}
+          {c.signInTo(shownTitle)}
         </p>
         <p className="max-w-xs text-sm text-muted-foreground">
-          {body ?? 'Create a free account or sign in to view your gifts, favorites, and profile.'}
+          {shownBody}
         </p>
         <div className="mt-2 flex w-full max-w-xs gap-2">
           <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in'} className="flex-1 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            Sign in
+            {c.signIn}
           </Link>
           <Link href="/sign-up" className="flex-1 rounded-full bg-muted px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/70">
-            Create account
+            {c.create}
           </Link>
         </div>
       </div>
