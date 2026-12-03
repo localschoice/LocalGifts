@@ -29,7 +29,8 @@ function Tile({ format, locale, selected, onSelect }) {
   );
 }
 
-export function InviteMomentPicker({ formats, loading, error, onRetry, locale, t, selectedKey, onSelect, onNext }) {
+/** `footer` (V9 checkout, 3 Dec 2026): replaces the sticky Next button; the Gift checkout renders its own actions below the picker. */
+export function InviteMomentPicker({ formats, loading, error, onRetry, locale, t, selectedKey, onSelect, onNext, footer, title, text }) {
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const featured = useMemo(() => (formats ?? []).filter((f) => f.featured).slice(0, 9), [formats]);
@@ -42,8 +43,8 @@ export function InviteMomentPicker({ formats, loading, error, onRetry, locale, t
 
   return (
     <div className="flex flex-1 flex-col" data-testid="invite-moment">
-      <h2 className="text-2xl font-extrabold leading-tight">{t('inv.moment.title', 'Which moment?')}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t('inv.moment.text', 'Choose a moment and make it your own.')}</p>
+      <h2 className="text-2xl font-extrabold leading-tight">{title ?? t('inv.moment.title', 'Which moment?')}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{text ?? t('inv.moment.text', 'Choose a moment and make it your own.')}</p>
 
       {loading ? (
         <div className="mt-4 grid grid-cols-3 gap-2.5">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="aspect-[4/4] rounded-2xl" />)}</div>
@@ -90,11 +91,13 @@ export function InviteMomentPicker({ formats, loading, error, onRetry, locale, t
         </>
       )}
 
+      {footer !== undefined ? footer : (
       <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 mt-auto bg-background pb-3 pt-4 lg:bottom-0">
         <Button className="h-12 w-full rounded-xl text-base font-semibold" disabled={!selectedKey} onClick={onNext} data-testid="invite-moment-next">
           {t('inv.moment.next', 'Next')}<ChevronRight className="size-4" aria-hidden="true" />
         </Button>
       </div>
+      )}
     </div>
   );
 }

@@ -42,7 +42,7 @@ const api = http.createServer(async (req, res) => {
   if (p === '/api/lg/occasions') return send(200, { default_key: 'occasion.general', occasions: OCC, categories: [] });
   if (p === '/api/lg/checkout/intent' && req.method === 'POST') {
     creates += 1;
-    intent = priced({ intent_id: `int-${creates}`, status: 'open', gift_id: body.gift_id ?? 'g-100', is_gift: !!body.is_gift, delivery_mode: 'now', locale: body.locale ?? 'nl', recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: null, payment_fee_cents: 0 });
+    intent = priced({ intent_id: `int-${creates}`, status: 'open', gift_id: body.gift_id ?? 'g-100', is_gift: !!body.is_gift, delivery_mode: 'now', locale: body.locale ?? 'nl', recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: null, payment_fee_cents: 0, card_type: null, invitation_draft: null, card_types_available: true });
     return send(201, intent);
   }
   const m = p.match(/^\/api\/lg\/checkout\/intent\/(int-\d+)$/);
@@ -71,8 +71,8 @@ const api = http.createServer(async (req, res) => {
 await new Promise((r) => api.listen(3001, r));
 
 const L = {
-  nl: { self: 'Zelf ontvangen', send: 'Cadeau versturen', selfTitle: 'Ga je anderen verrassen of samen genieten?', skip: 'Gift Reveal overslaan', guided: 'Stap voor stap personaliseren', editor: 'Zelf personaliseren', red: 'Maak een persoonlijke Gift Reveal', watch: 'Bekijk voorbeeld', next: 'Doorgaan', openNext: 'Verder naar boodschap', openTitle: 'Maak jouw verrassing persoonlijk.' /* 30 Nov 2026 */, cardTitle: 'Maak het persoonlijk.', occTitle: 'Wat is de gelegenheid?', tab1: 'Gelegenheid', tab2: 'Boodschap', front: 'Voorkant van de kaart', back: 'Achterkant van je kaart', service: 'Gift service', recTitle: 'Voor wie is het cadeau?', payTitle: 'Bijna klaar om te verrassen.', selfPayTitle: 'Bijna klaar!', steps: ['Ontvanger', 'Personaliseren', 'Afronden'], title: 'Verrassing', backLabel: 'Terug', preview: 'Bekijk Gift Reveal', total: 'Totaal te betalen', selfFooter: 'Jij beheert de Gift. Anderen zien alleen de Gift Reveal.', none: 'Zonder Gift Reveal' },
-  en: { self: 'Receive yourself', send: 'Send a Gift', selfTitle: 'Are you surprising someone or enjoying something together?', skip: 'Skip Gift Reveal', guided: 'Personalize step by step', editor: 'Personalize yourself', red: 'Create a personal Gift Reveal', watch: 'View example', next: 'Continue', openNext: 'Continue to message', openTitle: 'Make your surprise personal.' /* 30 Nov 2026 */, cardTitle: 'Make it personal.', occTitle: "What's the occasion?", tab1: 'Occasion', tab2: 'Message', front: 'Front of the card', back: 'Back of your card', service: 'Gift service', recTitle: 'Who is the gift for?', payTitle: 'Your gift is almost ready.', selfPayTitle: 'Almost done!', steps: ['Recipient', 'Personalisation', 'Checkout'], title: 'Surprise', backLabel: 'Back', preview: 'Preview Gift Reveal', total: 'Total to pay', selfFooter: 'You manage the Gift. Others only see the Gift Reveal.', none: 'Without Gift Reveal' },
+  nl: { self: 'Zelf ontvangen', send: 'Cadeau versturen', selfTitle: 'Ga je anderen verrassen of samen genieten?', skip: 'Gift Reveal overslaan', guided: 'Stap voor stap personaliseren', editor: 'Zelf personaliseren', red: 'Maak een persoonlijke Gift Reveal', watch: 'Bekijk voorbeeld', next: 'Afronden' /* V9 3 Dec 2026 */, openNext: 'Verder naar boodschap', openTitle: 'Maak het persoonlijk.' /* V9 3 Dec 2026 Step 2 mock-up */, cardTitle: 'Maak het persoonlijk.', occTitle: 'Wat is de gelegenheid?', tab1: 'Gelegenheid', tab2: 'Boodschap', front: 'Voorkant van de kaart', back: 'Achterkant van je kaart', service: 'Gift service', recTitle: 'Voor wie is het cadeau?', payTitle: 'Bijna klaar om te verrassen.', selfPayTitle: 'Bijna klaar!', steps: ['Ontvanger', 'Personaliseren', 'Afronden'], title: 'Verrassing', backLabel: 'Terug', preview: 'Bekijk Gift Reveal', total: 'Totaal te betalen', selfFooter: 'Jij beheert de Gift. Anderen zien alleen de Gift Reveal.', none: 'Zonder Gift Reveal' },
+  en: { self: 'Receive yourself', send: 'Send a Gift', selfTitle: 'Are you surprising someone or enjoying something together?', skip: 'Skip Gift Reveal', guided: 'Personalize step by step', editor: 'Personalize yourself', red: 'Create a personal Gift Reveal', watch: 'View example', next: 'Continue to Step 3' /* V9 3 Dec 2026 */, openNext: 'Continue to message', openTitle: 'Make it personal.' /* V9 3 Dec 2026 Step 2 mock-up */, cardTitle: 'Make it personal.', occTitle: "What's the occasion?", tab1: 'Occasion', tab2: 'Message', front: 'Front of the card', back: 'Back of your card', service: 'Gift service', recTitle: 'Who is the gift for?', payTitle: 'Your gift is almost ready.', selfPayTitle: 'Almost done!', steps: ['Recipient', 'Personalisation', 'Checkout'], title: 'Surprise', backLabel: 'Back', preview: 'Preview Gift Reveal', total: 'Total to pay', selfFooter: 'You manage the Gift. Others only see the Gift Reveal.', none: 'Without Gift Reveal' },
 };
 
 const browser = await engine.launch();
@@ -172,6 +172,10 @@ for (const locale of LOCALES) {
       }
 
       if (flow !== 'none') {
+        // V9 (3 Dec 2026): Step 2 first offers the two card types (none preselected); the Personal card opens the existing editor
+        await page.getByTestId('card-type-choice').waitFor({ timeout: NAV_MS });
+        ok((await page.getByTestId('card-type-card').getAttribute('aria-checked')) === 'false' && (await page.getByTestId('card-type-invitation').getAttribute('aria-checked')) === 'false', `${jtag} Step 2: two card types, none preselected`);
+        await page.getByTestId('card-type-card').click();
         const ed = page.getByTestId('card-editor');
         await ed.waitFor({ timeout: NAV_MS });
         ok((await ed.getAttribute('data-tab')) === 'opening', `${jtag} editor opens on 1/2 Opening`);

@@ -25,22 +25,16 @@ try {
     const text = (await p.locator('main').innerText()).replace(/\s+/g, ' ');
     check('Title + subtitle', /Profiel/.test(text) && /Beheer je account en instellingen/.test(text));
     check('Header card shows name + email', /Bart/.test(text) && text.includes(email));
-    const order = ['ACCOUNT', 'Accountgegevens', 'Mijn bestellingen', 'PERSOONLIJK', 'Favorieten', 'Voorkeuren', 'ONDERSTEUNING', 'Hulp & contact', 'Probleem met een Gift', 'OVERIG', 'Taal', 'Privacy & voorwaarden'].map((x) => text.toUpperCase().indexOf(x.toUpperCase()));
+    const order = ['ACCOUNT', 'Accountgegevens', 'Mijn bestellingen', 'PERSOONLIJK', 'Favorieten', 'Wishlist', 'Mijn uitnodigingen', 'Cadeauagenda', 'Voorkeuren', 'ONDERSTEUNING', 'Hulp & contact', 'Probleem met een Gift', 'OVERIG', 'Privacy & voorwaarden', 'Uitloggen'].map((x) => text.toUpperCase().indexOf(x.toUpperCase()));
     if (label === 'PHONE') check('Groups and rows in the mock order', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
     else check('All groups and rows are present', order.every((v) => v >= 0), order.join(','));
-    check('Language row shows the current language', /Taal\s*Nederlands/.test(text));
-    check('No Settings / LG Card / Calendar entries', !/Instellingen|LocalGifts Card|Cadeaukalender/.test(text));
-    check('Sign out + version shown', /Uitloggen/.test(text) && /Versie 1\.0\.0/.test(text));
-
-    // Language sheet
-    await p.getByRole('button', { name: /^Taal/ }).click();
-    await p.waitForTimeout(1500);
-    check('Language opens a sheet with both languages', (await p.getByRole('button', { name: 'English' }).count()) === 1 && (await p.getByRole('button', { name: 'Nederlands' }).count()) >= 1);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+    // 3 Dec 2026 (brief "Navigation & profile"): language + dark mode only in the hamburger menu
+    check('No Language row, no Settings / LG Card entries', !/(^|\s)Taal(\s|$)|Instellingen|LocalGifts Card/.test(text));
+    check('Sign out row + version shown', /Uitloggen/.test(text) && /Versie 1\.0\.0/.test(text));
 
     // Navigation targets
     const hrefs = await p.locator('main a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-    check('Rows link to the right routes', ['/profile/details', '/given', '/favorites', '/profile/preferences', '/support', '/support?topic=refunds', '/profile/legal'].every((h) => hrefs.includes(h)), hrefs.join(' '));
+    check('Rows link to the right routes', ['/profile/details', '/given', '/favorites', '/favorites/wishlist', '/invites', '/calendar', '/profile/preferences', '/support', '/support?topic=refunds', '/profile/legal'].every((h) => hrefs.includes(h)), hrefs.join(' '));
 
     if (label === 'PHONE') {
       await p.goto(`${BASE}/support?topic=refunds`, { waitUntil: 'load', timeout: 150000 }); await p.waitForTimeout(4000);

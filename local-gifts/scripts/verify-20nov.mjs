@@ -104,7 +104,8 @@ for (const width of (process.env.WIDTHS || '390,1280').split(',').map(Number)) {
       ok(await page.getByTestId('give-occasion-tile-zomerfeest').getAttribute('href') === '/give/occasions/zomerfeest', `${tag} give: an occasion without a Give match keeps its page`);
       ok(await page.getByTestId('give-calendar-widget').getAttribute('href') === '/calendar', `${tag} give: calendar opens the existing calendar`);
       ok((await page.getByTestId('give-occasion-countdown').first().innerText()).includes('36'), `${tag} give: Christmas countdown`);
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300);
+      // the shell scrolls inside its own container (not the window); since 3 Dec the Give home is taller than a phone screen, so scroll that too
+      await page.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); for (const el of document.querySelectorAll('main, main *, body > div, body > div *')) if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) el.scrollTop = el.scrollHeight; }); await page.waitForTimeout(300);
       const rib = await page.getByTestId('give-ribbon').boundingBox();
       ok(rib && rib.width >= width - 20, `${tag} give: ribbon full width`);
       if (width < 1024) {

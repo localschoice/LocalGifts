@@ -27,6 +27,7 @@ import mollieClient from '../lib/mollie.js';
 import { sendIdempotent, releaseIdempotent } from '../middleware/requireIdempotencyKey.js';
 import { assertPurchasePc4, saveIntentPc4, getIntentPc4 } from '../services/lg.homeDelivery.service.js';
 import { sanitizeCardBody, saveIntentCard, getIntentCard } from '../services/lg.cardCopy.service.js';
+import { normalizeCardTypeBody, saveIntentCardType, cardTypeFields, invitationMissing } from '../services/lg.giftInvitation.service.js';
 import { normalizePersonalisationBody, saveIntentPersonalisationMode, getIntentPersonalisationMode, routeMismatch, getShareTokenForInstance, normalizeRevealRecipientBody, saveIntentRevealRecipient, getIntentRevealRecipient, revealRecipientFields, revealRecipientMissing, getRevealShareDelivery } from '../services/lg.purchaseFlow.service.js';
 import {
   getPurchasableGift,
@@ -222,7 +223,7 @@ export async function createCheckoutIntent(req, res) {
     return res.status(400).json({ error: 'buyer_email must be a valid email address' });
   }
 
-  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body) ?? normalizeRevealRecipientBody(req.body);
+  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body) ?? normalizeRevealRecipientBody(req.body) ?? normalizeCardTypeBody(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
   // Gift Flow V4.4 (migration 228): personal card on/off, resolved front/back texts, emoji, name on the card.
   const cardBody = sanitizeCardBody(req.body);
@@ -292,7 +293,8 @@ export async function createCheckoutIntent(req, res) {
     await saveIntentCard(intent.id, cardBody.fields);
     await saveIntentPersonalisationMode(intent.id, req.body.personalisation_mode); // 23 Nov 2026 purchase popup choice (migration 236)
     await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift); // 30 Nov 2026: Self Receive + Gift Reveal recipient (migration 254)
-    return res.status(201).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)) });
+    await saveIntentCardType(intent.id, req.body); // V9 (3 Dec 2026): Personal card | Invitation + the Invitation draft (migration 265)
+    return res.status(201).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)), ...(await cardTypeFields(intent.id)) });
   } catch (err) {
     // UXUI pack §5/§6 — resolveGiftChargeAmountCents() throws a real,
     // client-facing 400 (missing/invalid selected_value_cents for a
@@ -320,7 +322,7 @@ export async function updateCheckoutIntent(req, res) {
     return res.status(400).json({ error: 'buyer_email must be a valid email address' });
   }
 
-  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body) ?? normalizeRevealRecipientBody(req.body);
+  const validationError = validatePersonaliseBody(req.body) ?? normalizePersonalisationBody(req.body) ?? normalizeRevealRecipientBody(req.body) ?? normalizeCardTypeBody(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
 
   const gift = await getPurchasableGift(gift_id);
@@ -384,7 +386,8 @@ export async function updateCheckoutIntent(req, res) {
     await saveIntentCard(intent.id, cardBodyUpdate.fields);
     await saveIntentPersonalisationMode(intent.id, req.body.personalisation_mode); // undefined = keep the saved choice
     await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift); // undefined = keep; cleared for a gift / without Gift Reveal
-    return res.status(200).json({ ...serializeIntent(intent), ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)) });
+    await saveIntentCardType(intent.id, req.body); // V9: undefined = keep the saved card type / draft
+    return res.status(200).json({ ...serializeIntent(intent), ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)), ...(await cardTypeFields(intent.id)) });
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message, code: err.code });
     console.error('[lg.checkout] updateCheckoutIntent error:', err);
@@ -405,7 +408,7 @@ export async function getCheckoutIntent(req, res) {
   const deliveryPc4 = intent.gift_template_id ? await getIntentPc4(intent.id).catch(() => null) : null;
   const card = intent.gift_template_id ? await getIntentCard(intent.id).catch(() => null) : null;
   const personalisationMode = await getIntentPersonalisationMode(intent.id).catch(() => null);
-  return res.status(200).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(card ?? {}), personalisation_mode: personalisationMode, ...(await revealRecipientFields(intent.id)) });
+  return res.status(200).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(card ?? {}), personalisation_mode: personalisationMode, ...(await revealRecipientFields(intent.id)), ...(await cardTypeFields(intent.id)) });
 }
 
 /**
@@ -543,6 +546,9 @@ export async function payCheckoutIntent(req, res) {
       recipient: await getIntentRevealRecipient(intent.id).catch(() => null),
     });
     if (revealMissing) return sendIdempotent(req, res, 400, { error: revealMissing.code, message: revealMissing.message });
+    // V9 (3 Dec 2026): a Gift with an Invitation needs a complete invitation and an account that manages it (My invitations).
+    const invMissing = await invitationMissing({ intent, mode: personalisationMode, cardEnabled: intentCard?.card_enabled });
+    if (invMissing) return sendIdempotent(req, res, 400, { error: invMissing.code, message: invMissing.message, ...(invMissing.reason ? { reason: invMissing.reason } : {}) });
     if ((intent.is_gift || (personalisationMode && personalisationMode !== 'none')) && !intent.occasion) {
       intent.occasion = await saveDefaultOccasion(intent.id);
     }

@@ -28,7 +28,7 @@ const L = {
   },
   en: {
     how: 'How does LocalGifts work?', about: 'About LocalGifts', story: 'The concept', giveExp: 'For every moment', yourWay: 'Make someone’s day',
-    tip: 'Suggest a Local Favourite', business: 'For businesses', bizHow: 'How it works for businesses', bizPricing: 'Pricing & benefits', bizPartner: 'Become a partner',
+    tip: 'Suggest a local favourite', business: 'For businesses', bizHow: 'How it works for businesses', bizPricing: 'Pricing & benefits', bizPartner: 'Become a partner',
     bc: 'Business Center', faq: 'Frequently asked questions', help: 'Help & contact', lang: 'Language', darkMode: 'Dark mode', terms: 'Terms & Conditions', privacy: 'Privacy', cookies: 'Cookies',
     none: 'Location', region: 'Haarlem Area', nation: 'Netherlands',
   },

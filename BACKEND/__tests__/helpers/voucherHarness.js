@@ -33,6 +33,11 @@ const UNIQUE = {
     { name: 'location_google_links_place_unique', cols: ['location_id', 'place_id'] },
     { name: 'uq_location_google_links_active', cols: ['location_id'], where: (r) => ['auto', 'approved'].includes(r.status) },
   ],
+  // migration 265 (Gift-linked invitations): one invitation per checkout and per Gift
+  lg_invitations: [
+    { name: 'uq_lg_invitations_checkout_intent', cols: ['checkout_intent_id'] },
+    { name: 'uq_lg_invitations_gift_instance', cols: ['gift_instance_id'] },
+  ],
   gift_redemptions: [{ name: 'uq_gift_redemptions_offer_once', cols: ['gift_instance_id'], where: (r) => r.result === 'success' && r.balance_after_cents == null }],
 };
 

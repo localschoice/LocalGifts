@@ -3,8 +3,6 @@
 const header = {
   en: {
     'hdr.menu.open': 'Open menu',
-    'hdr.menu.invites': 'My invitations', // Invite V2 (1 Dec 2026)
-    'hdr.menu.invite_new': 'Create an invitation',
     'hdr.menu.close': 'Close menu',
     'hdr.menu.title': 'Menu',
     'hdr.menu.how': 'How does LocalGifts work?',
@@ -12,7 +10,7 @@ const header = {
     'hdr.menu.story': 'The concept',
     'hdr.menu.give_experience': 'For every moment',
     'hdr.menu.your_way': 'Make someone’s day',
-    'hdr.menu.tip': 'Suggest a Local Favourite',
+    'hdr.menu.tip': 'Suggest a local favourite', // 3 Dec 2026 brief "Navigation & profile"
     'hdr.menu.business': 'For businesses',
     'hdr.menu.biz_how': 'How it works for businesses',
     'hdr.menu.biz_pricing': 'Pricing & benefits',
@@ -37,8 +35,6 @@ const header = {
   },
   nl: {
     'hdr.menu.open': 'Menu openen',
-    'hdr.menu.invites': 'Mijn uitnodigingen', // Invite V2 (1 Dec 2026)
-    'hdr.menu.invite_new': 'Uitnodiging maken',
     'hdr.menu.close': 'Menu sluiten',
     'hdr.menu.title': 'Menu',
     'hdr.menu.how': 'Hoe werkt LocalGifts?',

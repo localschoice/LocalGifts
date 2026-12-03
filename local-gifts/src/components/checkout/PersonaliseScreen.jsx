@@ -69,6 +69,10 @@ import { amsterdamLocalToUtcIso, utcIsoToAmsterdamParts, formatScheduleLabel } f
 import { cn } from '@/lib/utils';
 import { useTrackOnce } from '@/lib/tracking';
 import { skippedCardKey, rememberSkippedCard } from '@/lib/checkoutSkippedCard';
+import { CardTypeChooser } from './CardTypeChooser';
+import { CheckoutInvitationEditor } from './CheckoutInvitationEditor';
+import { CARD_TYPE, hydrateDraft, draftPayload, invitationView } from '@/lib/invite/giftInvitation';
+import { validateDraft } from '@/lib/invite/model';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -108,6 +112,8 @@ function urlFor(giftId, forWhom, sendWhen, flow = null) {
 // 23 Nov 2026 purchase flow: does this purchase carry a Gift Reveal (card, message, video, occasion)? A gift to someone else always did
 // (unless "without Gift Reveal" was chosen); Self Receive does when a personalisation was chosen in the popup.
 const hasReveal = (form) => (form.flow === 'none' ? false : form.forWhom === 'someone' || isFlow(form.flow));
+// V9 (3 Dec 2026): the Invitation card type (only once migration 265 is live; a Wrapped gift has its own story instead).
+const isInvitation = (f) => !!f?.cardTypesAvailable && f.cardType === CARD_TYPE.INVITATION && f.cardStyle !== 'wrapped';
 
 /**
  * Combines the two <input type="date"/"time"> values into an ISO string, or
@@ -218,7 +224,26 @@ function validate(form, t, validOccasions, isWrapped = false) {
   return errors;
 }
 
-function fieldsFromIntent(intent, initialMode, urlFlow = null) {
+/**
+ * V9 (3 Dec 2026, migration 265): the Step 2 card type (Personal card | Invitation) and the Invitation draft, restored from the intent. No saved
+ * type = the two choices, none preselected. `cardTypesAvailable: false` (migration 265 not applied) = only the Personal card, as before.
+ * A restored draft counts as touched: its suggestions are never applied again.
+ */
+function cardTypeFromIntent(intent, initialStep = null) {
+  const draft = hydrateDraft(intent.invitation_draft);
+  return {
+    cardTypesAvailable: intent.card_types_available === true,
+    // an older checkout with a typed message / video (before the card types existed) counts as a saved Personal card
+    cardType: intent.card_type === CARD_TYPE.INVITATION || intent.card_type === CARD_TYPE.CARD ? intent.card_type
+      : intent.personal_message || intent.video_message_url ? CARD_TYPE.CARD : null,
+    inviteDraft: draft,
+    inviteStep: initialStep === 'invitation' && draft ? 'details' : draft ? 'front' : 'moment',
+    inviteTouched: draft ? { message: true, location: true } : {},
+    inviteNotice: null,
+  };
+}
+
+function fieldsFromIntent(intent, initialMode, urlFlow = null, initialStep = null) {
   // The popup choice: the link that was clicked wins (choosing again on the Gift page changes the route), else what the intent saved.
   let flow = isFlow(urlFlow) ? urlFlow : isFlow(intent.personalisation_mode) ? intent.personalisation_mode : null;
   // 30 Nov 2026 (brief 02): the Gift page's Zelf ontvangen always links with flow=none (no popup any more). Coming back that way to a Self
@@ -231,7 +256,7 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null) {
   // 30 Nov 2026 (brief 02): a Self Receive purchase has no recipient, so its saved card (message, video, card texts) also counts; else
   // "Bewerken" on Step 3 reopened the Gift Reveal editor empty.
   const hasRealPersonaliseData = intent.is_gift || intent.recipient_name || intent.recipient_email
-    || intent.personal_message || intent.video_message_url || intent.card_copy;
+    || intent.personal_message || intent.video_message_url || intent.card_copy || intent.card_type || intent.invitation_draft;
   if (!hasRealPersonaliseData) {
     return {
       flow,
@@ -244,6 +269,7 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null) {
       cardLang: null, cardDrafts: {}, cardMomentKey: null,
       // Gift Flow V4.4 card (migration 228): on by default; the front/back follow the occasion's approved texts until the buyer edits them.
       ...CARD_DEFAULTS,
+      ...cardTypeFromIntent(intent, initialStep),
       recipientName: '',
       recipientEmail: '',
       recipientEmailConfirm: '',
@@ -277,6 +303,7 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null) {
     messageAuto: !intent.personal_message,
     senderTouched: !!intent.sender_name,
     ...cardFieldsFromIntent(intent),
+    ...cardTypeFromIntent(intent, initialStep),
     // 30 Nov 2026 (brief 02): "Gift Reveal toevoegen" on Step 3 after a purchase without Gift Reveal: the card is on again
     ...(flow && flow !== 'none' && intent.personalisation_mode === 'none' ? { cardEnabled: true } : {}),
     recipientName: intent.recipient_name ?? '',
@@ -402,7 +429,7 @@ function PersonaliseScreenInner({ initialMode }) {
   const [seededFor, setSeededFor] = useState(null);
 
   if (intent && intent.intent_id !== seededFor) {
-    setForm(fieldsFromIntent(intent, initialMode, searchParams.get('flow')));
+    setForm(fieldsFromIntent(intent, initialMode, searchParams.get('flow'), searchParams.get('step')));
     setSeededFor(intent.intent_id);
   }
 
@@ -508,11 +535,12 @@ function PersonaliseScreenInner({ initialMode }) {
     const someone = f.forWhom === 'someone';
     // 24 Nov 2026 (#24): both popup routes (guided / editor) open the same two-screen editor (1/2 Opening, 2/2 Kaart)
     // Checkout V7: the pay page's "Gelegenheid & voorkant" opens the Occasion tab (?step=occasion), "Persoonlijke boodschap" the Message tab (?step=card)
-    if ((stepParam === 'card' || stepParam === 'occasion') && hasReveal(f)) return 'personalise';
+    if ((stepParam === 'card' || stepParam === 'occasion' || stepParam === 'invitation') && hasReveal(f)) return 'personalise';
     if (someone) return 'recipient';
     if (!isFlow(f.flow) || f.flow === 'none') return 'review'; // Self Receive without Gift Reveal goes straight to checkout
     return 'personalise';
   }
+  const curStepFor = (f) => stepOf(f);
   const [saveError, setSaveError] = useState(null);
   // Review #4 — the phone's card-preview sheet. It only toggles visibility; the
   // form lives in this component, so closing/reopening never loses an entry.
@@ -597,6 +625,8 @@ function PersonaliseScreenInner({ initialMode }) {
     // Self Receive with a chosen personalisation uses the same card as a gift (below); only a journey from before this release keeps the
     // automatic self text.
     if (f.forWhom === 'myself' && !isFlow(f.flow)) return { card_enabled: true, card_copy: cardSnapshot({ ...f, cardFront: null, frontEdited: false, giverJoins: false }, null, locale), card_emoji: null, card_display_name: null }; // answer 6: the chosen self text (S01-S03)
+    // V9: an Invitation carries no personal-card texts (its own draft goes with card_type below); the server clears them too.
+    if (isInvitation(f)) return { card_enabled: f.cardEnabled !== false, card_copy: null, card_emoji: null, card_display_name: null, personal_message: null, video_message_url: null };
     const row = f.occasion ? (v10Occasions?.find((o) => o.value === f.occasion) ?? null) : null;
     return {
       card_enabled: f.cardEnabled !== false,
@@ -606,7 +636,9 @@ function PersonaliseScreenInner({ initialMode }) {
       ...(f.cardEnabled === false ? { personal_message: null, video_message_url: null } : {}),
     };
   }
-  const payloadFor = (f) => ({ ...buildPayload(f, locale, giveRelationship, calendarMoment), ...cardFieldsFor(f) });
+  // V9: the card type + the Invitation draft (each editor's content is kept in the form; only the chosen type ends up in the Gift).
+  const cardTypeFieldsFor = (f) => (f?.cardTypesAvailable ? { card_type: f.cardType ?? null, invitation_draft: draftPayload(f.inviteDraft) } : {});
+  const payloadFor = (f) => ({ ...buildPayload(f, locale, giveRelationship, calendarMoment), ...cardFieldsFor(f), ...cardTypeFieldsFor(f) });
 
   function commitPatch(nextForm) {
     clearTimeout(patchTimerRef.current);
@@ -673,7 +705,7 @@ function PersonaliseScreenInner({ initialMode }) {
    */
   function updateForm(patch, { immediate = false } = {}) {
     setForm((prev) => {
-      const next = { ...prev, ...patch };
+      const next = { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }; // V9: a function patch builds on the latest form
       commitRequestRef.current = { next, immediate };
       return next;
     });
@@ -800,12 +832,20 @@ function PersonaliseScreenInner({ initialMode }) {
     const f = patch && typeof patch === 'object' && !('nativeEvent' in patch) ? { ...form, ...patch } : form;
     if (f !== form) updateForm(patch, { immediate: true });
     const validationErrors = validate(f, t, validOccasions, isWrapped);
+    // V9: an Invitation must have a moment and a complete front before Step 3 (the same checks as a standalone invitation), and an account.
+    if (isInvitation(f) && hasReveal(f) && f.cardEnabled !== false && curStepFor(f) === 'personalise') {
+      const invErr = !f.inviteDraft ? 'gi.error.moment' : !session ? 'gi.signin.title' : validateDraft({ ...f.inviteDraft, wishlist_on: false });
+      if (invErr) {
+        updateForm({ inviteNotice: invErr, inviteStep: !f.inviteDraft ? 'moment' : ['inv.validate.lines', 'inv.validate.photo'].includes(invErr) ? 'front' : f.inviteStep });
+        return;
+      }
+    }
     if (isWrapped) {
       if (!wrappedValue.wishKey) validationErrors.vibe = t('wrapped.wish_required', 'Please choose an occasion.');
       else if (!wrappedValue.vibeKey) validationErrors.vibe = t('wrapped.vibe_required', 'Please choose a vibe.');
       else if (vibeContextError) validationErrors.vibe = vibeContextError;
     }
-    const curStep = stepOf(f);
+    const curStep = curStepFor(f);
     if (curStep === 'recipient') {
       const keys = STEP_ERROR_KEYS.recipient;
       const own = Object.fromEntries(Object.entries(validationErrors).filter(([k]) => keys.includes(k)));
@@ -910,18 +950,28 @@ function PersonaliseScreenInner({ initialMode }) {
   const someone = form.forWhom === 'someone';
   // #24: on the editor the page shows the editor's own heading (Personaliseer jouw Gift Reveal / Maak het persoonlijk) instead of the general one
   const editorStep = step === 'personalise' && hasReveal(form) && !isWrapped;
+  const invitationStep = editorStep && isInvitation(form);
   const goBack = () => {
-    if (editorStep && cardTab === 'card') setCardTab('opening');
+    if (invitationStep && form.inviteStep === 'details') updateForm({ inviteStep: 'front' });
+    else if (invitationStep && form.inviteStep === 'front') updateForm({ inviteStep: 'moment' });
+    else if (editorStep && !invitationStep && cardTab === 'card') setCardTab('opening');
     else if (step === 'personalise' && someone) setSub('recipient');
     else router.back();
   };
   const stepperSteps = journeySteps({ isGift: someone, flow: form.flow, t });
   // Checkout V7: which of the four pages this is (Recipient | Occasion | Message), for the title and subtitle
-  const pageKey = step === 'recipient' ? 'recipient' : editorStep ? (cardTab === 'card' ? 'message' : 'occasion') : 'personalise';
+  // V9 (3 Dec 2026, Step 2 mock-up): every Step 2 state is titled "Maak het persoonlijk."; only the first choice has the subtitle
+  // "Hoe wil je iemand verrassen?" (the two card types). The chosen editor carries its own headings.
+  const choosingType = editorStep && form.cardTypesAvailable && !form.cardType;
+  const pageKey = step === 'recipient' ? 'recipient'
+    : choosingType ? 'choose'
+      : invitationStep ? 'invitation'
+        : editorStep ? (cardTab === 'card' ? 'message' : 'occasion') : 'personalise';
   const pageSubtitle = pageKey === 'recipient' ? t('pf.recipient.subtitle', 'Choose the recipient and how you want to send the gift.')
-    : pageKey === 'occasion' ? t('pf.co30.occ_subtitle', 'Choose the moment, personalise your card and add a personal message.')
-      : pageKey === 'message' ? t('pf.editor.card_subtitle', 'Add your personal message and an optional video.')
-        : null;
+    : pageKey === 'choose' ? t('gi.subtitle', 'How would you like to surprise someone?')
+      : pageKey === 'occasion' && !form.cardTypesAvailable ? t('pf.co30.occ_subtitle', 'Choose the moment, personalise your card and add a personal message.')
+        : pageKey === 'message' && !form.cardTypesAvailable ? t('pf.editor.card_subtitle', 'Add your personal message and an optional video.')
+          : null;
   const toggleBase = 'flex h-12 items-center justify-center gap-2 rounded-2xl border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   const toggleOn = 'border-primary bg-accent text-primary';
   const toggleOff = 'border-transparent bg-muted text-navy hover:bg-muted/70';
@@ -939,7 +989,14 @@ function PersonaliseScreenInner({ initialMode }) {
   // Gift Flow V4.4 card: the approved texts for the selected occasion, the buyer's edits on top, and what the preview/snapshot use.
   const cardState = resolveCardState(form, occasionRow, locale);
   const classicGift = hasReveal(form) && !isWrapped; // 23 Nov 2026: Self Receive with a chosen personalisation has the same card
-  const cardTeaser = classicGift ? {
+  const cardTeaser = classicGift && isInvitation(form) ? {
+    // V9: the preview plays the invitation (envelope, front, back, "Bekijk de Gift") and then the Gift
+    card_enabled: form.cardEnabled !== false,
+    card_copy: null,
+    personal_message: null,
+    video_message_url: null,
+    invitation: invitationView(form.inviteDraft ?? null),
+  } : classicGift ? {
     card_enabled: form.cardEnabled !== false,
     card_copy: cardSnapshot(form, occasionRow, locale),
     card_emoji: form.cardEmoji ?? null,
@@ -955,6 +1012,17 @@ function PersonaliseScreenInner({ initialMode }) {
   });
   // "Gift Reveal overslaan" (#24, both editor screens): continue the purchase without Gift Reveal (no card, message or video; the server
   // enforces the same for personalisation_mode "none"). The typed draft is kept for this session in case the buyer comes back.
+  // V9: choosing a card type never asks for confirmation and never changes the page; each editor keeps its own content.
+  function selectCardType(type) {
+    if (form.cardType === type) return;
+    updateForm({ cardType: type, inviteNotice: null }, { immediate: true });
+  }
+  const accountFirstName = (() => {
+    const n = session?.user?.user_metadata?.name || session?.user?.user_metadata?.full_name || '';
+    return typeof n === 'string' && n.trim() && !n.includes('@') ? n.trim().split(/\s+/)[0].slice(0, 40) : '';
+  })();
+  const inviteSender = form.senderName?.trim() || accountFirstName;
+
   function skipCard() {
     setCardEditing(null);
     if (intent?.intent_id) rememberSkippedCard(intent.intent_id, form);
@@ -973,6 +1041,7 @@ function PersonaliseScreenInner({ initialMode }) {
       (selector ? el?.querySelector(selector) : el)?.focus?.({ preventScroll: true });
     }, 60);
     if (kind !== 'gift' && step !== 'personalise') setSub('personalise');
+    if (kind === 'invite-front' || kind === 'invite-details') { updateForm({ cardType: CARD_TYPE.INVITATION, inviteStep: kind === 'invite-front' ? 'front' : 'details' }, { immediate: true }); return; }
     if (kind === 'occasion') { setCardTab('opening'); focusIn('checkout-occasion', 'button'); }
     else if (kind === 'message') { setCardTab('card'); setCardEditing('back'); focusIn('personalMessage'); }
     else if (kind === 'video') { setCardTab('card'); focusIn('checkout-video', 'button, input'); }
@@ -1072,9 +1141,9 @@ function PersonaliseScreenInner({ initialMode }) {
             </button>
             <div className="min-w-0 space-y-1">
               <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy lg:text-[30px]" data-testid="checkout-title">
-                {pageKey === 'occasion' ? (
+                {pageKey === 'occasion' && !form.cardTypesAvailable ? (
                   <>{t('pf.co30.occ_title_a', 'Make your surprise')} <em className="font-extrabold text-primary">{t('pf.co30.occ_title_b', 'personal.')}</em></>
-                ) : pageKey === 'message' ? (
+                ) : pageKey === 'message' || pageKey === 'occasion' || pageKey === 'choose' || pageKey === 'invitation' ? (
                   <>{t('pf.editor.card_title_a', 'Make it')} <em className="font-extrabold text-primary">{t('pf.editor.card_title_b', 'personal.')}</em></>
                 ) : pageKey === 'recipient' ? (
                   t('pf.recipient.title', 'Who is the gift for?')
@@ -1334,8 +1403,28 @@ function PersonaliseScreenInner({ initialMode }) {
               </div>
 
                             </>
+              ) : choosingType ? (
+                /* V9 (3 Dec 2026): no saved selection yet - the two card types, none preselected, and the existing skip */
+                <CardTypeChooser value={null} onChange={selectCardType} t={t} onSkip={skipCard} />
               ) : (
                 <>
+                {form.cardTypesAvailable && <CardTypeChooser variant="compact" value={form.cardType} onChange={selectCardType} t={t} />}
+                {isInvitation(form) ? (
+                  <CheckoutInvitationEditor
+                    form={form}
+                    update={updateForm}
+                    gift={gift}
+                    t={t}
+                    locale={locale}
+                    senderName={inviteSender}
+                    signedIn={!!session}
+                    signInHref={`/sign-in?next=${encodeURIComponent(typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : `/checkout/${giftId}/personalise/now`)}`}
+                    onPreview={() => setRevealOpen(true)}
+                    onFinish={() => handleContinue({ cardEnabled: true })}
+                    onSkip={skipCard}
+                    finishing={continuing}
+                  />
+                ) : (
                 <CardEditor
                   form={form}
                   update={updateForm}
@@ -1360,6 +1449,7 @@ function PersonaliseScreenInner({ initialMode }) {
                   onNext={() => handleContinue({ cardEnabled: true })}
                   onSkip={skipCard}
                   nextLoading={continuing}
+                  nextLabel={form.cardTypesAvailable ? t('gi.finish', 'Continue to Step 3') : null}
                   openingTop={(
                     <div className="scroll-mt-24 space-y-2.5" id="checkout-occasion">
                       <h3 className="sr-only">{t('pf.editor.occasion_title', 'Choose the occasion')}</h3>
@@ -1385,6 +1475,7 @@ function PersonaliseScreenInner({ initialMode }) {
                     </label>
                   )}
                 />
+                )}
                 </>
               )}
 

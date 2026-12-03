@@ -149,9 +149,11 @@ for (const width of WIDTHS) {
   await page.waitForSelector('[data-testid="reveal-envelope"]', { timeout: 20000 });
   await recordScene(page);
   ok(await stage(page) === '1', `${tag} first opening starts on slide 1 (envelope)`);
-  ok((await page.textContent('[data-testid="reveal-envelope-to"]')).trim() === 'Voor Mark', `${tag} envelope "Voor Mark"`);
+  // V9 section 13 (3 Dec 2026): the cream Gift envelope with bow + round seal, "Een cadeau voor jou" + "Van [naam]", one icon, no hearts
+  ok((await page.textContent('[data-testid="reveal-envelope-title"]')).trim() === 'Een cadeau voor jou', `${tag} envelope "Een cadeau voor jou"`);
   ok((await page.textContent('[data-testid="reveal-envelope-from"]')).trim() === 'Van Sophie', `${tag} envelope "Van Sophie"`);
-  ok(await page.locator('[data-testid="reveal-envelope"] svg').count() === 0, `${tag} envelope has no hearts / icons`);
+  ok(await attr(page, '[data-testid="reveal-envelope"]', 'data-variant') === 'gift' && await page.locator('[data-testid="reveal-envelope-bow"]').count() === 1, `${tag} Gift envelope with bow`);
+  ok(await page.locator('[data-testid="reveal-envelope-icon"]').count() === 1 && await page.locator('[data-testid="reveal-envelope"] .lucide-heart').count() === 0, `${tag} envelope: one icon, no hearts`);
   ok(!/Bistro Noor|€\s?25|Gefeliciteerd met je verjaardag/.test(await page.content()), `${tag} slide 1 never contains the business, value or private message (not even in markup)`);
   await page.waitForTimeout(300);
   ok(await attr(page, '[data-testid="reveal-card-scene"]', 'data-phase') === 'closed', `${tag} closed envelope is visible before opening`);
@@ -281,9 +283,9 @@ for (const width of WIDTHS) {
   const { ctx, page } = await context({ width: 375, height: 667 });
   await page.goto(`${APP}/gifts/reveal/en`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="reveal-envelope"]', { timeout: 20000 });
-  ok((await page.textContent('[data-testid="reveal-envelope-to"]')).trim() === `For ${LONG}`, `${tag} envelope "For <long name>"`);
-  const envBox = await page.locator('[data-testid="reveal-envelope-to"]').boundingBox();
-  ok(envBox && envBox.x >= 0 && envBox.x + envBox.width <= 376, `${tag} long name stays inside the envelope`);
+  ok((await page.textContent('[data-testid="reveal-envelope-title"]')).trim() === 'A gift for you' && (await page.textContent('[data-testid="reveal-envelope-from"]')).trim() === 'From Anna', `${tag} envelope "A gift for you" / "From Anna"`);
+  const envBox = await page.locator('[data-testid="reveal-envelope-from"]').boundingBox();
+  ok(envBox && envBox.x >= 0 && envBox.x + envBox.width <= 376, `${tag} sender line stays inside the envelope`);
   ok(await waitAttr(page, '[data-testid="gift-reveal-v10"]', 'data-stage', '2', 8000), `${tag} card reached`);
   ok((await page.textContent('[data-testid="reveal-flip-card"]')).includes('Flip card'), `${tag} EN "Flip card"`);
   await page.click('[data-testid="reveal-flip-card"]');
@@ -314,9 +316,9 @@ for (const [token, loc] of [['self', 'nl'], ['selfen', 'en']]) {
   await page.goto(`${APP}/gifts/reveal/${token}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="reveal-envelope"]', { timeout: 20000 });
   ok(await page.locator('[data-testid="gift-reveal-v10"]').count() === 1, `${tag} self-gift uses the same V16 Reveal`);
-  const to = (await page.textContent('[data-testid="reveal-envelope-to"]')).trim();
-  const from = (await page.textContent('[data-testid="reveal-envelope-from"]')).trim();
-  ok(to === (loc === 'nl' ? 'Voor jou' : 'For you') && from === (loc === 'nl' ? 'Een cadeau voor jezelf' : 'A gift to yourself'), `${tag} envelope "${to}" / "${from}"`);
+  const to = (await page.textContent('[data-testid="reveal-envelope-title"]')).trim();
+  const from = await page.locator('[data-testid="reveal-envelope-from"]').count();
+  ok(to === (loc === 'nl' ? 'Een cadeau voor jezelf' : 'A gift to yourself') && from === 0, `${tag} envelope "${to}", no sender line`);
   ok(!(await page.content()).includes('Me Myself'), `${tag} no invented sender anywhere (not even the buyer name)`);
   await page.click('[data-testid="reveal-envelope"]');
   await page.waitForTimeout(200);

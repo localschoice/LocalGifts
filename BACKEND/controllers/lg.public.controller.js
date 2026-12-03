@@ -14,6 +14,7 @@ import { publicGiftVideo } from '../services/business.giftVideo.service.js';
 import { cardForInstance } from '../services/lg.cardCopy.service.js';
 import { getPurchaseFlowForInstance, getRevealShareByToken, getRevealShareDelivery, markRevealShareOpened } from '../services/lg.purchaseFlow.service.js';
 import { getGiftDeliveryPublic } from '../services/lg.homeDelivery.service.js';
+import { invitationForInstance } from '../services/lg.giftInvitation.service.js';
 import { revealOccasionForInstance } from '../services/lg.revealOccasion.service.js';
 import { getStoryById, toRecipientStory } from '../services/wrapped.story.service.js';
 import { withPlayableVideo, getPlaybackUrl } from '../services/wrapped.video.service.js';
@@ -612,6 +613,9 @@ export async function getRevealTeaser(req, res) {
       reveal_share_delivery: reveal.is_gift === false && !cardOff && purchaseFlow.token ? await revealShareDeliveryForOwner(reveal.id) : null,
       // a Self Receive Gift with a chosen Gift Reveal reads like any personal Reveal (not the automatic self-gift wording)
       personalised: purchaseFlow.mode === 'guided' || purchaseFlow.mode === 'editor',
+      // V9 (3 Dec 2026): a Gift sent with an Invitation opens as that invitation (envelope -> front -> back -> "Bekijk de Gift"). The
+      // invitation's own public view only: it carries nothing of the Gift and never changes who owns or redeems it.
+      invitation: cardOff ? null : await invitationForInstance(reveal.id).catch(() => null),
       locale,
     });
   } catch (err) {
@@ -649,6 +653,7 @@ export async function getRevealShare(req, res) {
       card_display_name: card?.card_display_name ?? null,
       occasion: r.occasion ?? null,
       occasion_reveal: await revealOccasionForInstance(r.id, r.occasion),
+      invitation: await invitationForInstance(r.id).catch(() => null), // V9: the invitation sequence, then the code-free Gift below
       gift: {
         type: r.type,
         title_nl: r.gift?.title_nl ?? null,

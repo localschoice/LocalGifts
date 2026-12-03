@@ -27,7 +27,8 @@ import { resolveGiftChargeAmountCents } from './lg.checkout.service.js';
 import { attachStoryToInstance } from './wrapped.story.service.js';
 import { attachDeliveryEntitlement } from './lg.homeDelivery.service.js';
 import { copyCardToInstance } from './lg.cardCopy.service.js';
-import { attachPurchaseFlowToInstance } from './lg.purchaseFlow.service.js';
+import { attachPurchaseFlowToInstance, getIntentPersonalisationMode } from './lg.purchaseFlow.service.js';
+import { attachCardTypeToInstance } from './lg.giftInvitation.service.js';
 import { attachOccasionSnapshot } from './lg.revealOccasion.service.js';
 import { sendLgDeliveryFailedEmail } from '../lib/email.js';
 import { shouldNotify, resolveRecipient } from './business.notificationPreferences.service.js';
@@ -104,6 +105,17 @@ async function attachDeliveryWithRetry(instanceId, intent, gift) {
     } catch (err) {
       if (attempt === 2) console.error('[lg.webhook] delivery entitlement could not be saved (paid Gift unaffected):', instanceId, err.message);
     }
+  }
+}
+
+/** V9: the Gift-linked invitation (idempotent; never fatal for the purchase: the Gift then simply has the neutral Reveal). */
+async function attachInvitation(instance, intent, issuedCard) {
+  if (!intent?.id) return;
+  try {
+    const mode = await getIntentPersonalisationMode(intent.id);
+    await attachCardTypeToInstance(instance, intent, { mode, cardEnabled: issuedCard ? issuedCard.card_enabled : intent.card_enabled });
+  } catch (err) {
+    console.error('[lg.webhook] gift-linked invitation failed (non-fatal):', instance.id, err.message);
   }
 }
 
@@ -198,6 +210,7 @@ export async function insertGiftInstance(gift, paymentRow, intent) {
     const existing = await findGiftInstanceForPayment(paymentRow.id);
     if (existing) {
       await attachDeliveryWithRetry(existing.id, intent, gift); // a crashed first delivery left none: idempotent
+      await attachInvitation({ id: existing.id, buyer_profile_id: buyerProfileId }, intent, null); // V9: idempotent (created once)
       return { ...existing, alreadyIssued: true };
     }
     if (attempt >= 2) throw error;
@@ -219,6 +232,9 @@ export async function insertGiftInstance(gift, paymentRow, intent) {
     data.reveal_share_token = await attachPurchaseFlowToInstance(data.id, intent, issuedCard?.card_enabled ?? true)
       .catch((err) => { console.error('[lg.webhook] purchase-flow attach failed (non-fatal):', err.message); return null; });
   }
+
+  // V9 (3 Dec 2026, migration 265): freeze the card type; an Invitation becomes a real invitation (My invitations), created once.
+  if (intent.id) await attachInvitation({ id: data.id, buyer_profile_id: buyerProfileId }, intent, issuedCard);
 
   // Gift Wrapped 2.0: lock the story to this Gift (once). Never fatal for the purchase itself: the Gift already carries wrapped_story_id.
   if (intent.card_style === 'wrapped' && intent.wrapped_story_id) {

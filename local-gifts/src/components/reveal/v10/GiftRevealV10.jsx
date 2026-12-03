@@ -30,9 +30,11 @@ import { fromIssuedVoucher } from '@/lib/voucher/model';
 import { formatEuro } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { supportingOf } from '@/lib/reveal/cardCopy';
+import { envelopeFrom, envelopeTitle } from '@/lib/reveal/envelopeCopy';
 import { GiftBoxStage } from './GiftBoxStage';
 import { EnvelopeCardStage } from './EnvelopeCardStage';
 import { DeliveryRequestPanel } from '../DeliveryRequestPanel';
+import { InvitationRevealScene } from '@/components/invite/InvitationRevealScene';
 import './reveal-v10.css';
 
 const C = {
@@ -229,7 +231,11 @@ function sceneCopy(teaser, occasion, locale, t) {
   const onCard = teaser.card_enabled !== false && !!(cardFront ?? occasionFront);
   return {
     self,
-    envelope: { to: t.forName(name), from: self ? t.selfEnvelopeFrom : t.from(sender) },
+    // V9 section 13 (3 Dec 2026): the closed envelope says "Een cadeau voor jou" + "Van [naam]"; a plain purchase for yourself has no
+    // sender, so its envelope only says "Een cadeau voor jezelf". `variant` is chosen by the caller (teaser.card_type, set by checkout).
+    envelope: self
+      ? { variant: 'gift', title: t.selfEnvelopeFrom, from: null }
+      : { variant: teaser.card_type === 'invitation' ? 'invitation' : 'gift', title: envelopeTitle(teaser.card_type, locale), from: envelopeFrom(sender, locale) ?? t.from(sender) },
     front: self ? {
       overline: t.selfOverline, headlineBlack: t.selfHeadBlack, headlineAccent: t.selfHeadAccent, description: t.selfDescription,
       label: t.selfCardLabel, text: t.selfCardText, from: t.selfCardFrom, footer: t.selfFooter, ...(cardFront ? { ...cardFront, personal: false } : {}),
@@ -426,7 +432,11 @@ export function GiftRevealV10({ token, teaser, full, fullError, requestFull, ref
   const [sceneKey, setSceneKey] = useState(0);
   return (
     <div data-testid="gift-reveal-v10" data-stage={shown}>
-      {(shown === 1 || shown === 2) && (
+      {/* V9 (3 Dec 2026): a Gift sent with an Invitation opens as that invitation (envelope -> front -> back), "Bekijk de Gift" -> the box */}
+      {(shown === 1 || shown === 2) && teaser.invitation && (
+        <InvitationRevealScene key={sceneKey} view={teaser.invitation} locale={locale} startAt={shown === 2 ? 'card' : 'envelope'} onReady={() => setStage(2)} onViewGift={() => setStage(3)} testId={`reveal-stage-${shown}`} />
+      )}
+      {(shown === 1 || shown === 2) && !teaser.invitation && (
         <CardScene
           key={sceneKey}
           token={token}
@@ -491,7 +501,18 @@ export function GiftRevealPreview({ sceneRun = 0, slide, onSlideChange, teaser, 
   return (
     <div data-testid="gift-reveal-preview" data-slide={slide}>
       {/* Slide 1 plays the envelope and hands over to slide 2 when the card stands; a tab click on 2 opens the card directly. */}
-      {(slide === 1 || slide === 2) && (
+      {(slide === 1 || slide === 2) && teaser.invitation && (
+        <InvitationRevealScene
+          key={`inv-${sceneRun}`}
+          view={teaser.invitation}
+          locale={loc}
+          startAt={slide === 2 ? 'card' : 'envelope'}
+          onReady={() => onSlideChange(2)}
+          onViewGift={() => onSlideChange(3)}
+          testId={`reveal-preview-stage-${slide}`}
+        />
+      )}
+      {(slide === 1 || slide === 2) && !teaser.invitation && (
         <CardScene
           key={slide === 1 ? `envelope-${sceneRun}` : 'card'}
           token={null}

@@ -30,7 +30,7 @@ for (const [w, h] of [[375, 812], [768, 1024], [1280, 900]]) {
     });
     ok(!r.old, `${w}px ${path} no old logo`);
     ok((r.brand.length > 0 || r.dark) && r.brand.every((b) => b.ok), `${w}px ${path} new logo loads (dark surface keeps dark logo: ${r.dark}; ${r.brand.map((b) => b.w + 'px').join(',')}) at ${r.path}`);
-    ok(r.brand.every((b) => Math.abs(b.ratio - 1505 / 460) < 0.12 || Math.abs(b.ratio - 1505 / 590) < 0.12), `${w}px ${path} logo keeps its proportions ${r.brand.map((b) => b.ratio.toFixed(2)).join(',')}`);
+    ok(r.brand.every((b) => Math.abs(b.ratio - 1505 / 460) < 0.12 || Math.abs(b.ratio - 1505 / 590) < 0.12 || Math.abs(b.ratio - 1401 / 360) < 0.12 /* refined trimmed artwork, 30 Nov 2026 (lib/brandAssets.js) */), `${w}px ${path} logo keeps its proportions ${r.brand.map((b) => b.ratio.toFixed(2)).join(',')}`);
     ok(!r.hs, `${w}px ${path} no horizontal scroll`);
     await page.screenshot({ path: `${SHOTS}/${w}${path.replace(/\//g, '_') || '_root'}.png` });
   }

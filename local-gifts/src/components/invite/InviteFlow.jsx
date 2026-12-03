@@ -64,7 +64,7 @@ export function InviteFlow({ inviteId = null }) {
     if (existing.isError) return <p className="p-6 text-center text-sm" data-testid="invite-not-found">{t('inv.manage.not_found', 'This invitation could not be found.')}</p>;
     if (!existing.data) return <div className="space-y-3 p-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="aspect-square w-full rounded-2xl" /></div>;
     if (existing.data.status === 'cancelled') return <p className="p-6 text-center text-sm" data-testid="invite-edit-cancelled">{t('inv.manage.cancelled', 'This invitation has been cancelled.')}</p>;
-    return <FlowBody key={existing.data.id} inviteId={inviteId} initial={{ draft: draftFromInvite(existing.data), stage: 'editor', step: 'front' }} wishlistState={existing.data.wishlist} />;
+    return <FlowBody key={existing.data.id} inviteId={inviteId} initial={{ draft: draftFromInvite(existing.data), stage: 'editor', step: 'front' }} wishlistState={existing.data.wishlist} giftLinked={existing.data.kind === 'gift'} />;
   }
   const stored = readStored();
   const initial = stored?.draft
@@ -73,7 +73,7 @@ export function InviteFlow({ inviteId = null }) {
   return <FlowBody inviteId={null} initial={initial} wishlistState={null} />;
 }
 
-function FlowBody({ inviteId, initial, wishlistState }) {
+function FlowBody({ inviteId, initial, wishlistState, giftLinked = false }) {
   const { t, locale } = useLocalization();
   const { user } = useCustomerAuth();
   const router = useRouter();
@@ -166,7 +166,7 @@ function FlowBody({ inviteId, initial, wishlistState }) {
       )}
       {stage === 'editor' && draft && (
         <InviteEditor draft={draft} setDraft={setDraft} step={step} setStep={setStep} t={t} locale={locale} onPreview={openPreview} errorKey={errorKey}
-          wishlistState={wishlistState} />
+          wishlistState={wishlistState} hideWishlist={giftLinked} />
       )}
       {stage === 'editor' && !draft && <Skeleton className="aspect-square w-full rounded-2xl" />}
       {stage === 'shared' && saved && (

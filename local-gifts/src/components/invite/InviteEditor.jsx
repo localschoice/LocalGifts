@@ -152,7 +152,11 @@ function ToggleRow({ icon: Icon, title, text, checked, onChange, disabled, badge
   );
 }
 
-export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPreview, wishlistState, errorKey }) {
+/**
+ * V9 (3 Dec 2026, Gift checkout Step 2): `hideTabs` (the checkout shows its own Moment / Voorkant / Uitnodiging tabs), `hideWishlist` (no
+ * Wishlist on a Gift-linked invitation) and `footer(step)` (replaces the sticky Next / Preview actions with the checkout's own).
+ */
+export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPreview, wishlistState, errorKey, hideTabs = false, hideWishlist = false, footer }) {
   const [activeLine, setActiveLine] = useState(-1);
   const [sheet, setSheet] = useState(null); // 'message' | 'date' | 'time' | 'location'
   const [tmp, setTmp] = useState({});
@@ -211,7 +215,7 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
 
   return (
     <div className="flex flex-1 flex-col" data-testid="invite-editor" data-step={step}>
-      <Tabs step={step} setStep={setStep} t={t} />
+      {!hideTabs && <Tabs step={step} setStep={setStep} t={t} />}
 
       {step === 'front' ? (
         <div className="mt-4 flex flex-1 flex-col" role="tabpanel">
@@ -262,12 +266,14 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
             ))}
           </ul>
 
+          {footer ? footer('front') : (
           <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 mt-auto bg-background pb-3 pt-4 lg:bottom-0">
             {errorKey && <p className="mb-2 text-sm font-semibold text-destructive" role="alert" data-testid="invite-editor-error">{t(errorKey, errorKey)}</p>}
             <Button className="h-12 w-full rounded-xl text-base font-semibold" onClick={() => setStep('details')} data-testid="invite-front-next">
               {t('inv.next', 'Next')}<ChevronRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
+          )}
         </div>
       ) : (
         <div className="mt-4 flex flex-1 flex-col" role="tabpanel">
@@ -284,6 +290,10 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
           <div className="mt-4">
             <p className="text-sm font-bold">{t('inv.field.emoji', 'Emoji (choose 1 of 10)')}</p>
             <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('inv.field.emoji', 'Emoji (choose 1 of 10)')} data-testid="invite-emoji-picker">
+              <button type="button" role="radio" aria-checked={!draft.emoji} onClick={() => set({ emoji: null })}
+                className={`flex h-10 items-center justify-center rounded-xl border px-3 text-xs font-semibold ${!draft.emoji ? 'border-primary bg-accent' : 'border-border text-muted-foreground hover:bg-muted'}`} data-testid="invite-emoji-none">
+                {t('inv.field.emoji_none', 'No emoji')}
+              </button>
               {EMOJIS.map((e) => (
                 <button key={e} type="button" role="radio" aria-checked={draft.emoji === e} onClick={() => set({ emoji: draft.emoji === e ? null : e })}
                   className={`flex size-10 items-center justify-center rounded-xl border text-xl ${draft.emoji === e ? 'border-primary bg-accent' : 'border-border hover:bg-muted'}`} data-testid="invite-emoji">
@@ -309,8 +319,8 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
                 </label>
               </div>
             )}
-            <ToggleRow icon={Gift} title={t('inv.wl.add', 'Add my Wishlist')} text={t('inv.wl.add_text', 'Let guests discover what you would love to receive.')} checked={draft.wishlist_on} onChange={(v) => set({ wishlist_on: v, wishlist_consent: v ? draft.wishlist_consent : false })} testId="invite-wishlist-toggle" />
-            {draft.wishlist_on && (
+            {!hideWishlist && <ToggleRow icon={Gift} title={t('inv.wl.add', 'Add my Wishlist')} text={t('inv.wl.add_text', 'Let guests discover what you would love to receive.')} checked={draft.wishlist_on} onChange={(v) => set({ wishlist_on: v, wishlist_consent: v ? draft.wishlist_consent : false })} testId="invite-wishlist-toggle" />}
+            {!hideWishlist && draft.wishlist_on && (
               <div className="space-y-2 py-3" data-testid="invite-wishlist-consent">
                 {wishlistState?.enabled && !wishlistState?.active && <p className="rounded-xl bg-muted p-3 text-xs" data-testid="invite-wishlist-inactive">{t('inv.wl.inactive', 'Your Wishlist sharing was switched off, so guests no longer see it. Switch it on again to share it with this invitation.')}</p>}
                 <label className="flex items-start gap-3 text-sm">
@@ -322,6 +332,7 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
             )}
           </div>
 
+          {footer ? footer('details') : (
           <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 mt-auto bg-background pb-3 pt-4 lg:bottom-0">
             {errorKey && <p className="mb-2 text-sm font-semibold text-destructive" role="alert" data-testid="invite-editor-error">{t(errorKey, errorKey)}</p>}
             <div className="flex gap-2">
@@ -329,6 +340,7 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
               <Button className="h-12 flex-1 rounded-xl text-base font-semibold" onClick={onPreview} data-testid="invite-preview-open">{t('inv.preview', 'Preview invitation')}</Button>
             </div>
           </div>
+          )}
         </div>
       )}
 

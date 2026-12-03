@@ -15,6 +15,7 @@ import { inviteApi } from '@/lib/invite/api';
 import { sharedWishlistHref, wishlistOwnerName } from '@/lib/invite/wishlistSeam';
 import { buildIcs, formatShortDate, googleCalendarUrl, inviteUrl, mapsRouteUrl, MAX_GUESTS, readResponseToken, storeResponseToken } from '@/lib/invite/model';
 import { InviteRevealStage } from './InviteRevealStage';
+import { InviteGiftPresentation } from './InviteGiftPresentation';
 
 const STATUS = [
   { key: 'yes', icon: Check, label: 'inv.rsvp.yes', fb: 'I’ll be there!', tone: 'border-[#2f8f4e] bg-[#eaf6ee] text-[#1d6b37] dark:text-[#7ed39a]' },
@@ -181,6 +182,7 @@ function RsvpBlock({ view, token, t, locale, preview }) {
 export function InviteExperience({ view, locale, t, token = null, preview = false, replayKey = 0 }) {
   const [revealed, setRevealed] = useState(false);
   const [side, setSide] = useState('front');
+  const [giftOpen, setGiftOpen] = useState(false); // V9: the code-free Gift of a Gift-linked invitation
   const url = token ? inviteUrl(token) : undefined;
   const ics = useMemo(() => buildIcs(view, { url, uid: token ?? 'preview' }), [view, url, token]);
   const gcal = useMemo(() => googleCalendarUrl(view, { url }), [view, url]);
@@ -201,7 +203,14 @@ export function InviteExperience({ view, locale, t, token = null, preview = fals
 
   return (
     <div data-testid="invite-experience" data-preview={preview ? 'true' : 'false'}>
-      <InviteRevealStage key={replayKey} view={view} locale={locale} t={t} side={side} onSideChange={setSide} onReady={() => setRevealed(true)} />
+      <InviteRevealStage key={replayKey} view={view} locale={locale} t={t} side={side} onSideChange={setSide} onReady={() => setRevealed(true)}
+        backAction={view.gift?.available ? (
+          <Button onClick={() => setGiftOpen(true)} className="h-12 w-full gap-2 rounded-xl text-base font-semibold" data-testid="invite-view-gift">
+            <Gift className="size-4" aria-hidden="true" />{t('gi.view_gift', 'View the Gift')}
+          </Button>
+        ) : null} />
+      {view.gift && !view.gift.available && revealed && <p className="mt-1 text-center text-sm text-muted-foreground" data-testid="invite-gift-unavailable">{t('gi.gift.unavailable', 'The Gift that came with this invitation is no longer available.')}</p>}
+      {giftOpen && view.gift?.available && <InviteGiftPresentation gift={view.gift} view={view} locale={locale} t={t} onClose={() => setGiftOpen(false)} />}
 
       <div className={`transition-opacity duration-500 ${revealed ? 'opacity-100' : 'pointer-events-none opacity-0'}`} aria-hidden={!revealed} data-testid="invite-after-reveal">
         {view.lifecycle === 'past' && <p className="mt-2 text-center text-sm text-muted-foreground" data-testid="invite-past-note">{t('inv.guest.past', 'This moment has already taken place.')}</p>}

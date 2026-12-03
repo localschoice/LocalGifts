@@ -40,7 +40,7 @@ const api = http.createServer(async (req, res) => {
   if (p === '/api/lg/occasions') return send(200, { default_key: 'occasion.general', occasions: OCC, categories: [] });
   if (p === '/api/lg/checkout/intent' && req.method === 'POST') {
     st.creates += 1;
-    st.intent = priced({ intent_id: `int-${st.creates}`, status: 'open', gift_id: 'g-100', is_gift: !!body.is_gift, delivery_mode: 'now', locale: body.locale ?? 'nl', recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: body.personalisation_mode ?? null, reveal_recipient_name: null, reveal_recipient_email: null, payment_fee_cents: 0 });
+    st.intent = priced({ intent_id: `int-${st.creates}`, status: 'open', gift_id: 'g-100', is_gift: !!body.is_gift, delivery_mode: 'now', locale: body.locale ?? 'nl', recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: body.personalisation_mode ?? null, reveal_recipient_name: null, reveal_recipient_email: null, payment_fee_cents: 0, card_type: null, invitation_draft: null, card_types_available: true });
     return send(201, st.intent);
   }
   const pay = p.match(/^\/api\/lg\/checkout\/intent\/(int-\d+)\/pay$/);
@@ -149,6 +149,10 @@ for (const locale of LOCALES) {
       // ── "Gift Reveal toevoegen" -> Step 2 (the existing editor) -> back to Step 3 ──
       await page.getByTestId('self-reveal-add').click();
       await page.waitForURL(/\/personalise\/self\?flow=editor/, { timeout: NAV_MS });
+      // V9 (3 Dec 2026): Step 2 first offers the two card types (none preselected); the Personal card opens the existing editor
+      await page.getByTestId('card-type-choice').waitFor({ timeout: NAV_MS });
+      ok((await page.getByTestId('card-type-card').getAttribute('aria-checked')) === 'false' && (await page.getByTestId('card-type-invitation').getAttribute('aria-checked')) === 'false', `${tag} Step 2: two card types, none preselected`);
+      await page.getByTestId('card-type-card').click();
       const ed = page.getByTestId('card-editor');
       await ed.waitFor({ timeout: NAV_MS });
       ok((await ed.getAttribute('data-tab')) === 'opening', `${tag} Add opens Step 2 on the occasion screen`);
@@ -245,6 +249,7 @@ for (const locale of LOCALES) {
     await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
     // with a Gift Reveal added, going back to the Gift page and choosing Zelf ontvangen again keeps it (no data lost)
     await page.getByTestId('self-reveal-add').click();
+    await page.getByTestId('card-type-card').click({ timeout: NAV_MS }); // V9: choose the Personal card on Step 2
     await page.getByTestId('card-editor').waitFor({ timeout: NAV_MS });
     await page.getByTestId('card-next').click();
     await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();

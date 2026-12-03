@@ -140,7 +140,14 @@ export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, credit
   }
   const edit = (kind) => { onClose(); onEdit(kind); };
 
-  const actions = {
+  // V9 (3 Dec 2026): a Gift with an Invitation previews the invitation; its changes go back to the Invitation editor (Front / Invitation tab)
+  const invitation = !!cardTeaser?.invitation;
+  const actions = invitation ? {
+    1: [{ key: 'invite-front', icon: Pencil, label: t('gi.tab.front', 'Front'), onClick: () => edit('invite-front') }],
+    2: [{ key: 'invite-details', icon: Pencil, label: t('gi.tab.invite', 'Invitation'), onClick: () => edit('invite-details') }],
+    3: [{ key: 'play', icon: Play, label: playKey > 0 ? t('checkout.reveal_preview.replay', 'Play again') : t('checkout.reveal_preview.play', 'Play animation'), onClick: () => { setFullRun(false); setPlayKey((k) => k + 1); } }],
+    4: [],
+  } : {
     1: [{ key: 'occasion', icon: Sparkles, label: t('checkout.reveal_preview.change_occasion', 'Change occasion'), onClick: () => edit('occasion') }],
     2: [
       { key: 'message', icon: Pencil, label: t('checkout.reveal_preview.edit_message', 'Edit message'), onClick: () => edit('message') },

@@ -63,6 +63,13 @@ for (const locale of ['nl', 'en']) {
       ok((await eve.locator('h2').innerText()).includes(ROWS.evergreen.title[locale]), `${tag} evergreen heading`);
       ok(await sea.getByTestId('home-carousel-card').count() === 4 && await eve.getByTestId('home-carousel-card').count() === 2, `${tag} Admin's Gifts in each row`);
       ok((await sea.getByTestId('home-carousel-card').first().innerText()).includes('Diner voor twee'), `${tag} Admin order kept`);
+      // client 3 Dec 2026: both rows sit directly below "How LocalGifts works" and above the Help me choose banner, seasonal first
+      const pos = await page.evaluate(() => {
+        const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+        const after = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+        return { howBeforeSea: after(q('home-how'), q('home-carousel-seasonal')), seaBeforeEve: after(q('home-carousel-seasonal'), q('home-carousel-evergreen')), eveBeforeHelp: after(q('home-carousel-evergreen'), q('home-assistant')) };
+      });
+      ok(pos.howBeforeSea && pos.seaBeforeEve && pos.eveBeforeHelp, `${tag} carousels between "How it works" and "Need help?" (${JSON.stringify(pos)})`);
       // 25 Nov 2026: exactly two Gift rows, so the Featured row is not shown next to them
       ok(await page.getByTestId('home-featured').count() === 0, `${tag} no Featured row`);
       // mockup p.4 density: full name, business only (no city), price; three cards across a phone

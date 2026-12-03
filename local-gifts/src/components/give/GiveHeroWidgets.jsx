@@ -6,11 +6,14 @@
  *                                  Christmas shows its countdown). Tapping a card opens Give Step 2 with that occasion already selected
  *                                  (`giveOccasionHref`); the title + arrow still open "Alle momenten".
  *   "Jouw cadeaukalender"          a white card that opens the existing Gift Calendar.
- * Renders the calendar card alone when no occasion is active / the occasion API is not available yet.
+ *   "Uitnodiging maken"            3 Dec 2026 (brief "Navigation & profile": Create invitation under Give): the same white card, opening the
+ *                                  existing invitation flow (/invites/new; guests get that flow's own sign-in prompt).
+ * Renders the calendar + invitation cards alone when no occasion is active / the occasion API is not available yet. On desktop the two
+ * cards stack in the right-hand column.
  */
 import Link from 'next/link';
 import Image from 'next/image';
-import { CalendarHeart, ChevronRight } from 'lucide-react';
+import { CalendarHeart, ChevronRight, MailPlus } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useOccasionPagesQuery } from '@/hooks/useOccasionPages';
 import { ALL_MOMENTS_HREF, countdownText, giveOccasionHref, pick, safeImage } from '@/lib/occasionPages';
@@ -62,18 +65,32 @@ export function GiveHeroWidgets({ className }) {
         </section>
       )}
 
-      <Link
-        href="/calendar"
-        className={cn(card, 'group flex min-h-16 items-center gap-3 px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}
-        data-testid="give-calendar-widget"
-      >
-        <CalendarHeart className="size-7 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-extrabold leading-tight tracking-tight text-navy [overflow-wrap:anywhere]">{t('give.home.cal_title', 'Your gift calendar')}</span>
-          <span className="block text-[13px] leading-snug text-neutral-600">{t('occasions.calendar_sub', 'Save your special moments.')}</span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </Link>
+      <div className="flex flex-col gap-3">
+        <Link
+          href="/calendar"
+          className={cn(card, 'group flex min-h-16 items-center gap-3 px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}
+          data-testid="give-calendar-widget"
+        >
+          <CalendarHeart className="size-7 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-extrabold leading-tight tracking-tight text-navy [overflow-wrap:anywhere]">{t('give.home.cal_title', 'Your gift calendar')}</span>
+            <span className="block text-[13px] leading-snug text-neutral-600">{t('occasions.calendar_sub', 'Save your special moments.')}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+        <Link
+          href="/invites/new"
+          className={cn(card, 'group flex min-h-16 items-center gap-3 px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}
+          data-testid="give-invite-widget"
+        >
+          <MailPlus className="size-7 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-extrabold leading-tight tracking-tight text-navy [overflow-wrap:anywhere]">{t('np.give.invite_title', 'Create invitation')}</span>
+            <span className="block text-[13px] leading-snug text-neutral-600">{t('np.give.invite_sub', 'Invite others to celebrate a moment together.')}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      </div>
     </div>
   );
 }

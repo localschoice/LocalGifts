@@ -100,10 +100,11 @@ async function main() {
 
   // Sign out, then confirm the NEW password works — no old password was ever entered
   await page1.goto(`${BASE}/profile`);
-  await page1.waitForSelector('text=Sign out', { timeout: 15000 });
-  await page1.getByRole('button', { name: /sign out/i }).click();
-  await page1.waitForURL((url) => url.pathname === '/discover', { timeout: 15000 });
-  check('Sign out navigates to /discover', page1.url().endsWith('/discover'));
+  // 3 Dec 2026: sign-out is the "Log out" row of the profile's OTHER group and lands on Home
+  await page1.waitForSelector('text=Log out', { timeout: 15000 });
+  await page1.getByRole('button', { name: /log out/i }).click();
+  await page1.waitForURL((url) => url.pathname === '/home', { timeout: 15000 });
+  check('Sign out navigates to /home', page1.url().endsWith('/home'));
 
   const meCheck = await page1.evaluate(() => {
     const raw = Object.entries(localStorage).find(([k]) => k.startsWith('sb-') && k.endsWith('-auth-token'));

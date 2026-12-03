@@ -75,6 +75,7 @@ export function SharedRevealScreen() {
     card_copy: data.card_copy ?? null,
     card_emoji: data.card_emoji ?? null,
     card_display_name: data.card_display_name ?? null,
+    invitation: data.invitation ?? null, // V9 (3 Dec 2026): a Gift with an Invitation opens as that invitation, then the code-free Gift
   };
   const voucherCard = fromGiftPreview({ type: g.type, value_cents: g.value_cents, title_nl: g.title_nl, title_en: g.title_en, business_name: g.business_name, city: g.city }, loc);
   const summary = {

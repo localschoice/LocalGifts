@@ -1,7 +1,7 @@
 // Invite V2 FINAL (client package 1 Dec 2026): V1 page-5 acceptance + the V2 amendments (LG backgrounds "Binnenkort", RSVP, Wishlist).
 // Real browser; every API call is answered inside the browser by a small stateful mock of the backend rules (BACKEND lg.invites.service).
 // The format library is imported from BACKEND/constants/inviteFormats.js (the seed source of migration 264).
-//   Maker:  menu entries; sign-in gate; moment selection loads the right format (nine in order + search); LG backgrounds visible, dimmed,
+//   Maker:  entries (3 Dec 2026: Profile row + Give home card); sign-in gate; moment selection loads the right format (nine in order + search); LG backgrounds visible, dimmed,
 //           not selectable; custom colour default; own photo upload (and a failed upload); six-line limit, add / remove / reorder, font /
 //           size / colour; tap card to edit; text kept when switching background; 2/2 card shows only filled fields; message / date /
 //           time / location (Maps search) / emoji; video "Binnenkort"; RSVP + Wishlist off by default; Wishlist needs consent; preview =
@@ -231,11 +231,12 @@ const waitRevealed = async (page) => { await page.locator('[data-testid=invite-r
     await ctx.close();
   }
   const { ctx, page, errs } = await open({ state });
-  await go(page, '/home', 'nav-menu');
-  await page.getByTestId('nav-menu').click();
-  await page.getByTestId('menu-invites').waitFor();
-  ok((await text(page, 'menu-invites')).includes(T.mine) && (await text(page, 'menu-invite-new')).includes(T.create), 'menu shows Mijn uitnodigingen + Uitnodiging maken');
-  await page.getByTestId('menu-invite-new').click();
+  // 3 Dec 2026 (brief "Navigation & profile"): "Mijn uitnodigingen" is a Profile row, "Uitnodiging maken" a card on the Give home
+  await go(page, '/profile', 'profile-row-invites');
+  ok((await text(page, 'profile-row-invites')).includes(T.mine) && await page.getByTestId('profile-row-invites').getAttribute('href') === '/invites', 'profile shows Mijn uitnodigingen -> /invites');
+  await go(page, '/give', 'give-invite-widget');
+  ok((await text(page, 'give-invite-widget')).includes(T.create), 'Give home shows Uitnodiging maken');
+  await page.getByTestId('give-invite-widget').click();
   await page.getByTestId('invite-moment').waitFor({ timeout: 60000 });
   await page.waitForURL(/\/invites\/new/);
   const tiles = await page.locator('[data-testid=invite-moment-grid] > button').allInnerTexts();
@@ -349,7 +350,7 @@ const waitRevealed = async (page) => { await page.locator('[data-testid=invite-r
 
   // preview = guest experience
   await page.getByTestId('invite-preview').waitFor();
-  ok((await text(page, 'invite-envelope-title')) === 'Verjaardag Bas' && (await text(page, 'invite-envelope-from')) === T.from, 'preview envelope: title + organiser');
+  ok((await text(page, 'invite-envelope-title')) === 'Je bent uitgenodigd' && (await text(page, 'invite-envelope-from')) === T.from, 'preview envelope: "Je bent uitgenodigd" + organiser (V9)');
   await waitRevealed(page);
   ok(await page.locator('[data-testid=invite-preview] [data-testid=invite-reveal]').getAttribute('data-side') === 'back', 'preview card turns to the invitation');
   ok(await page.locator('[data-testid=invite-preview] [data-testid=invite-rsvp]').isVisible() && await page.locator('[data-testid=invite-preview] [data-testid=invite-wishlist-link]').isVisible(), 'preview shows RSVP and Wishlist');
@@ -389,7 +390,7 @@ const waitRevealed = async (page) => { await page.locator('[data-testid=invite-r
   state.links.push({ invitation_id: inv.id, token: tok('W', 1), revoked: false });
   const { ctx, page, errs } = await open({ signedIn: false, state, reducedMotion: 'no-preference' });
   await go(page, `/invite/${inv.token}`, 'invite-envelope');
-  ok((await text(page, 'invite-envelope-title')) === 'Verjaardag Bas', 'envelope shows the invitation title, not a recipient');
+  ok((await text(page, 'invite-envelope-title')) === 'Je bent uitgenodigd' && await page.getByTestId('invite-envelope-wax-seal').count() === 1 && await page.getByTestId('invite-envelope-bow').count() === 0, 'envelope: "Je bent uitgenodigd", red wax seal, no bow (V9)');
   const robots = await page.locator('meta[name=robots]').getAttribute('content');
   ok(/noindex/.test(robots ?? ''), `noindex meta (${robots})`);
   ok(await page.locator('meta[property="og:image"]').count() > 0, 'link preview image declared');

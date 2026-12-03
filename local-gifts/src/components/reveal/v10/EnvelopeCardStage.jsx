@@ -3,7 +3,7 @@
 /**
  * Gift Reveal V16 (client pack 17 Nov 2026, D01 + D02): physical slides 1 and 2 as ONE continuous scene.
  *
- *   slide 1  the closed ivory envelope ("Voor [name]" / "Van [sender]", thin burgundy ribbon, no hearts) -> the flap opens -> the card
+ *   slide 1  the closed cream envelope (V9: RevealEnvelope, "Een cadeau voor jou" / "Van [sender]") -> the flap opens -> the card
  *            rises out of it -> the empty envelope falls away -> the very same card settles into its reading position
  *   slide 2  the card front types the occasion line (Admin copy, frozen on the Gift) -> holds ~2 s -> the same card turns ->
  *            the back types the sender's real message (video stamp only when a real video exists). Then nothing moves on its own:
@@ -20,6 +20,7 @@ import { CARD_TIMING } from '@/lib/reveal/cardMotion';
 import { useTypewriter } from '@/lib/reveal/useTypewriter';
 import { haptic, HAPTIC } from '@/lib/reveal/haptics';
 import { PostcardEdge, PostcardHeading, PostageStamp, PostageStampSpace } from '@/components/reveal/Postcard';
+import { RevealEnvelope } from '@/components/reveal/envelope/RevealEnvelope';
 import './reveal-v10.css';
 
 const ENVELOPE_PHASES = ['closed', 'flap', 'rising', 'away'];
@@ -55,7 +56,8 @@ function Typed({ text, count, className, testId, accentSecondLine = false }) {
 /**
  * @param props.teaser        safe teaser payload (names, message, video, occasion_reveal)
  * @param props.copy          { front: {overline, headlineBlack, headlineAccent, description, label, text, from, footer}, back: {overline,
- *                            headlineBlack, headlineAccent, description, message}, envelope: {to, from} }
+ *                            headlineBlack, headlineAccent, description, message}, envelope: {variant, title, from} }
+ *                            (envelope: V9 section 13; `title` = "Een cadeau voor jou" / "A gift for you", `from` = "Van [naam]" or null)
  * @param props.t             V10 copy dictionary (labels)
  * @param props.startAt       'envelope' (first opening) | 'card' (resume / preview tab 2)
  * @param props.onCardReady   the card stands in its reading position (the scene is now slide 2)
@@ -63,8 +65,10 @@ function Typed({ text, count, className, testId, accentSecondLine = false }) {
  * @param props.onPlayVideo   (url) => void
  * @param props.videoUrl      real video or null
  * @param props.occasionIcon  { src, alt, background } or null
+ * @param props.envelopeVariant 'gift' (default: Gift, Personal card, neutral Reveal) | 'invitation' (Gift-linked Invitation); wins over
+ *                            copy.envelope.variant
  */
-export function EnvelopeCardStage({ copy, t, startAt = 'envelope', onCardReady, onUnwrap, onPlayVideo, videoUrl, occasionIcon, emoji = null, cardless = false }) {
+export function EnvelopeCardStage({ copy, t, startAt = 'envelope', onCardReady, onUnwrap, onPlayVideo, videoUrl, occasionIcon, emoji = null, cardless = false, envelopeVariant }) {
   const [phase, setPhase] = useState(startAt === 'card' ? 'card' : 'closed');
   const [side, setSide] = useState('front');
   const [backVisited, setBackVisited] = useState(false);
@@ -170,26 +174,19 @@ export function EnvelopeCardStage({ copy, t, startAt = 'envelope', onCardReady, 
         {/* The card (and, on slide 1, the envelope it lives in). */}
         <div className="relative mt-7">
           {phase !== 'card' && (
-            <button
-              type="button"
+            <RevealEnvelope
+              variant={envelopeVariant ?? copy.envelope.variant ?? 'gift'}
+              title={copy.envelope.title}
+              fromText={copy.envelope.from ?? null}
+              open={phase !== 'closed'}
+              away={phase === 'away' || phase === 'settle'}
               onClick={skipEnvelope}
-              aria-label={`${copy.envelope.to}. ${copy.envelope.from}`}
-              className={`lgr-env ${phase !== 'closed' ? 'lgr-env--open' : ''} ${phase === 'away' || phase === 'settle' ? 'lgr-env--away' : ''}`}
-              data-testid="reveal-envelope"
-            >
-              <span className="lgr-env-back" />
-              <span className="lgr-env-edge" />
-              <span className="lgr-env-flap" />
-              <span className="lgr-env-pocket">
-                <span className="lgr-env-text">
-                  <span className={`lgr-env-to ${copy.envelope.to.length > 20 ? 'lgr-env-to--long' : ''}`} data-testid="reveal-envelope-to">{copy.envelope.to}</span>
-                  <span className="lgr-env-from" data-testid="reveal-envelope-from">{copy.envelope.from}</span>
-                </span>
-                <span className="lgr-env-ribbon"><span className="lgr-env-knot" /></span>
-              </span>
-            </button>
+              testId="reveal-envelope"
+            />
           )}
 
+          {/* without a card the envelope still needs the card's space to stand in */}
+          {cardless && <div aria-hidden="true" className="aspect-[1.32/1]" data-testid="reveal-cardless-space" />}
           {!cardless && <div className={`lgr-card-mover ${mover} ${phase === 'settle' || phase === 'card' ? 'lgr-card-mover--front' : ''}`} data-testid="reveal-card">
             <div
               className={`lgr-flip ${onBack ? 'lgr-flip--back' : ''}`}

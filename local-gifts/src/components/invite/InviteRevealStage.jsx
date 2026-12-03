@@ -2,7 +2,7 @@
 
 /**
  * Invite Reveal (Invite V1 page 3, kept by V2): the existing V16 envelope and card animation, same classes (reveal-v10.css) and the same
- * timing (lib/reveal/cardMotion CARD_TIMING): the closed envelope shows the invitation TITLE (never a recipient name) and the organiser,
+ * timing (lib/reveal/cardMotion CARD_TIMING): the closed envelope (V9: cream, red LG wax seal) says "Je bent uitgenodigd" and the organiser,
  * the flap opens, the card slides out, the envelope falls away, the front settles, holds ~2 s and the same card turns to the invitation.
  * No Gift box and no Gift reveal. Afterwards the guest can view both sides again; a tap on the envelope skips ahead.
  */
@@ -12,6 +12,8 @@ import { CARD_TIMING } from '@/lib/reveal/cardMotion';
 import { haptic, HAPTIC } from '@/lib/reveal/haptics';
 import { InviteCardFront } from './InviteCardFront';
 import { InviteCardBack } from './InviteCardBack';
+import { RevealEnvelope } from '@/components/reveal/envelope/RevealEnvelope';
+import { envelopeTitle } from '@/lib/reveal/envelopeCopy';
 import '@/components/reveal/v10/reveal-v10.css';
 import './invite.css';
 
@@ -21,7 +23,12 @@ function reducedMotion() {
   try { return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 }
 
-export function InviteRevealStage({ view, locale, t, startAt = 'envelope', onSideChange, side: controlledSide, onReady }) {
+/**
+ * @param props.backAction       V9: shown under the card while its back is visible (the Gift-linked "Bekijk de Gift"); null = standalone
+ * @param props.envelopeVariant  'invitation' (default, red wax seal) | 'gift'; the closed envelope says "Je bent uitgenodigd" /
+ *                               "You’re invited" + "Van [naam]" (V9 section 13, 3 Dec 2026), never the invitation title
+ */
+export function InviteRevealStage({ view, locale, t, startAt = 'envelope', onSideChange, side: controlledSide, onReady, envelopeVariant = 'invitation', backAction = null }) {
   const [phase, setPhase] = useState(startAt === 'card' ? 'card' : 'closed');
   const [ownSide, setOwnSide] = useState(startAt === 'card' ? 'back' : 'front');
   const [autoTurned, setAutoTurned] = useState(startAt === 'card');
@@ -76,24 +83,15 @@ export function InviteRevealStage({ view, locale, t, startAt = 'envelope', onSid
     <div className="lgi-stage relative" data-testid="invite-reveal" data-phase={phase} data-side={side}>
       <div className={`relative ${inEnvelope ? 'pt-[6%]' : ''}`}>
         {phase !== 'card' && (
-          <button
-            type="button"
+          <RevealEnvelope
+            variant={envelopeVariant}
+            title={envelopeTitle(envelopeVariant, locale)}
+            fromText={view.sender_name ? t('inv.guest.from', 'From {name}').replace('{name}', view.sender_name) : null}
+            open={phase !== 'closed'}
+            away={phase === 'away' || phase === 'settle'}
             onClick={skip}
-            aria-label={`${view.title}${view.sender_name ? `. ${t('inv.guest.from', 'From {name}').replace('{name}', view.sender_name)}` : ''}`}
-            className={`lgr-env ${phase !== 'closed' ? 'lgr-env--open' : ''} ${phase === 'away' || phase === 'settle' ? 'lgr-env--away' : ''}`}
-            data-testid="invite-envelope"
-          >
-            <span className="lgr-env-back" />
-            <span className="lgr-env-edge" />
-            <span className="lgr-env-flap" />
-            <span className="lgr-env-pocket">
-              <span className="lgr-env-text">
-                <span className={`lgr-env-to ${view.title.length > 20 ? 'lgr-env-to--long' : ''}`} data-testid="invite-envelope-title">{view.title}</span>
-                {view.sender_name && <span className="lgr-env-from" data-testid="invite-envelope-from">{t('inv.guest.from', 'From {name}').replace('{name}', view.sender_name)}</span>}
-              </span>
-              <span className="lgr-env-ribbon"><span className="lgr-env-knot" /></span>
-            </span>
-          </button>
+            testId="invite-envelope"
+          />
         )}
         <div className={`lgr-card-mover ${mover} ${phase === 'settle' || phase === 'card' ? 'lgr-card-mover--front' : ''}`} data-testid="invite-reveal-card">
           <div className={`lgr-flip ${onBack ? 'lgr-flip--back' : ''}`} data-side={side}>
@@ -115,6 +113,8 @@ export function InviteRevealStage({ view, locale, t, startAt = 'envelope', onSid
           </button>
         )}
       </div>
+      {/* V9 (3 Dec 2026, section 7): a Gift-linked invitation shows "Bekijk de Gift" on the back; a standalone invitation ends here. */}
+      {backAction && phase === 'card' && onBack && <div className="mt-1" data-testid="invite-back-action">{backAction}</div>}
     </div>
   );
 }

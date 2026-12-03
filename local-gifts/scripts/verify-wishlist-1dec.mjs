@@ -10,7 +10,7 @@
 //   - Share: private by default, copy activates, stable token, view + deactivate only when active, confirm, new token after re-share
 //   - shared page: first name, two columns on phones, cards open the Gift page, no owner controls, noindex, revoked = unavailable
 //   - signed-out wish: existing sign-in, then the add resumes on the Gift page
-//   - bottom nav: Menu tab opens the consumer menu with Mijn profiel / Favorieten / Uitloggen; logged out unchanged
+//   - bottom nav (3 Dec 2026): fifth tab Profiel / Profile opens the profile page with Favorieten / Wishlist / Uitloggen rows; logged out unchanged
 //   - save sheet back / close aria labels in Dutch; NL / EN, 320 / 390 / 1280, light / dark, no horizontal scroll
 //   APP=http://localhost:3100 node scripts/verify-wishlist-1dec.mjs
 import { mkdirSync } from 'node:fs';
@@ -33,7 +33,7 @@ const L = {
     shareTitle: 'Deel jouw Wishlist', whatsapp: 'Delen via WhatsApp', copy: 'Link kopiëren', view: 'Bekijk gedeelde Wishlist', deactivate: 'Deellink deactiveren', copied: 'Link gekopieerd',
     note: 'Iedereen met de link kan je Wishlist bekijken. Je andere favorieten blijven privé.', confirmDeact: 'Deellink deactiveren? De huidige link werkt daarna niet meer.', deactOk: 'Deactiveren',
     pubTitle: 'Waar Sophie blij van wordt', pubText: 'Ontdek de Gifts die Sophie graag zou krijgen.', pubGone: 'Deze Wishlist is niet beschikbaar.',
-    giftsCount: '2 opgeslagen Gifts', who: 'Voor wie?', menu: 'Menu', profile: 'Mijn profiel', favorites: 'Favorieten', signOut: 'Uitloggen', back: 'Terug', close: 'Sluiten',
+    giftsCount: '2 opgeslagen Gifts', who: 'Voor wie?', menu: 'Profiel', profile: 'Profiel', favorites: 'Favorieten', wishlist: 'Wishlist', signOut: 'Uitloggen', back: 'Terug', close: 'Sluiten',
   },
   en: {
     likeAdd: 'Add to Favorites', likeRemove: 'Remove from Favorites', wishAdd: 'Add to Wishlist', wishRemove: 'Remove from Wishlist',
@@ -45,7 +45,7 @@ const L = {
     shareTitle: 'Share your Wishlist', whatsapp: 'Share via WhatsApp', copy: 'Copy link', view: 'View shared Wishlist', deactivate: 'Deactivate share link', copied: 'Link copied',
     note: 'Anyone with the link can view your Wishlist. Your other favorites remain private.', confirmDeact: 'Deactivate share link? The current link will no longer work.', deactOk: 'Deactivate',
     pubTitle: 'What Sophie would love', pubText: 'Discover the Gifts Sophie would love to receive.', pubGone: 'This Wishlist is unavailable.',
-    giftsCount: '2 saved Gifts', who: 'Who is it for?', menu: 'Menu', profile: 'My profile', favorites: 'Favorites', signOut: 'Sign out', back: 'Back', close: 'Close',
+    giftsCount: '2 saved Gifts', who: 'Who is it for?', menu: 'Profile', profile: 'Profile', favorites: 'Favourites', wishlist: 'Wishlist', signOut: 'Log out', back: 'Back', close: 'Close',
   },
 };
 
@@ -483,23 +483,23 @@ for (const theme of ['light', 'dark']) {
   await ctx.close();
 }
 
-// ── 9. Bottom nav Menu tab, menu account rows, save sheet labels ──────────────────────────────────────────────────────────────────
+// ── 9. Bottom nav Profile tab (3 Dec 2026), profile rows, save sheet labels ──────────────────────────────────────────────────────────────────
 for (const locale of ['nl', 'en']) {
   const T = L[locale];
   const { ctx, page, errs } = await open({ locale, width: 390 });
   await page.goto(`${APP}/home`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  await page.getByTestId('bottom-nav-menu').waitFor({ timeout: 120000 });
+  await page.getByTestId('bottom-nav-profile').waitFor({ timeout: 120000 });
   const labels = (await page.locator('nav.fixed a, nav.fixed button').allInnerTexts()).map((s) => s.trim());
   ok(labels.length === 5 && labels[4] === T.menu, `nav ${locale}: fifth tab "${T.menu}" (${labels.join('/')})`);
-  ok(!labels.includes(locale === 'nl' ? 'Profiel' : 'Profile'), `nav ${locale}: no Profile tab`);
-  await page.getByTestId('bottom-nav-menu').click();
-  await page.getByTestId('consumer-menu').waitFor({ timeout: 6000 });
-  await page.waitForTimeout(400);
-  ok((await page.getByTestId('menu-profile').innerText()).includes(T.profile) && (await page.getByTestId('menu-favorites').innerText()).includes(T.favorites) && (await page.getByTestId('menu-sign-out').innerText()).includes(T.signOut), `nav ${locale}: menu has ${T.profile} / ${T.favorites} / ${T.signOut}`);
-  await page.getByTestId('menu-favorites').click();
+  ok(!labels.includes('Menu') && await page.getByTestId('bottom-nav-menu').count() === 0, `nav ${locale}: no Menu tab`);
+  await page.getByTestId('bottom-nav-profile').click();
+  await page.waitForURL(/\/profile$/, { timeout: 30000 });
+  await page.getByTestId('profile-row-favorites').waitFor({ timeout: 30000 });
+  ok((await page.getByTestId('profile-row-favorites').innerText()).includes(T.favorites) && (await page.getByTestId('profile-row-wishlist').innerText()).includes(T.wishlist) && (await page.getByTestId('profile-row-sign-out').innerText()).includes(T.signOut), `nav ${locale}: profile has ${T.favorites} / ${T.wishlist} / ${T.signOut}`);
+  await page.getByTestId('profile-row-favorites').click();
   await page.waitForURL(/\/favorites$/, { timeout: 30000 });
   ok(true, `nav ${locale}: Favorieten row navigates`);
-  ok(await page.getByTestId('bottom-nav-menu').getAttribute('class').then((c) => c.includes('text-primary')), `nav ${locale}: Menu tab active on Favorites`);
+  ok(await page.getByTestId('bottom-nav-profile').getAttribute('aria-current') === 'page', `nav ${locale}: Profile tab active on Favorites`);
   // save sheet back / close labels (Dutch in Dutch)
   await gotoGift(page, 'surprise-1');
   await page.getByTestId('gift-like').click();

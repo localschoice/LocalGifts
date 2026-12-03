@@ -66,6 +66,7 @@ export function MyInvitesScreen() {
                 <InviteThumb front={inv.front} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{inv.title}</p>
+                  {inv.kind === 'gift' && <p className="mt-0.5 inline-flex rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-primary" data-testid="my-invites-with-gift">{t('gi.manage.with_gift', 'With a Gift')}</p>}
                   {inv.event_date && <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="size-3.5" aria-hidden="true" />{formatShortDate(inv.event_date, locale)}{inv.start_time ? ` · ${inv.start_time}` : ''}</p>}
                   {(inv.place_name || inv.address) && <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{inv.place_name || inv.address}</span></p>}
                   {inv.rsvp_enabled && <p className="mt-1 text-xs font-semibold text-primary">{inv.totals.total === 1 ? t('inv.mine.responses_one', '1 response') : t('inv.mine.responses_n', '{n} responses').replace('{n}', inv.totals.total)}</p>}

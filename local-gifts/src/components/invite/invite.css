@@ -22,16 +22,17 @@
 .lgi-back-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 5.5cqw 6cqw 5cqw; }
 .lgi-divider { display: flex; align-items: center; justify-content: center; gap: 3cqw; color: #9B1C2C; }
 .lgi-divider::before, .lgi-divider::after { content: ''; height: 1px; width: 18cqw; background: currentColor; opacity: 0.55; }
+.lgi-divider--plain { gap: 0; height: 5.5cqw; } /* no emoji chosen: one plain rule, no icon (V9 section 11) */
 .lgi-message { font-family: 'LG Invite Serif', Georgia, serif; font-weight: 700; font-size: clamp(15px, 6cqw, 22px); line-height: 1.22; color: #1f2b4d; }
 .lgi-row { display: flex; align-items: flex-start; gap: 3cqw; padding: 2.4cqw 0; border-top: 1px solid rgba(31, 43, 77, 0.10); font-size: clamp(12px, 4.3cqw, 15px); }
 .lgi-row:first-of-type { border-top: 0; }
 
-/* Invite Reveal: the V16 envelope and turning card (reveal-v10.css), with the taller invitation card tucked fully into the pocket. */
+/* Invite Reveal: the V16 turning card (reveal-v10.css) in the V9 envelope (components/reveal/envelope), the taller invitation card tucked
+   fully into the 1.6 : 1 pocket. */
 .lgi-stage .lgr-flip { aspect-ratio: 10 / 11; }
 .lgi-stage .lgr-card-face { padding: 0; overflow: hidden; border-radius: 14px; }
-.lgi-stage .lgr-card-mover--inside { transform: translateY(6%) scale(0.6); }
-.lgi-stage .lgr-card-mover--risen { transform: translateY(-58%) scale(0.6); }
-.lgi-stage .lgr-env { top: 4%; }
+.lgi-stage .lgr-card-mover--inside { transform: translateY(-1.5%) scale(0.56); }
+.lgi-stage .lgr-card-mover--risen { transform: translateY(-45%) scale(0.56); }
 
 @media (prefers-reduced-motion: reduce) {
   .lgi-line--edit { transition: none; }

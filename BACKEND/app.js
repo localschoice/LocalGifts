@@ -84,6 +84,11 @@ app.use(
       const allowed = [
         process.env.FRONTEND_URL,
         process.env.APP_URL,
+        process.env.ADMIN_APP_URL,
+        process.env.LG_FRONTEND_URL,
+        process.env.LG_BUSINESS_APP_URL,
+        // Extra allowed origins (comma-separated), e.g. when the apps are hosted under other addresses.
+        ...String(process.env.CORS_ORIGINS ?? "").split(",").map((o) => o.trim()),
         "https://hiddenlocals.vercel.app",
         "https://locals-choice.vercel.app",
         "https://locals-choice-admin.vercel.app",

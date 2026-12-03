@@ -257,8 +257,10 @@ for (const width of WIDTHS) {
     {
       const { ctx, page, errs } = await open({ width, locale });
       await page.goto(`${APP}/gifts/reveal/withcard`, { waitUntil: 'networkidle' });
-      await page.getByTestId('reveal-envelope-to').waitFor({ timeout: 20000 });
-      ok((await page.getByTestId('reveal-envelope-to').innerText()).includes('Mama'), `${tag} reveal: envelope uses the name on the card`);
+      // V9 section 13 (3 Dec 2026): the envelope says "Een cadeau voor jou"; the name on the card is the heading above the card
+      await page.getByTestId('reveal-envelope-title').waitFor({ timeout: 20000 });
+      // the mocked teaser carries the context locale, so the envelope copy follows it (NL / EN per V9 section 13)
+      ok((await page.getByTestId('reveal-envelope-title').innerText()) === (locale === 'en' ? 'A gift for you' : 'Een cadeau voor jou'), `${tag} reveal: envelope title (teaser locale ${locale})`);
       await page.getByTestId('reveal-envelope').click();
       await page.waitForFunction(() => document.querySelector('[data-testid="reveal-front-text"]')?.dataset.typed === 'done', null, { timeout: 15000 }).catch(() => {});
       const front = await page.locator('[data-testid="reveal-front-text"] .sr-only').textContent();

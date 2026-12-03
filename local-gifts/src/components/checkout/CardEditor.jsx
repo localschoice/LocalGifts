@@ -188,8 +188,9 @@ function EmojiButton({ value, onChange, t }) {
  * @param props.onPreview         "Bekijk volledig" (the four-slide Reveal preview)
  * @param props.onNext            Kaart -> 3/3
  * @param props.onSkip            "Doorgaan zonder persoonlijke kaart"
+ * @param props.nextLabel         V9 (3 Dec 2026): "Afronden" / "Continue to Step 3" when the card types are offered
  */
-export function CardEditor({ form, update, state, locale, t, tab, setTab, editing, setEditing, senderFallback, videoSlot, onPreview, onNext, onSkip, nextLoading, openingTop = null, openingBelow = null }) {
+export function CardEditor({ form, update, state, locale, t, tab, setTab, editing, setEditing, senderFallback, videoSlot, onPreview, onNext, onSkip, nextLoading, openingTop = null, openingBelow = null, nextLabel = null }) {
   'use no memo'; // the editing snapshot (draft) is null outside editing; compiler-memoized dependency reads would dereference it
   const [draft, setDraft] = useState(null);
   const [playing, setPlaying] = useState(null); // the video stamp on the postcard plays the uploaded video
@@ -370,7 +371,8 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
    */
   return (
     <section ref={rootRef} className="space-y-4" data-testid="card-editor" data-tab={tab} data-editing={editing ?? ''}>
-      <div role="tablist" aria-label={t('pf.editor.title', 'Personalise your Gift Reveal')} className="flex items-center gap-2">
+      {/* V9 (3 Dec 2026, Step 2 mock-up): underlined internal tabs under the card-type selector (the selector itself is the pill row) */}
+      <div role="tablist" aria-label={t('pf.editor.title', 'Personalise your Gift Reveal')} className="flex items-center border-b border-border">
         {[['opening', t('pf.editor.tab_opening', 'Occasion')], ['card', t('pf.editor.tab_card', 'Message')]].map(([key, name]) => (
           <Fragment key={key}>
             <button
@@ -379,7 +381,7 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
               aria-selected={tab === key}
               disabled={!!editing}
               onClick={() => setTab(key)}
-              className={cn('flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60', tab === key ? 'bg-[#fde4e4] font-bold text-[#b3122a]' : 'border border-border bg-background text-navy hover:bg-muted/60')}
+              className={cn('-mb-px flex h-11 min-w-0 flex-1 items-center justify-center gap-1 border-b-2 px-2 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60', tab === key ? 'border-primary font-bold text-navy' : 'border-transparent text-navy/60 hover:text-navy')}
               data-testid={`card-tab-${key}`}
             >
               <span className="truncate">{name}</span>
@@ -439,12 +441,13 @@ export function CardEditor({ form, update, state, locale, t, tab, setTab, editin
               {t('pf.co30.to_message', 'Continue to message')} <ArrowRight className="size-5" aria-hidden="true" />
             </Button>
           ) : (
+            /* a long next label (EN "Continue to Step 3") wraps inside its half instead of pushing the row past a 320 px screen */
             <div className="flex gap-2.5">
-              <Button variant="outline" className="h-14 flex-1 gap-2 rounded-2xl text-base font-bold" onClick={onPreview} data-testid="card-view-full">
+              <Button variant="outline" className="h-14 min-w-0 flex-1 gap-2 rounded-2xl text-base font-bold" onClick={onPreview} data-testid="card-view-full">
                 <Play className="size-4" aria-hidden="true" />{t('pf.guided.b.preview', 'Preview')}
               </Button>
-              <Button className="h-14 flex-1 gap-2 rounded-2xl text-base font-bold shadow-md" loading={nextLoading} onClick={onNext} data-testid="checkout-continue">
-                {t('pf.guided.b.continue', 'Continue')} {!nextLoading && <ArrowRight className="size-5" aria-hidden="true" />}
+              <Button className="h-14 min-w-0 flex-1 gap-2 whitespace-normal rounded-2xl text-center text-base font-bold leading-tight shadow-md" loading={nextLoading} onClick={onNext} data-testid="checkout-continue">
+                {nextLabel ?? t('pf.guided.b.continue', 'Continue')} {!nextLoading && <ArrowRight className="size-5" aria-hidden="true" />}
               </Button>
             </div>
           )}

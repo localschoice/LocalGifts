@@ -179,11 +179,6 @@ export function HomeScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-7 px-4 pb-24 pt-1 lg:max-w-5xl lg:gap-10 lg:px-8 lg:pt-0 lg:pb-24">
-      {/* #37 (24 Nov 2026): the seasonal + evergreen Gift carousels (Admin-picked LIVE Gifts) at the top of Home, per the approved
-          mockup. The seasonal row only while its campaign runs (Admin "active" + its yearly date window, Amsterdam date, decided by
-          the server); the evergreen row always. A row without an eligible Gift is not rendered (30 Nov 2026: no Featured fallback). */}
-      <HomeCarousels referencePoint={store.referencePoint} />
-
       {/* Hero (26 Oct review, "Home 1.0" mock): full-width night photo, headline at the bottom, two buttons side by side. */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
@@ -372,6 +367,12 @@ export function HomeScreen() {
           </Link>
         </motion.div>
       </motion.section>
+
+      {/* #37 (24 Nov 2026): the seasonal + evergreen Gift carousels (Admin-picked LIVE Gifts). Client 3 Dec 2026: moved from the top of
+          Home to directly below "How LocalGifts works" and above the Help me choose banner; design, order and behaviour unchanged.
+          The seasonal row only while its campaign runs (Admin "active" + its yearly date window, Amsterdam date, decided by the
+          server); the evergreen row always. A row without an eligible Gift is not rendered (30 Nov 2026: no Featured fallback). */}
+      <HomeCarousels referencePoint={store.referencePoint} />
 
       {/* Help me choose banner (client 30 Nov 2026, "Help me choose banner FINAL"): one heading, body and a red CTA on the left, the square
           gift image on the right, no uppercase label. The banner colour is the photo's own pale pink, so photo and card read as one.

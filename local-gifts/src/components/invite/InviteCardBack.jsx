@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Invite V2: the fixed ivory invitation card (2/2 Uitnodiging): emoji divider, personal message, sender, date, time and location
+ * Invite V2: the fixed ivory invitation card (2/2 Uitnodiging): emoji divider (only a chosen emoji, V9 section 11), personal message, sender, date, time and location
  * (name, Maps address, note) with "Route bekijken". Only filled fields are shown. In the editor each row is a button that opens its
  * field (`onEdit(field)`), and empty rows show an "add" prompt instead.
  */
@@ -31,9 +31,12 @@ export function InviteCardBack({ view, locale, t, onEdit, showRoute = true, clas
   return (
     <div className={`lgi-card lgi-back theme-light ${className}`} data-testid={testId}>
       <div className="lgi-back-scroll">
-        <div className="lgi-divider text-[5.5cqw]" aria-hidden={!view.emoji}>
-          {view.emoji ? <span role="img" aria-label="emoji" data-testid="invite-back-emoji">{view.emoji}</span> : <span aria-hidden="true">♡</span>}
-        </div>
+        {/* V9 section 11 (3 Dec 2026): only the chosen emoji, never a default heart; without one the divider is a plain rule */}
+        {view.emoji ? (
+          <div className="lgi-divider text-[5.5cqw]" data-testid="invite-back-divider">
+            <span role="img" aria-label="emoji" data-testid="invite-back-emoji">{view.emoji}</span>
+          </div>
+        ) : <div className="lgi-divider lgi-divider--plain" aria-hidden="true" data-testid="invite-back-divider" />}
         {edit ? (
           <button type="button" onClick={() => onEdit('message')} className="mt-[3cqw] block w-full rounded-md text-center outline-1 outline-offset-2 outline-dashed outline-transparent hover:outline-[#9B1C2C]/50" data-testid="invite-back-message-edit">
             <p className={`lgi-message whitespace-pre-line ${view.message ? '' : 'text-[#1f2b4d]/45'}`} data-testid="invite-back-message">{view.message || t('inv.field.message_ph', 'Write your message…')}</p>

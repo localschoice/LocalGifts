@@ -46,10 +46,10 @@ const GIFT = { id: 'gift-30', type: 'offer', status: 'published', availability_s
 
 const T = {
   nl: { tiles: ['Zelf delen', 'Nu versturen per e-mail', 'Bezorging plannen'], deliver: 'Hoe moet het cadeau bij de ontvanger komen?', name: 'Naam ontvanger', email: 'E-mailadres ontvanger', date: 'Verzenddatum', time: 'Tijd',
-    occTitle: 'Maak jouw verrassing persoonlijk.', grid: ['Verjaardag', 'Kerstmis', 'Bedankt', 'Zomaar', 'Beterschap', 'Meer'], more: 'Kies een gelegenheid', rest: 'Overige momenten', together: 'Samen genieten van dit cadeau',
+    occTitle: 'Maak het persoonlijk.' /* V9 3 Dec 2026 Step 2 mock-up */, grid: ['Verjaardag', 'Kerstmis', 'Bedankt', 'Zomaar', 'Beterschap', 'Meer'], more: 'Kies een gelegenheid', rest: 'Overige momenten', together: 'Samen genieten van dit cadeau',
     next: 'Verder naar boodschap', skip: 'Personalisatie overslaan', back: 'Achterkant van je kaart', backLabel: 'Terug', vaderdag: 'Vaderdag', edit: 'Bewerk tekst', other: 'Andere tekst', from: 'Van' },
   en: { tiles: ['Share yourself', 'Send now by email', 'Schedule delivery'], deliver: 'How should the gift reach the recipient?', name: 'Recipient name', email: 'Recipient email', date: 'Send date', time: 'Time',
-    occTitle: 'Make your surprise personal.', grid: ['Birthday', 'Christmas', 'Thank you', 'Just because', 'Get well soon', 'More'], more: 'Choose an occasion', rest: 'Other occasions', together: 'Enjoy this Gift together',
+    occTitle: 'Make it personal.' /* V9 3 Dec 2026 Step 2 mock-up */, grid: ['Birthday', 'Christmas', 'Thank you', 'Just because', 'Get well soon', 'More'], more: 'Choose an occasion', rest: 'Other occasions', together: 'Enjoy this Gift together',
     next: 'Continue to message', skip: 'Skip personalisation', back: 'Back of your card', backLabel: 'Back', vaderdag: 'Father’s Day', edit: 'Edit text', other: 'Other text', from: 'From' },
 };
 const VIDEO = '/reveal/gift-reveal-example.mp4';
@@ -76,7 +76,7 @@ async function open({ width, locale, theme, resumed = null }) {
     if (p === '/api/lg/give/taxonomy') return json({ categories: [], preferences: [], occasions: [] });
     if (p === '/api/lg/checkout/payment-methods') return json({ methods: [], lg_covered_fee_cents: 32 });
     if (p === '/api/lg/checkout/intent' && m === 'POST') {
-      st.intent = priced({ intent_id: 'int-30', status: 'open', gift_id: 'gift-30', is_gift: false, delivery_mode: 'now', scheduled_at: null, locale, recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: null, ...(resumed ?? {}) });
+      st.intent = priced({ intent_id: 'int-30', status: 'open', gift_id: 'gift-30', is_gift: false, delivery_mode: 'now', scheduled_at: null, locale, recipient_name: null, recipient_email: null, personal_message: null, video_message_url: null, occasion: null, card_style: 'classic', card_enabled: true, personalisation_mode: null, card_type: null, invitation_draft: null, card_types_available: true, ...(resumed ?? {}) });
       return json(st.intent, 201);
     }
     if (p === '/api/lg/checkout/intent/int-30') {
@@ -148,6 +148,10 @@ for (const width of (process.env.WIDTHS || '360,390,1280').split(',').map(Number
           await page.screenshot({ path: `${SHOTS}/${width}-${locale}-${theme}-1-mail.png`, fullPage: true }).catch(() => {});
           await page.locator('[data-testid=checkout-continue]:visible').first().click();
 
+          // Step 2: V9 (3 Dec 2026) first the two card types (none preselected), the Personal card opens the existing editor
+          await page.getByTestId('card-type-choice').waitFor({ timeout: 20000 });
+          ok((await page.getByTestId('card-type-card').getAttribute('aria-checked')) === 'false' && (await page.getByTestId('card-type-invitation').getAttribute('aria-checked')) === 'false', `${tag} Step 2: two card types, none preselected`);
+          await page.getByTestId('card-type-card').click();
           // Step 2 Occasion
           await page.getByTestId('card-editor').waitFor({ timeout: 20000 });
           await page.waitForTimeout(400);

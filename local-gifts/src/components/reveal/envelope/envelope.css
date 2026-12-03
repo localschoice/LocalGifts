@@ -1,0 +1,49 @@
+/*
+ * Gift / Invitation envelope (V9 section 13, 3 Dec 2026). Cream paper, gold flap edge; gift = satin bow + round LG seal, invitation = red
+ * wax seal. Envelopes keep their designed colours in dark mode (.lgr-env is in the globals.css light-only list, plus .theme-light).
+ * Self-hosted EB Garamond italic (OFL, already shipped for the greeting cards) for the title; Georgia as fallback.
+ */
+@font-face { font-family: 'LG Envelope Serif'; src: url('/fonts/card/eb-garamond-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+
+/* Centred on the card area; 1.6 : 1, 108 % of the card width (margin-top % = % of the width: 1.08 / 1.6 / 2). */
+.lge { position: absolute; left: -4%; right: -4%; top: 50%; margin-top: -33.75%; aspect-ratio: 1.6 / 1; display: block; padding: 0; border: 0;
+  background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lge:focus-visible { outline: 2px solid var(--color-primary, #d71920); outline-offset: 4px; border-radius: 10px; }
+.lge > .lge-l { position: absolute; inset: 0; display: block; transition: transform 0.4s ease-in, opacity 0.4s ease-in; }
+.lge-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+.lge-back { z-index: 1; filter: drop-shadow(0 18px 22px rgba(80, 50, 20, 0.22)) drop-shadow(0 5px 7px rgba(80, 50, 20, 0.12)) drop-shadow(0 1px 1.5px rgba(80, 50, 20, 0.14)); }
+.lge-rim { z-index: 5; pointer-events: none; }
+.lge-pocket { z-index: 3; }
+.lge-pocket .lge-svg { filter: drop-shadow(0 -1px 1.5px rgba(120, 80, 35, 0.10)); }
+
+/* The flap turns open on its top edge; the inner face shows once it has passed upright. */
+.lge > .lge-flap { z-index: 4; transform-origin: 50% 0; transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(.45,.05,.35,1), z-index 0s linear 0.35s, opacity 0.4s ease-in; }
+.lge-flap > .lge-svg { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.lge-flap-out { filter: drop-shadow(0 1.5px 1.5px rgba(110, 70, 30, 0.22)); }
+.lge-flap-in { transform: rotateY(180deg); }
+
+.lge > .lge-deco { z-index: 5; transform-origin: 50% 68%; transition: opacity 0.3s ease-out, transform 0.35s ease-out; }
+.lge > .lge-text { z-index: 6; container-type: inline-size; transition: opacity 0.25s ease-out; }
+
+/* Title block on the flap: icon, title, sender between two thin gold rules (sizes in % of the envelope width). */
+.lge-text-col { position: absolute; left: 8%; right: 8%; top: 0; display: flex; flex-direction: column; align-items: center; padding-top: 3.2cqw;
+  text-align: center; pointer-events: none; }
+.lge-icon { width: 8.6cqw; height: 8.6cqw; color: #c98a2e; }
+.lge-title { margin-top: 2.2cqw; max-width: 100%; font-family: 'LG Envelope Serif', Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400;
+  font-size: 7.4cqw; line-height: 1.08; color: #2b1c14; -webkit-text-stroke: 0.012em #2b1c14; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lge-from { margin-top: 2.6cqw; display: flex; align-items: center; justify-content: center; gap: 2.6cqw; max-width: 100%; color: #3b2a20; }
+.lge-from::before, .lge-from::after { content: ''; flex: 0 0 auto; width: 13cqw; height: 1px; background: linear-gradient(90deg, rgba(201, 138, 46, 0), #c98a2e 30%, #c98a2e 70%, rgba(201, 138, 46, 0)); }
+.lge-from-text { min-width: 0; font-family: 'LG Envelope Serif', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 4.2cqw; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Opening (V16 phases): the text and seal / bow leave first, the flap turns, the empty envelope falls away. */
+.lge--away > .lge-l { transform: translateY(24%); opacity: 0; }
+.lge--open > .lge-flap { transform: perspective(900px) rotateX(180deg); z-index: 1; }
+.lge--open > .lge-deco { opacity: 0; transform: scale(1.05); }
+.lge--open > .lge-text, .lge--open > .lge-rim { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lge > .lge-l, .lge > .lge-flap, .lge > .lge-deco, .lge > .lge-text, .lge > .lge-rim { transition: none !important; }
+}

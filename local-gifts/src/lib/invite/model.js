@@ -63,7 +63,7 @@ export function draftFromFormat(format, locale, senderName = '') {
     lng: null,
     place_name: '',
     location_note: '',
-    emoji: format?.key === 'liefde' ? '❤️' : '🎉',
+    emoji: null, // V9 section 11 (3 Dec 2026): no default heart or other preset; only an emoji the organiser picks
     rsvp_enabled: false, // V2: off by default
     rsvp_deadline: '',
     rsvp_allow_guests: false, // V2: off by default

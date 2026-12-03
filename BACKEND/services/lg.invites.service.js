@@ -30,6 +30,16 @@ const TIME_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const TZ = 'Europe/Amsterdam';
 
 const INVITE_FIELDS = 'id, customer_id, token, format_key, locale, title, front, message, sender_name, event_date, start_time, end_time, address, lat, lng, place_name, location_note, emoji, rsvp_enabled, rsvp_deadline, rsvp_allow_guests, status, cancelled_at, created_at, updated_at';
+// V9 (3 Dec 2026, migration 265): a Gift-linked invitation. Read with the base fields when 265 is not applied yet (every row is standalone).
+const KIND_FIELDS = 'kind, gift_instance_id';
+const missing265 = (error) => !!error && (['42703', 'PGRST204'].includes(error.code) || /\b(kind|gift_instance_id|checkout_intent_id)\b/.test(error.message ?? ''));
+/** Runs a lg_invitations select with the V9 columns, falling back to the base columns before migration 265. */
+async function selectInvites(build) {
+  const first = await build(`${INVITE_FIELDS}, ${KIND_FIELDS}`);
+  if (!missing265(first.error)) return first;
+  return build(INVITE_FIELDS);
+}
+export const isGiftLinked = (inv) => inv?.kind === 'gift';
 const RESPONSE_FIELDS = 'id, invitation_id, name, status, guests, note, created_at, updated_at';
 
 function serviceError(status, code, message, extra) {
@@ -208,7 +218,7 @@ export async function listFormats() {
 
 async function loadOwn(customerId, id) {
   if (typeof id !== 'string' || !ID_RE.test(id)) throw serviceError(404, 'not_found', 'Invitation not found');
-  const { data, error } = await supabaseAdmin.from('lg_invitations').select(INVITE_FIELDS).eq('id', id).eq('customer_id', customerId).maybeSingle();
+  const { data, error } = await selectInvites((f) => supabaseAdmin.from('lg_invitations').select(f).eq('id', id).eq('customer_id', customerId).maybeSingle());
   if (error) {
     if (isMissingSchema(error)) throw unavailable();
     throw error;
@@ -225,7 +235,7 @@ async function listResponses(invitationIds) {
 }
 
 export async function listMyInvites(customerId, now = new Date()) {
-  const { data, error } = await supabaseAdmin.from('lg_invitations').select(INVITE_FIELDS).eq('customer_id', customerId).order('created_at', { ascending: false });
+  const { data, error } = await selectInvites((f) => supabaseAdmin.from('lg_invitations').select(f).eq('customer_id', customerId).order('created_at', { ascending: false }));
   if (error) {
     if (isMissingSchema(error)) return { invites: [], available: false };
     throw error;
@@ -236,7 +246,7 @@ export async function listMyInvites(customerId, now = new Date()) {
     available: true,
     invites: invites.map((inv) => {
       const mine = responses.filter((r) => r.invitation_id === inv.id);
-      return { ...ownerShape(inv, mine, undefined, now), front: inv.front, wishlist: undefined };
+      return { ...ownerShape(inv, mine, undefined, now), front: inv.front, wishlist: undefined, kind: inv.kind ?? 'standalone', gift_instance_id: undefined };
     }),
   };
 }
@@ -244,8 +254,16 @@ export async function listMyInvites(customerId, now = new Date()) {
 export async function getMyInvite(customerId, id, now = new Date()) {
   const inv = await loadOwn(customerId, id);
   const responses = await listResponses([inv.id]);
-  const wishlist = await getInviteWishlistState(inv);
-  return { ...ownerShape(inv, responses, wishlist, now), responses };
+  // V9: a Gift-linked invitation never shows a Wishlist (brief section 9); its Gift is shown code-free, the transaction is never exposed.
+  const giftLinked = isGiftLinked(inv);
+  const wishlist = giftLinked ? null : await getInviteWishlistState(inv);
+  return {
+    ...ownerShape(inv, responses, wishlist, now),
+    responses,
+    kind: inv.kind ?? 'standalone',
+    gift_instance_id: undefined,
+    gift: giftLinked ? await giftPresentation(inv.gift_instance_id) : null,
+  };
 }
 
 export async function createInvite(customerId, body) {
@@ -328,7 +346,7 @@ export async function deleteResponse(customerId, id, responseId) {
 
 async function loadByToken(token) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) throw serviceError(404, 'invite_not_found', 'This invitation was not found');
-  const { data, error } = await supabaseAdmin.from('lg_invitations').select(INVITE_FIELDS).eq('token', token).maybeSingle();
+  const { data, error } = await selectInvites((f) => supabaseAdmin.from('lg_invitations').select(f).eq('token', token).maybeSingle());
   if (error) {
     if (isMissingSchema(error)) throw serviceError(404, 'invite_not_found', 'This invitation was not found');
     throw error;
@@ -340,8 +358,44 @@ async function loadByToken(token) {
 /** Only what the card, the details, the calendar, the route and the RSVP form need. Nothing about the organiser's account. */
 export async function getPublicInvite(token, now = new Date()) {
   const inv = await loadByToken(token);
+  return publicView(inv, now);
+}
+
+// ─── V9: the Gift of a Gift-linked invitation, code-free ─────────────────────────────────────────────────────────────────────────
+
+// The Gift is shown while it is (or was) live; a refunded / cancelled Gift is never presented (it can no longer be used).
+const PRESENTABLE = ['scheduled', 'delivered', 'partially_redeemed', 'redeemed', 'expired', 'delivery_failed'];
+
+/**
+ * What anyone with the invitation link may see of its Gift: the type, the title, the business and (Value Gifts) the amount. The secure Gift
+ * link, QR code, Gift code, public Gift id, redemption token, balance, owner, emails and claim / redeem actions are deliberately not
+ * selected, so they cannot leak through an invitation (brief sections 6 and 12). `available: false` for a refunded / cancelled Gift.
+ */
+export async function giftPresentation(giftInstanceId) {
+  if (typeof giftInstanceId !== 'string' || !ID_RE.test(giftInstanceId)) return null;
+  const { data, error } = await supabaseAdmin
+    .from('gift_instances')
+    .select('status, type, value_cents, gift:gifts(title_nl, title_en), location:locations(name, city:cities(name))')
+    .eq('id', giftInstanceId)
+    .maybeSingle();
+  if (error || !data) return null;
+  if (!PRESENTABLE.includes(data.status)) return { available: false };
+  return {
+    available: true,
+    type: data.type,
+    title_nl: data.gift?.title_nl ?? null,
+    title_en: data.gift?.title_en ?? null,
+    value_cents: data.type === 'value' ? (data.value_cents ?? null) : null,
+    business_name: data.location?.name ?? null,
+    city: data.location?.city?.name ?? null,
+  };
+}
+
+/** The public invitation payload for an already-loaded row (the guest page, and the Gift Reveal of a Gift-linked invitation). */
+export async function publicView(inv, now = new Date()) {
   const cancelled = inv.status === 'cancelled';
-  const wishlist = cancelled ? null : await getInviteWishlistState(inv, { publicView: true });
+  const giftLinked = isGiftLinked(inv);
+  const wishlist = cancelled || giftLinked ? null : await getInviteWishlistState(inv, { publicView: true });
   const win = rsvpWindow(inv, now);
   return {
     title: inv.title,
@@ -365,6 +419,8 @@ export async function getPublicInvite(token, now = new Date()) {
       ? { enabled: true, deadline: inv.rsvp_deadline, allow_guests: inv.rsvp_allow_guests, open_new: win.new, open_edit: win.edit, closed_reason: win.reason }
       : { enabled: false },
     wishlist: wishlist?.active ? { token: wishlist.token } : null,
+    kind: giftLinked ? 'gift' : 'standalone',
+    gift: giftLinked && !cancelled ? await giftPresentation(inv.gift_instance_id) : null,
   };
 }
 

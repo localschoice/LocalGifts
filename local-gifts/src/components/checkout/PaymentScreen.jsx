@@ -57,6 +57,7 @@ import { useOccasions } from '@/hooks/useOccasions';
 import { track, useTrackOnce } from '@/lib/tracking';
 import { RevealPreviewOverlay } from './RevealPreviewOverlay';
 import { SelfReceiveReview } from './SelfReceiveReview';
+import { hydrateDraft, invitationView, CARD_TYPE } from '@/lib/invite/giftInvitation';
 import { rememberSkippedCard } from '@/lib/checkoutSkippedCard';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -338,6 +339,11 @@ export function PaymentScreen() {
         setRevealErrors(revealFieldErrors());
         return;
       }
+      // V9 (3 Dec 2026): an incomplete Invitation (or no account for it) goes back to the Invitation editor on Step 2
+      if (errCode === 'invitation_incomplete' || errCode === 'invitation_account_required') {
+        router.push(editUrl(giftId, intent, 'invitation'));
+        return;
+      }
       if (errCode === 'occasion_required') {
         router.push(`${personaliseUrl(giftId, intent)}?occasion_required=1`);
         return;
@@ -448,6 +454,10 @@ export function PaymentScreen() {
   const recipientHref = editUrl(giftId, intent, 'recipient');
   const cardHref = editUrl(giftId, intent, 'card');
   const occasionHref = editUrl(giftId, intent, 'occasion');
+  // V9 (3 Dec 2026): the chosen card type. An Invitation is previewed and summarised instead of the personal card (only one goes in the Gift).
+  const inviteDraft = intent?.card_types_available && intent.card_type === CARD_TYPE.INVITATION ? hydrateDraft(intent.invitation_draft) : null;
+  const invitationHref = editUrl(giftId, intent, 'invitation');
+  const inviteFront = inviteDraft ? inviteDraft.front.lines.map((l) => l.text).filter(Boolean).join(' ').trim() || null : null;
   const flow = intent?.personalisation_mode ?? null;
   const withReveal = flow === 'none' ? false : !!intent?.is_gift || isFlow(flow);
   // The back arrow returns to the previous step of THIS journey (journeySteps): the Message tab when there is a Personalisation step,
@@ -483,7 +493,7 @@ export function PaymentScreen() {
         <RevealPreviewOverlay
           open={revealOpen}
           onClose={() => setRevealOpen(false)}
-          onEdit={() => { setRevealOpen(false); router.push(cardHref); }}
+          onEdit={(kind) => { setRevealOpen(false); router.push(inviteDraft && String(kind).startsWith('invite') ? invitationHref : cardHref); }}
           form={{ recipientName: intent.is_gift ? (intent.recipient_name ?? '') : revealName.trim(), personalMessage: intent.personal_message ?? '', videoMessageUrl: intent.video_message_url ?? '' }}
           gift={gift}
           creditCents={intent.selected_value_cents ?? null}
@@ -491,7 +501,9 @@ export function PaymentScreen() {
           senderName={intent.sender_name || buyerName || session?.user?.user_metadata?.name || ''}
           locale={locale}
           t={t}
-          cardTeaser={{ card_enabled: intent.card_enabled !== false, card_copy: intent.card_copy ?? null, card_emoji: intent.card_emoji ?? null, card_display_name: intent.card_display_name ?? null }}
+          cardTeaser={inviteDraft
+            ? { card_enabled: intent.card_enabled !== false, card_copy: null, personal_message: null, video_message_url: null, invitation: invitationView(inviteDraft) }
+            : { card_enabled: intent.card_enabled !== false, card_copy: intent.card_copy ?? null, card_emoji: intent.card_emoji ?? null, card_display_name: intent.card_display_name ?? null }}
         />
       )}
       <FlowHeader className="mx-auto max-w-lg lg:hidden" onBack={() => router.push(backHref)} backLabel={t('pf.back', 'Back')} />
@@ -537,15 +549,15 @@ export function PaymentScreen() {
               <SelfReceiveReview
                 t={t}
                 hasReveal={selfRevealOn}
-                occasionLabel={occasionLabel}
-                frontLine={frontLine}
-                message={intent.personal_message}
+                occasionLabel={inviteDraft ? `${t('gi.pay.row', 'Invitation')}: ${inviteDraft.title || t('gi.pay.untitled', 'Your invitation')}` : occasionLabel}
+                frontLine={inviteDraft ? inviteFront : frontLine}
+                message={inviteDraft ? inviteDraft.message : intent.personal_message}
                 hasVideo={hasVideo}
                 onChangePurchase={() => router.push(giftPageHref)}
                 onAdd={() => { setRevealBusy('add'); router.push(selfEditorHref('occasion')); }}
                 adding={revealBusy === 'add'}
                 onPreview={() => setRevealOpen(true)}
-                onEdit={() => router.push(selfEditorHref('occasion'))}
+                onEdit={() => router.push(selfEditorHref(inviteDraft ? 'invitation' : 'occasion'))}
                 onRemove={removeReveal}
                 removing={revealBusy === 'remove'}
                 revealName={revealName}
@@ -600,7 +612,15 @@ export function PaymentScreen() {
               {/* Persoonlijke kaart (Wrapped: the story); Self Receive with a Gift Reveal has it too */}
               {withReveal && !selfJourney && (
                 <div data-testid="pay-row-card" className="divide-y divide-border">
-                  {isWrapped || !cardOn ? (
+                  {inviteDraft && cardOn && !isWrapped ? (
+                    <div data-testid="pay-row-invitation">
+                      <ReviewRow icon={Mail} label={t('gi.pay.row', 'Invitation')} onEdit={() => router.push(invitationHref)} editLabel={changeLabel}>
+                        <p className="truncate" data-testid="review-invitation-title">{inviteDraft.title || t('gi.pay.untitled', 'Your invitation')}</p>
+                        {inviteFront && <p className="truncate" data-testid="review-invitation-front">“{inviteFront}”</p>}
+                        {(inviteDraft.place_name || inviteDraft.address) && <p className="truncate" data-testid="review-invitation-place">{inviteDraft.place_name || inviteDraft.address}</p>}
+                      </ReviewRow>
+                    </div>
+                  ) : isWrapped || !cardOn ? (
                     <ReviewRow icon={Mail} label={isWrapped ? cardLabel : t('giftflow.pay.card', 'Personal card')} onEdit={() => router.push(cardHref)} editLabel={changeLabel}>
                       {isWrapped ? (
                         <button type="button" onClick={() => setStoryOpen(true)} data-testid="review-wrapped-preview" className="min-h-11 text-sm font-bold text-primary hover:underline">{t('wrapped.preview_again', 'Watch the story again')}</button>

@@ -4,34 +4,33 @@
  * profile.home - Review #14, "Profile redesign" (client mock "Profiel").
  *
  * Title + subtitle, a header card (avatar, name, email - tapping it opens
- * Account details), then four labelled groups of rows:
+ * Account details), then four labelled groups of rows (3 Dec 2026 brief "Navigation & profile", labels word for word):
  *   ACCOUNT      Account details, My orders
- *   PERSONAL     Favorites, Preferences
+ *   PERSONAL     Favourites, Wishlist, My invitations, Gift calendar, Preferences
  *   SUPPORT      Help & contact, Problem with a Gift
- *   OTHER        Language (shows the current one, opens a sheet), Privacy & terms
- * and a quiet red "Sign out" with the app version underneath.
+ *   OTHER        Privacy & terms, Log out
+ * and the app version underneath.
  *
  * What moved where (nothing was dropped):
- *   - Language is now the row above (it used to be on a separate Settings page).
+ *   - Language and dark mode are only in the header's hamburger menu (3 Dec 2026); the Language row is gone from here.
+ *   - Sign out is the last row of OTHER (was a separate red button under the groups).
  *   - Notifications and Gift reminders moved to Preferences.
  *   - Privacy choices / privacy policy / terms / cookies are on "Privacy & terms".
  *   - "My orders" opens Given (everything you bought and sent); gifts you bought
  *     for yourself are in My Gifts.
  *   - "Problem with a Gift" opens Help & Support on its Refunds & orders topic.
- * There is no Gift Calendar here (it lives under Give) and no LocalGifts Card.
+ * The Gift calendar is a row here and stays on the header's calendar icon. No LocalGifts Card.
  */
-import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { User, ClipboardList, Heart, SlidersHorizontal, HelpCircle, MessageCircleMore, Globe, ShieldCheck, ChevronRight, LogOut } from 'lucide-react';
+import { User, ClipboardList, Heart, Gift, Mail, CalendarHeart, SlidersHorizontal, HelpCircle, MessageCircleMore, ShieldCheck, ChevronRight, LogOut } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useMeQuery } from '@/hooks/useCustomerProfile';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ListRowsSkeleton } from '@/components/shared/Skeletons';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { LanguageSheet, languageLabel } from './SettingsScreen';
 
 const APP_VERSION = '1.0.0';
 
@@ -68,48 +67,51 @@ export function ProfileScreen() {
   const { signOut } = useCustomerAuth();
   const { t } = useLocalization();
   const { data, isLoading, isError } = useMeQuery();
-  const [languageOpen, setLanguageOpen] = useState(false);
-
-  const GROUPS = [
-    {
-      key: 'account',
-      title: t('profile.section.account', 'Account'),
-      rows: [
-        { href: '/profile/details', icon: User, label: t('profile.nav.details', 'Account details') },
-        { href: '/given', icon: ClipboardList, label: t('profile.nav.orders', 'My orders') },
-      ],
-    },
-    {
-      key: 'personal',
-      title: t('profile.section.personal', 'Personal'),
-      rows: [
-        { href: '/favorites', icon: Heart, label: t('profile.nav.favorites', 'Favorites') },
-        { href: '/profile/preferences', icon: SlidersHorizontal, label: t('profile.nav.preferences', 'Preferences') },
-      ],
-    },
-    {
-      key: 'support',
-      title: t('profile.section.support', 'Support'),
-      rows: [
-        { href: '/support', icon: HelpCircle, label: t('profile.nav.help', 'Help & contact') },
-        { href: '/support?topic=refunds', icon: MessageCircleMore, label: t('profile.nav.gift_problem', 'Problem with a Gift') },
-      ],
-    },
-    {
-      key: 'other',
-      title: t('profile.section.other', 'Other'),
-      rows: [
-        { onClick: () => setLanguageOpen(true), icon: Globe, label: t('profile.nav.language', 'Language'), value: languageLabel(data?.locale) },
-        { href: '/profile/legal', icon: ShieldCheck, label: t('profile.nav.legal', 'Privacy & terms') },
-      ],
-    },
-  ];
 
   async function handleSignOut() {
     await signOut();
     // A logged-out visitor lands on the real Home page.
     router.push('/home');
   }
+
+  const GROUPS = [
+    {
+      key: 'account',
+      title: t('np.section.account', 'Account'),
+      rows: [
+        { key: 'details', href: '/profile/details', icon: User, label: t('np.profile.details', 'Account details') },
+        // "My orders" = Given: everything you bought and sent (Gifts bought for yourself are in My Gifts).
+        { key: 'orders', href: '/given', icon: ClipboardList, label: t('np.profile.orders', 'My orders') },
+      ],
+    },
+    {
+      key: 'personal',
+      title: t('np.section.personal', 'Personal'),
+      rows: [
+        { key: 'favorites', href: '/favorites', icon: Heart, label: t('np.profile.favorites', 'Favourites') },
+        { key: 'wishlist', href: '/favorites/wishlist', icon: Gift, label: t('np.profile.wishlist', 'Wishlist') },
+        { key: 'invites', href: '/invites', icon: Mail, label: t('np.profile.invites', 'My invitations') },
+        { key: 'calendar', href: '/calendar', icon: CalendarHeart, label: t('np.profile.calendar', 'Gift calendar') },
+        { key: 'preferences', href: '/profile/preferences', icon: SlidersHorizontal, label: t('np.profile.preferences', 'Preferences') },
+      ],
+    },
+    {
+      key: 'support',
+      title: t('np.section.support', 'Support'),
+      rows: [
+        { key: 'help', href: '/contact', icon: HelpCircle, label: t('np.profile.help', 'Help & contact') },
+        { key: 'gift-problem', href: '/support?topic=refunds', icon: MessageCircleMore, label: t('np.profile.gift_problem', 'Problem with a Gift') },
+      ],
+    },
+    {
+      key: 'other',
+      title: t('np.section.other', 'Other'),
+      rows: [
+        { key: 'legal', href: '/profile/legal', icon: ShieldCheck, label: t('np.profile.legal', 'Privacy & terms') },
+        { key: 'sign-out', onClick: handleSignOut, icon: LogOut, label: t('np.profile.sign_out', 'Log out') },
+      ],
+    },
+  ];
 
   const signOutBlock = (
     <div className="flex flex-col items-center gap-1.5 pt-1">
@@ -118,7 +120,7 @@ export function ProfileScreen() {
         onClick={handleSignOut}
         className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
-        <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" /> {t('profile.sign_out', 'Sign out')}
+        <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" /> {t('np.profile.sign_out', 'Log out')}
       </button>
       <p className="text-[11px] text-muted-foreground">{t('profile.version', 'Version {v}').replace('{v}', APP_VERSION)}</p>
     </div>
@@ -164,8 +166,8 @@ export function ProfileScreen() {
               </Link>
             </motion.div>
           )}
-          {/* Desktop: Sign out + version under the header card. */}
-          {!isLoading && <div className="mt-4 hidden lg:block">{signOutBlock}</div>}
+          {/* Desktop: version under the header card. */}
+          {!isLoading && <p className="mt-4 hidden text-center text-[11px] text-muted-foreground lg:block">{t('profile.version', 'Version {v}').replace('{v}', APP_VERSION)}</p>}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -180,13 +182,13 @@ export function ProfileScreen() {
                   </h2>
                   <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/60 bg-background shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     {group.rows.map((row) => (
-                      <li key={row.label}>
+                      <li key={row.key}>
                         {row.href ? (
-                          <Link href={row.href} className={ROW}>
+                          <Link href={row.href} className={ROW} data-testid={`profile-row-${row.key}`}>
                             <RowBody icon={row.icon} label={row.label} value={row.value} />
                           </Link>
                         ) : (
-                          <button type="button" onClick={row.onClick} aria-haspopup="dialog" className={ROW}>
+                          <button type="button" onClick={row.onClick} className={ROW} data-testid={`profile-row-${row.key}`}>
                             <RowBody icon={row.icon} label={row.label} value={row.value} />
                           </button>
                         )}
@@ -200,10 +202,7 @@ export function ProfileScreen() {
         </div>
       </div>
 
-      {/* Phone: Sign out stays a quiet, secondary action at the very bottom. */}
-      {!isLoading && <div className="mt-5 lg:hidden">{signOutBlock}</div>}
-
-      <LanguageSheet open={languageOpen} onOpenChange={setLanguageOpen} />
+      {!isLoading && <p className="mt-5 text-center text-[11px] text-muted-foreground lg:hidden">{t('profile.version', 'Version {v}').replace('{v}', APP_VERSION)}</p>}
     </div>
   );
 }

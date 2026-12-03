@@ -10,6 +10,8 @@
  *   - Both groups start collapsed each time and expand independently (height + chevron animate).
  *   - The NL / EN switch lives only here (removed from the header) and applies at once, the panel stays open.
  *   - 30 Nov 2026 (brief "Header refinement"): the Light/Dark switch moved here too, a row directly above the language switch.
+ *   - 3 Dec 2026 (brief "Navigation & profile"): back to the original menu without the account rows added on 1 Dec. Profile, Favorites,
+ *     Wishlist, invitations and sign-out live on the Profile tab / page; "Uitnodiging maken" is on the Give home.
  * Destinations are existing pages only (MENU_HREFS). The parent mounts it with a new key per opening and unmounts it MENU_CLOSE_MS after
  * closing (see TopNav).
  */
@@ -17,8 +19,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowUpRight, ChevronDown, ChevronRight, Heart, LogOut, Mail, MailPlus, MapPin, User, X } from 'lucide-react';
-import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
+import { ArrowUpRight, ChevronDown, ChevronRight, MapPin, X } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { HOW_IT_WORKS_HREF, BRAND_PAGE_HREFS } from '@/lib/brandPages';
 import { BrandLogo } from '@/components/shared/BrandLogo';
@@ -42,12 +43,6 @@ export const MENU_HREFS = {
   terms: '/profile/terms',
   privacy: '/profile/privacy-policy',
   cookies: '/profile/cookies',
-  // Likes & Wishlist V3 (1 Dec 2026): the phone's fifth tab became "Menu", so the account destinations live here too (signed in only).
-  profile: '/profile',
-  favorites: '/favorites',
-  // Invite V2 (1 Dec 2026): the organiser's invitations and the create flow (signed in only, like the rows above).
-  invites: '/invites',
-  inviteNew: '/invites/new',
 };
 
 export const MENU_CLOSE_MS = 260;
@@ -58,7 +53,6 @@ function isPlainClick(e) {
 
 export function ConsumerMenu({ open, onClose, triggerRef }) {
   const { t, locale, setLocale } = useLocalization();
-  const { session, signOut } = useCustomerAuth();
   const router = useRouter();
   const panelRef = useRef(null);
   const closeBtnRef = useRef(null);
@@ -210,38 +204,6 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
         </div>
 
         <nav aria-label={t('hdr.menu.title', 'Menu')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(20px,env(safe-area-inset-bottom))] pt-2" data-testid="menu-body">
-          {session && (
-            <div className="mb-1 border-b border-border/60 pb-1" data-testid="menu-account">
-              <Link href={MENU_HREFS.profile} onClick={go(MENU_HREFS.profile)} className={row + pendingCls(MENU_HREFS.profile)} data-testid="menu-profile">
-                <span className="flex min-w-0 items-center gap-3"><User className="size-[18px] shrink-0 text-primary" aria-hidden="true" />{t('hdr.menu.profile', 'My profile')}</span>
-                <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              </Link>
-              <Link href={MENU_HREFS.favorites} onClick={go(MENU_HREFS.favorites)} className={row + pendingCls(MENU_HREFS.favorites)} data-testid="menu-favorites">
-                <span className="flex min-w-0 items-center gap-3"><Heart className="size-[18px] shrink-0 text-primary" aria-hidden="true" />{t('hdr.menu.favorites', 'Favorites')}</span>
-                <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              </Link>
-              <Link href={MENU_HREFS.invites} onClick={go(MENU_HREFS.invites)} className={row + pendingCls(MENU_HREFS.invites)} data-testid="menu-invites">
-                <span className="flex min-w-0 items-center gap-3"><Mail className="size-[18px] shrink-0 text-primary" aria-hidden="true" />{t('hdr.menu.invites', 'My invitations')}</span>
-                <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              </Link>
-              <Link href={MENU_HREFS.inviteNew} onClick={go(MENU_HREFS.inviteNew)} className={row + pendingCls(MENU_HREFS.inviteNew)} data-testid="menu-invite-new">
-                <span className="flex min-w-0 items-center gap-3"><MailPlus className="size-[18px] shrink-0 text-primary" aria-hidden="true" />{t('hdr.menu.invite_new', 'Create an invitation')}</span>
-                <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              </Link>
-              <button
-                type="button"
-                className={row}
-                data-testid="menu-sign-out"
-                onClick={async (e) => {
-                  if (navigatingRef.current) return;
-                  try { await signOut(); } catch { /* the provider clears the session either way */ }
-                  go('/home')(e);
-                }}
-              >
-                <span className="flex min-w-0 items-center gap-3"><LogOut className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />{t('hdr.menu.sign_out', 'Sign out')}</span>
-              </button>
-            </div>
-          )}
           {navRow({ href: MENU_HREFS.how, label: t('hdr.menu.how', 'How does LocalGifts work?'), testId: 'menu-how' })}
           {group('about', t('hdr.menu.about', 'About LocalGifts'), <>
             {navRow({ sub: true, href: MENU_HREFS.story, label: t('hdr.menu.story', 'The concept'), testId: 'menu-story' })}
@@ -252,7 +214,7 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
           {/* Featured: the local recommendation, directly above For businesses */}
           <Link href={MENU_HREFS.tip} onClick={go(MENU_HREFS.tip)} data-testid="menu-tip" className={`my-2 flex min-h-12 items-center gap-3 rounded-xl bg-accent px-3 text-[15px] font-semibold text-foreground transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary${pendingHref === MENU_HREFS.tip ? ' opacity-80' : ''}`}>
             <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{t('hdr.menu.tip', 'Suggest a Local Favourite')}</span>
+            <span className="min-w-0 flex-1">{t('hdr.menu.tip', 'Suggest a local favourite')}</span>
             <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
           </Link>
 

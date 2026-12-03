@@ -88,7 +88,7 @@ async function main() {
 
     await page.goto(`${BASE}/discover`, { waitUntil: 'networkidle' });
     const labels = (await navLabels(page)).map((l) => l.trim());
-    check('exactly 5 tabs, order Home/Discover/Give/My Gifts/Menu (Likes & Wishlist V3)', JSON.stringify(labels) === JSON.stringify(['Home', 'Discover', 'Give', 'My Gifts', 'Menu']), JSON.stringify(labels));
+    check('exactly 5 tabs, order Home/Discover/Give/My Gifts/Profile (3 Dec 2026)', JSON.stringify(labels) === JSON.stringify(['Home', 'Discover', 'Give', 'My Gifts', 'Profile']), JSON.stringify(labels));
 
     await page.goto(`${BASE}/give`, { waitUntil: 'networkidle' });
     check('/give renders for a signed-in session', await page.locator('body').isVisible());
@@ -128,8 +128,8 @@ async function main() {
     const navLabelsNow = (await navLabels(page)).map((l) => l.trim());
     check('Favorites is NOT one of the bottom-nav tabs', !navLabelsNow.includes('Favorites'), JSON.stringify(navLabelsNow));
     await page.goto(`${BASE}/profile`, { waitUntil: 'networkidle' });
-    const favRow = page.getByRole('link', { name: /Favorites/i });
-    check('Profile has a "Favorites" row', await favRow.isVisible());
+    const favRow = page.getByRole('link', { name: /Favou?rites/i });
+    check('Profile has a "Favourites" row', await favRow.isVisible());
     await favRow.click();
     await page.waitForURL('**/favorites', { timeout: 10000 });
     check('Profile → Favorites row navigates to /favorites', page.url().endsWith('/favorites'));

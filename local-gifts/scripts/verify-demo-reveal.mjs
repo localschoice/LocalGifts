@@ -11,8 +11,8 @@ let pass = 0; let fail = 0; const fails = [];
 const ok = (c, m) => { if (c) pass += 1; else { fail += 1; fails.push(m); } };
 
 const T = {
-  nl: { marker: 'Voorbeeld', title: 'Ontbijt voor twee', business: 'Jouw lokale zaak', forYou: 'Voor jou', discover: 'Ontdek cadeaus', replay: 'Opnieuw bekijken', from: 'Van Sanne' },
-  en: { marker: 'Example', title: 'Breakfast for two', business: 'Your local business', forYou: 'For you', discover: 'Discover gifts', replay: 'Watch again', from: 'From Sanne' },
+  nl: { marker: 'Voorbeeld', title: 'Ontbijt voor twee', business: 'Jouw lokale zaak', forYou: 'Een cadeau voor jou', discover: 'Ontdek cadeaus', replay: 'Opnieuw bekijken', from: 'Van Sanne' },
+  en: { marker: 'Example', title: 'Breakfast for two', business: 'Your local business', forYou: 'A gift for you', /* V9 section 13 envelope copy */ discover: 'Discover gifts', replay: 'Watch again', from: 'From Sanne' },
 };
 
 const browser = await chromium.launch();
@@ -87,8 +87,8 @@ for (const locale of ['nl', 'en']) {
       await page.waitForFunction((m) => (document.querySelector('[data-testid=demo-reveal-marker]')?.innerText ?? '').toLowerCase().includes(m), L.marker.toLowerCase(), { timeout: 5000 }).catch(() => {});
       ok((await page.getByTestId('demo-reveal-marker').innerText().catch(() => '')).toLowerCase().includes(L.marker.toLowerCase()), `${tag} example marker in the bar`);
       ok(await page.getByTestId('demo-reveal-close').getAttribute('href') === '/geef-het-op-jouw-manier', `${tag} close goes back to the brand page`);
-      await page.getByTestId('reveal-envelope-to').waitFor({ timeout: 15000 }).catch(() => {});
-      ok((await page.getByTestId('reveal-envelope-to').innerText().catch(() => '')).trim() === L.forYou, `${tag} envelope says "${L.forYou}"`);
+      await page.getByTestId('reveal-envelope-title').waitFor({ timeout: 15000 }).catch(() => {});
+      ok((await page.getByTestId('reveal-envelope-title').innerText().catch(() => '')).trim() === L.forYou, `${tag} envelope says "${L.forYou}"`);
       ok((await page.getByTestId('reveal-envelope-from').innerText().catch(() => '')).includes(L.from), `${tag} envelope from the sample sender`);
       ok(await noHScroll(page), `${tag} slide 1 no horizontal scroll`);
       if (width === 390) await page.screenshot({ path: `${SHOTS}/demo-1-${locale}.png` });

@@ -47,6 +47,8 @@ export const deleteResponse = run('delete-response', (req) => Invites.deleteResp
 
 export const enableWishlist = run('wishlist-on', async (req) => {
   const inv = (await Invites.getMyInvite(me(req), req.params.id));
+  // V9 (3 Dec 2026): a Gift-linked invitation never offers the Wishlist.
+  if (inv.kind === 'gift') throw Object.assign(new Error('The Wishlist is not available for an invitation that comes with a Gift'), { status: 409, code: 'wishlist_not_available' });
   await enableInviteWishlist({ id: inv.id, status: inv.status }, me(req), { consent: req.body?.consent === true });
   return Invites.getMyInvite(me(req), req.params.id);
 });
