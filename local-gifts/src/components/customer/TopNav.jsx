@@ -115,7 +115,7 @@ export function TopNav() {
         <Link href="/home" className="flex min-h-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
           <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
         </Link>
-        <span className="mx-1 h-6 w-px shrink-0 bg-border min-[390px]:mx-2 lg:mx-3" aria-hidden="true" data-testid="nav-location-divider" />
+        <span className="mx-1 hidden h-6 w-px shrink-0 bg-border lg:mx-3 lg:block" aria-hidden="true" data-testid="nav-location-divider" />
         {/* 1 Dec 2026 (brief #3, definitive header): no pill - the red pin centred above the selected region / place, a small chevron
             right of the name, on the plain header background (light + dark). Opens the Location & distance selector (#2). */}
         <Link
@@ -123,7 +123,7 @@ export function TopNav() {
           aria-label={locAria}
           title={loc.full || undefined}
           data-testid="nav-location-pill"
-          className="group flex min-h-11 min-w-11 max-w-[170px] shrink flex-col items-center justify-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[390px]:max-w-[200px] lg:max-w-[240px]"
+          className="group flex min-h-11 min-w-11 shrink flex-col items-center justify-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary max-lg:absolute max-lg:left-1/2 max-lg:top-1/2 max-lg:max-w-[min(200px,calc(100%-2*(var(--lg-logo-w)+20px)))] max-lg:-translate-x-1/2 max-lg:-translate-y-1/2 lg:max-w-[240px]"
         >
           <span className="flex min-w-0 max-w-full flex-col items-center transition-opacity group-active:opacity-70" data-testid="nav-location-chip">
             <MapPin className="size-[18px] shrink-0 text-primary" strokeWidth={2} aria-hidden="true" data-testid="nav-location-pin" />

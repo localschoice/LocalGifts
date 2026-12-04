@@ -132,13 +132,13 @@ export function ThemeCircles() {
               {href ? (
                 <Link
                   href={href}
-                  className="block w-full truncate text-center text-[11px] font-semibold leading-tight text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                  className="block min-h-[2.5em] w-full text-balance break-words text-center text-[11px] font-semibold leading-[1.25] text-foreground [hyphens:auto] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
                   data-testid="discover-theme-title"
                 >
                   {name}
                 </Link>
               ) : (
-                <span className="block w-full truncate text-center text-[11px] font-semibold leading-tight text-foreground" data-testid="discover-theme-title">{name}</span>
+                <span className="block min-h-[2.5em] w-full text-balance break-words text-center text-[11px] font-semibold leading-[1.25] text-foreground [hyphens:auto]" data-testid="discover-theme-title">{name}</span>
               )}
             </li>
           );

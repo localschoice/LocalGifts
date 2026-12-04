@@ -69,7 +69,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle2, MapPin, HelpCircle, RotateCw, Ticket, Quote, Sparkles, Users, CalendarCheck, QrCode, Share2, Coins, ChevronRight, ArrowLeft, Copy, Check } from 'lucide-react';
+import { CheckCircle2, MapPin, HelpCircle, RotateCw, Ticket, Quote, Sparkles, Users, CalendarCheck, QrCode, Share2, Coins, ChevronRight, ArrowLeft, Copy, Check, Home } from 'lucide-react';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -160,6 +160,7 @@ const R = {
     codeCopied: 'Copied!',
     active: 'Active',
     shareGift: 'Share gift',
+    backHome: 'Back to home',
     // Exception screens (mock pages 44/45 + the real refunded/cancelled states), drawn with StatusScreen.
     deadState: {
       expired: {
@@ -271,6 +272,7 @@ const R = {
     codeCopied: 'Gekopieerd!',
     active: 'Actief',
     shareGift: 'Deel cadeau',
+    backHome: 'Terug naar home',
     deadState: {
       expired: {
         title: 'Dit cadeau is verlopen.',
@@ -1343,16 +1345,26 @@ function RedeemCardInner({ data, t, locale, heading }) {
   );
 }
 
+// Dec 4 brief "Gift detail: home navigation": one compact light-grey row with two equal actions (share | back to home), in the
+// content flow. The home action is always there; the share action keeps the existing handler.
 function ShareGiftButton({ title, t }) {
+  const action = 'flex min-h-12 min-w-0 flex-1 basis-0 items-center justify-center gap-1.5 px-2 py-2 text-[13px] leading-tight min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:text-sm font-bold text-navy transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary';
   return (
     <div className="mx-auto w-full max-w-lg px-6">
-      <button
-        type="button"
-        onClick={() => navigator.share?.({ title, url: window.location.href }).catch(() => {})}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-muted py-3 text-sm font-bold text-navy transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <Share2 className="size-4" aria-hidden="true" /> {t.shareGift}
-      </button>
+      <div className="flex items-stretch overflow-hidden rounded-2xl bg-muted" data-testid="gift-action-row">
+        <button
+          type="button"
+          onClick={() => navigator.share?.({ title, url: window.location.href }).catch(() => {})}
+          className={action}
+          data-testid="gift-action-share"
+        >
+          <Share2 className="size-4 shrink-0" aria-hidden="true" /> <span className="min-w-0 text-center">{t.shareGift}</span>
+        </button>
+        <span className="my-2.5 w-px shrink-0 bg-navy/15" aria-hidden="true" />
+        <Link href="/home" className={action} data-testid="gift-action-home">
+          <Home className="size-4 shrink-0" aria-hidden="true" /> <span className="min-w-0 text-center">{t.backHome}</span>
+        </Link>
+      </div>
     </div>
   );
 }

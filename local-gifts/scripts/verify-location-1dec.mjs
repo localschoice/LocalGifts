@@ -120,12 +120,12 @@ for (const locale of ['nl', 'en']) {
     const chip = getComputedStyle(a.querySelector('[data-testid=nav-location-chip]')); const as = getComputedStyle(a);
     const logo = b(document.querySelector('[data-testid=nav-logo]')); const div = b(document.querySelector('[data-testid=nav-location-divider]'));
     const row = { left: Math.min(lab.left, chev.left), right: Math.max(lab.right, chev.right) };
-    return { pinAbove: pin.bottom <= lab.top + 2, pinCx: (pin.left + pin.right) / 2, rowCx: (row.left + row.right) / 2, chevRight: chev.left >= lab.right - 1, chipBg: chip.backgroundColor, chipBorder: chip.borderTopWidth, aBg: as.backgroundColor, besideLogo: div.left >= logo.right - 1 && b(a).left >= div.right - 1 && b(a).left - logo.right < 40, h: b(a).height };
+    return { pinAbove: pin.bottom <= lab.top + 2, pinCx: (pin.left + pin.right) / 2, rowCx: (row.left + row.right) / 2, chevRight: chev.left >= lab.right - 1, chipBg: chip.backgroundColor, chipBorder: chip.borderTopWidth, aBg: as.backgroundColor, besideLogo: Math.abs((b(a).left + b(a).right) / 2 - innerWidth / 2) <= 1 && b(a).left >= logo.right - 1, h: b(a).height };
   });
   ok(g.pinAbove && Math.abs(g.pinCx - g.rowCx) <= 3, `${tag}: red pin centred above the region name (${JSON.stringify(g)})`);
   ok(g.chevRight, `${tag}: chevron directly right of the name`);
   ok(/rgba\(0, 0, 0, 0\)|transparent/.test(g.chipBg) && /rgba\(0, 0, 0, 0\)|transparent/.test(g.aBg) && g.chipBorder === '0px', `${tag}: no grey pill (${g.chipBg}, border ${g.chipBorder})`);
-  ok(g.besideLogo, `${tag}: selector directly beside the logo`);
+  ok(g.besideLogo, `${tag}: selector centred on the header, clear of the logo (4 Dec navigation brief)`);
   ok(g.h >= 44, `${tag}: 44 px target (${g.h})`);
 
   await openSelector(page);

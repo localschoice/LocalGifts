@@ -90,7 +90,7 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
         ok(/168, 85, 247/.test(mixBg) && !/87, 206, 0/.test(mixBg), `${tag}: mixed story purple only`);
         const labels = await page.getByTestId('discover-theme-title').evaluateAll((els) => els.map((e) => { const s = getComputedStyle(e); return { t: e.innerText.trim(), href: e.getAttribute('href'), h: e.getBoundingClientRect().height, align: s.textAlign, ws: s.whiteSpace, lh: parseFloat(s.lineHeight) || 14 }; }));
         ok(labels[0].t === L.first && labels[0].href === '/collections/ontbijt-op-bed', `${tag}: title "${labels[0].t}" links to the collection (${labels[0].href})`);
-        ok(labels.every((l) => l.align === 'center' && l.ws === 'nowrap' && l.h <= l.lh * 1.5), `${tag}: labels centred on one line`);
+        ok(labels.every((l) => l.align === 'center' && l.ws !== 'nowrap' && l.h >= l.lh * 1.9 && l.h <= l.lh * 2.6), `${tag}: labels centred, full title on up to two lines (4 Dec readability brief)`);
         ok(!/thema|theme/i.test(await page.getByTestId('discover-themes').innerText()), `${tag}: no "Thema/Theme" label`);
         ok(await page.getByTestId('discover-theme-shine').count() >= 1, `${tag}: one-time shine on first load`);
         ok(await noHScroll(page), `${tag}: no horizontal page scroll`);
