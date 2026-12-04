@@ -48,7 +48,7 @@ import Image from 'next/image';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useCalendarContextStore } from '@/stores/calendarContextStore';
-import { CalendarCheck, Check, CheckCircle2, ChevronRight, Clock, Gift as GiftIcon, Heart, Link2, Loader2, Mail, MessageSquare, Receipt, Send } from 'lucide-react';
+import { CalendarCheck, Check, CheckCircle2, ChevronRight, Clock, Gift as GiftIcon, Link2, Loader2, Mail, MessageSquare, Receipt, Send } from 'lucide-react';
 import { FlowHeader } from '@/components/customer/FlowHeader';
 import { StatusScreen } from '@/components/customer/StatusScreen';
 import { GiftShareLink } from '@/components/shared/GiftShareLink';
@@ -228,6 +228,7 @@ function TerminalView({ status, t, variant, router }) {
 }
 
 function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
+  const { locale } = useLocalization();
   const isGift = status.is_gift;
   const isScheduled = isGift && status.delivery_mode === 'scheduled';
   // "Share yourself": the buyer gets the Gift link (status.secure_token) to share, not a button that opens the recipient's view.
@@ -303,7 +304,6 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
             {recipientLabel ? (
               <p className="flex items-center gap-1.5 text-[22px] font-extrabold leading-tight text-navy" data-testid="thankyou-for">
                 <span className="truncate">{t('checkout.thankyou.for', 'For')} {recipientLabel}</span>
-                <Heart className="size-4 shrink-0 fill-primary text-primary" aria-hidden="true" />
               </p>
             ) : (
               giftTitle && <p className="truncate text-[22px] font-extrabold leading-tight text-navy" data-testid="thankyou-gift-title">{giftTitle}</p>
