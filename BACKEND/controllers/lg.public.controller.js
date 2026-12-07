@@ -27,6 +27,7 @@ import {
   getHaarlemCoastCities,
 } from '../services/lg.public.service.js';
 import { getRevealByToken, isRevealable, markGiftRevealed } from '../services/lg.reveal.service.js';
+import { accessTokenFrom, giftLinkAccess, RECEIPT_ACCESS } from '../services/lg.giftReceiptCode.service.js';
 import { getFrozenCardLook } from '../services/lg.cardTemplates.service.js';
 import { buildVoucherPayload, exposableGiftIdPublic, getPurchasedTerms, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock } from '../services/lg.voucher.service.js';
 import { regionSelectionFromQuery } from '../lib/regionFilter.js';
@@ -348,6 +349,13 @@ export async function getReveal(req, res) {
     if (!reveal) {
       return res.status(404).json({ error: 'Gift not found' });
     }
+    // Gift security (7 Dec 2026): a shared Gift needs its Receipt code on this device; a saved Gift answers only its owner.
+    const viewer = await getOptionalCustomer(req);
+    const gate = await giftLinkAccess(reveal, { viewer, accessToken: accessTokenFrom(req) });
+    if (gate.access !== RECEIPT_ACCESS.OPEN) {
+      res.set('Cache-Control', 'no-store');
+      return res.status(403).json({ error: gate.access === RECEIPT_ACCESS.OWNER_ONLY ? 'owner_only' : 'receipt_code_required', code: gate.access });
+    }
 
     // Pre-launch QA fix (point 18) — real, live-confirmed premature-reveal
     // bug: this used to only check `DEAD_STATUSES` (refunded/cancelled),
@@ -383,7 +391,6 @@ export async function getReveal(req, res) {
     // Review #21 (Prevent sender redemption) - the reveal link is a
     // recipient credential. If it is opened inside the SENDER's own signed-in
     // session, they still see their gift's story but never the QR / code.
-    const viewer = await getOptionalCustomer(req);
     const viewerIsSender = !!viewer
       && reveal.is_gift === true
       && reveal.buyer_profile_id === viewer.id
@@ -530,6 +537,15 @@ export async function getRevealTeaser(req, res) {
     }
 
     const locale = reveal.payment?.locale ?? 'nl';
+
+    // Gift security (7 Dec 2026): before the Receipt code is entered on this device (shared Gift), or for anyone but the owner of a saved
+    // Gift, nothing about the Gift goes out: no names, message, video, card, occasion or status. `access` tells the page which screen to show.
+    const viewer = req.headers?.authorization || req.cookies?.customer_token ? await getOptionalCustomer(req) : null;
+    const gate = await giftLinkAccess(reveal, { viewer, accessToken: accessTokenFrom(req) });
+    if (gate.access !== RECEIPT_ACCESS.OPEN) {
+      res.set('Cache-Control', 'no-store');
+      return res.status(200).json({ access: gate.access, status: null, locale });
+    }
 
     if (DEAD_STATUSES.includes(reveal.status)) {
       return res.status(200).json({

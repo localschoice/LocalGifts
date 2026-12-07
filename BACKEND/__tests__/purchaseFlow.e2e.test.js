@@ -11,10 +11,11 @@ import { db, emails, IDS, seedBusiness } from './helpers/voucherHarness.js';
 const { handleLgGiftWebhook } = await import('../controllers/lg.webhook.controller.js');
 const { getRevealShare, getRevealTeaser } = await import('../controllers/lg.public.controller.js');
 const { SHARE_TOKEN_RE } = await import('../services/lg.purchaseFlow.service.js');
+const { verifyReceiptCode } = await import('../services/lg.giftReceiptCode.service.js');
 
-const call = async (handler, params) => {
-  const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-  await handler({ params, query: {}, body: {}, headers: {} }, res);
+const call = async (handler, params, headers = {}) => {
+  const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, set() { return this; } };
+  await handler({ params, query: {}, body: {}, headers }, res);
   return res;
 };
 const CARD = { set_id: null, locale: 'nl', front: { kicker: 'EEN ECHT BEDANKJE', headline: ['Alleen dankjewel', 'voelde te weinig'], accent: '', closing: 'Een bericht.' }, back_suggestion: null, back_variant: null, card_label: null, front_edited: true, giver_joins: false };
@@ -88,7 +89,11 @@ test('Cadeau versturen + verder zonder Gift Reveal: recipient owns it, no card, 
   assert.equal(mail.args.cardFeeCents, 199);
   assert.equal(mail.args.videoFeeCents, 0);
   assert.equal(mail.args.revealShareToken ?? null, null);
-  const teaser = await call(getRevealTeaser, { secure_token: g.secure_token });
+  // Gift security (7 Dec 2026): a shared Gift opens after its Receipt code (the guest buyer gets it in the receipt)
+  assert.match(mail.args.receiptCode, /^\d{6}$/);
+  assert.equal((await call(getRevealTeaser, { secure_token: g.secure_token })).body.access, 'receipt_code');
+  const { access_token: accessToken } = await verifyReceiptCode({ secureToken: g.secure_token, code: mail.args.receiptCode, ip: '10.0.0.1' });
+  const teaser = await call(getRevealTeaser, { secure_token: g.secure_token }, { 'x-gift-access': accessToken });
   assert.equal(teaser.body.card_enabled, false, 'the recipient gets the Gift without a card');
   assert.equal(teaser.body.reveal_share_token, null);
 });

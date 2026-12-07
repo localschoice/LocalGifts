@@ -596,7 +596,7 @@ export async function getGiftInstanceRevealForPayment(paymentRowId) {
 
   const { data: instance, error: instanceErr } = await supabaseAdmin
     .from('gift_instances')
-    .select('secure_token, gift_id_public, gift_template_id, is_gift, recipient_name, recipient_email, delivery_mode, card_style, scheduled_at, value_cents, price_paid_cents, scheduled_timezone, status, schedule_cancelled_at, revealed_at, delivered_at, recipient_email_message_id, location:locations(name)')
+    .select('secure_token, gift_id_public, gift_template_id, is_gift, recipient_name, recipient_email, delivery_mode, card_style, scheduled_at, value_cents, price_paid_cents, scheduled_timezone, status, schedule_cancelled_at, revealed_at, delivered_at, recipient_email_message_id, recipient_profile_id, location:locations(name)')
     .eq('id', payment.gift_instance_id)
     .maybeSingle();
 

@@ -6,6 +6,8 @@ import {
   EXPERIENCE_TYPES, SUITABLE_FOR, INDOOR_OUTDOOR, SERVICE_LOCATION,
 } from '../constants/discoverFilters.js';
 import { KVK_NUMBER_PATTERN } from '../constants/localgifts.js';
+import { normalizeWebsite } from '../lib/websiteUrl.js';
+import { sanitizeSocialLinks } from '../lib/storeLinks.js';
 
 const BOUNDED_DISCOVER_TAG_FIELDS = [
   ['place_type', PLACE_TYPES],
@@ -25,6 +27,28 @@ function validateDiscoverTagFields(body, errors) {
       errors[field] = `${field} values must be one of ${allowed.join(', ')}`;
     }
   }
+}
+
+/**
+ * Normalises `website` / `social_links` in place when the body sends them. Returns the field errors, or null when both are fine.
+ * Empty values are allowed (a link is optional); an invalid one is refused, never stored.
+ */
+function normalizeLinkFields(body) {
+  const errors = {};
+  if ('website' in body) {
+    const site = normalizeWebsite(body.website);
+    if (site.error) errors.website = 'Enter a valid website, for example restaurant.nl';
+    else body.website = site.value;
+  }
+  if ('social_links' in body) {
+    const social = sanitizeSocialLinks(body.social_links);
+    if (social.errors) {
+      if (social.errors.social_links) errors.social_links = 'social_links must be an object';
+      if (social.errors.instagram) errors.instagram = 'Enter a valid Instagram link, for example instagram.com/yourbusiness';
+      if (social.errors.facebook) errors.facebook = 'Enter a valid Facebook link, for example facebook.com/yourbusiness';
+    } else body.social_links = social.value;
+  }
+  return Object.keys(errors).length ? errors : null;
 }
 
 export const getLocations = async (req, res, next) => {
@@ -97,6 +121,8 @@ export const createLocation = async (req, res, next) => {
     if (order_active && !order_link) errors.order_link = 'Order link is required while Order active is on';
     if (book_active && !book_link) errors.book_link = 'Book link is required while Book active is on';
     validateDiscoverTagFields({ place_type, meal_times, store_type, features, experience_type, suitable_for, indoor_outdoor, service_location }, errors);
+    const linkFields = { website, ...(req.body.social_links !== undefined ? { social_links: req.body.social_links } : {}) };
+    Object.assign(errors, normalizeLinkFields(linkFields) ?? {});
 
     if (Object.keys(errors).length > 0) {
       return res.status(400).json({ status: 'error', errors });
@@ -123,7 +149,8 @@ export const createLocation = async (req, res, next) => {
       address: address || null,
       postcode: postcode ? postcode.trim() : null,
       city_id,
-      website,
+      website: linkFields.website,
+      ...(linkFields.social_links !== undefined ? { social_links: linkFields.social_links } : {}),
       coordinates,
       opening_hours,
       contact,
@@ -210,6 +237,10 @@ export const updateLocation = async (req, res, next) => {
         }
       }
     }
+
+    // Store Page Social & Website Links V1.1: the same server-side checks as the business form (https only, Instagram / Facebook domains)
+    const linkErrors = normalizeLinkFields(updateData);
+    if (linkErrors) return res.status(400).json({ status: 'error', message: Object.values(linkErrors).join(' '), errors: linkErrors });
 
     const existingLocation = await adminLocationsService.getLocationById(id);
     if (!existingLocation) {

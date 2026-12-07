@@ -27,6 +27,7 @@ import { NOTIFICATION_EVENT } from '../constants/lgNotifications.js';
 import { checkRateLimit, recordFailure, recordSuccess } from './rateLimit.service.js';
 import { isRedemptionTokenShape, normalizeGiftCode } from '../constants/voucher.js';
 import { captureCriticalFailure, FAILURE_CATEGORY } from '../lib/monitoring.js';
+import { isReceiptProtected } from './lg.giftReceiptCode.service.js';
 
 /**
  * Resolves a location's scan_token to { id } for redemption. Returns null
@@ -53,6 +54,7 @@ const INSTANCE_FIELDS = `
   buyer_email,
   buyer_name,
   is_gift,
+  delivery_mode,
   recipient_email,
   recipient_name,
   recipient_profile_id,
@@ -113,9 +115,12 @@ async function findInstanceByCredential(credential) {
 
   // #70: the recipient's Gift link (`/gifts/reveal/<secure_token>`) also identifies the Gift. Whoever holds that link already sees its
   // QR and code, so accepting it at the staff check grants nothing new; it lets staff who were handed the link check the Gift directly.
+  // Gift security (7 Dec 2026): not for a shared Gift with a Receipt code, nor for a gift saved to an account. There the link alone no longer
+  // opens the Gift, so it must not redeem it either: staff scan the QR (or type the Gift code) the holder shows on their phone.
   if (/^[0-9a-f]{64}$/.test(input)) {
     const byLink = await lookup('secure_token', input);
-    if (byLink) return byLink;
+    if (byLink && !(byLink.is_gift && byLink.recipient_profile_id) && !(await isReceiptProtected(byLink))) return byLink;
+    if (byLink) return null;
   }
   const code = normalizeGiftCode(input);
   return (isRedemptionTokenShape(input) ? await lookup('redemption_token', input) : null)

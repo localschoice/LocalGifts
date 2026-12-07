@@ -35,6 +35,7 @@ import { NOTIFICATION_EVENT } from '../constants/lgNotifications.js';
 import { attachDeliveryEntitlement } from '../services/lg.homeDelivery.service.js';
 import { sendPurchaseEvent } from '../services/metaCapi.service.js';
 import { deliverRevealShareEmail } from '../services/lg.purchaseFlow.service.js';
+import { ensureReceiptCodeOnRetry, issueReceiptCodeForPaidGift } from '../services/lg.giftReceiptCode.service.js';
 
 // 30 Nov 2026 (checkout brief 02): Receive Yourself + Gift Reveal - the Reveal-only email to the person named on Step 3. Sent once (the
 // service claims the row first); a failure is reported and never fails the purchase. The Gift itself stays with the buyer.
@@ -93,6 +94,15 @@ export async function processPaidLgGiftPurchase(paymentRow, intent, paymentRowId
     return { ok: false, error: err.message };
   }
 
+  // Gift security (7 Dec 2026): a Gift the buyer shares themselves gets its Receipt code now (idempotent). A failure never fails the
+  // purchase: the Gift then opens with its link, and the signed-in sender can still make a code with "New code" in Given.
+  const receipt = instance.is_gift && instance.delivery_mode === 'share'
+    ? await (instance.alreadyIssued ? ensureReceiptCodeOnRetry(instance) : issueReceiptCodeForPaidGift(instance)).catch((err) => {
+      captureCriticalFailure(FAILURE_CATEGORY.SERVER, 'LG Receipt code could not be issued for a shared Gift', { giftInstanceId: instance.id, error: err.message });
+      return null;
+    })
+    : null;
+
   if (instance.alreadyIssued) {
     console.log(`[lg.webhook] LG gift instance already issued | id=${instance.id}`);
     await sendRevealShareOnce(instance, paymentRow); // finishes a Reveal email a crashed / failed first run left unsent; never a second one
@@ -147,6 +157,7 @@ export async function processPaidLgGiftPurchase(paymentRow, intent, paymentRowId
     cardFeeCents: intent.service_fee_cents ?? 0, // the Gift Service; only what the intent actually charged
     videoFeeCents: intent.video_fee_cents ?? 0,
     revealShareToken: instance.is_gift ? null : (instance.reveal_share_token ?? null), // Self Receive + Gift Reveal only
+    receiptCode: instance.buyer_profile_id ? null : (receipt?.code ?? null), // a guest buyer has no Given page: the code comes with the receipt
     isValueGift: instance.type === 'value',
     reference: paymentRow.mollie_payment_id ?? paymentRowId,
     locale: paymentRow.locale ?? 'nl',

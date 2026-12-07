@@ -138,7 +138,9 @@ for (const locale of LOCALES) {
     }
 
     // ── the journeys: send (editor) + self (straight to Step 3; "Gift Reveal toevoegen" opens the editor = flow editor) ─────
-    const journeys = [['send', 'editor'], ['self', 'editor'], ['self', 'none']];
+    // Self Receive checkout V3 (3 Dec 2026): Self Receive's optional extra on Step 3 is now the Invitation (no Personal card editor), covered
+    // by verify-self-receive-v3.mjs; the self + editor journey through the Personal card editor is retired here.
+    const journeys = [['send', 'editor'], ['self', 'none']];
     for (const [kind, flow] of journeys) {
       const jtag = `${tag} ${kind}+${flow}`;
       intent = null; creates = 0; patches.length = 0;
@@ -265,7 +267,7 @@ for (const locale of LOCALES) {
       const pay = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
       ok(pay.includes(T.service) && /1[,.]99/.test(pay) && /101[,.]99/.test(pay), `${jtag} payment shows Gift Service €1,99 and €101,99`);
       ok(!/Cadeaukaart|Gift card\b/.test(pay), `${jtag} no old "Gift card" fee name`);
-      if (kind === 'self') ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === (flow === 'none' ? 'empty' : 'added'), `${jtag} Step 3 Gift Reveal block ${flow === 'none' ? 'offers the optional Reveal' : 'shows the Reveal'}`);
+      if (kind === 'self') ok((await page.getByTestId('self-invite').getAttribute('data-state').catch(() => null)) === 'empty', `${jtag} Step 3 offers the optional Invitation (V3)`);
       else if (flow === 'none') ok(await page.getByTestId('pay-row-reveal-none').count() === 1 && pay.includes(T.none), `${jtag} payment says "${T.none}"`);
       else ok(await page.getByTestId('pay-row-card').count() === 1, `${jtag} payment shows the personal card row`);
       if (locale === 'nl' && width === 390) await page.screenshot({ path: `${SHOTS}/pay-${kind}-${flow}-nl.png`, fullPage: true });

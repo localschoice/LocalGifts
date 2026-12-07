@@ -240,13 +240,18 @@ for (const locale of ['nl', 'en']) {
 }
 
 // ── 2. Both routes x both card types reach Step 3; skip keeps the route behaviour; signed out cannot add an invitation ─────────────
+// Self Receive checkout V3 (3 Dec 2026): Receive Yourself offers only the Invitation, opened straight from Step 3 (no card-type choice);
+// its cancel returns to Step 3 without an invitation. The full V3 flow is covered by verify-self-receive-v3.mjs.
 for (const route of ['send', 'self']) {
-  for (const type of ['card', 'invitation']) {
+  for (const type of route === 'self' ? ['invitation'] : ['card', 'invitation']) {
     const tag = `${route} ${type}`; const st = newState();
     const { ctx, page, errs } = await open({ st });
     if (route === 'send') await toStep2Send(page);
-    else { await go(page, '/checkout/g-100/personalise/self?flow=editor', 'card-type-choice'); }
-    await page.getByTestId(`card-type-${type}`).click();
+    else {
+      await go(page, '/checkout/g-100/personalise/self?flow=editor&step=invitation', 'invite-checkout-editor');
+      ok(await page.getByTestId('card-type-choice').count() === 0, `${tag}: V3 opens the invitation editor directly (no card-type choice)`);
+    }
+    if (route === 'send') await page.getByTestId(`card-type-${type}`).click();
     if (type === 'card') {
       await page.getByTestId('card-next').click();
       await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();
@@ -261,8 +266,8 @@ for (const route of ['send', 'self']) {
     ok(p?.card_type === type && p.is_gift === (route === 'send'), `${tag}: saved ${p?.card_type}, is_gift ${p?.is_gift}`);
     if (route === 'self') {
       await page.getByTestId('self-review').waitFor();
-      ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === 'added', `${tag}: back on Step 3 with the Reveal added`);
-      if (type === 'invitation') ok((await text(page, 'self-reveal-summary')).includes('Uitnodiging'), `${tag}: Step 3 summary shows the invitation`);
+      ok(await waitFor(async () => (await page.getByTestId('self-invite').getAttribute('data-state').catch(() => null)) === 'saved'), `${tag}: back on Step 3 with the invitation saved`);
+      ok((await text(page, 'self-invite-name')).length > 0, `${tag}: Step 3 summary shows the invitation (${await text(page, 'self-invite-name')})`);
     }
     ok(errs.length === 0, `${tag} no page errors (${errs.join(' | ')})`);
     await ctx.close();
@@ -271,10 +276,18 @@ for (const route of ['send', 'self']) {
   {
     const st = newState(); const tag = `${route} skip`;
     const { ctx, page } = await open({ st });
-    if (route === 'send') await toStep2Send(page);
-    else await go(page, '/checkout/g-100/personalise/self?flow=editor', 'card-type-choice');
-    await page.locator('[data-testid=card-type-choice] [data-testid=card-skip]').click();
+    if (route === 'send') {
+      await toStep2Send(page);
+      await page.locator('[data-testid=card-type-choice] [data-testid=card-skip]').click();
+    } else {
+      // V3: Step 3 -> "+ Uitnodiging maken" -> cancel -> Step 3 without an invitation
+      await go(page, '/checkout/g-100/personalise/self?flow=none', null);
+      await page.getByTestId('self-invite-create').click({ timeout: 60000 });
+      await page.getByTestId('invite-checkout-editor').waitFor({ timeout: 30000 });
+      await page.getByTestId('invite-checkout-cancel').click();
+    }
     await page.waitForURL(/\/payment/, { timeout: 30000 });
+    if (route === 'self') ok(await waitFor(async () => (await page.getByTestId('self-invite').getAttribute('data-state').catch(() => null)) === 'empty'), `${tag}: cancel returns to Step 3 without an invitation`);
     const p = st.patches.at(-1);
     // the send route here opens without ?flow= (an old link): skip keeps answer 8's card-off behaviour and sends no mode; with a flow it
     // becomes personalisation_mode 'none'
@@ -312,8 +325,11 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1280, 'light']]) {
 // ── 4. Reveal: recipient link, public Gift-linked link (code-free), standalone ends at the back ─────────────────────────────────────
 {
   const st = newState(); const { ctx, page, errs } = await open({ st, signedIn: false });
-  await go(page, '/gifts/reveal/rcpt', 'invite-envelope');
-  ok(await page.getByTestId('reveal-stage-1').count() === 1, 'recipient: the invitation envelope opens the Reveal');
+  // Self Receive V3 run: with reduced motion the closed envelope (and Reveal stage 1) shows for only ~400 ms, so both are checked in one
+  // animation-frame poll started before the page loads instead of a locator wait followed by a separate count.
+  const envSeen = page.waitForFunction(() => !!document.querySelector('[data-testid=invite-envelope]') && !!document.querySelector('[data-testid=reveal-stage-1]'), null, { polling: 'raf', timeout: 120000 }).then(() => true, () => false);
+  await go(page, '/gifts/reveal/rcpt', null);
+  ok(await envSeen, 'recipient: the invitation envelope opens the Reveal');
   await page.getByTestId('invite-view-gift').waitFor({ timeout: 20000 });
   ok((await page.locator('[data-testid=invite-reveal]').getAttribute('data-side')) === 'back', 'recipient: "Bekijk de Gift" on the back');
   await page.getByTestId('invite-view-gift').click();

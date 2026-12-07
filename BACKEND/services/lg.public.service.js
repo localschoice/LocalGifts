@@ -44,6 +44,7 @@ import { buildSubcategoryRules, filterRowsByUsage, giftPassesSubcategoryRules, i
 import { placeStorePage } from '../lib/googlePlaces.js';
 import { resolveStorePagePlaceId } from './googlePlaceLinks.service.js';
 import { normalizeGoogleHours } from '../lib/googleHours.js';
+import { resolveStoreLinks } from '../lib/storeLinks.js';
 import { haversineKm } from './fulfilment.service.js';
 import { getPublicMenuFormats } from './lg.menu.service.js';
 import { isLocationLive } from '../lib/businessLive.js';
@@ -998,7 +999,7 @@ export async function getEquivalentGiftAlternatives(gift, refPoint) {
  * @returns {Promise<object|null>}
  */
 export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = {}) {
-  const LOCATION_PAGE_FIELDS = 'id, slug, name, category, main_category:main_categories(name, name_nl, slug, is_active), availability_state, description_nl, description_en, address, images, website, coordinates, contact, opening_hours, weekly_hours, timezone, image_meta, active, partner_id, partner:partners(onboarding_status, active), location_special_dates(id, date, end_date, closed, open_time, close_time, periods, note), city:cities(name), cuisine_tags, place_type, meal_times, dietary_tags, store_type, product_tags, features, experience_type, suitable_for, indoor_outdoor, service_location, menu';
+  const LOCATION_PAGE_FIELDS = 'id, slug, name, category, main_category:main_categories(name, name_nl, slug, is_active), availability_state, description_nl, description_en, address, images, website, social_links, coordinates, contact, opening_hours, weekly_hours, timezone, image_meta, active, partner_id, partner:partners(onboarding_status, active), location_special_dates(id, date, end_date, closed, open_time, close_time, periods, note), city:cities(name), cuisine_tags, place_type, meal_times, dietary_tags, store_type, product_tags, features, experience_type, suitable_for, indoor_outdoor, service_location, menu';
   const readLocation = (fields) => supabaseAdmin
     .from('locations')
     // Pre-launch QA fix (point 43) — `category` was never selected here,
@@ -1074,7 +1075,7 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
   // so a voucher holder can still find the business.
   const live = isLocationLive(location);
   const menuFormats = live ? await getPublicMenuFormats(locationId) : [];
-  const { partner: _partner, partner_id: _partnerId, image_meta: imageMeta, location_special_dates: exceptionRows, menu: _menu, main_category: mainCategory, find_here_option_ids: findHereIds, google_place_id: googlePlaceId, ...publicLocation } = withDist;
+  const { partner: _partner, partner_id: _partnerId, image_meta: imageMeta, location_special_dates: exceptionRows, menu: _menu, main_category: mainCategory, find_here_option_ids: findHereIds, google_place_id: googlePlaceId, social_links: socialLinks, ...publicLocation } = withDist;
   const images = live ? (withDist.images ?? []) : [];
   const special_dates = upcomingExceptions(exceptionRows, getLocalNow(withDist.timezone).date);
 
@@ -1124,6 +1125,9 @@ export async function getLgLocationPage(locationId, { lat, lng, lang = 'nl' } = 
     hours_source: googleHours ? 'google' : 'localgifts',
     // Store Page refinement V2 (25 Nov 2026): "Wat je hier kunt vinden" in three business-level rows
     store_facts: await getStoreFacts(locationId, { findHere, mainCategory }),
+    // Store Page Social & Website Links V1.1 (7 Dec 2026): Instagram / Facebook / Website, else the linked Google listing's own page;
+    // the one list both placements (quick-info tile, "Meer over deze zaak") show
+    store_links: resolveStoreLinks({ website: withDist.website, social_links: socialLinks, maps: placeIdForGoogle ? { placeId: placeIdForGoogle, googleMapsUri: google?.url ?? google?.profile?.url ?? null, name: withDist.name } : null }),
     // #3 (24 Nov 2026): the Admin-approved logo, for a LIVE business only (null until migration 239 / no logo)
     logo_url: live ? await publicLogoUrl(locationId) : null,
   };

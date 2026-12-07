@@ -13,8 +13,9 @@
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { GIFT_STATUS } from '../constants/localgifts.js';
 import { getStoreFacts, getFindHereLabels } from './lg.public.service.js';
+import { resolveStoreLinks } from '../lib/storeLinks.js';
 
-const LOCATION_FIELDS = 'id, name, category, description_nl, description_en, address, images, website, coordinates, contact, opening_hours, features, suitable_for, city:cities(name), main_category:main_categories(name, name_nl, slug, is_active)';
+const LOCATION_FIELDS = 'id, name, category, description_nl, description_en, address, images, website, social_links, coordinates, contact, opening_hours, features, suitable_for, city:cities(name), main_category:main_categories(name, name_nl, slug, is_active)';
 const GIFT_FIELDS = 'id, location_id, type, status, title_nl, title_en, price_cents, value_cents, is_flexible_value, flexible_markup_cents, image_url';
 
 function previewLocation(row) {
@@ -33,6 +34,8 @@ function previewLocation(row) {
     features: row.features ?? [],
     suitable_for: row.suitable_for ?? [],
     city: row.city?.name ? { name: row.city.name } : null,
+    // Store Page Social & Website Links V1.1: the same resolved links as the public page (no Google listing is linked before go-live)
+    store_links: resolveStoreLinks({ website: row.website, social_links: row.social_links }),
   };
 }
 

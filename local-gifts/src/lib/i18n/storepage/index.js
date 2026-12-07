@@ -19,6 +19,13 @@ export default {
     'sp.reviews.error': 'This is not possible right now. Please try again later.',
     'sp.reviews.tab_google': 'Google',
     'sp.reviews.tab_lg': 'LocalGifts',
+    // Store Page Social & Website Links V1.1 (7 Dec 2026)
+    'sp.links.title': 'More about this business',
+    'sp.links.group': 'Links of {name}',
+    'sp.links.instagram': 'Instagram',
+    'sp.links.facebook': 'Facebook',
+    'sp.links.website': 'Website',
+    'sp.links.maps': 'Google Maps',
   },
   nl: {
     'sp.find.title': 'Wat je hier kunt vinden',
@@ -39,5 +46,12 @@ export default {
     'sp.reviews.error': 'Dit lukt nu niet. Probeer het later opnieuw.',
     'sp.reviews.tab_google': 'Google',
     'sp.reviews.tab_lg': 'LocalGifts',
+    // Store Page Social & Website Links V1.1 (7 Dec 2026)
+    'sp.links.title': 'Meer over deze zaak',
+    'sp.links.group': 'Links van {name}',
+    'sp.links.instagram': 'Instagram',
+    'sp.links.facebook': 'Facebook',
+    'sp.links.website': 'Website',
+    'sp.links.maps': 'Google Maps',
   },
 };

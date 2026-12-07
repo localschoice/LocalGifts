@@ -22,6 +22,7 @@
 import axios from 'axios';
 import { supabase as customerSupabase } from '@/lib/supabase/client';
 import { withTracking } from '@/lib/tracking';
+import { giftAccessHeaderFor, GIFT_ACCESS_HEADER } from '@/lib/giftAccess';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -40,6 +41,11 @@ customerApiClient.interceptors.request.use(async (config) => {
   const token = data.session?.access_token;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  // Gift security (7 Dec 2026): a shared Gift's device session (after the correct Receipt code) goes with every request for that Gift link
+  const giftAccess = giftAccessHeaderFor(config.url);
+  if (giftAccess) {
+    config.headers[GIFT_ACCESS_HEADER] = giftAccess;
   }
   return config;
 });
@@ -155,6 +161,8 @@ export const lgCustomerApi = {
   rescheduleGift: (instanceId, scheduledAt) => customerApiClient.patch(`/api/lg/me/gifts/${instanceId}/schedule`, { scheduled_at: scheduledAt }),
   cancelSchedule: (instanceId) => customerApiClient.post(`/api/lg/me/gifts/${instanceId}/cancel-schedule`),
   claimReceivedGift: (secureToken) => customerApiClient.post(`/api/lg/reveal/${secureToken}/claim`),
+  // Gift security (7 Dec 2026): "New code" for a shared Gift (signed-in sender, until the Gift is saved)
+  renewReceiptCode: (instanceId) => customerApiClient.post(`/api/lg/me/given/${instanceId}/receipt-code`),
 
   // Review-doc item 6 ("LG Card") — same shapes as the gift checkout/
   // identity endpoints directly above, pointed at the card-specific routes.
@@ -209,6 +217,8 @@ export const lgCustomerApi = {
   // gift's name/image/value/QR/code. Fetched on landing; the full `reveal`
   // call above is only made once the recipient actually taps Unwrap.
   revealTeaser: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/teaser`),
+  // Gift security (7 Dec 2026): the recipient enters the shared Gift's Receipt code -> { access_token, expires_at } for this device
+  verifyReceiptCode: (secureToken, code) => customerApiClient.post(`/api/lg/reveal/${secureToken}/receipt-code`, { code }),
   // 23 Nov 2026 purchase flow: a Self Receive Gift's Reveal-only share link (the Reveal, never the QR / Gift code / ownership).
   revealShare: (shareToken) => customerApiClient.get(`/api/lg/reveal-share/${encodeURIComponent(shareToken)}`),
   // 30 Nov 2026: the Reveal recipient opened the emailed link (marks the Reveal only, never the Gift)

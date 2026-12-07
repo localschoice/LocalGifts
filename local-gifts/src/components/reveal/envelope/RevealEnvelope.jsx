@@ -21,6 +21,7 @@
  * @param props.open       the flap opens (V16 phase 'flap' and later)
  * @param props.away       the empty envelope falls away
  * @param props.onClick    tap = skip ahead (existing behaviour)
+ * @param props.ariaLabel  overrides the spoken label (e.g. the envelope used as a small preview button)
  */
 import { useId } from 'react';
 import { CalendarDays, Gift } from 'lucide-react';
@@ -136,7 +137,7 @@ function InvitationDeco({ id }) {
 
 export function RevealEnvelope({
   variant = 'gift', locale = 'nl', title, sender, fromText, open = false, away = false, onClick,
-  testId = 'reveal-envelope', titleTestId, fromTestId, className = '',
+  testId = 'reveal-envelope', titleTestId, fromTestId, className = '', ariaLabel = null,
 }) {
   const v = envelopeVariant(variant);
   const id = useId().replace(/:/g, '');
@@ -147,7 +148,7 @@ export function RevealEnvelope({
     <button
       type="button"
       onClick={onClick}
-      aria-label={from ? `${heading}. ${from}` : heading}
+      aria-label={ariaLabel || (from ? `${heading}. ${from}` : heading)}
       className={`lgr-env lge lge--${v} theme-light ${open ? 'lge--open' : ''} ${away ? 'lge--away' : ''} ${className}`}
       data-testid={testId}
       data-variant={v}

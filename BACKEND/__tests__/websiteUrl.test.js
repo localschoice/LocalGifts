@@ -10,7 +10,7 @@ test('a domain without https:// becomes https://domain', () => {
   assert.deepEqual(normalizeWebsite('restaurant.nl'), { value: 'https://restaurant.nl' });
   assert.deepEqual(normalizeWebsite(' www.restaurant.nl/menu '), { value: 'https://www.restaurant.nl/menu' });
   assert.deepEqual(normalizeWebsite('https://Restaurant.NL/'), { value: 'https://restaurant.nl' });
-  assert.deepEqual(normalizeWebsite('http://restaurant.nl'), { value: 'http://restaurant.nl' });
+  assert.deepEqual(normalizeWebsite('http://restaurant.nl'), { value: 'https://restaurant.nl' }); // V1.1: links are HTTPS only
 });
 
 test('empty is valid (no website)', () => {

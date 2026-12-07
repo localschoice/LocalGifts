@@ -42,6 +42,10 @@ export const AUDIT_ACTION = {
   GIFT_DUPLICATED:         'gift_duplicated',
   // Redemption (services/lg.scan.service.js)
   GIFT_REDEEMED:           'gift_redeemed',
+  // Gift security (7 Dec 2026, services/lg.giftReceiptCode.service.js): the sender made a new Receipt code for a shared Gift (every earlier
+  // code and device session stopped working), and a code that was locked after too many wrong entries. Never the code itself.
+  RECEIPT_CODE_RENEWED:    'receipt_code_renewed',
+  RECEIPT_CODE_LOCKED:     'receipt_code_locked',
   // Delivery correction (Phase 4, TASK 12 — services/lg.delivery.service.js)
   DELIVERY_CORRECTED:      'delivery_corrected',
   // Refund & Resend spec (26 Nov 2026): the business resend of a Gift, its start and its outcome (services/business.lg.sales.service.js:resendGiftForLocation).

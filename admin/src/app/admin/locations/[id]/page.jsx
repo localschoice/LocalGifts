@@ -17,6 +17,7 @@ import {
 import PageHeader from "@/components/admin/PageHeader";
 import LocationForm from "@/components/forms/LocationForm";
 import LocationCardSlogan from "@/components/admin/LocationCardSlogan";
+import LocationStoreLinks from "@/components/admin/LocationStoreLinks";
 import DealForm from "@/components/forms/DealForm";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -426,6 +427,8 @@ export default function LocationDetailPage() {
                 <p className="text-sm text-charcoal leading-relaxed">{location.description_en ?? "—"}</p>
               </div>
             </div>
+
+            <LocationStoreLinks key={`links-${location.id}`} location={location} />
 
             <LocationCardSlogan key={location.id} location={location} />
 

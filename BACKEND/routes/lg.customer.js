@@ -62,6 +62,7 @@ import { getMyGiftRedemptionStatus } from '../controllers/lg.redemptionStatus.co
 import * as wishlist from '../controllers/lg.wishlist.controller.js';
 import * as invites from '../controllers/lg.invites.controller.js';
 import multer from 'multer';
+import { postRenewReceiptCode } from '../controllers/lg.giftReceiptCode.controller.js';
 const router = Router();
 
 // Invite V2 (1 Dec 2026): the card-front photo. 5 MB (lib/imageValidation checks the real bytes), one file field "image".
@@ -81,6 +82,7 @@ router.get('/me/gifts/:instanceId/redemption-status', getMyGiftRedemptionStatus)
 router.post('/me/gifts/:instanceId/reaction', postGiftReaction); // Review #1 - recipient reaction
 router.get('/me/given', getGiven);
 router.get('/me/given/:instanceId', getGivenDetail); // TASK 28, Part A
+router.post('/me/given/:instanceId/receipt-code', postRenewReceiptCode); // Gift security (7 Dec 2026): New code for a shared Gift
 router.post('/me/gifts/:instanceId/resend', requireIdempotencyKey(IDEMPOTENT_COMMAND.CORRECT_DELIVERY), resendOrCorrectDelivery); // TASK 28, Part B/C
 router.patch('/me/gifts/:instanceId/schedule', rescheduleGift); // TASK 28, Part D — no Idempotency-Key, see controller's own doc comment
 router.post('/me/gifts/:instanceId/cancel-schedule', cancelScheduledDelivery); // TASK 28, Part E — no Idempotency-Key, see controller's own doc comment

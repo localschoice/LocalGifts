@@ -32,8 +32,10 @@ export const INVITE_TABS = [
  * @param props.onPreview       Step 2 preview (the Gift Reveal preview with the invitation)
  * @param props.onFinish        "Afronden" -> Step 3 (the page validates again)
  * @param props.onSkip          the existing "Personalisatie overslaan"
+ * @param props.finishLabel     Self Receive V3: "Uitnodiging opslaan" (back to Step 3) instead of "Afronden"
+ * @param props.onCancel        Self Receive V3: "Annuleren" back to Step 3 (nothing unsaved is kept) instead of the skip link
  */
-export function CheckoutInvitationEditor({ form, update, gift, t, locale, senderName, signedIn, signInHref, onPreview, onFinish, onSkip, finishing, errorKey = null }) {
+export function CheckoutInvitationEditor({ form, update, gift, t, locale, senderName, signedIn, signInHref, onPreview, onFinish, onSkip, finishing, errorKey = null, finishLabel = null, onCancel = null }) {
   const formats = useInviteFormats();
   const draft = form.inviteDraft ?? null;
   const step = form.inviteStep ?? (draft ? 'front' : 'moment');
@@ -63,7 +65,11 @@ export function CheckoutInvitationEditor({ form, update, gift, t, locale, sender
     });
   }
 
-  const skip = (
+  const skip = onCancel ? (
+    <button type="button" onClick={onCancel} className="mx-auto block min-h-11 text-[14px] text-navy/70 underline underline-offset-2 hover:text-navy" data-testid="invite-checkout-cancel">
+      {t('srv3.cancel', 'Cancel')}
+    </button>
+  ) : (
     <button type="button" onClick={onSkip} className="mx-auto block min-h-11 text-[14px] text-navy/70 underline underline-offset-2 hover:text-navy" data-testid="card-skip">
       {t('pf.co30.skip', 'Skip personalisation')}
     </button>
@@ -80,7 +86,7 @@ export function CheckoutInvitationEditor({ form, update, gift, t, locale, sender
             <Play className="size-4" aria-hidden="true" />{t('gi.preview', 'Preview')}
           </Button>
           <Button className="h-14 min-w-0 flex-1 gap-2 whitespace-normal rounded-2xl text-center text-base font-bold leading-tight shadow-md" loading={finishing} onClick={onFinish} data-testid="checkout-continue">
-            {t('gi.finish', 'Continue to Step 3')} {!finishing && <ArrowRight className="size-5" aria-hidden="true" />}
+            {finishLabel ?? t('gi.finish', 'Continue to Step 3')} {!finishing && <ArrowRight className="size-5" aria-hidden="true" />}
           </Button>
         </div>
       ) : (

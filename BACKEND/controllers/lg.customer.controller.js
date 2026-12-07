@@ -15,6 +15,7 @@ import {
 import { revealPathForViewer } from '../lib/revealPath.js';
 import { updateCustomerProfile, getCustomerSettings, updateCustomerSettings, getLgPreferences, updateLgPreferences, getOnboardingState, startOnboarding, saveOnboardingProgress, completeOnboarding, skipOnboarding } from '../services/lg.customer.profile.service.js';
 import { claimGiftInstance } from '../services/lg.reveal.service.js';
+import { accessTokenFrom, receiptCodeForSender } from '../services/lg.giftReceiptCode.service.js';
 import { claimLgCard, listReceivedCards, listBoughtCards, listCardHistory, getMyCardById } from '../services/lg.card.service.js';
 import { generateLgGiftQRBuffer } from '../lib/qr.js';
 import { buildVoucherPayload, exposableGiftIdPublic, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock, VOUCHER_DOWNLOAD_ERROR } from '../services/lg.voucher.service.js';
@@ -212,12 +213,14 @@ export async function getGivenDetail(req, res) {
     const [redemptions, reaction, voucherSource] = await Promise.all([listSuccessfulRedemptions(instance.id), getGiftReaction(instance.id), getVoucherSource(instance.id)]);
     // #52 update, "Share yourself": only for that delivery method does the sender get the Gift's link back (to copy and
     // share again); for every other method the recipient's link/token never reaches the sender (Review #21).
-    const { secure_token: secureToken, ...rest } = instance;
+    const { secure_token: secureToken, recipient_profile_id: recipientProfileId, ...rest } = instance; // the recipient's account id stays private
     const shareToken = instance.delivery_mode === 'share' ? secureToken : null;
     const voucher = buildVoucherPayload(voucherSource, { viewerIsHolder: false, viewerIsPurchaser: true }); // the buyer's own view
     // A3: the sender sees delivery order progress (status + time) but never the recipient's address or phone.
     const deliveryOrders = await getDeliveryJourney(instance.id, { includePrivate: false }).catch(() => []);
-    return res.status(200).json({ ...rest, voucher, share_token: shareToken, role: GIFT_ROLE.GIVEN, redemptions, reaction, delivery_orders: deliveryOrders });
+    // Gift security (7 Dec 2026): the shared Gift's Receipt code for the sender, while it waits to be used (never after opening / saving).
+    const receiptCode = shareToken ? await receiptCodeForSender({ ...instance, recipient_profile_id: recipientProfileId ?? null }).catch((err) => { console.error('[lg.customer] receipt code read failed (non-fatal):', err.message); return null; }) : null;
+    return res.status(200).json({ ...rest, voucher, share_token: shareToken, receipt_code: receiptCode, role: GIFT_ROLE.GIVEN, redemptions, reaction, delivery_orders: deliveryOrders });
   } catch (err) {
     console.error('[lg.customer] getGivenDetail error:', err);
     return res.status(500).json({ error: 'Internal server error' });
@@ -304,13 +307,16 @@ export async function cancelScheduledDelivery(req, res) {
 export async function claimReceivedGift(req, res) {
   try {
     const { customerId, email } = req.customer;
-    const outcome = await claimGiftInstance(req.params.secure_token, customerId, email);
+    const outcome = await claimGiftInstance(req.params.secure_token, customerId, email, { accessToken: accessTokenFrom(req) });
 
     if (outcome.outcome === 'not_found') {
       return res.status(404).json({ error: 'Gift not found' });
     }
     if (outcome.outcome === 'business_account') {
       return res.status(403).json({ error: 'business_account', message: 'A business account cannot save a Gift - redeem it in the staff screen instead' });
+    }
+    if (outcome.outcome === 'receipt_code_required') {
+      return res.status(403).json({ error: 'receipt_code_required', message: 'Enter the receipt code from the sender first' });
     }
     if (outcome.outcome === 'sender_cannot_claim') {
       return res.status(403).json({ error: 'sender_cannot_claim', message: 'You sent this Gift - only the recipient can open and redeem it' });

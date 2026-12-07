@@ -27,7 +27,7 @@
  * fetch or any local arithmetic.
  */
 import { DeliveryBatchNote } from '@/components/shared/DeliveryBatchNote';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useParams } from 'next/navigation';
@@ -57,6 +57,8 @@ import { useOccasions } from '@/hooks/useOccasions';
 import { track, useTrackOnce } from '@/lib/tracking';
 import { RevealPreviewOverlay } from './RevealPreviewOverlay';
 import { SelfReceiveReview } from './SelfReceiveReview';
+import { SelfReceiveInvitation } from './SelfReceiveInvitation';
+import { selfInvitationOf, hasLegacySelfCard, rememberSelfInvitation, forgetSelfInvitation, sampleInvitationDraft } from '@/lib/checkoutSelfInvitation';
 import { hydrateDraft, invitationView, CARD_TYPE } from '@/lib/invite/giftInvitation';
 import { rememberSkippedCard } from '@/lib/checkoutSkippedCard';
 
@@ -186,12 +188,24 @@ export function PaymentScreen() {
   // Gift Wrapped 2.0: the story that will be paid for, shown again right before paying (the same renderer the recipient gets).
   const [storyOpen, setStoryOpen] = useState(false);
   const [revealOpen, setRevealOpen] = useState(false); // #54: the Gift Reveal preview, playable before payment
+  const [exampleOpen, setExampleOpen] = useState(false); // Self Receive V3: the sample invitation ("Bekijk voorbeeld" / the envelope)
+  const [inviteBusy, setInviteBusy] = useState(null); // Self Receive V3: 'create' | 'remove' while that action runs
+  const [inviteError, setInviteError] = useState(null);
   const { data: wrappedDraft } = useWrappedDraft(intent?.intent_id, intent?.card_style === 'wrapped');
   const submittedRef = useRef(false); // guards against double-tap
 
   useEffect(() => {
     if (status === 'missing') router.replace(`/checkout/${giftId}/personalise/now`);
   }, [status, giftId, router]);
+
+  // Self Receive checkout V3: the buyer's saved Self Receive invitation, and a pre-V3 Personal card Gift Reveal (which keeps its old block)
+  const selfInvite = selfInvitationOf(intent);
+  const legacySelfCard = hasLegacySelfCard(intent);
+  // The saved Self Receive invitation is also kept for this browser session, so switching to Send as a Gift and back restores it.
+  useEffect(() => {
+    if (intent?.intent_id && selfInvitationOf(intent)) rememberSelfInvitation(intent.intent_id, intent.invitation_draft);
+  }, [intent]);
+  const sampleDraft = useMemo(() => sampleInvitationDraft(locale, gift), [locale, gift]);
 
   // Review #5 - a gift can only be paid once its recipient email was typed twice and confirmed on
   // the Personalise step. Anything else is sent back there.
@@ -225,7 +239,8 @@ export function PaymentScreen() {
       ...extra,
     };
   }
-  const selfRevealOn = !!intent && !intent.is_gift && (intent.personalisation_mode === 'guided' || intent.personalisation_mode === 'editor') && intent.card_enabled !== false;
+  // Brief 02's Reveal recipient (name + email) only applies to a pre-V3 Personal card Gift Reveal; a V3 Invitation is shared after payment.
+  const selfRevealOn = legacySelfCard;
   const revealFieldErrors = () => {
     const errs = {};
     if (!revealName.trim()) errs.name = t('srv.err_name', 'Fill in the name of the person who gets the Gift Reveal.');
@@ -262,6 +277,25 @@ export function PaymentScreen() {
       setRevealBusy(null);
     }
   }
+  // Self Receive V3 "Verwijderen": back to the initial invitation block, a purchase without Gift Reveal; Gift, amount and ownership stay.
+  // Marked removed for this session too, so switching purchase mode and back never brings it back.
+  async function removeInvitation() {
+    if (!intent || inviteBusy) return;
+    setInviteBusy('remove');
+    setInviteError(null);
+    try {
+      const res = await lgCustomerApi.updateCheckoutIntent(intent.intent_id, patchBody(intent, { personalisation_mode: 'none', card_enabled: false, card_type: null, invitation_draft: null, personal_message: null, video_message_url: null }));
+      forgetSelfInvitation(intent.intent_id);
+      setSavedIntent(res.data);
+    } catch {
+      setInviteError(t('srv3.err_remove', 'Could not remove the invitation, please try again.'));
+    } finally {
+      setInviteBusy(null);
+    }
+  }
+  // "+ Uitnodiging maken" / "Bewerken": the existing invitation editor (Step 2) directly in invitation mode, no card / invitation chooser.
+  const selfInviteHref = `/checkout/${giftId}/personalise/self?flow=editor&step=invitation`;
+
   // "Gift Reveal toevoegen" / "Bewerken": Step 2 (the existing occasion + message editor); its Doorgaan returns to this page.
   const selfEditorHref = (step) => `/checkout/${giftId}/personalise/self?flow=${intent?.personalisation_mode === 'guided' ? 'guided' : 'editor'}&step=${step}`;
 
@@ -462,7 +496,8 @@ export function PaymentScreen() {
   const withReveal = flow === 'none' ? false : !!intent?.is_gift || isFlow(flow);
   // The back arrow returns to the previous step of THIS journey (journeySteps): the Message tab when there is a Personalisation step,
   // else the Recipient step (send without Gift Reveal), else the Gift page (Self Receive without Gift Reveal). Was always the Recipient page.
-  const backHref = selfNoReveal ? giftPageHref : withReveal ? cardHref : intent?.is_gift ? recipientHref : editHref;
+  // Self Receive V3: Step 3 is the first page of Zelf ontvangen, so back is the Gift page (also with a saved invitation).
+  const backHref = selfNoReveal || (!intent?.is_gift && selfInvite) ? giftPageHref : withReveal ? cardHref : intent?.is_gift ? recipientHref : editHref;
   const stepperSteps = journeySteps({ isGift: !!intent?.is_gift, flow, t });
   const deliveryLine = !intent?.is_gift
     ? t('giftflow.pay.self_line', 'Saved to your account right after payment')
@@ -504,6 +539,22 @@ export function PaymentScreen() {
           cardTeaser={inviteDraft
             ? { card_enabled: intent.card_enabled !== false, card_copy: null, personal_message: null, video_message_url: null, invitation: invitationView(inviteDraft) }
             : { card_enabled: intent.card_enabled !== false, card_copy: intent.card_copy ?? null, card_emoji: intent.card_emoji ?? null, card_display_name: intent.card_display_name ?? null }}
+        />
+      )}
+      {selfJourney && !legacySelfCard && (
+        <RevealPreviewOverlay
+          open={exampleOpen}
+          onClose={() => setExampleOpen(false)}
+          onEdit={null}
+          title={t('srv3.example_title', 'Example invitation')}
+          form={{ recipientName: '', personalMessage: '', videoMessageUrl: '' }}
+          gift={gift}
+          creditCents={intent.selected_value_cents ?? null}
+          occasionRow={null}
+          senderName={sampleDraft.sender_name}
+          locale={locale}
+          t={t}
+          cardTeaser={{ card_enabled: true, card_copy: null, personal_message: null, video_message_url: null, invitation: invitationView(sampleDraft) }}
         />
       )}
       <FlowHeader className="mx-auto max-w-lg lg:hidden" onBack={() => router.push(backHref)} backLabel={t('pf.back', 'Back')} />
@@ -566,6 +617,22 @@ export function PaymentScreen() {
                 onRevealEmail={(v) => { setRevealEmail(v); setRevealErrors((e) => ({ ...e, email: undefined })); }}
                 onRevealBlur={saveRevealRecipient}
                 errors={revealErrors}
+                invitationSlot={legacySelfCard ? null : (
+                  <SelfReceiveInvitation
+                    t={t}
+                    locale={locale}
+                    draft={selfInvite}
+                    senderName={intent.sender_name || buyerName || ''}
+                    onExample={() => setExampleOpen(true)}
+                    onCreate={() => { setInviteBusy('create'); router.push(selfInviteHref); }}
+                    creating={inviteBusy === 'create'}
+                    onPreview={() => setRevealOpen(true)}
+                    onEdit={() => router.push(selfInviteHref)}
+                    onRemove={removeInvitation}
+                    removing={inviteBusy === 'remove'}
+                    error={inviteError}
+                  />
+                )}
               />
             )}
 
@@ -655,7 +722,7 @@ export function PaymentScreen() {
                   <div className="space-y-4 py-3.5">
                     <div className="flex items-center gap-3.5">
                       <User className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                      <p className="flex-1 text-[15px] font-bold text-navy">{t('giftflow.pay.from', 'From')}</p>
+                      <p className="flex-1 text-[15px] font-bold text-navy">{selfJourney ? t('srv3.details', 'Your details') : t('giftflow.pay.from', 'From')}</p>
                       <span className="text-[13px] font-bold text-primary">{session ? t('checkout.payment.account', 'Account') : t('checkout.payment.guest', 'Guest')}</span>
                     </div>
                     <div>
@@ -694,7 +761,7 @@ export function PaymentScreen() {
                     )}
                   </div>
                 ) : (
-                  <ReviewRow icon={User} label={t('giftflow.pay.from', 'From')} onEdit={() => setBuyerEditing(true)} editLabel={changeLabel}>
+                  <ReviewRow icon={User} label={selfJourney ? t('srv3.details', 'Your details') : t('giftflow.pay.from', 'From')} onEdit={() => setBuyerEditing(true)} editLabel={changeLabel}>
                     <p className="break-words" data-testid="pay-from-summary">
                       {(buyerName || '').trim() || t('giftflow.pay.you', 'You')}{!session ? ` (${t('giftflow.pay.guest_payment', 'guest payment')})` : ''} · {(buyerEmail || '').trim()}
                     </p>

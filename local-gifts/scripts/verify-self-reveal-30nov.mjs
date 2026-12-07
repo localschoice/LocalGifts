@@ -4,6 +4,9 @@
 // existing editor) and returns to Step 3, which then shows the Reveal with Bekijken / Bewerken / Verwijderen and asks the Reveal recipient's
 // name + email (required before paying, saved on the order, never as the owner). Removing it keeps the typed card for this session.
 // The Reveal-only share page counts an opening only from the emailed link (?via=email). NL + EN, 320 / 390 / 1280 px, light + dark.
+// Self Receive checkout V3 (3 Dec 2026) replaced the optional Gift Reveal block on Step 3 with the optional Invitation (covered in full by
+// verify-self-receive-v3.mjs): here the empty Step 3 checks follow V3, and the Gift Reveal block (Reveal recipient, Bekijken / Bewerken /
+// Verwijderen, pay) is checked for a checkout that already carries a Personal card Gift Reveal from before V3 (seeded on the stub).
 // Production build on :3100 (APP), stateful backend stub on :3001; every other host is aborted.
 //   APP=http://localhost:3100 node scripts/verify-self-reveal-30nov.mjs
 import http from 'node:http';
@@ -73,8 +76,8 @@ const api = http.createServer(async (req, res) => {
 await new Promise((r) => api.listen(3001, r));
 
 const L = {
-  nl: { self: 'Zelf ontvangen', selfTitle: 'Zelf ontvangen', title: 'Bijna klaar!', subtitle: 'Bekijk, controleer en betaal je cadeau.', selfBody: 'Je ontvangt de Gift na betaling in je account.', optional: 'Optioneel', added: 'Toegevoegd', pitch: 'Iemand verrassen of samen genieten? Voeg een persoonlijke Gift Reveal toe.', example: 'Bekijk voorbeeld', add: 'Gift Reveal toevoegen', preview: 'Bekijken', edit: 'Bewerken', remove: 'Verwijderen', to: 'Wie ontvangt de Gift Reveal?', errName: 'Vul de naam in', errEmail: 'Vul een geldig e-mailadres in', service: 'Gift service', video: 'Gift service – video', from: 'Van' },
-  en: { self: 'Receive yourself', selfTitle: 'Receive it yourself', title: 'Almost done!', subtitle: 'Review, check and pay for your gift.', selfBody: 'You receive the Gift in your account after payment.', optional: 'Optional', added: 'Added', pitch: 'Surprising someone or enjoying it together? Add a personal Gift Reveal.', example: 'View example', add: 'Add Gift Reveal', preview: 'Preview', edit: 'Edit', remove: 'Remove', to: 'Who receives the Gift Reveal?', errName: 'Fill in the name', errEmail: 'Enter a valid email address', service: 'Gift service', video: 'Gift service – video', from: 'From' },
+  nl: { inviteTitle: 'Iemand uitnodigen?', inviteBody: 'De Gift blijft van jou. Na betaling kun je de uitnodiging delen.', create: '+ Uitnodiging maken', exampleTitle: 'Voorbeelduitnodiging', details: 'Jouw gegevens', self: 'Zelf ontvangen', selfTitle: 'Zelf ontvangen', title: 'Bijna klaar!', subtitle: 'Bekijk, controleer en betaal je cadeau.', selfBody: 'Je ontvangt de Gift na betaling in je account.', optional: 'Optioneel', added: 'Toegevoegd', pitch: 'Iemand verrassen of samen genieten? Voeg een persoonlijke Gift Reveal toe.', example: 'Bekijk voorbeeld', add: 'Gift Reveal toevoegen', preview: 'Bekijken', edit: 'Bewerken', remove: 'Verwijderen', to: 'Wie ontvangt de Gift Reveal?', errName: 'Vul de naam in', errEmail: 'Vul een geldig e-mailadres in', service: 'Gift service', video: 'Gift service – video', from: 'Van' },
+  en: { inviteTitle: 'Want to invite someone?', inviteBody: 'The Gift stays yours. After payment, you can share the invitation.', create: '+ Create invitation', exampleTitle: 'Example invitation', details: 'Your details', self: 'Receive yourself', selfTitle: 'Receive it yourself', title: 'Almost done!', subtitle: 'Review, check and pay for your gift.', selfBody: 'You receive the Gift in your account after payment.', optional: 'Optional', added: 'Added', pitch: 'Surprising someone or enjoying it together? Add a personal Gift Reveal.', example: 'View example', add: 'Add Gift Reveal', preview: 'Preview', edit: 'Edit', remove: 'Remove', to: 'Who receives the Gift Reveal?', errName: 'Fill in the name', errEmail: 'Enter a valid email address', service: 'Gift service', video: 'Gift service – video', from: 'From' },
 };
 const MSG = 'Zondag ontbijten we samen!';
 
@@ -119,53 +122,43 @@ for (const locale of LOCALES) {
       ok((await text(page, '[data-testid=pay-subtitle]')) === T.subtitle, `${tag} subtitle`);
       const conf = await text(page, '[data-testid=self-confirm]');
       ok(conf.includes(T.selfTitle) && conf.includes(T.selfBody), `${tag} Zelf ontvangen confirmation (${conf})`);
-      ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === 'empty', `${tag} Gift Reveal block offers the optional Reveal`);
-      ok((await text(page, '[data-testid=self-reveal-badge]')) === T.optional, `${tag} badge "${T.optional}"`);
-      const block = await text(page, '[data-testid=self-reveal]');
-      ok(block.includes(T.pitch) && block.includes(T.example) && block.includes(T.add), `${tag} pitch, "${T.example}" and "${T.add}" (${block})`);
-      ok(await page.getByTestId('self-reveal-thumb').isVisible(), `${tag} example thumbnail`);
+      // V3: the optional Invitation replaces the Gift Reveal block (no Optional badge)
+      ok((await page.getByTestId('self-invite').getAttribute('data-state')) === 'empty' && await page.getByTestId('self-reveal').count() === 0, `${tag} V3 invitation block instead of the Gift Reveal block`);
+      ok(await page.getByTestId('self-reveal-badge').count() === 0, `${tag} no Optional badge`);
+      const block = await text(page, '[data-testid=self-invite]');
+      ok(block.includes(T.inviteTitle) && block.includes(T.inviteBody) && block.includes(T.example) && block.includes(T.create), `${tag} V3 copy (${block})`);
+      ok(await page.getByTestId('self-invite-envelope').isVisible(), `${tag} invitation envelope`);
       ok(await page.getByTestId('pay-row-card').count() === 0 && await page.getByTestId('pay-reveal-preview').count() === 0 && await page.getByTestId('pay-row-reveal-none').count() === 0, `${tag} no separate Personal Card tile`);
       ok(await page.getByTestId('pay-row-recipient').count() === 0, `${tag} no recipient row (the buyer keeps the Gift)`);
-      ok(await page.getByTestId('pay-row-from').count() === 1 && (await text(page, '[data-testid=pay-row-from]')).includes(T.from), `${tag} buyer details ("${T.from}")`);
+      ok(await page.getByTestId('pay-row-from').count() === 1 && (await text(page, '[data-testid=pay-row-from]')).includes(T.details), `${tag} buyer details ("${T.details}")`);
       let pay = await bodyText(page);
       ok(pay.includes(T.service) && /1[,.]99/.test(pay) && /101[,.]99/.test(pay) && !pay.includes(T.video), `${tag} costs: Gift service €1,99 always, no video fee (total €101,99)`);
       ok(await page.locator('[data-testid=checkout-stepper]:visible [data-step]').count() === 0, `${tag} one-step journey: no stepper`);
       ok((await hscroll(page)) <= 0, `${tag} Step 3 has no horizontal scroll (${await hscroll(page)} px)`);
       if (theme === 'dark') {
         ok(await page.evaluate(() => document.documentElement.classList.contains('dark')), `${tag} dark mode applies to Step 3`);
-        const bg = await page.getByTestId('self-reveal').evaluate((e) => getComputedStyle(e).backgroundColor);
-        const fg = await page.locator('[data-testid=self-reveal] p').first().evaluate((e) => getComputedStyle(e).color);
-        ok(bg !== 'rgb(255, 255, 255)' && bg !== fg, `${tag} dark Gift Reveal card (${bg} / ${fg})`);
+        const bg = await page.getByTestId('self-invite').evaluate((e) => getComputedStyle(e).backgroundColor);
+        const fg = await page.locator('[data-testid=self-invite] p').first().evaluate((e) => getComputedStyle(e).color);
+        ok(bg !== 'rgb(255, 255, 255)' && bg !== fg, `${tag} dark invitation card (${bg} / ${fg})`);
       }
       if (width === 390) await page.screenshot({ path: `${SHOTS}/step3-empty-${locale}-${theme}.png`, fullPage: true });
 
-      // example preview: the fullscreen MP4, closing returns to Step 3
-      await page.getByTestId('self-reveal-example').click();
-      await page.getByTestId('pf-example-video').waitFor({ timeout: 8000 });
-      ok((await page.getByTestId('pf-example-player').getAttribute('src').catch(() => null)) === '/reveal/gift-reveal-example.mp4', `${tag} "${T.example}" plays the example Reveal`);
-      await page.getByTestId('pf-example-close').click();
-      ok(await page.getByTestId('pf-example-video').count() === 0 && page.url().includes('/payment'), `${tag} closing the example returns to Step 3`);
+      // V3: the example opens the sample invitation preview (not the old example video); closing returns to Step 3
+      await page.getByTestId('self-invite-example').click();
+      await page.getByTestId('reveal-preview-overlay').waitFor({ timeout: 8000 });
+      ok((await text(page, '[data-testid=reveal-preview-title]')) === T.exampleTitle, `${tag} "${T.example}" opens the sample invitation`);
+      await page.getByTestId('reveal-preview-close').click();
+      ok(await page.getByTestId('reveal-preview-overlay').count() === 0 && page.url().includes('/payment'), `${tag} closing the example returns to Step 3`);
 
-      // ── "Gift Reveal toevoegen" -> Step 2 (the existing editor) -> back to Step 3 ──
-      await page.getByTestId('self-reveal-add').click();
-      await page.waitForURL(/\/personalise\/self\?flow=editor/, { timeout: NAV_MS });
-      // V9 (3 Dec 2026): Step 2 first offers the two card types (none preselected); the Personal card opens the existing editor
-      await page.getByTestId('card-type-choice').waitFor({ timeout: NAV_MS });
-      ok((await page.getByTestId('card-type-card').getAttribute('aria-checked')) === 'false' && (await page.getByTestId('card-type-invitation').getAttribute('aria-checked')) === 'false', `${tag} Step 2: two card types, none preselected`);
-      await page.getByTestId('card-type-card').click();
+      // ── a checkout that already has a Personal card Gift Reveal (from before V3) keeps the Gift Reveal block ──
+      const seedLegacy = async () => {
+        Object.assign(st.intent, { personalisation_mode: 'editor', card_enabled: true, card_type: 'card', personal_message: MSG, invitation_draft: null });
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
+      };
+      await seedLegacy();
       const ed = page.getByTestId('card-editor');
-      await ed.waitFor({ timeout: NAV_MS });
-      ok((await ed.getAttribute('data-tab')) === 'opening', `${tag} Add opens Step 2 on the occasion screen`);
-      await page.getByTestId('card-next').click();
-      await page.getByTestId('card-back-message').click();
-      await page.getByTestId('card-edit-message').fill(MSG);
-      await page.getByTestId('card-edit-save').click();
-      await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();
-      await page.waitForURL(/\/checkout\/g-100\/payment/, { timeout: NAV_MS });
-      await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
-      const last = st.patches.at(-1) ?? {};
-      ok(last.personalisation_mode === 'editor' && last.is_gift === false && last.card_enabled !== false && last.personal_message === MSG, `${tag} Reveal saved on the order, still Self Receive (${last.personalisation_mode}, is_gift ${last.is_gift})`);
-      ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === 'added', `${tag} back on Step 3 with the Reveal added`);
+      ok((await page.getByTestId('self-reveal').getAttribute('data-state')) === 'added' && await page.getByTestId('self-invite').count() === 0, `${tag} legacy Personal card Gift Reveal: the Gift Reveal block is kept`);
       ok((await text(page, '[data-testid=self-reveal-badge]')) === T.added, `${tag} badge "${T.added}"`);
       ok((await text(page, '[data-testid=self-reveal-summary]')).includes(MSG), `${tag} the Reveal summary shows the message`);
       const actions = await text(page, '[data-testid=self-reveal-actions]');
@@ -211,20 +204,13 @@ for (const locale of LOCALES) {
       await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
       ok((await page.inputValue('#revealRecipientName')) === 'Mam' && (await page.inputValue('#revealRecipientEmail')) === 'mam@example.invalid', `${tag} the Reveal recipient is kept across the steps`);
 
-      // remove -> back to no Reveal (and the price without anything extra); adding again brings the card back
+      // remove -> back to no Reveal (V3: the optional Invitation block) and the price without anything extra
       await page.getByTestId('self-reveal-remove').click();
-      ok(await waitFor(async () => (await page.getByTestId('self-reveal').getAttribute('data-state')) === 'empty'), `${tag} Remove: back to the optional Reveal`);
+      ok(await waitFor(async () => (await page.getByTestId('self-invite').getAttribute('data-state').catch(() => null)) === 'empty'), `${tag} Remove: back to the optional (V3) block`);
       ok(st.patches.at(-1)?.personalisation_mode === 'none' && !st.intent.reveal_recipient_email, `${tag} Remove saved: without Gift Reveal, no Reveal recipient`);
       pay = await bodyText(page);
       ok(/101[,.]99/.test(pay), `${tag} price after Remove: €101,99`);
-      await page.getByTestId('self-reveal-add').click();
-      await page.waitForURL(/\/personalise\/self\?flow=editor/, { timeout: NAV_MS });
-      await ed.waitFor({ timeout: NAV_MS });
-      await page.getByTestId('card-next').click();
-      ok((await text(page, '[data-testid=card-back-message]')) === MSG, `${tag} adding the Reveal again brings the typed message back`);
-      await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();
-      await page.waitForURL(/\/payment/, { timeout: NAV_MS });
-      await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
+      await seedLegacy();
 
       // pay: the order carries the Reveal recipient, the buyer keeps the Gift
       await page.fill('#revealRecipientName', 'Mam');
@@ -247,13 +233,9 @@ for (const locale of LOCALES) {
     await page.goto(`${APP}/gift/g-100`, { waitUntil: 'networkidle' });
     await page.locator('[data-testid=gift-cta] [data-testid=gift-cta-self]').click({ timeout: NAV_MS });
     await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
-    // with a Gift Reveal added, going back to the Gift page and choosing Zelf ontvangen again keeps it (no data lost)
-    await page.getByTestId('self-reveal-add').click();
-    await page.getByTestId('card-type-card').click({ timeout: NAV_MS }); // V9: choose the Personal card on Step 2
-    await page.getByTestId('card-editor').waitFor({ timeout: NAV_MS });
-    await page.getByTestId('card-next').click();
-    await page.locator('[data-testid=card-editor] [data-testid=checkout-continue]').click();
-    await page.waitForURL(/\/payment/, { timeout: NAV_MS });
+    // with a (pre-V3) Gift Reveal on the order, going back to the Gift page and choosing Zelf ontvangen again keeps it (no data lost)
+    Object.assign(st.intent, { personalisation_mode: 'editor', card_enabled: true, card_type: 'card', personal_message: MSG });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByTestId('self-review').waitFor({ timeout: NAV_MS });
     await page.getByTestId('self-confirm-change').click();
     await page.waitForURL(/\/gift\/g-100/, { timeout: NAV_MS }).catch(() => {});

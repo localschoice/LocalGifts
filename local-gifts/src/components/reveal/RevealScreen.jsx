@@ -90,6 +90,9 @@ import { VideoPlayerModal } from './VideoPlayerModal';
 import { CardLanding, CardOpenedView } from './CardReveal';
 import { GiftRevealV10 } from './v10/GiftRevealV10';
 import { RevealShareLinkCard } from '@/components/shared/RevealShareLinkCard';
+import { ReceiptCodeScreen } from './ReceiptCodeScreen';
+import { readGiftAccess } from '@/lib/giftAccess';
+import { receiptCopy } from '@/lib/i18n/receiptcode';
 
 // ─── Locale copy — keyed by the PURCHASE's own locale (the buyer's choice
 // at checkout), not the recipient's device/browser language — same
@@ -411,6 +414,7 @@ function RevealScreenInner({ phase }) {  // LocalGifts 1.0 section 11: a gift bo
   const searchParams = useSearchParams();
   const { session } = useCustomerAuth();
   const { data: teaser, isLoading: teaserLoading, isError: teaserError } = useRevealTeaserQuery(token);
+  const queryClient = useQueryClient();
 
   // Dev/testing-only escape hatch, NOT something a real email link ever
   // sends — direct user request while repeatedly re-testing the unwrap
@@ -558,6 +562,38 @@ function RevealScreenInner({ phase }) {  // LocalGifts 1.0 section 11: a gift bo
 
   if (teaserError || !teaser) {
     return <InvalidLinkView heading={t.linkUnavailable} subtext={t.linkUnavailableMessage} footnote={t.linkUnavailableFootnote} helpLabel={t.linkUnavailableHelp} backLabel={null} showLanguage={false} />;
+  }
+
+  // Gift security (7 Dec 2026): a Gift shared by the sender opens only after its Receipt code on this device; the server sent nothing
+  // about the Gift yet. A stored device session the server no longer accepts (30 days passed, New code) asks for the code again.
+  if (teaser.access === 'receipt_code') {
+    return (
+      <ReceiptCodeScreen
+        token={token}
+        locale={locale}
+        sessionEnded={!!readGiftAccess(token)}
+        onVerified={async () => {
+          await queryClient.invalidateQueries({ queryKey: ['reveal-teaser', token] });
+          await queryClient.invalidateQueries({ queryKey: ['reveal', token] });
+        }}
+      />
+    );
+  }
+  // Saved to an account: only its owner sees the Gift through this link (signed out, or signed in as someone else, gets this screen).
+  if (teaser.access === 'owner_only') {
+    const rc = receiptCopy(locale);
+    return (
+      <StatusScreen
+        testId="reveal-owner-only"
+        showLanguage={false}
+        title={rc('rc.o_title')}
+        message={session ? rc('rc.o_body_signed_in') : rc('rc.o_body')}
+        onBack={() => router.back()}
+        actions={session
+          ? [{ label: rc('rc.o_help'), href: '/support', variant: 'primary' }]
+          : [{ label: rc('rc.o_sign_in'), href: `/sign-in?next=${encodeURIComponent(`/gifts/reveal/${token}`)}`, variant: 'primary', testId: 'reveal-owner-sign-in' }, { label: rc('rc.o_help'), href: '/support', variant: 'link' }]}
+      />
+    );
   }
 
   if (['refunded', 'cancelled'].includes(teaser.status)) {

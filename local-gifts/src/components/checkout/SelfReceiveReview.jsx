@@ -9,6 +9,8 @@
  *      who gets the Reveal by email (implementation notes: collected here, on Step 3).
  * The buyer keeps the Gift: the Reveal recipient only ever gets the Reveal-only link (no QR code, Gift code or ownership). There is no
  * separate "Persoonlijke kaart" tile.
+ * Self Receive checkout V3 (3 Dec 2026): block 2 is now the optional Invitation (`invitationSlot`, SelfReceiveInvitation). The Gift Reveal
+ * block below is only kept for a checkout that already has a Personal card Gift Reveal from before V3 (`invitationSlot` null).
  */
 import { useCallback, useState } from 'react';
 import { User, Gift, Play, Plus, Eye, Pencil, Trash2, Mail, Video, Loader2 } from 'lucide-react';
@@ -23,7 +25,7 @@ const actionBtn = 'inline-flex min-h-11 flex-auto items-center whitespace-nowrap
 export function SelfReceiveReview({
   t, hasReveal, occasionLabel, frontLine, message, hasVideo,
   onChangePurchase, onAdd, onPreview, onEdit, onRemove, removing = false, adding = false,
-  revealName, revealEmail, onRevealName, onRevealEmail, onRevealBlur, errors = {},
+  revealName, revealEmail, onRevealName, onRevealEmail, onRevealBlur, errors = {}, invitationSlot = null,
 }) {
   const [video, setVideo] = useState(false);
   const closeVideo = useCallback(() => setVideo(false), []);
@@ -44,8 +46,9 @@ export function SelfReceiveReview({
         </button>
       </section>
 
-      {/* 2. Gift Reveal (optional) */}
-      <section className={card} data-testid="self-reveal" data-state={hasReveal ? 'added' : 'empty'}>
+      {/* 2. V3: the optional Invitation; a checkout with an older Personal card Gift Reveal keeps the Gift Reveal block */}
+      {invitationSlot}
+      {!invitationSlot && <section className={card} data-testid="self-reveal" data-state={hasReveal ? 'added' : 'empty'}>
         <div className="flex items-start gap-3.5">
           <span className={iconBox} aria-hidden="true"><Gift className="size-5" /></span>
           <div className="min-w-0 flex-1">
@@ -121,7 +124,7 @@ export function SelfReceiveReview({
             {t('srv.add', 'Add Gift Reveal')}
           </button>
         )}
-      </section>
+      </section>}
       {video && <ExampleRevealVideo onClose={closeVideo} t={t} />}
     </div>
   );

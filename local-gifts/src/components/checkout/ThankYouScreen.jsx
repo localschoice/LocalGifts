@@ -52,7 +52,9 @@ import { CalendarCheck, Check, CheckCircle2, ChevronRight, Clock, Gift as GiftIc
 import { FlowHeader } from '@/components/customer/FlowHeader';
 import { StatusScreen } from '@/components/customer/StatusScreen';
 import { GiftShareLink } from '@/components/shared/GiftShareLink';
+import { ReceiptCodeCard } from '@/components/shared/ReceiptCodeCard';
 import { RevealShareLinkCard } from '@/components/shared/RevealShareLinkCard';
+import { InviteSharePanel } from '@/components/invite/InviteSharePanel';
 import { lgCustomerApi } from '@/services/customerApi';
 import { formatDateTime } from '@/lib/formatCustomer';
 import { CheckoutGiftSummary, CheckoutGiftSummarySkeleton } from './CheckoutGiftSummary';
@@ -234,6 +236,8 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
   // "Share yourself": the buyer gets the Gift link (status.secure_token) to share, not a button that opens the recipient's view.
   const isShare = isGift && status.delivery_mode === 'share';
   const revealHref = status.secure_token && !isShare ? `/gifts/reveal/${status.secure_token}` : null;
+  // Gift security (7 Dec 2026): a shared Gift's Receipt code, shown next to the link, never inside the share message
+  const hasReceiptCode = isShare && status.receipt_code?.state === 'active' && !!status.receipt_code.code;
 
   // Client doc "LG - Review" point 5 — ALREADY_PAID keeps the SAME
   // destination as a fresh success (the purchased Gift) but drops the
@@ -247,6 +251,7 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
     : t('checkout.thankyou.ready_title', 'Your Gift is ready');
   const subheading = alreadyPaid
     ? t('checkout.thankyou.already_paid_message', "This purchase has already been completed — here's your Gift.")
+    : isShare && hasReceiptCode ? t('rc.share_sub', 'Send the link below to {name}, and the receipt code in a separate message.').replace('{name}', status.recipient_name || t('checkout.thankyou.the_recipient', 'the recipient'))
     : isShare ? t('checkout.thankyou.share_sub', 'Send the link below to {name}. Anyone with the link can open it, so share it only with them.').replace('{name}', status.recipient_name || t('checkout.thankyou.the_recipient', 'the recipient'))
     : isScheduled ? t('checkout.thankyou.scheduled_sub', 'Your gift is scheduled for {date}.').replace('{date}', status.scheduled_at ? formatDateTime(status.scheduled_at) : '')
     : isGift ? t('checkout.thankyou.now_sub', 'Your gift is being sent to {email}.').replace('{email}', status.recipient_email ?? t('checkout.thankyou.the_recipient', 'the recipient'))
@@ -321,6 +326,7 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
 
         <div className="mt-4 space-y-3">
           {/* "Share yourself": share + copy first, the link is the whole point of this confirmation. */}
+          {isShare && <ReceiptCodeCard receipt={status.receipt_code} showGivenHint />}
           {isShare && <ShareActions token={status.secure_token} recipientName={status.recipient_name} t={t} secondaryClass={secondary} />}
           {isShare && <GiftShareLink token={status.secure_token} recipientName={status.recipient_name} />}
           {/* 23 Nov 2026: Self Receive with a Gift Reveal - the Reveal-only link to show or share (never the Gift link itself). */}
@@ -330,7 +336,17 @@ function PaidView({ status, gift, giftLoading, t, alreadyPaid }) {
               {t('srv.thanks_sent', 'We emailed the Gift Reveal to {name}. The Gift itself stays with you.').replace('{name}', status.reveal_share_recipient_name)}
             </p>
           )}
-          {!isGift && status.reveal_share_token && <RevealShareLinkCard token={status.reveal_share_token} />}
+          {/* Self Receive checkout V3 (3 Dec 2026): the buyer's Invitation, shared through the existing invitation sharing (WhatsApp / copy
+              link; managed in My invitations). Guests see the invitation and a code-free Gift, never the QR code, code or balance. */}
+          {!isGift && status.invitation_token && (
+            <section className="rounded-2xl border border-primary/20 bg-accent/40 p-4" data-testid="thankyou-invite-share">
+              <h2 className="text-[15px] font-extrabold text-navy">{t('srv3.share_title', 'Share your invitation')}</h2>
+              <p className="mb-3 mt-1 text-[13px] leading-snug text-navy/75">{t('srv3.share_body', 'Your guests see the invitation and the Gift, never its QR code, code or balance. The Gift stays yours.')}</p>
+              <InviteSharePanel invite={{ token: status.invitation_token, title: status.invitation_title || t('gi.pay.untitled', 'Your invitation') }} t={t} compact />
+              <Link href="/invites" className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-primary hover:underline" data-testid="thankyou-invite-manage">{t('srv3.manage', 'Manage in My invitations')}</Link>
+            </section>
+          )}
+          {!isGift && status.reveal_share_token && !status.invitation_token && <RevealShareLinkCard token={status.reveal_share_token} />}
 
           <Link href="/give" className={primaryBtn} data-testid="thankyou-give-another">
             <span className="w-5" aria-hidden="true" />

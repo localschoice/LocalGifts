@@ -18,6 +18,7 @@ import { getWeeklyPeriods, getLocalNow, resolveDayHours } from '@/lib/openingSta
 import { DAY_LABEL_KEYS } from './placeConstants';
 import { SpecialHours } from './PlacePracticalTab';
 import { GooglePlaceMap } from './GooglePlaceMap';
+import { StoreLinks } from './StoreLinks';
 
 const PlaceLocationMap = dynamic(() => import('@/components/discover/PlaceLocationMap'), {
   ssr: false,
@@ -185,6 +186,9 @@ export function PlaceInfoPanels({ place, mapLat, mapLng, mapsHref, open, onToggl
           )}
         </Panel>
       )}
+
+      {/* Social & Website Links V1.1 (7 Dec 2026): "Meer over deze zaak" directly below Contact, the same links as the quick-info tile */}
+      <StoreLinks links={place.store_links} variant="labelled" name={place.name} readOnly={readOnly} />
     </div>
   );
 }

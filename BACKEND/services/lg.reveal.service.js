@@ -15,6 +15,7 @@ import { createActivity } from './activity.service.js';
 import { isBusinessAccount } from '../lib/businessAccount.js';
 import { ACTIVITY_TYPE } from '../constants/activities.js';
 import { resolveVoucherStatus, VOUCHER_STATUS } from '../constants/voucher.js';
+import { giftLinkAccess, revokeReceiptSessions, RECEIPT_ACCESS } from './lg.giftReceiptCode.service.js';
 
 // Statuses that mean "this gift has been through delivery at least once" —
 // anything earlier (scheduled, not yet due) must not reveal its contents.
@@ -92,6 +93,7 @@ export async function getRevealByToken(token) {
       gift_code,
       type,
       is_gift,
+      delivery_mode,
       buyer_name,
       sender_name,
       recipient_name,
@@ -135,6 +137,13 @@ export async function getRevealByToken(token) {
     gift: data.gift,
     location: data.location,
     payment: data.payment,
+    // Gift security (7 Dec 2026): what the link access rule needs (lg.giftReceiptCode.service.js:giftLinkAccess); never sent as is.
+    is_gift: data.is_gift,
+    delivery_mode: data.delivery_mode,
+    recipient_profile_id: data.recipient_profile_id,
+    buyer_profile_id: data.buyer_profile_id,
+    recipient_email: data.recipient_email,
+    expires_at: data.expires_at,
     // ⚠️ Manager-verification correction (2026-09-04): TASK 26's own
     // KNOWN_ISSUES.md #14 claimed no refunded_at/equivalent column exists
     // anywhere in the schema — false. `refunded_at timestamptz` is a real
@@ -184,10 +193,10 @@ export async function getRevealByToken(token) {
  *
  * @returns {Promise<{ outcome: 'not_found'|'already_claimed_by_you'|'claimed_by_another_account'|'claimed', id?: string }>}
  */
-export async function claimGiftInstance(token, customerId, customerEmail = null) {
+export async function claimGiftInstance(token, customerId, customerEmail = null, { accessToken = null } = {}) {
   const { data, error } = await supabaseAdmin
     .from('gift_instances')
-    .select('id, status, recipient_profile_id, is_gift, buyer_profile_id, recipient_email')
+    .select('id, status, recipient_profile_id, is_gift, buyer_profile_id, recipient_email, delivery_mode, expires_at')
     .eq('secure_token', token)
     .maybeSingle();
 
@@ -213,6 +222,9 @@ export async function claimGiftInstance(token, customerId, customerEmail = null)
   if (data.recipient_profile_id) {
     return { outcome: 'claimed_by_another_account' };
   }
+  // Gift security (7 Dec 2026): a shared Gift with a Receipt code is only saved by someone who entered the code on this device (a valid
+  // code session, which survives signing in / signing up). Gifts without a code are saved exactly as before.
+  if ((await giftLinkAccess(data, { accessToken })).access !== RECEIPT_ACCESS.OPEN) return { outcome: 'receipt_code_required' };
 
   const { data: updated, error: updateErr } = await supabaseAdmin
     .from('gift_instances')
@@ -224,6 +236,9 @@ export async function claimGiftInstance(token, customerId, customerEmail = null)
 
   if (updateErr) throw updateErr;
   if (!updated) return { outcome: 'claimed_by_another_account' }; // lost the race to a concurrent claim
+
+  // Saved: ownership now decides who sees the Gift, so the guest device sessions end (the code no longer opens it either).
+  await revokeReceiptSessions(updated.id).catch((err) => console.error('[lg.reveal.service] revoking receipt sessions failed (non-fatal):', err.message));
 
   createActivity({
     customerId,

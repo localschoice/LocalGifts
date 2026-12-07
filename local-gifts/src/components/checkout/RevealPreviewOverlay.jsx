@@ -18,7 +18,11 @@ const ENVELOPE_WATCHDOG_MS = envelopeToCardMs() + 2500;
 
 const SLIDES = [1, 2, 3, 4];
 
-export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, creditCents, occasionRow, senderName, locale, t, cardTeaser = null }) {
+/**
+ * @param props.onEdit  null = a sample preview (Self Receive V3 "Bekijk voorbeeld"): no change actions, only the playback controls
+ * @param props.title   overrides the overlay title (e.g. "Voorbeelduitnodiging")
+ */
+export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, creditCents, occasionRow, senderName, locale, t, cardTeaser = null, title = null, testId = 'reveal-preview-overlay' }) {
   const [slide, setSlide] = useState(1);
   const [playKey, setPlayKey] = useState(0);
   const [fullRun, setFullRun] = useState(false);
@@ -138,11 +142,12 @@ export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, credit
     setSceneRun((k) => k + 1);
     setSlide(1);
   }
-  const edit = (kind) => { onClose(); onEdit(kind); };
+  const edit = (kind) => { onClose(); onEdit?.(kind); };
+  const editable = typeof onEdit === 'function';
 
   // V9 (3 Dec 2026): a Gift with an Invitation previews the invitation; its changes go back to the Invitation editor (Front / Invitation tab)
   const invitation = !!cardTeaser?.invitation;
-  const actions = invitation ? {
+  const allActions = invitation ? {
     1: [{ key: 'invite-front', icon: Pencil, label: t('gi.tab.front', 'Front'), onClick: () => edit('invite-front') }],
     2: [{ key: 'invite-details', icon: Pencil, label: t('gi.tab.invite', 'Invitation'), onClick: () => edit('invite-details') }],
     3: [{ key: 'play', icon: Play, label: playKey > 0 ? t('checkout.reveal_preview.replay', 'Play again') : t('checkout.reveal_preview.play', 'Play animation'), onClick: () => { setFullRun(false); setPlayKey((k) => k + 1); } }],
@@ -159,18 +164,20 @@ export function RevealPreviewOverlay({ open, onClose, onEdit, form, gift, credit
     // Client answer 5 (19 Nov 2026): the sender edits only the Opening and the Card; the box and Gift slides have no edit button.
     4: [],
   };
+  const actions = editable ? allActions : Object.fromEntries(Object.entries(allActions).map(([n, list]) => [n, list.filter((a) => a.key === 'play')]));
+  const heading = title || t('checkout.reveal_preview.title', 'Your Gift Reveal');
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('checkout.reveal_preview.title', 'Your Gift Reveal')} className="theme-light fixed inset-0 z-50 flex flex-col bg-background text-foreground" data-testid="reveal-preview-overlay">
+    <div role="dialog" aria-modal="true" aria-label={heading} className="theme-light fixed inset-0 z-50 flex flex-col bg-background text-foreground" data-testid={testId}>
       <div className="border-b border-border bg-background">
         <div className="mx-auto flex max-w-md items-center gap-2 px-3 pt-2">
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('checkout.reveal_preview.close', 'Close')} className="flex size-10 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="reveal-preview-close">
             <X className="size-5" aria-hidden="true" />
           </button>
-          <p className="flex-1 text-center text-[15px] font-extrabold text-navy">{t('checkout.reveal_preview.title', 'Your Gift Reveal')}</p>
+          <p className="flex-1 text-center text-[15px] font-extrabold text-navy" data-testid="reveal-preview-title">{heading}</p>
           <span className="size-10" aria-hidden="true" />
         </div>
-        <div role="tablist" aria-label={t('checkout.reveal_preview.title', 'Your Gift Reveal')} className="mx-auto grid max-w-md grid-cols-4 gap-1.5 px-3 pb-2.5 pt-2">
+        <div role="tablist" aria-label={heading} className="mx-auto grid max-w-md grid-cols-4 gap-1.5 px-3 pb-2.5 pt-2">
           {SLIDES.map((n) => (
             <button
               key={n}

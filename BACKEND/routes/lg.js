@@ -82,6 +82,8 @@ import * as homeCarousels from '../controllers/lg.homeCarousels.controller.js';
 import * as discoverThemes from '../controllers/lg.discoverThemes.controller.js';
 import { memoryRateLimit } from '../middleware/memoryRateLimit.js';
 import { getRevealRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
+import { requireGiftLinkAccess } from '../middleware/requireGiftLinkAccess.js';
+import { postReceiptCode } from '../controllers/lg.giftReceiptCode.controller.js';
 import { getSharedWishlist } from '../controllers/lg.wishlist.controller.js';
 import * as invites from '../controllers/lg.invites.controller.js';
 
@@ -89,6 +91,8 @@ const router = Router();
 const deliveryBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
 // Additional task #3 (30 Nov): the Gift link's QR screen polls every few seconds while visible (~150 calls per 10 minutes per tab).
 const redemptionStatusBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 600 });
+// Gift security (7 Dec 2026): a coarse per-address brake in front of the Receipt code check (the real limits are per Gift + per IP in the DB).
+const receiptCodeBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
 const wishlistShareBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 120 });
 // Invite V2 (1 Dec 2026): public invitation reads and RSVP writes, per IP.
 const inviteReadBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 300 });
@@ -214,13 +218,15 @@ router.get('/cards/reveal/:secure_token', requireLgCardEnabled, getCardReveal);
 
 router.get('/gift-terms/:terms_token', getGiftTerms); // Voucher 1.0: the purchased terms; permanent, holds no credential
 // Home Delivery (migration 227): the recipient's delivery request, through the original Gift link (no account).
-router.get('/reveal/:secure_token/delivery', homeDelivery.getRecipientDelivery);
-router.post('/reveal/:secure_token/delivery', deliveryBrake, homeDelivery.createRecipientRequest);
-router.post('/reveal/:secure_token/delivery/cancel', deliveryBrake, homeDelivery.cancelRecipientRequest); // answer 14: recipient cancels while still waiting
-router.get('/reveal/:secure_token/delivery/address', deliveryBrake, homeDelivery.lookupRecipientAddress);
+// Gift security (7 Dec 2026): every Gift-link endpoint follows the Reveal's access rule (Receipt code session / owner only).
+router.get('/reveal/:secure_token/delivery', requireGiftLinkAccess, homeDelivery.getRecipientDelivery);
+router.post('/reveal/:secure_token/delivery', deliveryBrake, requireGiftLinkAccess, homeDelivery.createRecipientRequest);
+router.post('/reveal/:secure_token/delivery/cancel', deliveryBrake, requireGiftLinkAccess, homeDelivery.cancelRecipientRequest); // answer 14: recipient cancels while still waiting
+router.get('/reveal/:secure_token/delivery/address', deliveryBrake, requireGiftLinkAccess, homeDelivery.lookupRecipientAddress);
 router.get('/reveal/:secure_token/teaser', getRevealTeaser);
-router.get('/reveal/:secure_token/redemption-status', redemptionStatusBrake, getRevealRedemptionStatus); // additional task #3: success screen on the customer's phone
-router.get('/reveal/:secure_token/voucher-download', getRevealVoucherDownload); // 27 Nov 2026: current status checked on every card download
+router.post('/reveal/:secure_token/receipt-code', receiptCodeBrake, postReceiptCode); // Gift security: the recipient enters the Receipt code
+router.get('/reveal/:secure_token/redemption-status', redemptionStatusBrake, requireGiftLinkAccess, getRevealRedemptionStatus); // additional task #3: success screen on the customer's phone
+router.get('/reveal/:secure_token/voucher-download', requireGiftLinkAccess, getRevealVoucherDownload); // 27 Nov 2026: current status checked on every card download
 router.get('/reveal-share/:share_token', getRevealShare); // 23 Nov 2026: Self Receive Reveal-only link (no QR / code / claim)
 router.post('/reveal-share/:share_token/opened', markRevealShareOpenedHandler); // 30 Nov 2026: Reveal recipient opened the emailed link (Reveal only)
 router.get('/reveal/:secure_token', getReveal);

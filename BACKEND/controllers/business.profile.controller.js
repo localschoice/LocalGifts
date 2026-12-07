@@ -1,4 +1,5 @@
 import { normalizeWebsite } from '../lib/websiteUrl.js';
+import { sanitizeSocialLinks } from '../lib/storeLinks.js';
 import * as preferencesService from '../services/business.preferences.service.js';
 import * as profileService from '../services/business.profile.service.js';
 import * as galleryService from '../services/business.gallery.service.js';
@@ -66,9 +67,12 @@ function validateProfileFields(body) {
     errors.kvk_number = 'The KVK number must be exactly 8 digits.';
   }
 
-  if (body.social_links !== undefined && body.social_links !== null &&
-      (typeof body.social_links !== 'object' || Array.isArray(body.social_links))) {
-    errors.social_links = 'social_links must be an object';
+  // Store Page Social & Website Links V1.1: https only, Instagram / Facebook on their own domain, anything else refused
+  if (body.social_links !== undefined) {
+    const social = sanitizeSocialLinks(body.social_links);
+    if (social.errors?.social_links) errors.social_links = 'social_links must be an object';
+    if (social.errors?.instagram) errors.instagram = 'Enter a valid Instagram link, for example instagram.com/yourbusiness';
+    if (social.errors?.facebook) errors.facebook = 'Enter a valid Facebook link, for example facebook.com/yourbusiness';
   }
 
   if (body.cuisine_tags !== undefined && !Array.isArray(body.cuisine_tags)) {
@@ -146,6 +150,7 @@ export const updateProfile = async (req, res, next) => {
     if (fields.kvk_number === '') fields.kvk_number = null;
     if (fields.coordinates !== undefined) fields.coordinates = normalizeCoordinates(fields.coordinates);
     if (fields.website !== undefined) fields.website = fields.website === null ? null : normalizeWebsite(fields.website).value;
+    if (fields.social_links !== undefined) fields.social_links = sanitizeSocialLinks(fields.social_links).value;
 
     const updated = await profileService.updateProfile(locationId, fields);
     res.status(200).json(updated);

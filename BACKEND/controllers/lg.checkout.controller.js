@@ -27,7 +27,7 @@ import mollieClient from '../lib/mollie.js';
 import { sendIdempotent, releaseIdempotent } from '../middleware/requireIdempotencyKey.js';
 import { assertPurchasePc4, saveIntentPc4, getIntentPc4 } from '../services/lg.homeDelivery.service.js';
 import { sanitizeCardBody, saveIntentCard, getIntentCard } from '../services/lg.cardCopy.service.js';
-import { normalizeCardTypeBody, saveIntentCardType, cardTypeFields, invitationMissing } from '../services/lg.giftInvitation.service.js';
+import { normalizeCardTypeBody, saveIntentCardType, cardTypeFields, invitationMissing, selfInvitationActive, invitationTokenForInstance } from '../services/lg.giftInvitation.service.js';
 import { normalizePersonalisationBody, saveIntentPersonalisationMode, getIntentPersonalisationMode, routeMismatch, getShareTokenForInstance, normalizeRevealRecipientBody, saveIntentRevealRecipient, getIntentRevealRecipient, revealRecipientFields, revealRecipientMissing, getRevealShareDelivery } from '../services/lg.purchaseFlow.service.js';
 import {
   getPurchasableGift,
@@ -48,6 +48,7 @@ import { sanitizeTrackingInput } from '../services/metaCapi.service.js';
 import { buildTermsSnapshot } from '../services/lg.voucher.service.js';
 import { LG_DELIVERY_MODE, LG_DELIVERY_MODES, LG_CARD_STYLE, LG_CARD_STYLES, isWrappedEnabled, LG_MAX_SCHEDULE_MONTHS, isBeyondScheduleHorizon, LG_CARD_MESSAGE_MAX, isValidTimeZone } from '../constants/localgifts.js';
 import { deriveDeliveryStatus } from '../services/lg.deliveryStatus.js';
+import { receiptCodeForSender } from '../services/lg.giftReceiptCode.service.js';
 import { resolveCardSnapshot, normalizeCardText, cardMessageLines, CARD_MESSAGE_MAX_LINES, CARD_TITLE_MAX, CARD_SUBTITLE_MAX, CARD_SENDER_MAX } from '../services/lg.cardTemplates.service.js';
 import { WRAPPED_MESSAGE_MAX } from '../constants/wrapped.js';
 import { checkStoryBeforePayment } from '../services/wrapped.story.service.js';
@@ -292,8 +293,9 @@ export async function createCheckoutIntent(req, res) {
     if (deliveryPc4) await saveIntentPc4(intent.id, deliveryPc4);
     await saveIntentCard(intent.id, cardBody.fields);
     await saveIntentPersonalisationMode(intent.id, req.body.personalisation_mode); // 23 Nov 2026 purchase popup choice (migration 236)
-    await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift); // 30 Nov 2026: Self Receive + Gift Reveal recipient (migration 254)
-    await saveIntentCardType(intent.id, req.body); // V9 (3 Dec 2026): Personal card | Invitation + the Invitation draft (migration 265)
+    await saveIntentCardType(intent.id, req.body, intent.is_gift); // V9 (3 Dec 2026): Personal card | Invitation + the Invitation draft (migration 265)
+    // 30 Nov 2026: Self Receive + Gift Reveal recipient (migration 254); V3: none with a Self Receive Invitation (shared after payment)
+    await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift, { invitation: await selfInvitationActive(intent.id, { isGift: intent.is_gift, mode: await getIntentPersonalisationMode(intent.id), cardEnabled: (await getIntentCard(intent.id).catch(() => null))?.card_enabled }) });
     return res.status(201).json({ ...serializeIntent(intent), delivery_pc4: deliveryPc4, ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)), ...(await cardTypeFields(intent.id)) });
   } catch (err) {
     // UXUI pack §5/§6 — resolveGiftChargeAmountCents() throws a real,
@@ -385,8 +387,10 @@ export async function updateCheckoutIntent(req, res) {
     if (deliveryPc4Update) await saveIntentPc4(intent.id, deliveryPc4Update);
     await saveIntentCard(intent.id, cardBodyUpdate.fields);
     await saveIntentPersonalisationMode(intent.id, req.body.personalisation_mode); // undefined = keep the saved choice
-    await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift); // undefined = keep; cleared for a gift / without Gift Reveal
-    await saveIntentCardType(intent.id, req.body); // V9: undefined = keep the saved card type / draft
+    await saveIntentCardType(intent.id, req.body, intent.is_gift); // V9: undefined = keep the saved card type / draft (V3: stamped with the mode)
+    // undefined = keep; cleared for a gift / without Gift Reveal; V3: cleared for a Self Receive Invitation (the buyer shares it after payment)
+    const selfInvite = await selfInvitationActive(intent.id, { isGift: intent.is_gift, mode: await getIntentPersonalisationMode(intent.id), cardEnabled: (await getIntentCard(intent.id).catch(() => null))?.card_enabled });
+    await saveIntentRevealRecipient(intent.id, req.body, intent.is_gift, { invitation: selfInvite });
     return res.status(200).json({ ...serializeIntent(intent), ...(await getIntentCard(intent.id)), personalisation_mode: await getIntentPersonalisationMode(intent.id), ...(await revealRecipientFields(intent.id)), ...(await cardTypeFields(intent.id)) });
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message, code: err.code });
@@ -544,6 +548,8 @@ export async function payCheckoutIntent(req, res) {
     const revealMissing = revealRecipientMissing({
       isGift: !!intent.is_gift, mode: personalisationMode, cardEnabled: intentCard?.card_enabled,
       recipient: await getIntentRevealRecipient(intent.id).catch(() => null),
+      // V3 (4 Dec 2026): a Self Receive Invitation is shared by the buyer after payment, so no Reveal recipient is needed
+      invitation: await selfInvitationActive(intent.id, { isGift: !!intent.is_gift, mode: personalisationMode, cardEnabled: intentCard?.card_enabled }),
     });
     if (revealMissing) return sendIdempotent(req, res, 400, { error: revealMissing.code, message: revealMissing.message });
     // V9 (3 Dec 2026): a Gift with an Invitation needs a complete invitation and an account that manages it (My invitations).
@@ -834,6 +840,12 @@ export async function lgCheckoutStatus(req, res) {
     reveal_share_token: buyerIsRecipient ? await getShareTokenForInstance(reveal?.instance_id).catch(() => null) : null,
     // 30 Nov 2026: to whom the Gift Reveal is emailed (name only), so the thank-you page can say so
     reveal_share_recipient_name: buyerIsRecipient ? ((await getRevealShareDelivery(reveal?.instance_id).catch(() => null))?.recipient_name ?? null) : null,
+    // Self Receive checkout V3 (4 Dec 2026): the buyer's own invitation link, shared through the existing invitation sharing (never for a
+    // gift to someone else: that invitation belongs to the recipient's Reveal)
+    ...(await (async () => {
+      const inv = buyerIsRecipient ? await invitationTokenForInstance(reveal?.instance_id).catch(() => null) : null;
+      return { invitation_token: inv?.token ?? null, invitation_title: inv?.title ?? null };
+    })()),
     gift_id: reveal?.gift_template_id ?? null,
     is_gift: reveal?.is_gift ?? false,
     recipient_name: reveal?.recipient_name ?? null,
@@ -855,5 +867,10 @@ export async function lgCheckoutStatus(req, res) {
     value_cents: reveal?.value_cents ?? null,
     location_name: reveal?.location?.name ?? null,
     reference: reveal?.reference ?? null,
+    // Gift security (7 Dec 2026): the shared Gift's Receipt code, shown next to (never inside) the share message
+    receipt_code: buyerSharesLink
+      ? await receiptCodeForSender({ id: reveal.instance_id, is_gift: true, delivery_mode: reveal.delivery_mode, status: reveal.status, recipient_profile_id: reveal.recipient_profile_id ?? null })
+        .catch((err) => { console.error('[lg.checkout] receipt code read failed (non-fatal):', err.message); return null; })
+      : null,
   });
 }

@@ -37,6 +37,8 @@ const COPY = {
     shareTitle: 'Share your Gift Reveal',
     shareBody: 'Let others discover what you have arranged. This link only shows the Gift Reveal: never the QR code or the Gift code.',
     shareCta: 'Open the Gift Reveal link',
+    receiptTitle: 'Receipt code',
+    receiptBody: 'The recipient needs this code to open the Gift. Send it separately, not in the same message as the Gift link.',
     totalPaid: 'Total paid',
     reference: 'Reference',
     viewOrder: 'View order',
@@ -62,6 +64,8 @@ const COPY = {
     shareTitle: 'Deel je Gift Reveal',
     shareBody: 'Laat anderen ontdekken wat je hebt geregeld. Deze link toont alleen de Gift Reveal: nooit de QR-code of de Gift-code.',
     shareCta: 'Open de Gift Reveal-link',
+    receiptTitle: 'Ontvangstcode',
+    receiptBody: 'De ontvanger heeft deze code nodig om het cadeau te openen. Stuur hem apart, niet in hetzelfde bericht als de cadeaulink.',
     totalPaid: 'Totaal betaald',
     reference: 'Referentie',
     viewOrder: 'Bestelling bekijken',
@@ -93,6 +97,7 @@ export const purchaseConfirmedSubject = (title, locale = 'nl') => (COPY[locale] 
  * @param {string} p.viewOrderUrl
  * @param {string|null} [p.revealShareUrl]  Self Receive + Gift Reveal: the Reveal-only share link (23 Nov 2026), never the Gift link itself
  * @param {string} p.helpUrl
+ * @param {string|null} [p.receiptCode]  Gift security (7 Dec 2026): the six-digit Receipt code of a shared Gift (guest buyers only)
  */
 export function buildPurchaseConfirmedHtml(p) {
   const t = COPY[p.locale] ?? COPY.nl;
@@ -128,7 +133,10 @@ export function buildPurchaseConfirmedHtml(p) {
               <p style="margin:0;font-size:16px;line-height:1.55;color:#3d4156;">${t.thanks(what, esc(p.businessName))}${deliveryLine ? ` ${deliveryLine}` : ''}</p>${p.revealShareUrl ? `
               <p style="margin:16px 0 4px;font-size:16px;font-weight:700;color:${INK};">${esc(t.shareTitle)}</p>
               <p style="margin:0 0 6px;font-size:14px;line-height:1.5;color:#52566b;">${esc(t.shareBody)}</p>
-              <p style="margin:0;font-size:14px;"><a href="${esc(p.revealShareUrl)}" style="color:#d4001e;font-weight:700;">${esc(t.shareCta)}</a></p>` : ''}`) +
+              <p style="margin:0;font-size:14px;"><a href="${esc(p.revealShareUrl)}" style="color:#d4001e;font-weight:700;">${esc(t.shareCta)}</a></p>` : ''}${/^\d{6}$/.test(p.receiptCode ?? '') ? `
+              <p style="margin:16px 0 4px;font-size:16px;font-weight:700;color:${INK};">${esc(t.receiptTitle)}</p>
+              <p data-receipt-code style="margin:0 0 6px;font-size:28px;font-weight:800;letter-spacing:6px;color:${INK};">${p.receiptCode.slice(0, 3)} ${p.receiptCode.slice(3)}</p>
+              <p style="margin:0;font-size:14px;line-height:1.5;color:#52566b;">${esc(t.receiptBody)}</p>` : ''}`) +
       `<tr>
             <td class="lg-pad" style="padding:18px 28px 6px;">
               <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background:#f2f4f9;border-radius:12px;font-family:${FONT};">

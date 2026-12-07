@@ -28,7 +28,7 @@ import { attachStoryToInstance } from './wrapped.story.service.js';
 import { attachDeliveryEntitlement } from './lg.homeDelivery.service.js';
 import { copyCardToInstance } from './lg.cardCopy.service.js';
 import { attachPurchaseFlowToInstance, getIntentPersonalisationMode } from './lg.purchaseFlow.service.js';
-import { attachCardTypeToInstance } from './lg.giftInvitation.service.js';
+import { attachCardTypeToInstance, selfInvitationActive } from './lg.giftInvitation.service.js';
 import { attachOccasionSnapshot } from './lg.revealOccasion.service.js';
 import { sendLgDeliveryFailedEmail } from '../lib/email.js';
 import { shouldNotify, resolveRecipient } from './business.notificationPreferences.service.js';
@@ -67,7 +67,7 @@ export function computeGiftExpiry(gift, deliveryAt) {
   return fromZonedTime(`${lastDay}T23:59:59.999`, LG_DEFAULT_TIMEZONE);
 }
 
-const INSTANCE_RETURN_FIELDS = 'id, gift_id_public, secure_token, type, location_id, is_gift, recipient_name, recipient_email, personal_message, video_message_url, occasion, delivery_mode, card_style, scheduled_at, delivered_at, status, expires_at, value_cents, balance_cents, price_paid_cents, calendar_moment_type, calendar_moment_id, calendar_moment_year';
+const INSTANCE_RETURN_FIELDS = 'id, created_at, revealed_at, recipient_profile_id, buyer_profile_id, gift_id_public, secure_token, type, location_id, is_gift, recipient_name, recipient_email, personal_message, video_message_url, occasion, delivery_mode, card_style, scheduled_at, delivered_at, status, expires_at, value_cents, balance_cents, price_paid_cents, calendar_moment_type, calendar_moment_id, calendar_moment_year';
 
 /** The Gift already issued for a payment, if any: the check that makes a repeated webhook or an Admin retry harmless. */
 export async function findGiftInstanceForPayment(paymentRowId) {
@@ -229,7 +229,12 @@ export async function insertGiftInstance(gift, paymentRow, intent) {
 
   // 23 Nov 2026 purchase flow (migration 236): freeze the popup choice; Self Receive + Gift Reveal gets its Reveal-only share link (once).
   if (intent.id) {
-    data.reveal_share_token = await attachPurchaseFlowToInstance(data.id, intent, issuedCard?.card_enabled ?? true)
+    const cardEnabled = issuedCard?.card_enabled ?? true;
+    // V3 (4 Dec 2026): a Self Receive Invitation is shared by the buyer after payment; no Reveal email goes out for it
+    const invitation = await getIntentPersonalisationMode(intent.id)
+      .then((mode) => selfInvitationActive(intent.id, { isGift: !!intent.is_gift, mode, cardEnabled }))
+      .catch(() => false);
+    data.reveal_share_token = await attachPurchaseFlowToInstance(data.id, intent, cardEnabled, { invitation })
       .catch((err) => { console.error('[lg.webhook] purchase-flow attach failed (non-fatal):', err.message); return null; });
   }
 

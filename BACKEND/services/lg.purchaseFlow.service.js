@@ -74,7 +74,7 @@ export function wantsShareLink({ isGift, mode, cardEnabled }) {
  * Idempotent (an existing token is kept: a repeated payment notification never creates a second link). Never fatal for the purchase.
  * @returns {Promise<string|null>} the share token, when this Gift has one
  */
-export async function attachPurchaseFlowToInstance(instanceId, intent, cardEnabled) {
+export async function attachPurchaseFlowToInstance(instanceId, intent, cardEnabled, { invitation = false } = {}) {
   if (!instanceId || !intent?.id) return null;
   const mode = await getIntentPersonalisationMode(intent.id);
   const { data: current, error: readErr } = await supabaseAdmin.from('gift_instances').select('personalisation_mode, reveal_share_token').eq('id', instanceId).maybeSingle();
@@ -90,7 +90,8 @@ export async function attachPurchaseFlowToInstance(instanceId, intent, cardEnabl
     if (error && !missingColumn(error)) throw error;
   }
   // 30 Nov 2026 (migration 254): the person the buyer wants to show the Reveal to, frozen on the Gift (never an owner).
-  if (shareable) await copyRevealRecipientToInstance(instanceId, intent.id);
+  // V3 (4 Dec 2026): a Self Receive Invitation is shared by the buyer after payment; nobody gets a Reveal email for it.
+  if (shareable && !invitation) await copyRevealRecipientToInstance(instanceId, intent.id);
   return token;
 }
 
@@ -149,9 +150,12 @@ const missing254 = (error) => !!error && (error.code === '42703' || error.code =
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const REVEAL_RECIPIENT_NAME_MAX = 80;
 
-/** True when Step 3 asks for a Reveal recipient: Self Receive with a chosen Gift Reveal (guided / editor) and the card on. */
-export function needsRevealRecipient({ isGift, mode, cardEnabled }) {
-  return !isGift && (mode === LG_PERSONALISATION_MODE.GUIDED || mode === LG_PERSONALISATION_MODE.EDITOR) && cardEnabled !== false;
+/**
+ * True when Step 3 asks for a Reveal recipient: Self Receive with a chosen Gift Reveal (guided / editor) and the card on.
+ * Self Receive checkout V3 (4 Dec 2026): not for an Invitation (`invitation: true`) - the buyer shares it after payment, nobody is emailed.
+ */
+export function needsRevealRecipient({ isGift, mode, cardEnabled, invitation = false }) {
+  return !isGift && !invitation && (mode === LG_PERSONALISATION_MODE.GUIDED || mode === LG_PERSONALISATION_MODE.EDITOR) && cardEnabled !== false;
 }
 
 /**
@@ -176,10 +180,10 @@ export function normalizeRevealRecipientBody(body) {
  * Saves the Reveal recipient on an open intent. A purchase that is (now) a gift to someone else, or without Gift Reveal, keeps no Reveal
  * recipient at all, whatever the body says. Call it AFTER saveIntentPersonalisationMode so the saved choice is the one that counts.
  */
-export async function saveIntentRevealRecipient(intentId, body, isGift) {
+export async function saveIntentRevealRecipient(intentId, body, isGift, { invitation = false } = {}) {
   if (!intentId) return;
   const mode = await getIntentPersonalisationMode(intentId);
-  const allowed = needsRevealRecipient({ isGift, mode, cardEnabled: body.card_enabled });
+  const allowed = needsRevealRecipient({ isGift, mode, cardEnabled: body.card_enabled, invitation });
   let patch;
   if (!allowed) patch = { reveal_recipient_name: null, reveal_recipient_email: null };
   else {
@@ -211,8 +215,8 @@ export async function revealRecipientFields(intentId) {
  * Pay-time check: Self Receive with a Gift Reveal needs the Reveal recipient's name and a valid email (implementation notes, 30 Nov 2026).
  * @returns {{ code: string, message: string } | null}
  */
-export function revealRecipientMissing({ isGift, mode, cardEnabled, recipient }) {
-  if (!recipient?.available || !needsRevealRecipient({ isGift, mode, cardEnabled })) return null;
+export function revealRecipientMissing({ isGift, mode, cardEnabled, recipient, invitation = false }) {
+  if (!recipient?.available || !needsRevealRecipient({ isGift, mode, cardEnabled, invitation })) return null;
   if (!recipient.name || !recipient.email || !EMAIL_RE.test(recipient.email)) {
     return { code: 'reveal_recipient_required', message: 'Please fill in the name and email of the person who gets the Gift Reveal.' };
   }

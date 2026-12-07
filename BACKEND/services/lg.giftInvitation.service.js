@@ -48,11 +48,30 @@ export function normalizeCardTypeBody(body) {
   return null;
 }
 
+// ─── Self Receive checkout V3 (4 Dec 2026): a saved draft belongs to the purchase mode it was saved in ─────────────────────────────
+// The draft is stamped 'self' (Self Receive) or 'gift' (Send as a Gift) by the server when it is saved. A draft made for one mode never
+// becomes the invitation of a Gift paid in the other mode: only the mode and content confirmed for that order count. A draft from before
+// this change has no stamp and counts for the mode the intent is in.
+export const DRAFT_SCOPE = Object.freeze({ SELF: 'self', GIFT: 'gift' });
+export const scopeFor = (isGift) => (isGift ? DRAFT_SCOPE.GIFT : DRAFT_SCOPE.SELF);
+/** True when a saved draft may be used for a purchase that is (now) a gift (isGift) or Self Receive (!isGift). */
+export function draftMatchesMode(draft, isGift) {
+  const scope = draft && typeof draft === 'object' ? draft.scope : null;
+  return scope !== DRAFT_SCOPE.SELF && scope !== DRAFT_SCOPE.GIFT ? true : scope === scopeFor(isGift);
+}
+/** The card type that counts for a purchase in this mode: an Invitation saved for the other mode counts as no card type. */
+export function effectiveCardType(ct, isGift) {
+  if (!ct?.card_type) return null;
+  if (ct.card_type === CARD_TYPE.INVITATION && !draftMatchesMode(ct.invitation_draft, isGift)) return null;
+  return ct.card_type;
+}
+
 /** Keeps only the fields an invitation has (the editor's own helper fields such as line ids are dropped; the Wishlist never applies). */
-function storableDraft(d) {
+function storableDraft(d, scope = null) {
   if (!d) return null;
   const front = d.front && typeof d.front === 'object' ? d.front : {};
   return {
+    ...(scope ? { scope } : {}),
     format_key: d.format_key ?? null,
     locale: d.locale === 'en' ? 'en' : 'nl',
     title: d.title ?? '',
@@ -79,12 +98,15 @@ function storableDraft(d) {
   };
 }
 
-/** Saves the card type / draft on an open intent (only the keys present in the body). */
-export async function saveIntentCardType(intentId, body) {
+/**
+ * Saves the card type / draft on an open intent (only the keys present in the body). `isGift` = the purchase mode the intent is in after
+ * this save: the draft is stamped with it (V3), so it is never used for the other mode.
+ */
+export async function saveIntentCardType(intentId, body, isGift = undefined) {
   if (!intentId) return;
   const patch = {};
   if (body.card_type !== undefined) patch.card_type = body.card_type ?? null;
-  if (body.invitation_draft !== undefined) patch.invitation_draft = storableDraft(body.invitation_draft);
+  if (body.invitation_draft !== undefined) patch.invitation_draft = storableDraft(body.invitation_draft, isGift === undefined ? null : scopeFor(isGift));
   if (!Object.keys(patch).length) return;
   const { error } = await supabaseAdmin.from('lg_checkout_intents').update(patch).eq('id', intentId).eq('status', 'open');
   if (error && !missing265(error)) throw error;
@@ -102,7 +124,17 @@ export async function getIntentCardType(intentId) {
 /** The fields as they go out on every checkout-intent response. */
 export async function cardTypeFields(intentId) {
   const r = await getIntentCardType(intentId).catch(() => ({ available: false, card_type: null, invitation_draft: null }));
-  return { card_type: r.card_type, invitation_draft: r.invitation_draft, card_types_available: r.available };
+  return { card_type: r.card_type, invitation_draft: r.invitation_draft, card_types_available: r.available, invitation_scope: r.invitation_draft?.scope ?? null };
+}
+
+/**
+ * Self Receive checkout V3: true when this Self Receive purchase carries its own Invitation (shared by the buyer after payment). Such a
+ * purchase sends no Reveal email, so it needs no Reveal recipient.
+ */
+export async function selfInvitationActive(intentId, { isGift, mode, cardEnabled }) {
+  if (isGift || !intentId) return false;
+  const ct = await getIntentCardType(intentId).catch(() => ({ available: false }));
+  return !!ct.available && wantsInvitation({ cardType: effectiveCardType(ct, false), mode, cardEnabled });
 }
 
 /** True when this purchase carries an Invitation: the type chosen, a Gift Reveal chosen (not "none") and the card on. */
@@ -123,7 +155,7 @@ async function profileIdByEmail(email) {
  */
 export async function invitationMissing({ intent, mode, cardEnabled }) {
   const ct = await getIntentCardType(intent.id);
-  if (!ct.available || !wantsInvitation({ cardType: ct.card_type, mode, cardEnabled })) return null;
+  if (!ct.available || !wantsInvitation({ cardType: effectiveCardType(ct, !!intent.is_gift), mode, cardEnabled })) return null;
   try {
     const row = sanitizeInvite(ct.invitation_draft ?? {});
     if (!row.front.lines.some((l) => l.text?.trim())) throw Object.assign(new Error('Add at least one text line to the front of your invitation.'), { code: 'lines_required' });
@@ -147,8 +179,10 @@ export async function attachCardTypeToInstance(instance, intent, { mode, cardEna
   if (!instance?.id || !intent?.id) return { card_type: null, invitation_id: null };
   const ct = await getIntentCardType(intent.id);
   if (!ct.available) return { card_type: null, invitation_id: null };
-  const invitation = wantsInvitation({ cardType: ct.card_type, mode, cardEnabled });
-  const cardType = invitation ? CARD_TYPE.INVITATION : (ct.card_type ? CARD_TYPE.CARD : null);
+  // V3: a draft saved for the other purchase mode (Self Receive vs Send as a Gift) never becomes this Gift's invitation
+  const savedType = effectiveCardType(ct, !!intent.is_gift);
+  const invitation = wantsInvitation({ cardType: savedType, mode, cardEnabled });
+  const cardType = invitation ? CARD_TYPE.INVITATION : (savedType ? CARD_TYPE.CARD : null);
   if (cardType) {
     const { error } = await supabaseAdmin.from('gift_instances').update({ card_type: cardType }).eq('id', instance.id).is('card_type', null);
     if (error && !missing265(error)) throw error;
@@ -191,6 +225,18 @@ async function findGiftInvitation({ intentId, instanceId }) {
     if (data) return data;
   }
   return null;
+}
+
+/**
+ * Self Receive checkout V3: the link token of the buyer's own Gift-linked invitation, so the thank-you page can offer the existing invitation
+ * sharing (WhatsApp / copy link). Only for an active invitation; only handed to the buyer of a Self Receive Gift (the caller checks).
+ */
+export async function invitationTokenForInstance(instanceId) {
+  if (!instanceId) return null;
+  const { data, error } = await supabaseAdmin.from('lg_invitations').select('token, title, status').eq('gift_instance_id', instanceId).maybeSingle();
+  if (missing265(error) || !data || data.status === 'cancelled') return null;
+  if (error) throw error;
+  return data.token ? { token: data.token, title: data.title ?? '' } : null;
 }
 
 /**

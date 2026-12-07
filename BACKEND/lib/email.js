@@ -1732,6 +1732,7 @@ export async function sendLgGiftBuyerReceiptEmail({
   // on the order (lg_checkout_intents.service_fee_cents, a column with an old name), EUR 1.99 on every purchase since 23 Nov 2026.
   giftAmountCents = null, cardFeeCents = 0, videoFeeCents = 0, isValueGift = false,
   revealShareToken = null, // 23 Nov 2026: Self Receive + Gift Reveal - the Reveal-only share link (no QR / code)
+  receiptCode = null, // Gift security (7 Dec 2026): a shared Gift's six-digit Receipt code, for a guest buyer (no Given page to see it)
 }) {
   const safeLocale = SUPPORTED_LOCALES.includes(locale) ? locale : 'nl';
   const frontend = process.env.LG_FRONTEND_URL || 'http://localhost:3000';
@@ -1772,6 +1773,7 @@ export async function sendLgGiftBuyerReceiptEmail({
     viewOrderUrl: `${frontend}/my-gifts/bought`,
     helpUrl: `${frontend}/support`,
     revealShareUrl: revealShareToken ? `${frontend}/reveal-share/${encodeURIComponent(revealShareToken)}` : null,
+    receiptCode: isGift && deliveryMode === 'share' ? receiptCode : null,
   });
   return sendLgEmail({ to, subject: purchaseConfirmedSubject(giftTitle, safeLocale), html: modernHtml, idempotencyKey });
 }

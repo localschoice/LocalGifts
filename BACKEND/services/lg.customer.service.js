@@ -473,7 +473,7 @@ export async function getOwnedGivenInstance(instanceId, customerId) {
       id, type, status, is_gift, delivery_mode, scheduled_at, scheduled_timezone, delivered_at,
       schedule_cancelled_at, delivery_attempts, delivery_last_error, created_at, updated_at,
       revealed_at, expires_at, value_cents, balance_cents, refunded_at, refunded_amount_cents, refund_lock,
-      recipient_name, recipient_email, personal_message, price_paid_cents, card_style, secure_token, recipient_email_message_id,
+      recipient_name, recipient_email, personal_message, price_paid_cents, card_style, secure_token, recipient_email_message_id, recipient_profile_id,
       gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
       location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
     `)

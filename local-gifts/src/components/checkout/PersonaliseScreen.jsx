@@ -73,6 +73,7 @@ import { CardTypeChooser } from './CardTypeChooser';
 import { CheckoutInvitationEditor } from './CheckoutInvitationEditor';
 import { CARD_TYPE, hydrateDraft, draftPayload, invitationView } from '@/lib/invite/giftInvitation';
 import { validateDraft } from '@/lib/invite/model';
+import { draftScopeOf, hasLegacySelfCard, readSelfInvitation, rememberSelfInvitation } from '@/lib/checkoutSelfInvitation';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -114,6 +115,8 @@ function urlFor(giftId, forWhom, sendWhen, flow = null) {
 const hasReveal = (form) => (form.flow === 'none' ? false : form.forWhom === 'someone' || isFlow(form.flow));
 // V9 (3 Dec 2026): the Invitation card type (only once migration 265 is live; a Wrapped gift has its own story instead).
 const isInvitation = (f) => !!f?.cardTypesAvailable && f.cardType === CARD_TYPE.INVITATION && f.cardStyle !== 'wrapped';
+// Self Receive checkout V3: the buyer is in the invitation editor opened from Step 3 (not the automatic hop back to Step 3).
+const selfInviteEditing = (f) => !!f?.selfInvite && f.forWhom === 'myself' && isFlow(f.flow) && f.flow !== 'none' && !f.autoCheckout;
 
 /**
  * Combines the two <input type="date"/"time"> values into an ISO string, or
@@ -229,13 +232,24 @@ function validate(form, t, validOccasions, isWrapped = false) {
  * type = the two choices, none preselected. `cardTypesAvailable: false` (migration 265 not applied) = only the Personal card, as before.
  * A restored draft counts as touched: its suggestions are never applied again.
  */
-function cardTypeFromIntent(intent, initialStep = null) {
-  const draft = hydrateDraft(intent.invitation_draft);
+function cardTypeFromIntent(intent, initialStep = null, initialMode = null, flow = null, restoredDraft = null) {
+  // Self Receive checkout V3 (3 Dec 2026): a draft belongs to the purchase mode it was saved in. Send as a Gift never opens a Self Receive
+  // draft (its chooser starts empty, as before), and Self Receive never opens a Send-as-a-Gift draft.
+  const mode = initialMode === 'self' ? 'self' : 'gift';
+  const ownDraft = draftScopeOf(intent) === mode ? intent.invitation_draft : null;
+  const otherInvitation = intent.card_type === CARD_TYPE.INVITATION && !ownDraft;
+  // V3: Self Receive with a Gift Reveal chosen is an Invitation (opened directly, no card / invitation chooser); a checkout that already
+  // has a Personal card Gift Reveal from before V3 keeps the chooser.
+  const selfInvite = mode === 'self' && intent.card_types_available === true && isFlow(flow) && flow !== 'none' && !hasLegacySelfCard(intent);
+  const draft = hydrateDraft(restoredDraft ?? ownDraft);
   return {
+    selfInvite,
     cardTypesAvailable: intent.card_types_available === true,
     // an older checkout with a typed message / video (before the card types existed) counts as a saved Personal card
-    cardType: intent.card_type === CARD_TYPE.INVITATION || intent.card_type === CARD_TYPE.CARD ? intent.card_type
-      : intent.personal_message || intent.video_message_url ? CARD_TYPE.CARD : null,
+    cardType: selfInvite ? CARD_TYPE.INVITATION
+      : otherInvitation ? null
+        : intent.card_type === CARD_TYPE.INVITATION || intent.card_type === CARD_TYPE.CARD ? intent.card_type
+          : intent.personal_message || intent.video_message_url ? CARD_TYPE.CARD : null,
     inviteDraft: draft,
     inviteStep: initialStep === 'invitation' && draft ? 'details' : draft ? 'front' : 'moment',
     inviteTouched: draft ? { message: true, location: true } : {},
@@ -248,8 +262,15 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null, initialStep = nul
   let flow = isFlow(urlFlow) ? urlFlow : isFlow(intent.personalisation_mode) ? intent.personalisation_mode : null;
   // 30 Nov 2026 (brief 02): the Gift page's Zelf ontvangen always links with flow=none (no popup any more). Coming back that way to a Self
   // Receive checkout that already has a Gift Reveal keeps it and goes straight on to Step 3, where it can be removed - nothing is lost.
-  const keepSelfReveal = initialMode === 'self' && urlFlow === 'none' && !intent.is_gift && (intent.personalisation_mode === 'guided' || intent.personalisation_mode === 'editor') && intent.card_enabled !== false;
+  let keepSelfReveal = initialMode === 'self' && urlFlow === 'none' && !intent.is_gift && (intent.personalisation_mode === 'guided' || intent.personalisation_mode === 'editor') && intent.card_enabled !== false;
   if (keepSelfReveal) flow = intent.personalisation_mode;
+  // Self Receive checkout V3, purchase-mode switching: back from Send as a Gift (before paying), the Self Receive invitation saved earlier in
+  // this checkout comes back on Step 3. One that was explicitly removed stays removed.
+  let restoredDraft = null;
+  if (initialMode === 'self' && urlFlow === 'none' && !keepSelfReveal && intent.card_types_available === true && draftScopeOf(intent) !== 'self') {
+    const kept = readSelfInvitation(intent.intent_id);
+    if (kept?.draft && !kept.removed) { restoredDraft = kept.draft; flow = 'editor'; keepSelfReveal = true; }
+  }
   // A brand-new intent (nothing personalised yet) has is_gift: false and no
   // recipient data — seed from the URL that was actually clicked into
   // (Gift Detail's own CTA) rather than defaulting blindly to "myself".
@@ -269,7 +290,7 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null, initialStep = nul
       cardLang: null, cardDrafts: {}, cardMomentKey: null,
       // Gift Flow V4.4 card (migration 228): on by default; the front/back follow the occasion's approved texts until the buyer edits them.
       ...CARD_DEFAULTS,
-      ...cardTypeFromIntent(intent, initialStep),
+      ...cardTypeFromIntent(intent, initialStep, initialMode, flow, restoredDraft),
       recipientName: '',
       recipientEmail: '',
       recipientEmailConfirm: '',
@@ -303,9 +324,9 @@ function fieldsFromIntent(intent, initialMode, urlFlow = null, initialStep = nul
     messageAuto: !intent.personal_message,
     senderTouched: !!intent.sender_name,
     ...cardFieldsFromIntent(intent),
-    ...cardTypeFromIntent(intent, initialStep),
+    ...cardTypeFromIntent(intent, initialStep, initialMode, flow, restoredDraft),
     // 30 Nov 2026 (brief 02): "Gift Reveal toevoegen" on Step 3 after a purchase without Gift Reveal: the card is on again
-    ...(flow && flow !== 'none' && intent.personalisation_mode === 'none' ? { cardEnabled: true } : {}),
+    ...(flow && flow !== 'none' && (intent.personalisation_mode === 'none' || restoredDraft) ? { cardEnabled: true } : {}),
     recipientName: intent.recipient_name ?? '',
     recipientEmail: intent.recipient_email ?? '',
     recipientEmailConfirm: alreadyConfirmed ? (intent.recipient_email ?? '') : '',
@@ -715,6 +736,9 @@ function PersonaliseScreenInner({ initialMode }) {
     const req = commitRequestRef.current;
     if (!req) return; // no pending commit from updateForm — nothing to do
     commitRequestRef.current = null;
+    // Self Receive checkout V3: the invitation editor saves only on "Uitnodiging opslaan". Until then nothing is sent, so leaving the editor
+    // (back / cancel) keeps the invitation saved earlier instead of silently replacing it with an unsaved edit.
+    if (selfInviteEditing(req.next)) return;
     if (req.immediate) {
       commitPatch(req.next);
     } else {
@@ -836,7 +860,7 @@ function PersonaliseScreenInner({ initialMode }) {
     if (isInvitation(f) && hasReveal(f) && f.cardEnabled !== false && curStepFor(f) === 'personalise') {
       const invErr = !f.inviteDraft ? 'gi.error.moment' : !session ? 'gi.signin.title' : validateDraft({ ...f.inviteDraft, wishlist_on: false });
       if (invErr) {
-        updateForm({ inviteNotice: invErr, inviteStep: !f.inviteDraft ? 'moment' : ['inv.validate.lines', 'inv.validate.photo'].includes(invErr) ? 'front' : f.inviteStep });
+        updateForm({ inviteNotice: invErr, inviteStep: !f.inviteDraft ? 'moment' : ['inv.validate.lines', 'inv.validate.photo'].includes(invErr) ? 'front' : f.inviteStep, autoCheckout: false });
         return;
       }
     }
@@ -887,6 +911,8 @@ function PersonaliseScreenInner({ initialMode }) {
       try {
         if (f.forWhom === 'someone') sessionStorage.setItem(recipientConfirmKey(intent.intent_id), normEmail(f.recipientEmail));
       } catch { /* sessionStorage unavailable: the Payment step will send the buyer back to confirm */ }
+      // Self Receive V3: the saved invitation is kept for this session (purchase-mode switching restores it)
+      if (f.selfInvite && f.forWhom === 'myself' && isInvitation(f) && f.flow !== 'none' && f.cardEnabled !== false) rememberSelfInvitation(intent.intent_id, draftPayload(f.inviteDraft));
       router.push(`/checkout/${giftId}/payment`);
     } catch (err) {
       setContinuing(false);
@@ -951,8 +977,11 @@ function PersonaliseScreenInner({ initialMode }) {
   // #24: on the editor the page shows the editor's own heading (Personaliseer jouw Gift Reveal / Maak het persoonlijk) instead of the general one
   const editorStep = step === 'personalise' && hasReveal(form) && !isWrapped;
   const invitationStep = editorStep && isInvitation(form);
+  // Self Receive V3: back / cancel from the invitation editor returns to Step 3; nothing unsaved is kept, a saved invitation stays as it was.
+  const backToStep3 = () => router.push(`/checkout/${giftId}/payment`);
   const goBack = () => {
-    if (invitationStep && form.inviteStep === 'details') updateForm({ inviteStep: 'front' });
+    if (invitationStep && form.selfInvite) backToStep3();
+    else if (invitationStep && form.inviteStep === 'details') updateForm({ inviteStep: 'front' });
     else if (invitationStep && form.inviteStep === 'front') updateForm({ inviteStep: 'moment' });
     else if (editorStep && !invitationStep && cardTab === 'card') setCardTab('opening');
     else if (step === 'personalise' && someone) setSub('recipient');
@@ -1408,7 +1437,7 @@ function PersonaliseScreenInner({ initialMode }) {
                 <CardTypeChooser value={null} onChange={selectCardType} t={t} onSkip={skipCard} />
               ) : (
                 <>
-                {form.cardTypesAvailable && <CardTypeChooser variant="compact" value={form.cardType} onChange={selectCardType} t={t} />}
+                {form.cardTypesAvailable && !form.selfInvite && <CardTypeChooser variant="compact" value={form.cardType} onChange={selectCardType} t={t} />}
                 {isInvitation(form) ? (
                   <CheckoutInvitationEditor
                     form={form}
@@ -1423,6 +1452,8 @@ function PersonaliseScreenInner({ initialMode }) {
                     onFinish={() => handleContinue({ cardEnabled: true })}
                     onSkip={skipCard}
                     finishing={continuing}
+                    finishLabel={form.selfInvite ? t('srv3.save', 'Save invitation') : null}
+                    onCancel={form.selfInvite ? backToStep3 : null}
                   />
                 ) : (
                 <CardEditor

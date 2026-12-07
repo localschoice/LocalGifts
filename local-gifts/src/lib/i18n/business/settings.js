@@ -211,6 +211,15 @@ const en = {
   'settings.team.sendInvite': 'Send invite',
   'settings.team.twoStepHeading': 'Two-step verification',
   'settings.team.twoStepDesc': "Not yet available, this security feature hasn't been built for any account type in this product yet.",
+  // Store Page Social & Website Links V1.1 (7 Dec 2026)
+  'settings.profile.links_title': 'Links on your Store Page',
+  'settings.profile.links_hint': 'Optional. Shown on your Store Page as icons. Leave empty to hide.',
+  'settings.profile.instagram_label': 'Instagram URL',
+  'settings.profile.instagram_placeholder': 'instagram.com/yourbusiness',
+  'settings.profile.facebook_label': 'Facebook URL',
+  'settings.profile.facebook_placeholder': 'facebook.com/yourbusiness',
+  'settings.profile.invalid_instagram': 'Enter a valid Instagram link, for example instagram.com/yourbusiness.',
+  'settings.profile.invalid_facebook': 'Enter a valid Facebook link, for example facebook.com/yourbusiness.',
 };
 
 const nl = {
@@ -420,6 +429,15 @@ const nl = {
   'settings.team.sendInvite': 'Uitnodiging versturen',
   'settings.team.twoStepHeading': 'Tweestapsverificatie',
   'settings.team.twoStepDesc': 'Nog niet beschikbaar, deze beveiligingsfunctie is nog niet gebouwd voor enig accounttype in dit product.',
+  // Store Page Social & Website Links V1.1 (7 Dec 2026)
+  'settings.profile.links_title': 'Links op je Storepagina',
+  'settings.profile.links_hint': 'Optioneel. Zichtbaar als iconen op je Storepagina. Laat leeg om te verbergen.',
+  'settings.profile.instagram_label': 'Instagram-URL',
+  'settings.profile.instagram_placeholder': 'instagram.com/jouwzaak',
+  'settings.profile.facebook_label': 'Facebook-URL',
+  'settings.profile.facebook_placeholder': 'facebook.com/jouwzaak',
+  'settings.profile.invalid_instagram': 'Vul een geldige Instagram-link in, bijvoorbeeld instagram.com/jouwzaak.',
+  'settings.profile.invalid_facebook': 'Vul een geldige Facebook-link in, bijvoorbeeld facebook.com/jouwzaak.',
 };
 
 export default { en, nl };

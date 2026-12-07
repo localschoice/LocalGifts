@@ -95,6 +95,7 @@ import { useBusinessSession } from '@/hooks/useBusinessSession';
 import { resolveNextOnboardingStep } from '@/lib/auth/onboardingRoute';
 import { formatPhoneInput } from '@/lib/phone';
 import { normalizeWebsite } from '@/lib/websiteUrl';
+import { normalizeSocialLink } from '@/lib/storeLinks';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { X, Star, Upload, AlertCircle, ArrowRight, Building2, AlignLeft, CheckCircle2, ChevronRight, Clock, Image as ImageIcon, Lock, Check } from 'lucide-react';
@@ -136,6 +137,9 @@ function toFormDefaults(loc, accountEmail) {
     lat: loc?.coordinates?.lat ?? null,
     lng: loc?.coordinates?.lng ?? null,
     website: loc?.website ?? '',
+    // Store Page Social & Website Links V1.1 (7 Dec 2026): optional, reuses locations.social_links
+    instagram: loc?.social_links?.instagram ?? '',
+    facebook: loc?.social_links?.facebook ?? '',
     contact_phone: loc?.contact?.phone ?? '',
     contact_email: loc?.contact?.email ?? accountEmail ?? '',
     description_nl: loc?.description_nl ?? '',
@@ -278,6 +282,9 @@ export default function ProfilePage() {
   const kvkInvalid = form.kvk_number !== '' && !/^\d{8}$/.test(form.kvk_number);
   // #42: "restaurant.nl" is fine (saved as https://restaurant.nl); a non-address is refused before saving
   const websiteCheck = normalizeWebsite(form.website);
+  // V1.1: the same Instagram / Facebook check as the server; the links are optional, an empty field removes the link
+  const instagramCheck = normalizeSocialLink('instagram', form.instagram);
+  const facebookCheck = normalizeSocialLink('facebook', form.facebook);
 
   async function save() {
     setSaveError(null);
@@ -290,6 +297,17 @@ export default function ProfilePage() {
       setSaveError(t('w05.validation.website', 'Enter a valid website, for example restaurant.nl.'));
       return;
     }
+    if (instagramCheck.error || facebookCheck.error) {
+      setSaveError(instagramCheck.error ? t('settings.profile.invalid_instagram', 'Enter a valid Instagram link, for example instagram.com/yourbusiness.') : t('settings.profile.invalid_facebook', 'Enter a valid Facebook link, for example facebook.com/yourbusiness.'));
+      return;
+    }
+    // Only sent when a link really changed, so saving another field never turns into a links change for Admin to review
+    const currentSocial = shownLocation?.social_links ?? {};
+    const nextSocial = { ...currentSocial };
+    for (const [kind, check] of [['instagram', instagramCheck], ['facebook', facebookCheck]]) {
+      if (check.value) nextSocial[kind] = check.value; else delete nextSocial[kind];
+    }
+    const socialChanged = ['instagram', 'facebook'].some((kind) => (currentSocial[kind] ?? null) !== (nextSocial[kind] ?? null));
     const opening_hours = {};
     openingDays.forEach((day) => {
       opening_hours[day] = `${openingStart}-${openingEnd}`;
@@ -306,6 +324,7 @@ export default function ProfilePage() {
         // a previously-good pin by sending `coordinates: null`.
         ...(form.lat != null && form.lng != null ? { coordinates: { lat: form.lat, lng: form.lng } } : {}),
         website: websiteCheck.value ?? null,
+        ...(socialChanged ? { social_links: nextSocial } : {}),
         // Once live the email is read-only here, and the form's fallback to the login email must not turn into a change to review.
         contact: { phone: form.contact_phone.trim() || undefined, email: (onboardingInProgress ? form.contact_email.trim() : shownLocation?.contact?.email) || undefined },
         // A4: outside onboarding, hours live on their own per-day screen (/business/more/hours); this form must not touch them.
@@ -564,6 +583,37 @@ export default function ProfilePage() {
                 data-testid="profile-website"
               />
               {websiteCheck.error && <p className="text-xs font-medium text-destructive" data-testid="profile-website-error">{t('w05.validation.website', 'Enter a valid website, for example restaurant.nl.')}</p>}
+            </div>
+
+            {/* Store Page Social & Website Links V1.1 (7 Dec 2026): optional Instagram / Facebook links, shown with the website on the Store Page */}
+            <div className="space-y-3 rounded-xl border border-border/60 bg-muted/30 p-3" data-testid="profile-store-links">
+              <div>
+                <p className="text-xs font-semibold text-navy">{t('settings.profile.links_title', 'Links on your Store Page')}</p>
+                <p className="text-[11px] text-muted-foreground">{t('settings.profile.links_hint', 'Optional. Shown on your Store Page as icons. Leave empty to hide.')}</p>
+              </div>
+              {[
+                ['instagram', instagramCheck, t('settings.profile.instagram_label', 'Instagram URL'), t('settings.profile.instagram_placeholder', 'instagram.com/yourbusiness'), t('settings.profile.invalid_instagram', 'Enter a valid Instagram link, for example instagram.com/yourbusiness.')],
+                ['facebook', facebookCheck, t('settings.profile.facebook_label', 'Facebook URL'), t('settings.profile.facebook_placeholder', 'facebook.com/yourbusiness'), t('settings.profile.invalid_facebook', 'Enter a valid Facebook link, for example facebook.com/yourbusiness.')],
+              ].map(([kind, check, label, placeholder, errorText]) => (
+                <div key={kind} className="space-y-1.5">
+                  <label htmlFor={`profile-${kind}`} className="text-xs font-semibold text-navy">{label}</label>
+                  <Input
+                    id={`profile-${kind}`}
+                    value={form[kind]}
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    onChange={(e) => setForm({ ...form, [kind]: e.target.value })}
+                    onBlur={() => { const n = normalizeSocialLink(kind, form[kind]); if (n.value && n.value !== form[kind]) setForm((f) => ({ ...f, [kind]: n.value })); }}
+                    placeholder={placeholder}
+                    aria-invalid={!!check.error}
+                    aria-describedby={check.error ? `profile-${kind}-error` : undefined}
+                    className="h-10 bg-background text-base md:text-sm shadow-inner"
+                    data-testid={`profile-${kind}`}
+                  />
+                  {check.error && <p id={`profile-${kind}-error`} className="text-xs font-medium text-destructive" data-testid={`profile-${kind}-error`}>{errorText}</p>}
+                </div>
+              ))}
             </div>
           </div>
         </motion.section>

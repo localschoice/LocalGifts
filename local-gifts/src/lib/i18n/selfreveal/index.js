@@ -31,7 +31,29 @@ const en = {
   'srv.thanks_sent': 'We emailed the Gift Reveal to {name}. The Gift itself stays with you.',
   'srv.share_sent': 'Emailed to {name}',
   'srv.share_opened': 'Opened',
+  // Self Receive checkout V3 (client brief, 3 Dec 2026): the optional Invitation on Step 3. Exact client copy where the brief gives it (V3);
+  // the remaining lines (own) follow the same tone.
+  'srv3.title': 'Want to invite someone?', // V3
+  'srv3.body': 'The Gift stays yours. After payment, you can share the invitation.', // V3
+  'srv3.example': 'View example', // V3
+  'srv3.example_aria': 'View an example invitation', // own
+  'srv3.create': '+ Create invitation', // V3
+  'srv3.details': 'Your details', // V3
+  'srv3.saved_title': 'Your invitation', // own
+  'srv3.saved_body': 'After payment, you can share it. The Gift stays yours.', // own
+  'srv3.rsvp': 'With RSVP', // own
+  'srv3.open_aria': 'View your invitation', // own
+  'srv3.save': 'Save invitation', // own
+  'srv3.cancel': 'Cancel', // own
+  'srv3.example_title': 'Example invitation', // own
+  'srv3.preview_title': 'Your invitation', // own
+  'srv3.err_remove': 'Could not remove the invitation, please try again.', // own
+  'srv3.share_title': 'Share your invitation', // own
+  'srv3.share_body': 'Your guests see the invitation and the Gift, never its QR code, code or balance. The Gift stays yours.', // own
+  'srv3.manage': 'Manage in My invitations', // own
+  'srv3.share_pending': 'Your invitation is almost ready. You will find it in My invitations.', // own
 };
+
 
 const nl = {
   'srv.title_a': 'Bijna',
@@ -64,7 +86,27 @@ const nl = {
   'srv.thanks_sent': 'We hebben de Gift Reveal naar {name} gemaild. De Gift zelf blijft van jou.',
   'srv.share_sent': 'Gemaild naar {name}',
   'srv.share_opened': 'Geopend',
+  'srv3.title': 'Iemand uitnodigen?',
+  'srv3.body': 'De Gift blijft van jou. Na betaling kun je de uitnodiging delen.',
+  'srv3.example': 'Bekijk voorbeeld',
+  'srv3.example_aria': 'Bekijk een voorbeeld van een uitnodiging',
+  'srv3.create': '+ Uitnodiging maken',
+  'srv3.details': 'Jouw gegevens',
+  'srv3.saved_title': 'Jouw uitnodiging',
+  'srv3.saved_body': 'Na betaling kun je hem delen. De Gift blijft van jou.',
+  'srv3.rsvp': 'Met reageren (RSVP)',
+  'srv3.open_aria': 'Bekijk je uitnodiging',
+  'srv3.save': 'Uitnodiging opslaan',
+  'srv3.cancel': 'Annuleren',
+  'srv3.example_title': 'Voorbeelduitnodiging',
+  'srv3.preview_title': 'Jouw uitnodiging',
+  'srv3.err_remove': 'De uitnodiging kon niet worden verwijderd. Probeer het opnieuw.',
+  'srv3.share_title': 'Deel je uitnodiging',
+  'srv3.share_body': 'Je gasten zien de uitnodiging en de Gift, nooit de QR-code, de code of het saldo. De Gift blijft van jou.',
+  'srv3.manage': 'Beheer in Mijn uitnodigingen',
+  'srv3.share_pending': 'Je uitnodiging staat bijna klaar. Je vindt hem in Mijn uitnodigingen.',
 };
+
 
 const selfreveal = { en, nl };
 export default selfreveal;

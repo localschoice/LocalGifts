@@ -38,6 +38,9 @@ import { useGivenDetailQuery, useResendDeliveryMutation } from '@/hooks/useGiven
 import { PageHeader } from '@/components/customer/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GiftShareLink } from '@/components/shared/GiftShareLink';
+import { ReceiptCodeCard } from '@/components/shared/ReceiptCodeCard';
+import { lgCustomerApi } from '@/services/customerApi';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatEuro, formatLongDate, formatDateTime } from '@/lib/formatCustomer';
@@ -177,6 +180,7 @@ export function GivenDetailScreen() {
 }
 
 function GivenDetailView({ data, onBack, copy }) {
+  const queryClient = useQueryClient();
   const { locale, t } = useLocalization();
   const isOffer = data.type === 'offer';
   const offerTitle = locale === 'nl' ? (data.gift?.title_nl || data.gift?.title_en) : (data.gift?.title_en || data.gift?.title_nl);
@@ -244,6 +248,16 @@ function GivenDetailView({ data, onBack, copy }) {
           )}
 
           {/* "Share yourself": the sender gets the Gift's unique link here as well, to copy or send again. */}
+          {/* Gift security (7 Dec 2026): the Receipt code next to the link (never inside the share message), with New code until saved. */}
+          {data.delivery_mode === 'share' && data.receipt_code && (
+            <ReceiptCodeCard
+              receipt={data.receipt_code}
+              onRenew={async () => {
+                const { data: renewed } = await lgCustomerApi.renewReceiptCode(data.id);
+                queryClient.setQueryData(['given-detail', data.id], (prev) => (prev ? { ...prev, receipt_code: renewed.receipt_code } : prev));
+              }}
+            />
+          )}
           {data.delivery_mode === 'share' && data.share_token && !['redeemed', 'expired', 'refunded', 'cancelled'].includes(data.status) && (
             <GiftShareLink token={data.share_token} recipientName={data.recipient_name} />
           )}
