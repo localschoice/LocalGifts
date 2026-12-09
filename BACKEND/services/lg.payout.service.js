@@ -28,6 +28,7 @@ import { GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
 import { LG_COMMISSION_PERCENT } from '../constants/lgPayouts.js';
 import { getCanonicalLgFinancialOverview } from './lg.financial.service.js';
 import { fetchAllRows, fetchAllRowsIn } from '../lib/supabasePaging.js';
+import { connectPaidInstanceIds } from './connectPaidGifts.service.js';
 
 function serviceError(code, message, status = 400) {
   const e = new Error(message || code);
@@ -102,8 +103,11 @@ export async function getQualifyingGiftInstancesForPartner(partnerId) {
     batchedByInstance.set(b.gift_instance_id, (batchedByInstance.get(b.gift_instance_id) ?? 0) + (b.amount_cents ?? 0));
   }
 
+  // Mollie Connect: paid straight to the business, so never part of a LocalGifts payout.
+  const connectPaid = await connectPaidInstanceIds([...redeemedByInstance.keys()]);
   const result = [];
   for (const instance of instances) {
+    if (connectPaid.has(instance.id)) continue;
     const redeemedTotal = redeemedByInstance.get(instance.id) ?? 0;
     const alreadyBatched = batchedByInstance.get(instance.id) ?? 0;
     const remainder = redeemedTotal - alreadyBatched;
@@ -132,8 +136,10 @@ export async function getUnredeemedGiftInstancesForPartner(partnerId) {
       GIFT_INSTANCE_STATUS.DELIVERED,
       GIFT_INSTANCE_STATUS.PARTIALLY_REDEEMED,
     ]));
+  // Mollie Connect: these were paid straight to the business and never wait for a LocalGifts payout.
+  const connectPaid = await connectPaidInstanceIds(rows.map((r) => r.id));
   // Newest delivery first, never-delivered last.
-  return rows.sort((a, b) => (b.delivered_at ? new Date(b.delivered_at) : 0) - (a.delivered_at ? new Date(a.delivered_at) : 0));
+  return rows.filter((r) => !connectPaid.has(r.id)).sort((a, b) => (b.delivered_at ? new Date(b.delivered_at) : 0) - (a.delivered_at ? new Date(a.delivered_at) : 0));
 }
 
 /**

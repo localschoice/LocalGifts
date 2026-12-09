@@ -38,6 +38,7 @@ import supabaseAdmin from '../config/supabaseAdmin.js';
 import { GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
 import { LG_COMMISSION_PERCENT } from '../constants/lgPayouts.js';
 import { fetchAllRows, fetchAllRowsIn } from '../lib/supabasePaging.js';
+import { connectPaidInstanceIds } from './connectPaidGifts.service.js';
 
 const NON_REVENUE_STATUSES = [GIFT_INSTANCE_STATUS.REFUNDED, GIFT_INSTANCE_STATUS.CANCELLED];
 
@@ -243,8 +244,11 @@ export async function getCanonicalLgFinancialOverview({ locationId, partnerId, f
   // constant/pillar so "what Admin/Business see as payable" and "what an
   // Admin-created payout batch actually pays" can never drift apart, even
   // if LG_COMMISSION_PERCENT is ever changed from its current 0.
+  // Mollie Connect: a Gift paid on the business's own Mollie account was already received by the business; never payable here.
+  const connectPaid = await connectPaidInstanceIds([...redeemedAmountByInstance.keys()]);
   let payableGrossCents = 0;
   for (const [instanceId, redeemedTotal] of redeemedAmountByInstance.entries()) {
+    if (connectPaid.has(instanceId)) continue;
     const alreadyBatched = batchedAmountByInstance.get(instanceId) ?? 0;
     const remainder = redeemedTotal - alreadyBatched;
     if (remainder > 0) payableGrossCents += remainder;

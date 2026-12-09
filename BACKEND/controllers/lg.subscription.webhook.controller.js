@@ -19,6 +19,7 @@
  */
 
 import mollieClient from '../lib/mollie.js';
+import { MOLLIE_ACCOUNT, webhookUrlFor } from '../lib/mollieAccounts.js';
 import { LG_SUBSCRIPTION_INTERVAL, LG_SUBSCRIPTION_PLANS } from '../constants/lgSubscriptions.js';
 import {
   activateSubscription,
@@ -30,11 +31,11 @@ import {
   updateSubscriptionAttemptStatus,
 } from '../services/lg.subscription.webhook.service.js';
 
-export async function handleLgSubscriptionWebhook({ status, metadata, molliePaymentId }) {
+export async function handleLgSubscriptionWebhook({ status, metadata, molliePaymentId, mollie = null }) {
   if (metadata.subscriptionId) {
     return handleRecurringCharge({ status, subscriptionId: metadata.subscriptionId, molliePaymentId });
   }
-  return handleFirstPayment({ status, metadata, molliePaymentId });
+  return handleFirstPayment({ status, metadata, molliePaymentId, mollie });
 }
 
 /**
@@ -54,7 +55,7 @@ export async function handleLgSubscriptionWebhook({ status, metadata, molliePaym
  *                                      instead of silently falling back to
  *                                      the plan-selection form.
  */
-async function handleFirstPayment({ status, metadata, molliePaymentId }) {
+async function handleFirstPayment({ status, metadata, molliePaymentId, mollie = null }) {
   const { partnerId, planType, priceCents, mollieCustomerId } = metadata;
 
   if (status !== 'paid') {
@@ -94,12 +95,14 @@ async function handleFirstPayment({ status, metadata, molliePaymentId }) {
   // follow-up instead.
   try {
     const planLabel = LG_SUBSCRIPTION_PLANS[planType].label;
-    const mollieSubscription = await mollieClient.customerSubscriptions.create({
+    // Mollie Connect: the recurring Subscription lives on the same account as the first payment (its customer and mandate are there).
+    const account = mollie?.account ?? MOLLIE_ACCOUNT.LEGACY;
+    const mollieSubscription = await (mollie?.client ?? mollieClient).customerSubscriptions.create({
       customerId: mollieCustomerId,
       amount: { currency: 'EUR', value: (priceCents / 100).toFixed(2) },
       interval: LG_SUBSCRIPTION_INTERVAL,
       description: `Localgifts — ${planLabel} subscription`,
-      webhookUrl: `${process.env.WEBHOOK_URL}/api/webhook/mollie`,
+      webhookUrl: webhookUrlFor(account),
       metadata: { kind: 'lg_subscription', subscriptionId: subscription.id }, // Mollie copies this onto every generated recurring payment
     });
 

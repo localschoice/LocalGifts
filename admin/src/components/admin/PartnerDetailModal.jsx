@@ -31,6 +31,7 @@ import { usePathname } from "next/navigation";
 import { ONBOARDING_STATUS_STYLE, ONBOARDING_STATUS_LABEL } from "@/lib/onboardingStatus";
 import { getAdminBasePath } from "@/lib/adminPortal";
 import { formatDate } from "@/utils";
+import { PartnerMollieSection } from "./MollieConnectionStatus";
 
 Chart.register(BarElement, CategoryScale, LinearScale, ArcElement, Tooltip, Legend);
 
@@ -431,6 +432,9 @@ export default function PartnerDetailModal({ partnerId, open, onOpenChange }) {
               {partner.onboarding_status && partner.onboarding_status !== "live" && (
                 <OnboardingReviewSection key={partner.id} partner={partner} />
               )}
+
+              {/* Mollie Connect (8 Dec 2026): read-only connection status + Refresh */}
+              <PartnerMollieSection key={`mollie-${partner.id}`} partnerId={partner.id} />
 
               {/* Stats cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

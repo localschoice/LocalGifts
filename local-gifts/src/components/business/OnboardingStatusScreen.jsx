@@ -32,6 +32,7 @@ import { LaunchPartnerPayment } from './LaunchPartnerPayment';
 import { OnboardingStepChecklist } from './OnboardingStepChecklist';
 import { OnboardingGiftSummary, OnboardingSupportLine } from './OnboardingGiftSummary';
 import { StorePreviewCta } from './StorePreviewCta';
+import { MollieConnectCard } from './MollieConnectCard';
 import { useSubmitOnboarding } from '@/hooks/useSubmitOnboarding';
 import { resolveGiftStepTarget } from '@/lib/auth/onboardingRoute';
 import { useSubscriptionQuery } from '@/hooks/useSubscription';
@@ -297,12 +298,14 @@ export function OnboardingStatusScreen({ businessCheck }) {
           )}
 
           {status === 'approved_awaiting_payment' && (
-            <LaunchPartnerPayment
-              priceCents={applicablePlan.priceCents}
-              isLaunch={subscription == null}
-              payoutComplete={!!readiness?.payout_complete}
-              gift={gift}
-            />
+            <>
+              <LaunchPartnerPayment
+                priceCents={applicablePlan.priceCents}
+                isLaunch={subscription == null}
+                payoutComplete={!!readiness?.payout_complete}
+                gift={gift}
+              />
+            </>
           )}
 
           {status === 'paid_awaiting_activation' && (
@@ -312,6 +315,7 @@ export function OnboardingStatusScreen({ businessCheck }) {
               <StatusBanner>{t('w05.activation.banner', 'Payment received')}</StatusBanner>
               <StageHeading title={t('w05.activation.title', 'Your payment has been received')} body={t('w05.activation.intro', 'We are completing your registration. We will let you know as soon as your business page is live.')} />
               <OnboardingGiftSummary gift={gift} status="approved" />
+              <MollieConnectCard />
               <StorePreviewCta />
               <div className="rounded-2xl border border-border p-4">
                 <h2 className="mb-3 text-lg font-bold text-navy">{t('w05.activation.status', 'Activation pending')}</h2>

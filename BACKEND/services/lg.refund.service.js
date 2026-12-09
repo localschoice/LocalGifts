@@ -24,7 +24,7 @@
  */
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
-import mollieClient from '../lib/mollie.js';
+import { mollieForMolliePaymentId } from './molliePaymentAccount.service.js';
 import { GIFT_INSTANCE_STATUS, REFUND_ELIGIBLE_STATUSES } from '../constants/localgifts.js';
 import { createActivity } from './activity.service.js';
 import { ACTIVITY_TYPE } from '../constants/activities.js';
@@ -323,7 +323,8 @@ async function applyMollieRefund(instance, attempt, refund) {
  * money is never returned twice. The idempotency key covers the same case for Mollie's own window.
  */
 async function findMollieRefundForAttempt(paymentId, attemptId) {
-  const page = await mollieClient.paymentRefunds.page({ paymentId, limit: 250 });
+  const mollie = await mollieForMolliePaymentId(paymentId);
+  const page = await mollie.client.paymentRefunds.page({ paymentId, limit: 250, ...mollie.params });
   return [...page].find((r) => r.metadata?.refundAttemptId === attemptId) ?? null;
 }
 
@@ -340,7 +341,11 @@ export function isConfirmedMollieRejection(err) {
 async function submitToMollie(instance, attempt, idempotencyKey) {
   let refund;
   try {
-    refund = await mollieClient.paymentRefunds.create({
+    // Mollie Connect: a payment on the business's own account is refunded there (the application fee stays with LocalGifts, which
+    // matches the rule that a refund keeps the Gift service fee).
+    const mollie = await mollieForMolliePaymentId(instance.payment.mollie_payment_id);
+    refund = await mollie.client.paymentRefunds.create({
+      ...mollie.params,
       paymentId: instance.payment.mollie_payment_id,
       amount: { currency: 'EUR', value: (attempt.amount_cents / 100).toFixed(2) },
       metadata: { refundAttemptId: attempt.id },
@@ -509,7 +514,7 @@ export async function reconcileRefund(instanceId) {
 
   const paymentId = instance.payment.mollie_payment_id;
   const refund = attempt.mollie_refund_id
-    ? await mollieClient.paymentRefunds.get(attempt.mollie_refund_id, { paymentId })
+    ? await mollieForMolliePaymentId(paymentId).then((m) => m.client.paymentRefunds.get(attempt.mollie_refund_id, { paymentId, ...m.params }))
     : await findMollieRefundForAttempt(paymentId, attempt.id);
   if (!refund) {
     // The call to Mollie never landed and the process died with it. The age check leaves a call that is still in flight alone.

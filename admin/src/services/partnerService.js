@@ -65,6 +65,10 @@ export const partnerService = {
   // optional (threaded into the audit metadata only, see confirmGoLive's
   // own doc comment) — a fresh one per click lets the audit trail tell two
   // separate attempts apart if the first one failed a guard.
+  // Mollie Connect (8 Dec 2026): the business's own Mollie connection, read-only for Admin, plus a re-read from Mollie.
+  getMollie: (id) => apiFetch(`/api/admin/partners/${id}/mollie`),
+  syncMollie: (id) => apiFetch(`/api/admin/partners/${id}/mollie/sync`, { method: "POST" }),
+
   confirmGoLive: (id, correlationId) =>
     apiFetch(`/api/admin/partners/${id}/confirm-go-live`, {
       method: "POST",

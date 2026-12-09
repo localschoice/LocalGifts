@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
   Store, Users, Wallet, Bell, Star, CreditCard, LifeBuoy, ChevronRight, LogOut, Megaphone, Banknote, Clock, Images, Truck,
-  UtensilsCrossed, SlidersHorizontal, UserRound, ClipboardList, ExternalLink, Pencil,
+  UtensilsCrossed, SlidersHorizontal, UserRound, ClipboardList, ExternalLink, Pencil, Euro,
 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { MenuListSkeleton } from '@/components/shared/Skeletons';
@@ -24,6 +24,7 @@ import { LG_CARD_ENABLED } from '@/lib/featureFlags';
 import { useQuery } from '@tanstack/react-query';
 import { useCurrentLocation } from '@/hooks/useLocations';
 import { deliveryApi, profileApi } from '@/services/api';
+import { useMollieStatus } from '@/hooks/useMollieConnect';
 
 // Bestellingen (A4 Order Management) stays visible only to a business with Home Delivery switched on, as before.
 const ORDERS_ITEM = { href: '/business/orders', labelKey: 'v2.more.orders', fallback: 'Orders', icon: ClipboardList };
@@ -44,6 +45,8 @@ const ACCOUNT = [
   { href: '/business/more/preferences#notifications', labelKey: 'v2.more.notifications', fallback: 'Notifications', icon: Bell },
   { href: '/business/more/account', labelKey: 'v2.more.account', fallback: 'Account', icon: UserRound },
   { href: '/business/more/team', labelKey: 'shell.more.items.team', fallback: 'Team & security', icon: Users, ownerOnly: true },
+  // Mollie Connect (8 Dec 2026): the business's own Mollie account; shows "Actie nodig" until it can receive payments.
+  { href: '/business/more/payments', labelKey: 'mc.menu', fallback: 'Mollie', icon: Euro, status: 'mollie' },
   { href: '/business/more/payouts', labelKey: 'shell.more.items.payouts', fallback: 'Payments & payouts', icon: Wallet },
   // Not in the 26 Nov layout but an existing destination (behind a feature flag, off today): kept next to payments.
   ...(LG_CARD_ENABLED ? [{ href: '/business/more/lg-card', labelKey: 'shell.more.items.lgCard', fallback: 'LG Card', icon: Banknote }] : []),
@@ -157,6 +160,9 @@ export default function MoreIndexPage() {
     retry: false,
   });
   const ordersVisible = !!delivery?.settings?.enabled;
+  // Only a known, configured, not-ready connection shows the label; a failed status read shows nothing (never a false alarm).
+  const { data: mollie } = useMollieStatus();
+  const mollieNeedsAction = !!mollie?.configured && mollie.ready === false;
   const allowed = (item) => !item.ownerOnly || session?.role === 'owner';
   const operations = [...(ordersVisible ? [ORDERS_ITEM] : []), ...OPERATIONS].filter(allowed);
   const management = MANAGEMENT.filter(allowed);
@@ -175,11 +181,16 @@ export default function MoreIndexPage() {
 
   const renderRows = (items, testId) => (
     <ul className="divide-y divide-border" data-testid={testId}>
-      {items.map(({ href, labelKey, fallback, icon: Icon }) => (
+      {items.map(({ href, labelKey, fallback, icon: Icon, status }) => (
         <li key={href}>
           <Link href={href} data-testid="more-item" className={ROW_CLASS}>
             <Icon className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
             <span className="flex-1 text-sm font-semibold text-navy transition-colors group-hover:text-primary">{t(labelKey, fallback)}</span>
+            {status === 'mollie' && mollieNeedsAction && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive" data-testid="more-mollie-status">
+                <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />{t('mc.menu.notReady', 'Action needed')}
+              </span>
+            )}
             <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-navy/50" aria-hidden="true" />
           </Link>
         </li>

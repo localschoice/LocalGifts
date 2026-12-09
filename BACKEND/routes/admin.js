@@ -1,3 +1,4 @@
+import * as mollieConnectController from "../controllers/mollieConnect.controller.js";
 import { Router } from "express";
 import multer from "multer";
 import { requireAdmin } from "../middleware/requireAdmin.js";
@@ -383,6 +384,8 @@ router.post("/partners/:id/accept-current-data", requireAdmin, adminPartnersCont
 // Onboarding State Machine Rework (Tracks 03+04, TASK 1) — the new manual
 // "Confirm Go Live" gate between payment (paid_awaiting_activation) and live.
 router.post("/partners/:id/confirm-go-live", requireAdmin, adminPartnersController.confirmGoLiveHandler);
+router.get("/partners/:id/mollie", requireAdmin, mollieConnectController.adminGetPartnerMollie);
+router.post("/partners/:id/mollie/sync", requireAdmin, mollieConnectController.adminSyncPartnerMollie);
 
 // Onboarding Admin (Track 04, TASK 3) — Review Queue (list/triage view).
 // Deliberately its own route namespace (/onboarding/*, not nested under

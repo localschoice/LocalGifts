@@ -11,7 +11,7 @@
  *   5. Referral attribution must NEVER block the response.
  */
 
-import mollieClient from '../lib/mollie.js';
+import { mollieForWebhook } from '../services/molliePaymentAccount.service.js';
 import { sendPassConfirmationEmail } from '../lib/email.js';
 import { captureCriticalFailure, FAILURE_CATEGORY } from '../lib/monitoring.js';
 import { SUBSCRIPTION_PASS_TYPES } from '../constants/passes.js';
@@ -58,9 +58,17 @@ export async function mollieWebhook(req, res) {
     }
 
     // ── 2. Fetch real status from Mollie (never trust the body alone) ─────────
+    // Mollie Connect (8 Dec 2026): ?account= says which Mollie account the payment lives on (legacy when absent). It only picks where
+    // we look; the payment is always re-fetched from Mollie, so a forged value finds nothing.
     let payment;
+    let mollie;
     try {
-      payment = await mollieClient.payments.get(molliePaymentId);
+      mollie = await mollieForWebhook(typeof req.query?.account === 'string' ? req.query.account : null, molliePaymentId);
+      if (!mollie) {
+        console.warn(`[webhook] No Mollie account found for ${molliePaymentId} (account=${req.query?.account})`);
+        return res.status(200).send('ok');
+      }
+      payment = await mollie.client.payments.get(molliePaymentId, mollie.params);
     } catch (err) {
       // Pre-launch QA fix (point 50, "Monitoring") — a real, separate
       // failure branch from the outer catch-all (line ~144-ish below):
@@ -140,7 +148,7 @@ export async function mollieWebhook(req, res) {
     // gifts do) — must be checked before the `!paymentRowId` fallthrough
     // below, same as the LC-recurring-charge branch right after this one.
     if (payment.metadata?.kind === 'lg_subscription') {
-      await handleLgSubscriptionWebhook({ status, metadata: payment.metadata, molliePaymentId });
+      await handleLgSubscriptionWebhook({ status, metadata: payment.metadata, molliePaymentId, mollie });
       return res.status(200).send('ok');
     }
 

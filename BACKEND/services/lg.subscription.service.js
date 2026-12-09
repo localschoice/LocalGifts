@@ -10,7 +10,7 @@
  */
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
-import mollieClient from '../lib/mollie.js';
+import { onPlatformAccounts, platformClient, subscriptionAccount, webhookUrlFor } from '../lib/mollieAccounts.js';
 import { getPlanPriceCents, isValidPlanType, LG_SUBSCRIPTION_STATUS, LG_SUBSCRIPTION_PLANS } from '../constants/lgSubscriptions.js';
 import { logAuditEvent } from './audit.service.js';
 import { AUDIT_ACTION, ENTITY_TYPE, actorTypeFromPartnerRole } from '../constants/auditEvents.js';
@@ -64,7 +64,7 @@ export async function getLatestSubscriptionAttempt(partnerId) {
   // its checkout link so the page can offer "continue" or "start over". A paid payment is left to the webhook as before.
   if (['open', 'pending'].includes(attempt.status)) {
     try {
-      const payment = await mollieClient.payments.get(molliePaymentId);
+      const payment = await onPlatformAccounts((client) => client.payments.get(molliePaymentId));
       if (['failed', 'canceled', 'expired'].includes(payment.status)) {
         await supabaseAdmin.from('lg_subscription_attempts').update({ status: payment.status, updated_at: new Date().toISOString() }).eq('mollie_payment_id', molliePaymentId);
         attempt.status = payment.status;
@@ -93,7 +93,7 @@ export async function discardOpenSubscriptionAttempts(partnerId) {
   for (const attempt of attempts ?? []) {
     if (['open', 'pending'].includes(attempt.status)) {
       try {
-        await mollieClient.payments.cancel(attempt.mollie_payment_id);
+        await onPlatformAccounts((client) => client.payments.cancel(attempt.mollie_payment_id));
       } catch (err) {
         console.error('[lg.subscription] Mollie cancel of an abandoned attempt failed (non-fatal):', err.message);
       }
@@ -222,13 +222,20 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl }) {
   const amountValue = (priceCents / 100).toFixed(2);
   const planLabel = LG_SUBSCRIPTION_PLANS[planType].label;
 
+  // Mollie Connect (8 Dec 2026): from the switch-over, new subscriptions run on the LocalGifts platform account. A Mollie customer only
+  // exists on the account it was made on, so a customer from the old account is replaced by a new one there.
+  const account = subscriptionAccount();
+  const subClient = platformClient(account);
   let mollieCustomerId = existing?.mollie_customer_id ?? null;
+  if (mollieCustomerId) {
+    try { await subClient.customers.get(mollieCustomerId); } catch { mollieCustomerId = null; }
+  }
   if (!mollieCustomerId) {
-    const mollieCustomer = await mollieClient.customers.create({ name: partner.name, email: partner.email });
+    const mollieCustomer = await subClient.customers.create({ name: partner.name, email: partner.email });
     mollieCustomerId = mollieCustomer.id;
   }
 
-  const molliePayment = await mollieClient.payments.create({
+  const molliePayment = await subClient.payments.create({
     amount: { currency: 'EUR', value: amountValue },
     customerId: mollieCustomerId,
     sequenceType: 'first',
@@ -260,7 +267,7 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl }) {
     // An approved business that is still onboarding comes back to the Launch Partner page (where the payment status is shown
     // under the onboarding header); an existing business renewing comes back to the plan page, as before.
     redirectUrl: redirectUrl ?? `${process.env.LG_BUSINESS_APP_URL}${partner.onboarding_status === 'approved_awaiting_payment' ? '/business/onboarding/activate' : '/business/activation/plan'}`,
-    webhookUrl: `${process.env.WEBHOOK_URL}/api/webhook/mollie`,
+    webhookUrl: webhookUrlFor(account),
     metadata: {
       kind: 'lg_subscription',
       partnerId,
@@ -303,9 +310,9 @@ export async function cancelSubscription(partnerId, actor) {
 
   if (subscription.mollie_subscription_id && subscription.mollie_customer_id) {
     try {
-      await mollieClient.customerSubscriptions.cancel(subscription.mollie_subscription_id, {
+      await onPlatformAccounts((client) => client.customerSubscriptions.cancel(subscription.mollie_subscription_id, {
         customerId: subscription.mollie_customer_id,
-      });
+      }));
     } catch (err) {
       // Already cancelled at Mollie (e.g. a retry, or cancelled from the
       // Mollie dashboard) is not a failure case for this endpoint — log and

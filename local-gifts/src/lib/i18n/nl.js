@@ -7,6 +7,7 @@ import website from './website/nl.json';
 const nl = {
   "checkout.payment.email_error": "Een geldig e-mailadres is verplicht",
   "checkout.payment.start_error": "Betaling kon niet worden gestart, probeer het opnieuw.",
+  "checkout.payment.business_unavailable": "Deze zaak kan op dit moment geen betalingen ontvangen. Probeer het later opnieuw.",
   "checkout.payment.processing": "Bezig met verwerken…",
   "checkout.payment.pay": "Betalen",
   "checkout.payment.secure_notice": "Veilig betalen · Geen account nodig",

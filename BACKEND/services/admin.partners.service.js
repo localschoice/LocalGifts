@@ -24,6 +24,8 @@ import { hasFiniteCoordinates } from './lg.give.service.js';
 import { REVIEW_LOCATION_FIELDS, REVIEW_GIFT_FIELDS, buildOnboardingSnapshot, LOCKED_ONBOARDING_STATUSES } from './business.onboarding.service.js';
 import { notifyOnboardingEvent } from './onboardingNotifications.service.js';
 import { getPayoutDetails } from './payout.service.js';
+import { connectSwitchActive } from '../lib/mollieAccounts.js';
+import { getStatus as getMollieStatus } from './mollieConnect.service.js';
 import { assertGiftClassified } from './giftClassification.service.js';
 
 const PARTNER_FIELDS = `
@@ -1089,9 +1091,16 @@ export async function confirmGoLive(partnerId, adminId, correlationId) {
 
   // Guard 7 — payoutAndLocationValid (payout half; see this function's own
   // doc comment above — real `partner_payout_details` data, not invented).
-  const payoutDetails = await getPayoutDetails(partnerId);
-  if (!payoutDetails || payoutDetails.verification_status !== 'verified') {
-    throw guardError('payout_not_verified', 'This business has not submitted admin-verified payout details yet.');
+  // Mollie Connect (8 Dec 2026): after the switch-over the business is paid by Mollie on its own account, so a ready Mollie connection
+  // replaces the verified bank details LocalGifts needed for its own payouts.
+  if (connectSwitchActive()) {
+    const mollie = await getMollieStatus(partnerId);
+    if (!mollie.ready) throw guardError('mollie_not_ready', 'This business has not connected a Mollie account that can receive payments yet.');
+  } else {
+    const payoutDetails = await getPayoutDetails(partnerId);
+    if (!payoutDetails || payoutDetails.verification_status !== 'verified') {
+      throw guardError('payout_not_verified', 'This business has not submitted admin-verified payout details yet.');
+    }
   }
 
   // Guard 8 — businessAndGiftNotBlocked (see this function's own doc

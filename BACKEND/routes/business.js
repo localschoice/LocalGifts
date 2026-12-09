@@ -28,6 +28,7 @@ import * as businessGalleryController from "../controllers/business.gallery.cont
 import * as businessStoreMenuController from "../controllers/business.storeMenu.controller.js";
 import * as businessPromoteController from "../controllers/business.promote.controller.js";
 import * as businessLogoController from "../controllers/business.logo.controller.js";
+import * as mollieConnectController from "../controllers/mollieConnect.controller.js";
 import { requirePartnerAuth } from "../middleware/requirePartnerAuth.js";
 import { requirePartnerPermission } from "../middleware/requirePartnerPermission.js";
 import { requireBusinessCapability } from "../middleware/requireBusinessCapability.js";
@@ -90,6 +91,13 @@ router.post("/register", publicFormThrottle("business-register", { max: 5 }), re
 // /me is how the frontend itself learns what it's allowed to see.
 router.get("/locations", requirePartnerAuth, listLocations);
 router.get("/me", requirePartnerAuth, getSession);
+
+// Mollie Connect (8 Dec 2026): the business's own Mollie account. The callback is a browser redirect from Mollie (no session header).
+router.get("/mollie/connect/callback", mollieConnectController.mollieConnectCallback);
+router.get("/mollie", requirePartnerAuth, mollieConnectController.getMollieStatus);
+router.post("/mollie/connect", requirePartnerAuth, mollieConnectController.startMollieConnect);
+router.post("/mollie/sync", requirePartnerAuth, mollieConnectController.syncMollieConnection);
+router.delete("/mollie", requirePartnerAuth, mollieConnectController.disconnectMollie);
 // TASK 35 (Phase 8) Part C — draft/changes_required -> in_review.
 router.post("/onboarding/submit", requirePartnerAuth, submitOnboarding);
 // Direct user bug fix — marks the one-time "You're live!" celebration

@@ -21,6 +21,8 @@ import { StorePreviewCta } from './StorePreviewCta';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
 import { LG_SUBSCRIPTION_PLAN } from '@/lib/constants/subscription';
 import { useSelectPlan } from '@/hooks/useSubscription';
+import { useMollieStatus } from '@/hooks/useMollieConnect';
+import { MollieConnectCard } from './MollieConnectCard';
 
 // The approved mock uses a very heavy, tightly set sans for the headline and price; the app's own weights stop at 600, so this
 // page loads its own display weight (800/900).
@@ -45,6 +47,10 @@ export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLea
   const price = `€${(priceCents / 100).toFixed(0)}`;
   const ctaHref = payoutComplete ? '/business/activation/plan' : '/business/activation/payout-details';
   const selectPlan = useSelectPlan();
+  // Mollie Connect: after the switch-over date the business's own Mollie account receives the money, so the old
+  // "paid after the sale" (LocalGifts payout) line no longer applies.
+  const { data: mollie } = useMollieStatus();
+  const viaMollie = !!mollie?.switch_active;
   const [checkoutError, setCheckoutError] = useState(null);
   // Keeps the button in its "taking you to payment" state until the browser has actually left for Mollie (and resets if the
   // browser's Back button restores this page frozen mid-redirect).
@@ -114,11 +120,13 @@ export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLea
         <div className="flex items-center gap-3 border-t border-red-100 pt-2">
           <CreditCard className="size-5 shrink-0 text-primary" strokeWidth={1.6} aria-hidden="true" />
           <div>
-            <p className="font-bold text-neutral-950">{t('w05.payout.after_sale', 'Get paid after the sale')}</p>
-            <p className="text-xs text-neutral-600">{t('w05.payout.no_wait', 'No need to wait for redemption.')}</p>
+            <p className="font-bold text-neutral-950">{viaMollie ? t('mc.payout.title', 'Paid via your own Mollie account') : t('w05.payout.after_sale', 'Get paid after the sale')}</p>
+            <p className="text-xs text-neutral-600">{viaMollie ? t('mc.payout.body', 'Mollie pays your sales into your bank account.') : t('w05.payout.no_wait', 'No need to wait for redemption.')}</p>
           </div>
         </div>
       </motion.section>
+
+      <motion.div variants={fadeUp}><MollieConnectCard /></motion.div>
 
       <motion.section variants={fadeUp} className="rounded-2xl bg-white p-4 shadow-md ring-1 ring-black/5 sm:p-5">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{t('w05.payment.price_label', 'ONE FIXED ANNUAL RATE')}</p>

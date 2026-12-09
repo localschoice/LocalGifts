@@ -43,6 +43,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDateTime, formatDateOnly } from "@/utils";
+import { MollieStatusRows, mollieStateLabel } from "./MollieConnectionStatus";
 
 function hasFiniteCoordinates(coordinates) {
   return Number.isFinite(coordinates?.lat) && Number.isFinite(coordinates?.lng);
@@ -87,6 +88,7 @@ const GUARD_ERROR_MESSAGE = {
   subscription_not_active: "The subscription is not active.",
   location_invalid: "This location does not have valid, geocoded coordinates.",
   payout_not_verified: "This business has not submitted admin-verified payout details yet.",
+  mollie_not_ready: "This business has not connected a Mollie account that can receive payments yet.",
   business_blocked: "This business has been deactivated by an admin.",
   gift_invalid: "The onboarding Gift failed a publish-readiness check.",
 };
@@ -97,7 +99,10 @@ const GUARD_ERROR_MESSAGE = {
  * this is a preview, not the real check.
  */
 function deriveChecklist(data) {
-  const { partner, location, changed_since_submission: changes, latest_review: latestReview, subscription, payout_details: payoutDetails } = data;
+  const { partner, location, changed_since_submission: changes, latest_review: latestReview, subscription, payout_details: payoutDetails, mollie } = data;
+  // Mollie Connect (8 Dec 2026): after the switch-over the server checks a ready Mollie connection (`mollie_not_ready`) INSTEAD of
+  // verified payout details. Before it, the Mollie row is shown for information only and never blocks the button.
+  const mollieGates = !!mollie?.switch_active;
   const approvedReview = data.reviews?.find((r) => r.status === "approved");
 
   return [
@@ -137,6 +142,14 @@ function deriveChecklist(data) {
       status: location ? (hasFiniteCoordinates(location.coordinates) ? "pass" : "fail") : "unknown",
     },
     {
+      key: "mollie_ready",
+      label: "Mollie account ready",
+      status: mollie?.ready ? "pass" : mollieGates ? "fail" : "unknown",
+      detail: mollie
+        ? `${mollieStateLabel(mollie)}${mollieGates ? "" : " · required from the switch-over date"}`
+        : "Mollie status unavailable.",
+    },
+    ...(mollieGates ? [] : [{
       key: "payout_verified",
       label: "Payout details verified",
       status: payoutDetails?.verification_status === "verified" ? "pass" : "fail",
@@ -145,7 +158,7 @@ function deriveChecklist(data) {
         : payoutDetails.verification_status === "verified"
           ? undefined
           : "Submitted, awaiting admin verification — see Payouts.",
-    },
+    }]),
     {
       key: "not_blocked",
       label: "Business not blocked",
@@ -234,6 +247,8 @@ export function PaidAwaitingActivationPanel({ partnerId, data }) {
       // this error. This message is shown only until that refetch lands, in
       // case it turns out to be a real, unambiguous guard failure.
       const code = err.data?.error;
+      // Close the dialog so the message below is visible (it rendered behind the open dialog's overlay before).
+      setConfirmOpen(false);
       setErrorMessage(GUARD_ERROR_MESSAGE[code] ?? err.data?.message ?? err.message ?? "Could not confirm go-live. Refreshing to check the real current state…");
     }
   };
@@ -275,6 +290,12 @@ export function PaidAwaitingActivationPanel({ partnerId, data }) {
         ) : (
           <p className="text-xs text-muted-fg">No subscription found.</p>
         )}
+      </div>
+
+      {/* Mollie Connect (8 Dec 2026): the business's own Mollie connection, from the review detail's `mollie` */}
+      <div className="rounded-lg border border-border bg-surface p-4" data-testid="admin-golive-mollie">
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-fg">Mollie</p>
+        <MollieStatusRows status={data.mollie} />
       </div>
 
       {/* Activation checklist — one row per real guard, a preview only */}

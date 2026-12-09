@@ -18,6 +18,7 @@ export const keys = {
     lists:  () => ["partners", "list"],
     list:   (params) => ["partners", "list", params],
     detail: (id) => ["partners", "detail", id],
+    mollie: (id) => ["partners", "mollie", id],
   },
 
   locations: {

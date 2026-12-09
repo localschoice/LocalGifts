@@ -389,6 +389,15 @@ export const payoutsApi = {
   listBatches: () => apiClient.get('/api/business/payouts/batches'),
 };
 
+// Mollie Connect (8 Dec 2026): the business links its own Mollie account; Gift payments go straight to it. Connect / disconnect are
+// owner only on the server (403 owner_only). `connect` returns { url } on Mollie, the page then navigates there.
+export const mollieConnectApi = {
+  getStatus: () => apiClient.get('/api/business/mollie'),
+  connect: (flow: 'connect' | 'create') => apiClient.post('/api/business/mollie/connect', { flow }),
+  sync: () => apiClient.post('/api/business/mollie/sync'),
+  disconnect: () => apiClient.delete('/api/business/mollie'),
+};
+
 // Pre-launch QA fix (point 27, "Complete money flow") — LocalGifts payouts.
 // Bank details (payoutsApi.getDetails/updateDetails above) are shared
 // across both products — deliberately reused, not duplicated here.

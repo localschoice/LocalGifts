@@ -24,6 +24,10 @@
 import { saveDefaultOccasion } from '../services/lg.revealOccasion.service.js';
 import { computePaymentSurchargeCents, PAYMENT_METHOD_FEES, LG_COVERED_PAYMENT_FEE_CENTS } from '../constants/paymentFees.js';
 import mollieClient from '../lib/mollie.js';
+import { MOLLIE_ACCOUNT, LG_GIFT_PAYMENT_METHODS, connectSwitchActive, platformClient, webhookUrlFor } from '../lib/mollieAccounts.js';
+import { getPaymentAccess } from '../services/mollieConnect.service.js';
+import { mollieForPaymentRow } from '../services/molliePaymentAccount.service.js';
+import supabaseAdmin from '../config/supabaseAdmin.js';
 import { sendIdempotent, releaseIdempotent } from '../middleware/requireIdempotencyKey.js';
 import { assertPurchasePc4, saveIntentPc4, getIntentPc4 } from '../services/lg.homeDelivery.service.js';
 import { sanitizeCardBody, saveIntentCard, getIntentCard } from '../services/lg.cardCopy.service.js';
@@ -451,14 +455,26 @@ export async function getCheckoutIntent(req, res) {
  * item 1: the Payment step lists them). Cached for a few minutes; if Mollie cannot be reached the list is empty and the app falls back
  * to letting the buyer choose on Mollie's own page.
  */
-let methodsCache = { at: 0, list: [] };
+let methodsCache = { at: 0, account: null, list: [] };
 async function listEnabledMethods() {
-  if (Date.now() - methodsCache.at < 5 * 60 * 1000) return methodsCache.list;
-  const methods = await mollieClient.methods.list({ sequenceType: 'oneoff' });
+  // Mollie Connect: after the switch-over the list comes from the LocalGifts platform account (each business's own account offers the
+  // same two methods, see services/mollieConnect.service.js:syncConnection).
+  const account = connectSwitchActive() ? MOLLIE_ACCOUNT.LG : MOLLIE_ACCOUNT.LEGACY;
+  if (methodsCache.account === account && Date.now() - methodsCache.at < 5 * 60 * 1000) return methodsCache.list;
+  const methods = await platformClient(account).methods.list({ sequenceType: 'oneoff', includeWallets: 'applepay' });
   // PC-01: each method carries its fee so the Payment step can show the buyer's "Extra betaalkosten" before they pay.
-  const list = [...methods].map((m) => ({ id: m.id, description: m.description, image: m.image?.size2x ?? m.image?.size1x ?? null, fee: PAYMENT_METHOD_FEES[m.id] ?? null }));
-  methodsCache = { at: Date.now(), list };
+  // Client decision 8 Dec 2026: Gift purchases offer only iDEAL and Apple Pay.
+  const list = [...methods]
+    .filter((m) => LG_GIFT_PAYMENT_METHODS.includes(m.id))
+    .map((m) => ({ id: m.id, description: m.description, image: m.image?.size2x ?? m.image?.size1x ?? null, fee: PAYMENT_METHOD_FEES[m.id] ?? null }));
+  methodsCache = { at: Date.now(), account, list };
   return list;
+}
+
+async function partnerIdForLocation(locationId) {
+  const { data, error } = await supabaseAdmin.from('locations').select('partner_id').eq('id', locationId).maybeSingle();
+  if (error) throw error;
+  return data?.partner_id ?? null;
 }
 
 export async function getCheckoutPaymentMethods(req, res) {
@@ -494,6 +510,23 @@ export async function payCheckoutIntent(req, res) {
     const gift = await getPurchasableGift(intent.gift_template_id);
     if (!gift) {
       return sendIdempotent(req, res, 404, { error: 'This gift is no longer available' });
+    }
+
+    // Mollie Connect (8 Dec 2026): after the switch-over a Gift is paid on the business's own Mollie account. A business whose account is
+    // not ready yet cannot be paid; the buyer is told and nothing is charged.
+    let connectAccess = null;
+    if (connectSwitchActive()) {
+      const partnerId = await partnerIdForLocation(gift.location_id);
+      connectAccess = partnerId ? await getPaymentAccess(partnerId).catch((err) => {
+        console.error('[lg.checkout] Mollie Connect access failed:', err.code ?? err.message);
+        return null;
+      }) : null;
+      if (!connectAccess) {
+        return sendIdempotent(req, res, 409, {
+          error: 'business_payments_unavailable',
+          message: 'This business cannot receive payments right now. Please try again later.',
+        });
+      }
     }
 
     if (intent.is_gift && intent.delivery_mode === 'scheduled') {
@@ -591,7 +624,8 @@ export async function payCheckoutIntent(req, res) {
       const existingPaymentRow = await getGiftPaymentRow(intent.payment_id);
       if (existingPaymentRow?.status === 'pending' && !existingPaymentRow.mollie_payment_id?.startsWith('pending_')) {
         try {
-          const molliePayment = await mollieClient.payments.get(existingPaymentRow.mollie_payment_id);
+          const existingCtx = await mollieForPaymentRow(existingPaymentRow.id);
+          const molliePayment = await existingCtx.client.payments.get(existingPaymentRow.mollie_payment_id, existingCtx.params);
           if (molliePayment.status === 'open' || molliePayment.status === 'pending') {
             const checkoutUrl = molliePayment._links.checkout?.href;
             if (checkoutUrl) {
@@ -636,6 +670,7 @@ export async function payCheckoutIntent(req, res) {
     if (typeof req.body?.method === 'string') {
       try { chosenMethod = (await listEnabledMethods()).find((m) => m.id === req.body.method)?.id; } catch { chosenMethod = undefined; }
     }
+    if (connectAccess && chosenMethod && !connectAccess.methods.includes(chosenMethod)) chosenMethod = undefined;
     // PC-01 (06 Nov master pack): LocalGifts covers the first EUR 0.50 of the provider fee; only the excess for the chosen method is added
     // (shown to the buyer on the Payment step before this call). constants/paymentFees.js.
     const orderCents = giftChargeCents + serviceFeeCents + videoFeeCents;
@@ -667,6 +702,9 @@ export async function payCheckoutIntent(req, res) {
       ? `Localgifts — €${(intent.selected_value_cents / 100).toFixed(0)} Gift (Choice)`
       : `Localgifts — ${title}`;
 
+    // Mollie Connect: the Gift service fee and the video fee go to LocalGifts as the application fee; the Gift value (and the payment
+    // surcharge, which covers the business's own Mollie fee) stays with the business.
+    const applicationFeeCents = connectAccess ? serviceFeeCents + videoFeeCents : null;
     const paymentRowId = await createPendingGiftPayment({
       checkoutIntentId: intent.id,
       gift_id: gift.id,
@@ -674,6 +712,7 @@ export async function payCheckoutIntent(req, res) {
       buyer_name: intent.buyer_name,
       price_cents: chargeAmountCents,
       locale: intent.locale,
+      ...(connectAccess ? { mollieAccount: MOLLIE_ACCOUNT.CONNECT, mollieConnectionId: connectAccess.connectionId, applicationFeeCents } : {}),
     });
 
     const claimed = await markIntentPendingPayment(intent.id, paymentRowId);
@@ -693,10 +732,22 @@ export async function payCheckoutIntent(req, res) {
 
     let molliePayment;
     try {
-      molliePayment = await mollieClient.payments.create({
+      // Only iDEAL and Apple Pay (client decision 8 Dec 2026): a picked method, else the allowed ones the account really has enabled.
+      let offeredMethods = [];
+      if (!chosenMethod) {
+        try { offeredMethods = (await listEnabledMethods()).map((m) => m.id); } catch { offeredMethods = []; }
+        if (connectAccess) offeredMethods = offeredMethods.filter((m) => connectAccess.methods.includes(m));
+      }
+      const paymentClient = connectAccess ? connectAccess.client : mollieClient;
+      molliePayment = await paymentClient.payments.create({
         amount: { currency: 'EUR', value: amountValue },
         description: mollieDescription,
-        ...(chosenMethod ? { method: chosenMethod } : {}),
+        ...(chosenMethod ? { method: chosenMethod } : (offeredMethods.length ? { method: offeredMethods } : {})),
+        ...(connectAccess ? {
+          profileId: connectAccess.profileId,
+          ...(connectAccess.testmode ? { testmode: true } : {}),
+          ...(applicationFeeCents > 0 ? { applicationFee: { amount: { currency: 'EUR', value: (applicationFeeCents / 100).toFixed(2) }, description: 'LocalGifts Gift service' } } : {}),
+        } : {}),
         // ⚠️ TASK 25 correction: was `/lg/thank-you`, a path that never
         // existed in the frontend's own route map (`customerRoutes.js`
         // mapped screens 009/010/011 to a giftId-keyed
@@ -712,7 +763,7 @@ export async function payCheckoutIntent(req, res) {
         // completing payment here landed on the LC app instead of
         // LocalGifts. LG_FRONTEND_URL is LocalGifts' own frontend.
         redirectUrl: `${process.env.LG_FRONTEND_URL}/checkout/thank-you?payment_id=${paymentRowId}`,
-        webhookUrl:  `${process.env.WEBHOOK_URL}/api/webhook/mollie`,
+        webhookUrl:  webhookUrlFor(connectAccess ? MOLLIE_ACCOUNT.CONNECT : MOLLIE_ACCOUNT.LEGACY),
         metadata: {
           paymentRowId,
           intentId: intent.id,

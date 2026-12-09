@@ -253,3 +253,23 @@ export function useTogglePartner() {
     },
   });
 }
+
+// Mollie Connect (8 Dec 2026): read-only connection status for the partner detail view, and "Refresh" (re-read from Mollie). The
+// refreshed status also lands in the onboarding review detail (its Confirm Go Live checklist reads `mollie` from there).
+export function usePartnerMollie(id, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: keys.partners.mollie(id),
+    queryFn: () => partnerService.getMollie(id),
+    enabled: enabled && !!id,
+    retry: false,
+  });
+}
+
+export function useSyncPartnerMollie(id) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => partnerService.syncMollie(id),
+    onSuccess: (data) => qc.setQueryData(keys.partners.mollie(id), data),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.onboardingReviews.detail(id) }),
+  });
+}

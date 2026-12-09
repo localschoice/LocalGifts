@@ -32,7 +32,9 @@ test('payment-methods: lists Mollie methods with their fee and the LocalGifts-co
   const res = fakeRes();
   await ctrl.getCheckoutPaymentMethods({ query: {}, headers: {} }, res);
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body.methods.map((m) => m.id), ['ideal', 'creditcard']);
+  // Client decision 8 Dec 2026: Gift purchases offer only iDEAL and Apple Pay (cards are filtered out).
+  assert.deepEqual(res.body.methods.map((m) => m.id), ['ideal']);
+  assert.equal(listCalls[0].includeWallets, 'applepay', 'Apple Pay is asked for explicitly');
   assert.ok(res.body.methods.every((m) => m.fee != null), 'fee attached from PAYMENT_METHOD_FEES');
   assert.equal(res.body.lg_covered_fee_cents, LG_COVERED_PAYMENT_FEE_CENTS);
 });

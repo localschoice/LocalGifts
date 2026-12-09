@@ -323,6 +323,7 @@ const CONFIRM_GO_LIVE_ERROR_STATUS = {
   subscription_not_active: 400,
   location_invalid: 400,
   payout_not_verified: 400,
+  mollie_not_ready: 400,
   business_blocked: 400,
   gift_invalid: 400,
   reference_value_unverified: 400,

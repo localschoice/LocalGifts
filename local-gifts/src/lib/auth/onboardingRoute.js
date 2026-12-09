@@ -70,6 +70,10 @@ export const PAYOUT_DETAILS_ROUTE = '/business/activation/payout-details';
 // reports a saved first Gift (`store_preview_available`). Without that flag it falls through to the normal rules and redirects.
 export const STORE_PREVIEW_ROUTE = '/business/store-preview';
 
+// Mollie Connect (8 Dec 2026): the Payments page, where the business links its own Mollie account. Reachable from the Activate step
+// (approved_awaiting_payment / paid_awaiting_activation) and the page Mollie sends the browser back to after linking.
+export const MOLLIE_PAYMENTS_ROUTE = '/business/more/payments';
+
 export function resolveOnboardingTarget({ status, pathname, readiness, searchParams, storePreviewAvailable = false }) {
   if (pathname === STORE_PREVIEW_ROUTE && storePreviewAvailable) return null;
 
@@ -177,6 +181,7 @@ export function resolveOnboardingTarget({ status, pathname, readiness, searchPar
   // typo/name mismatch an admin caught) — either way, the business must land
   // back on this exact page, not proceed to payment/Go Live.
   if (status === 'approved_awaiting_payment' || status === 'paid_awaiting_activation') {
+    if (pathname === MOLLIE_PAYMENTS_ROUTE) return null;
     const payoutComplete = readiness?.payout_complete ?? false;
     const payoutRejected = readiness?.payout_verification_status === 'rejected';
     const payoutNeedsAttention = !payoutComplete || payoutRejected;

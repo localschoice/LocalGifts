@@ -56,7 +56,7 @@ import { ProfileChangeBanner } from '@/components/business/ProfileChangeBanner';
 import { GiftChangeBanner } from '@/components/business/GiftChangeBanner';
 import { resolveOnboardingStep } from '@/components/business/OnboardingProgressTracker';
 import { OnboardingHeader } from '@/components/business/OnboardingHeader';
-import { resolveOnboardingTarget, resolveGiftStepTarget, isReusedOnboardingStepRoute, STORE_PREVIEW_ROUTE } from './onboardingRoute';
+import { resolveOnboardingTarget, resolveGiftStepTarget, isReusedOnboardingStepRoute, STORE_PREVIEW_ROUTE, MOLLIE_PAYMENTS_ROUTE } from './onboardingRoute';
 
 // Direct user bug fix — AuthGuard used to keep its own one-shot, non-
 // React-Query `businessCheck` state (fetched once per session, via
@@ -337,7 +337,8 @@ export function AuthGuard({ children }) {
     // it "did nothing." Fixed with the same exception check
     // `resolveOnboardingTarget` itself uses, kept in sync by using the
     // identical condition rather than a second hand-written one.
-    if (pathname.startsWith('/business/activation') || pathname === STORE_PREVIEW_ROUTE) {
+    // Mollie Connect: the Payments page (only ever allowed here during approved_awaiting_payment / paid_awaiting_activation).
+    if (pathname.startsWith('/business/activation') || pathname === STORE_PREVIEW_ROUTE || pathname === MOLLIE_PAYMENTS_ROUTE) {
       return children;
     }
 

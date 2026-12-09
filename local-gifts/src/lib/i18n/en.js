@@ -6,6 +6,7 @@ import website from './website/en.json';
 const en = {
   "checkout.payment.email_error": "A valid email address is required",
   "checkout.payment.start_error": "Payment could not be started, please try again.",
+  "checkout.payment.business_unavailable": "This business can't receive payments right now. Please try again later.",
   "checkout.payment.processing": "Processing…",
   "checkout.payment.pay": "Pay",
   "checkout.payment.secure_notice": "Secure payment · No account required",

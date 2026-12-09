@@ -10,8 +10,9 @@ import { nov30 } from "./nl.nov30";
 import { nov30Links, nov30LinksPatterns } from "./nl.nov30.links";
 import { themes, themesPatterns } from "./nl.themes";
 import { regions, regionsPatterns } from "./nl.regions";
+import { mollie, molliePatterns } from "./nl.mollie";
 
-export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25, ...nov30, ...themes, ...nov30Links, ...regions };
+export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25, ...nov30, ...themes, ...nov30Links, ...regions, ...mollie };
 
 const MONTHS = { Jan: "jan", Feb: "feb", Mar: "mrt", Apr: "apr", May: "mei", Jun: "jun", Jul: "jul", Aug: "aug", Sep: "sep", Sept: "sep", Oct: "okt", Nov: "nov", Dec: "dec" };
 const mon = (m) => MONTHS[m] ?? m;
@@ -25,6 +26,7 @@ export const NL_PATTERNS = [
   ...nov30LinksPatterns,
   ...themesPatterns,
   ...regionsPatterns,
+  ...molliePatterns,
   // dates shown by the admin pages, e.g. "14 Oct 2026, 02:51" / "14 Oct 2026, 02:51:09" / "28 Sept 2026"
   [/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (\d{4})(, \d{1,2}:\d{2}(?::\d{2})?)?$/, nlDate],
   [/^(€ ?[\d.,]+) · (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (\d{4})(, \d{1,2}:\d{2})?$/, (a, d, m, y, t) => `${a} · ${nlDate(d, m, y, t)}`],

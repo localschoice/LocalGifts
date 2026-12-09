@@ -27,7 +27,7 @@
 import crypto from 'crypto';
 import { nanoid } from 'nanoid';
 import supabaseAdmin from '../config/supabaseAdmin.js';
-import mollieClient from '../lib/mollie.js';
+import { onPlatformAccounts } from '../lib/mollieAccounts.js';
 import { logAuditEvent } from './audit.service.js';
 import { AUDIT_ACTION, ENTITY_TYPE, ACTOR_TYPE } from '../constants/auditEvents.js';
 import {
@@ -492,13 +492,19 @@ export async function verifySubscriptionPayment({ adminId, partnerId }) {
 
   let latestStatus = null;
   for (const attempt of attempts) {
-    const payment = await mollieClient.payments.get(attempt.mollie_payment_id);
+    // Mollie Connect: the attempt may be on the LocalGifts platform account (after the switch-over) or the old one.
+    let paymentAccount = null;
+    const payment = await onPlatformAccounts(async (client, account) => {
+      const p = await client.payments.get(attempt.mollie_payment_id);
+      paymentAccount = { client, params: {}, account };
+      return p;
+    });
     latestStatus = latestStatus ?? payment.status;
     if (payment.status !== 'paid') continue;
     // Same idempotency lock the real webhook takes — if Mollie's webhook
     // already processed this payment, nothing runs twice.
     if (await acquireIdempotencyLock(attempt.mollie_payment_id, 'paid')) {
-      await handleLgSubscriptionWebhook({ status: 'paid', metadata: payment.metadata, molliePaymentId: attempt.mollie_payment_id });
+      await handleLgSubscriptionWebhook({ status: 'paid', metadata: payment.metadata, molliePaymentId: attempt.mollie_payment_id, mollie: paymentAccount });
     }
     await logAuditEvent({
       partnerId, entityType: ENTITY_TYPE.SUBSCRIPTION, entityId: partnerId, action: AUDIT_ACTION.SUBSCRIPTION_STARTED,

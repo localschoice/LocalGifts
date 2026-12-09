@@ -28,6 +28,7 @@ import { REVIEW_LOCATION_FIELDS, REVIEW_GIFT_FIELDS } from './business.onboardin
 import { snapshotFieldsMatch, snapshotFieldDiffs } from './admin.partners.service.js';
 import { AUDIT_ACTION } from '../constants/auditEvents.js';
 import { getPayoutDetails } from './payout.service.js';
+import { getStatus as getMollieStatus } from './mollieConnect.service.js';
 
 /**
  * Investigated per this task's own brief (§1): no "assignee" concept
@@ -421,5 +422,7 @@ export async function getOnboardingReviewDetail(partnerId) {
     latest_paid_invoice: latestPaidInvoice,
     audit_history: auditHistory,
     payout_details: payoutDetails,
+    // Mollie Connect (8 Dec 2026): after the switch-over this replaces payout_details in the Confirm Go Live checklist.
+    mollie: await getMollieStatus(partnerId).catch(() => null),
   };
 }

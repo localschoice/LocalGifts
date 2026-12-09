@@ -476,6 +476,11 @@ export async function createPendingGiftPayment({
   // here; every existing gift-purchase call site is unaffected (default
   // unchanged).
   product = 'lg_gift',
+  // Mollie Connect (migration 267): set only for a payment on the business's own account. Left out otherwise, so this insert keeps
+  // working before 267 is applied (the column default is 'legacy').
+  mollieAccount = null,
+  mollieConnectionId = null,
+  applicationFeeCents = null,
 }) {
   const placeholder = `pending_${nanoid(16)}`;
 
@@ -497,6 +502,7 @@ export async function createPendingGiftPayment({
       locale,
       sequence_type:     'oneoff',
       status:             'pending',
+      ...(mollieAccount ? { mollie_account: mollieAccount, mollie_connection_id: mollieConnectionId, application_fee_cents: applicationFeeCents } : {}),
       // Personalise data (mode/recipient/message/scheduled_at) lives on
       // lg_checkout_intents now, not duplicated here or in Mollie metadata —
       // the webhook reads it from the intent via payments.checkout_intent_id.

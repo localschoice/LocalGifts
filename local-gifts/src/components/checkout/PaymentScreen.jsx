@@ -389,6 +389,11 @@ export function PaymentScreen() {
           return;
         }
       }
+      // Mollie Connect (8 Dec 2026): after the switch-over a business without a ready Mollie account cannot be paid (409).
+      if (errCode === 'business_payments_unavailable') {
+        setPayError(t('checkout.payment.business_unavailable', "This business can't receive payments right now. Please try again later."));
+        return;
+      }
       setPayError(t('checkout.payment.start_error', 'Payment could not be started, please try again.'));
     }
   }

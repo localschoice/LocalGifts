@@ -15,6 +15,7 @@
  *   notifyGiftPaymentNotPaid()      — activity-feed entry for a failed/canceled/expired LG payment
  */
 
+import { paymentAccountOf } from './connectPaidGifts.service.js';
 import crypto from 'crypto';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import supabaseAdmin from '../config/supabaseAdmin.js';
@@ -196,6 +197,10 @@ export async function insertGiftInstance(gift, paymentRow, intent) {
     terms_snapshot: termsSnapshot,
     terms_snapshot_version: termsSnapshot.version ?? null,
   };
+
+  // Mollie Connect (8 Dec 2026): paid on the business's own Mollie account = the business already has the money, so the Gift is never
+  // part of a LocalGifts payout. Only set for such payments, so this insert keeps working before migration 267.
+  if (await paymentAccountOf(paymentRow.id) === 'connect') row.funds_route = 'connect';
 
   // The unique index on payment_id settles a concurrent duplicate. A collision on a generated id is just retried with fresh ones.
   let data;
