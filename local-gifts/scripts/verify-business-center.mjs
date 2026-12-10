@@ -21,32 +21,33 @@ const PLACE = { id: 'loc-1', slug: 'bistro-noor', name: 'Bistro Noor', category:
 const BEFORE_HREFS = [
   '/business/orders', '/business/menu', '/business/more/profile', '/business/more/business-preferences', '/business/more/delivery',
   '/business/more/preferences#notifications', '/business/more/account', '/business/more/help', '/business/more/hours', '/business/more/gallery',
-  '/business/more/promote', '/business/more/team', '/business/more/payouts', '/business/more/billing', '/business/more/reviews',
+  '/business/more/promote', '/business/more/team', '/business/more/payments', '/business/more/payouts', '/business/more/billing', '/business/more/reviews',
+  '/business/more/customers', // Haarlem pilot (10 Dec 2026): Klanten, owners and managers
 ];
 const L = {
   nl: {
     title: 'Mijn Storepagina', subtitle: 'Jouw zaak zoals klanten die zien.', view: 'Bekijken', manage: 'Beheren', signOut: 'Uitloggen',
     groups: ['Bedrijfsvoering', 'Zaakbeheer', 'Account & instellingen'],
-    operations: ['Bestellingen', 'Promoten', 'Recensies'],
+    operations: ['Bestellingen', 'Promoten', 'Recensies', 'Klanten'],
     management: ['Zaakgegevens', 'Fotogalerij beheren', 'Menu & Prijzen', 'Openingstijden', 'Zaakvoorkeuren', 'Thuisbezorging'],
-    account: ['Meldingen', 'Account', 'Team & beveiliging', 'Betalingen & uitbetalingen', 'Abonnement & facturering', 'Hulp'],
+    account: ['Meldingen', 'Account', 'Team & beveiliging', 'Mollie', 'Betalingen & uitbetalingen', 'Abonnement & facturering', 'Hulp'],
     shortcuts: ['Nieuwe Gift', 'Mijn Storepagina', 'Menu & Prijzen', 'Openingstijden'], // client 30 Nov 2026: four tiles
     hidden: 'Je Storepagina is nu niet zichtbaar voor klanten.',
   },
   en: {
     title: 'My Store Page', subtitle: 'Your business as customers see it.', view: 'View', manage: 'Manage', signOut: 'Sign out',
     groups: ['Business operations', 'Business management', 'Account & settings'],
-    operations: ['Orders', 'Promote', 'Reviews'],
+    operations: ['Orders', 'Promote', 'Reviews', 'Customers'],
     management: ['Business details', 'Manage photo gallery', 'Menu & Prices', 'Opening hours', 'Business preferences', 'Home delivery'],
-    account: ['Notifications', 'Account', 'Team & security', 'Payments & payouts', 'Plan & billing', 'Help'],
+    account: ['Notifications', 'Account', 'Team & security', 'Mollie', 'Payments & payouts', 'Plan & billing', 'Help'],
     shortcuts: ['New Gift', 'My Store Page', 'Menu & Prices', 'Opening hours'], // client 30 Nov 2026: four tiles
     hidden: 'Your Store Page is not visible to customers right now.',
   },
 };
 const HREFS = {
-  operations: ['/business/orders', '/business/more/promote', '/business/more/reviews'],
+  operations: ['/business/orders', '/business/more/promote', '/business/more/reviews', '/business/more/customers'],
   management: ['/business/more/profile', '/business/more/gallery', '/business/menu', '/business/more/hours', '/business/more/business-preferences', '/business/more/delivery'],
-  account: ['/business/more/preferences#notifications', '/business/more/account', '/business/more/team', '/business/more/payouts', '/business/more/billing', '/business/more/help'],
+  account: ['/business/more/preferences#notifications', '/business/more/account', '/business/more/team', '/business/more/payments', '/business/more/payouts', '/business/more/billing', '/business/more/help'],
 };
 
 const browser = await chromium.launch();
@@ -187,7 +188,7 @@ for (const locale of ['nl', 'en']) {
     const { ctx, page, errs } = await open({ width: 390, locale, delivery: false, active: false, photo: null, role: 'staff' });
     await go(page, '/business/more');
     await waitMore(page); await page.waitForTimeout(800);
-    ok(JSON.stringify(await texts(page, 'more-operations')) === JSON.stringify(T.operations.slice(1)), `${tag} delivery off: no orders tile`);
+    ok(JSON.stringify(await texts(page, 'more-operations')) === JSON.stringify(T.operations.slice(1, 3)), `${tag} delivery off: no orders tile; staff: no Klanten tile`);
     ok(await page.getByTestId('more-store-placeholder').count() === 1 && await page.getByTestId('more-store-photo').count() === 0, `${tag} neutral placeholder without a photo`);
     ok(await page.getByTestId('more-store-view').isDisabled() && (await page.getByTestId('more-store-hidden').innerText()).trim() === T.hidden, `${tag} not public: View disabled with a note, no broken link`);
     ok(!(await hrefs(page, 'more-account')).includes('/business/more/team'), `${tag} staff: no Team (owner only, unchanged)`);

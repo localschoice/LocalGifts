@@ -22,6 +22,7 @@ import * as businessLgRefundController from "../controllers/business.lg.refund.c
 import * as businessLgSalesController from "../controllers/business.lg.sales.controller.js";
 import * as homeDeliveryController from "../controllers/lg.homeDelivery.controller.js";
 import * as businessLgReviewsController from "../controllers/business.lg.reviews.controller.js";
+import * as businessCustomersController from "../controllers/business.customers.controller.js";
 import * as businessNotificationPreferencesController from "../controllers/business.notificationPreferences.controller.js";
 import * as businessMenuController from "../controllers/business.menu.controller.js";
 import * as businessGalleryController from "../controllers/business.gallery.controller.js";
@@ -412,6 +413,8 @@ router.post(
 // requireGiftsCapability/requireActiveSubscription either, same
 // "existing data stays visible" reasoning as Sales above.
 router.get("/locations/:locationId/lg/reviews", requirePartnerAuth, businessLgReviewsController.listReviews);
+// Haarlem pilot (10 Dec 2026): Meer -> Klanten, owners and managers only (checked in the controller).
+router.get("/locations/:locationId/customers", requirePartnerAuth, businessCustomersController.getCustomers);
 
 // Notification Preferences (Phase 3, TASK 8) — business-scoped (not
 // per-location), so no :locationId in the path, matching /team and

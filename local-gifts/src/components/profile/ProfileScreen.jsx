@@ -24,7 +24,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { User, ClipboardList, Heart, Gift, Mail, CalendarHeart, SlidersHorizontal, HelpCircle, MessageCircleMore, ShieldCheck, ChevronRight, LogOut } from 'lucide-react';
+import { User, ClipboardList, Heart, Gift, Mail, CalendarHeart, SlidersHorizontal, HelpCircle, MessageCircleMore, ShieldCheck, ChevronRight, LogOut, MailCheck } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useMeQuery } from '@/hooks/useCustomerProfile';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -93,6 +93,8 @@ export function ProfileScreen() {
         { key: 'invites', href: '/invites', icon: Mail, label: t('np.profile.invites', 'My invitations') },
         { key: 'calendar', href: '/calendar', icon: CalendarHeart, label: t('np.profile.calendar', 'Gift calendar') },
         { key: 'preferences', href: '/profile/preferences', icon: SlidersHorizontal, label: t('np.profile.preferences', 'Preferences') },
+        // Haarlem pilot Q04: email permissions per business (frequency / unsubscribe).
+        { key: 'contact-preferences', href: '/profile/contact-preferences', icon: MailCheck, label: t('cc.profile.row', 'Contact preferences') },
       ],
     },
     {

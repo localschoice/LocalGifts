@@ -39,6 +39,8 @@ const UNIQUE = {
     { name: 'uq_lg_invitations_gift_instance', cols: ['gift_instance_id'] },
   ],
   gift_redemptions: [{ name: 'uq_gift_redemptions_offer_once', cols: ['gift_instance_id'], where: (r) => r.result === 'success' && r.balance_after_cents == null }],
+  // migration 268: one open (pending / active) email permission per business and email
+  lg_contact_consents: [{ name: 'uq_lg_contact_consents_open', cols: ['location_id', 'email'], where: (r) => ['pending', 'active'].includes(r.status) }],
 };
 
 export function createDb() {

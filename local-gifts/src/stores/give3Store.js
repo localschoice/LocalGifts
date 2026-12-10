@@ -78,7 +78,9 @@ export const useGive3Store = create(
       clearPreferences: () => set({ preferenceKeys: [] }),
       // Step 1: an optional refinement (one canonical occasion, deselectable) and a skip that leaves the occasion null.
       setRefinement: (occasionKey) => set({ occasionKey: occasionKey && get().occasionKey !== occasionKey ? occasionKey : null }),
-      skipMoment: () => set({ momentKey: null, occasionKey: null }),
+      skipMoment: () => set({ momentKey: null, momentNeutral: false, occasionKey: null }),
+      /** Voor jou shortcut: apply the resolved answers in one step (lib/voorJou/giveShortcut.js builds the patch). */
+      applyShortcut: (patch) => set(patch),
       /** Gift Type is single-select: tapping the chosen one clears it (both types may then qualify). */
       setGiftType: (giftType) => set({ giftType: get().giftType === giftType ? null : giftType }),
       /** Drop choices that are no longer visible (interests changed), so no hidden filter stays active. */

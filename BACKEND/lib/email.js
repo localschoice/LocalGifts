@@ -2238,3 +2238,46 @@ export async function sendLgAdminCalendarDateGapsEmail({ to, items, checkedYears
   });
   return sendLgEmail({ to, subject, html, idempotencyKey });
 }
+
+const CONTACT_CONSENT_COPY = {
+  nl: {
+    subject: (b) => `Bevestig je aanmelding voor e-mail van ${b}`,
+    heading: 'Bevestig je e-mailadres',
+    body: (b, f) => `Je hebt aangegeven dat je af en toe iets leuks van ${b} wilt ontvangen (${f}). Bevestig je e-mailadres met de knop hieronder. Pas daarna deelt LocalGifts je e-mailadres en contactvoorkeur met deze zaak.`,
+    ignore: 'Heb je dit niet aangevraagd? Dan hoef je niets te doen: zonder bevestiging wordt niets gedeeld.',
+    cta: 'Bevestig mijn aanmelding',
+    unsub: 'Afmelden',
+    freq: { weekly: 'maximaal eens per week', monthly: 'maximaal eens per maand', quarterly: 'maximaal eens per kwartaal' },
+  },
+  en: {
+    subject: (b) => `Confirm your sign-up for email from ${b}`,
+    heading: 'Confirm your email address',
+    body: (b, f) => `You told us you would like something nice from ${b} now and then (${f}). Confirm your email address with the button below. Only then does LocalGifts share your email address and contact preference with this business.`,
+    ignore: 'Did not ask for this? Then there is nothing to do: without confirmation nothing is shared.',
+    cta: 'Confirm my sign-up',
+    unsub: 'Unsubscribe',
+    freq: { weekly: 'at most once a week', monthly: 'at most once a month', quarterly: 'at most once a quarter' },
+  },
+};
+
+/**
+ * Haarlem pilot Q04 (services/lg.contactConsent.service.js): the double opt-in email for a business's email permission. The only email
+ * this feature sends; no marketing is sent by LocalGifts. Carries the secure no-login unsubscribe link for this one business.
+ */
+export async function sendLgContactConsentVerifyEmail({ to, businessName, frequency, verifyToken, unsubscribeToken, locale = 'nl' }) {
+  const lang = locale === 'en' ? 'en' : 'nl';
+  const c = CONTACT_CONSENT_COPY[lang];
+  const frontend = process.env.LG_FRONTEND_URL || 'http://localhost:3000';
+  const confirmUrl = `${frontend}/contact-preferences/confirm?token=${encodeURIComponent(verifyToken)}`;
+  const unsubUrl = `${frontend}/contact-preferences/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
+  const para = (txt) => `<p style="font-size:16px;color:#3d4156;line-height:1.55;margin:0 0 14px;">${txt}</p>`;
+  const html = lgEmailShell({
+    locale: lang,
+    tagline: c.heading,
+    bodyHtml: `${para(c.body(escHtml(businessName), c.freq[frequency] ?? ''))}${para(c.ignore)}`,
+    ctaUrl: confirmUrl,
+    ctaLabel: c.cta,
+    footer: `<a href="${unsubUrl}" style="color:#9096aa;text-decoration:underline;">${c.unsub}</a>`,
+  });
+  return sendLgEmail({ to, subject: c.subject(businessName), html });
+}

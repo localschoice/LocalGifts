@@ -2,7 +2,7 @@
 //   1. Hamburger menu, guest + signed in, NL + EN, phone + desktop: the original rows only (no profile / favourites / invitations /
 //      sign-out rows), exact labels + order + indicators, every destination, both dropdowns expand (chevron down -> up) and collapse,
 //      tip row pale pink with red pin, Business Center outbound arrow, dark mode switch + NL / EN pills (active red, inactive grey).
-//   2. Bottom navigation (phone): Home / Ontdek / Geven / Mijn Gifts / Profiel with a person icon, red active state per route
+//   2. Bottom navigation (phone): Home / Ontdek / Geven / Mijn Gifts / Voor jou (Haarlem pilot 10 Dec 2026, was Profiel) with a person icon, red active state per route
 //      (Profile on /profile, /favorites, /favorites/wishlist, /invites, /calendar; Give on /invites/new); logged out unchanged.
 //      Desktop header pills: Profile active the same way.
 //   3. My profile: four groups, rows word for word in order, every row destination (href + a real click), Log out row signs out to Home,
@@ -23,17 +23,17 @@ const L = {
   nl: {
     menu: ['Hoe werkt LocalGifts?', 'Over LocalGifts', 'Tip een lokale favoriet', 'Voor ondernemers', 'Business Center', 'Veelgestelde vragen', 'Hulp & contact'],
     darkMode: 'Donkere modus', lang: 'Taal',
-    tabs: ['Home', 'Ontdek', 'Geven', 'Mijn Gifts', 'Profiel'], tabsOut: ['Home', 'Ontdek', 'Geven', 'Inloggen'],
+    tabs: ['Home', 'Ontdek', 'Geven', 'Mijn Gifts', 'Voor jou'], tabsOut: ['Home', 'Ontdek', 'Geven', 'Inloggen'],
     groups: ['Account', 'Persoonlijk', 'Ondersteuning', 'Overig'],
-    rows: ['Accountgegevens', 'Mijn bestellingen', 'Favorieten', 'Wishlist', 'Mijn uitnodigingen', 'Cadeauagenda', 'Voorkeuren', 'Hulp & contact', 'Probleem met een Gift', 'Privacy & voorwaarden', 'Uitloggen'],
+    rows: ['Accountgegevens', 'Mijn bestellingen', 'Favorieten', 'Wishlist', 'Mijn uitnodigingen', 'Cadeauagenda', 'Voorkeuren', 'Contactvoorkeuren', 'Hulp & contact', 'Probleem met een Gift', 'Privacy & voorwaarden', 'Uitloggen'],
     invite: 'Uitnodiging maken',
   },
   en: {
     menu: ['How does LocalGifts work?', 'About LocalGifts', 'Suggest a local favourite', 'For businesses', 'Business Center', 'Frequently asked questions', 'Help & contact'],
     darkMode: 'Dark mode', lang: 'Language',
-    tabs: ['Home', 'Discover', 'Give', 'My Gifts', 'Profile'], tabsOut: ['Home', 'Discover', 'Give', 'Sign in'],
+    tabs: ['Home', 'Discover', 'Give', 'My Gifts', 'For you'], tabsOut: ['Home', 'Discover', 'Give', 'Sign in'],
     groups: ['Account', 'Personal', 'Support', 'Other'],
-    rows: ['Account details', 'My orders', 'Favourites', 'Wishlist', 'My invitations', 'Gift calendar', 'Preferences', 'Help & contact', 'Problem with a Gift', 'Privacy & terms', 'Log out'],
+    rows: ['Account details', 'My orders', 'Favourites', 'Wishlist', 'My invitations', 'Gift calendar', 'Preferences', 'Contact preferences', 'Help & contact', 'Problem with a Gift', 'Privacy & terms', 'Log out'],
     invite: 'Create invitation',
   },
 };
@@ -52,7 +52,7 @@ const ROWS = [
 // (no bottom nav, unchanged by the brief), so it is not listed.
 const ACTIVE = [
   ['/home', 'home'], ['/discover', 'discover'], ['/give', 'give'], ['/invites/new', 'give'], ['/my-gifts', 'gift'], ['/given', 'gift'],
-  ['/profile', 'profile'], ['/favorites', 'profile'], ['/favorites/wishlist', 'profile'], ['/invites', 'profile'], ['/calendar', 'profile'],
+  ['/voor-jou', 'voorjou'], ['/profile', 'voorjou'], ['/favorites', 'voorjou'], ['/favorites/wishlist', 'voorjou'], ['/invites', 'voorjou'], ['/calendar', 'voorjou'],
 ];
 
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
@@ -199,12 +199,12 @@ for (const signedIn of [false, true]) {
 for (const locale of ['nl', 'en']) {
   const T = L[locale];
   const { ctx, page } = await open({ width: 390, locale });
-  await go(page, '/home', 'bottom-nav-profile');
+  await go(page, '/home', 'bottom-nav-voorjou');
   const labels = (await page.locator('nav.fixed a, nav.fixed button').allInnerTexts()).map((s) => s.trim());
   ok(JSON.stringify(labels) === JSON.stringify(T.tabs), `bottom nav ${locale}: ${labels.join(' / ')}`);
   ok(await page.getByTestId('bottom-nav-menu').count() === 0, `bottom nav ${locale}: no Menu tab`);
-  ok((await page.getByTestId('bottom-nav-profile').locator('svg').getAttribute('class')).includes('lucide-user'), `bottom nav ${locale}: Profile uses the person-outline icon`);
-  ok(await page.getByTestId('bottom-nav-profile').getAttribute('href') === '/profile', `bottom nav ${locale}: Profile links to /profile`);
+  ok((await page.getByTestId('bottom-nav-voorjou').locator('svg').getAttribute('class')).includes('lucide-user'), `bottom nav ${locale}: Profile uses the person-outline icon`);
+  ok(await page.getByTestId('bottom-nav-voorjou').getAttribute('href') === '/voor-jou', `bottom nav ${locale}: Voor jou (Haarlem pilot, replaces Profiel) links to /voor-jou`);
   for (const [path, key] of ACTIVE) {
     await go(page, path, `bottom-nav-${key}`);
     const st = await page.evaluate(() => [...document.querySelectorAll('nav.fixed [data-testid^=bottom-nav-]')].map((a) => ({ key: a.dataset.testid.replace('bottom-nav-', ''), current: a.getAttribute('aria-current') === 'page', bg: getComputedStyle(a.querySelector('span')).backgroundColor })));
@@ -212,8 +212,8 @@ for (const locale of ['nl', 'en']) {
     const red = await toRgb(page, st.find((s) => s.key === key)?.bg ?? '');
     ok(active.length === 1 && active[0] === key && /rgb\((2[0-9]{2}|1[5-9][0-9]), ([0-9]|[1-6][0-9]), ([0-9]|[1-6][0-9])\)/.test(red), `bottom nav ${locale}: ${path} -> ${key} active in red (${active.join(',')} ${red})`);
   }
-  await page.getByTestId('bottom-nav-profile').click();
-  ok(await page.waitForURL((u) => u.pathname === '/profile', { timeout: 30000 }).then(() => true, () => false), `bottom nav ${locale}: Profile tab opens /profile`);
+  await page.getByTestId('bottom-nav-voorjou').click();
+  ok(await page.waitForURL((u) => u.pathname === '/voor-jou', { timeout: 30000 }).then(() => true, () => false), `bottom nav ${locale}: Voor jou tab opens /voor-jou`);
   await page.screenshot({ path: `${SHOTS}/bottom-nav-${locale}.png` });
   await ctx.close();
 }
@@ -231,10 +231,10 @@ for (const locale of ['nl', 'en']) {
 }
 for (const locale of ['nl', 'en']) {
   const { ctx, page } = await open({ width: 1280, locale });
-  for (const [path, key] of [['/favorites', 'profile'], ['/calendar', 'profile'], ['/invites', 'profile'], ['/invites/new', 'give'], ['/given', 'gift']]) {
+  for (const [path, key] of [['/favorites', 'voorjou'], ['/calendar', 'voorjou'], ['/invites', 'voorjou'], ['/invites/new', 'give'], ['/given', 'gift']]) {
     await go(page, path, 'consumer-header');
     const cur = await page.evaluate(() => [...document.querySelectorAll('header nav[aria-label=Primary] a')].filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.getAttribute('href')));
-    const want = { profile: '/profile', give: '/give', gift: '/my-gifts' }[key];
+    const want = { voorjou: '/voor-jou', give: '/give', gift: '/my-gifts' }[key];
     ok(cur.length === 1 && cur[0] === want, `desktop header ${locale}: ${path} -> ${want} active (${cur.join(',')})`);
   }
   await ctx.close();
@@ -285,7 +285,7 @@ for (const width of [320, 390, 1280]) {
   ok(await page.waitForURL((u) => u.pathname === '/home', { timeout: 30000 }).then(() => true, () => false), 'Log out lands on Home');
   await page.waitForTimeout(800);
   ok(await page.evaluate((k) => !localStorage.getItem(k), AUTH_KEY), 'Log out clears the session');
-  ok(await page.getByTestId('bottom-nav-profile').count() === 0, 'after Log out the bottom nav shows the guest tabs');
+  ok(await page.getByTestId('bottom-nav-voorjou').count() === 0, 'after Log out the bottom nav shows the guest tabs');
   await ctx.close();
 }
 

@@ -38,6 +38,7 @@ import { GiftCard } from './GiftCard';
 import { LgCardPromoTile } from './LgCardPromoTile';
 import { PlaceCard } from './PlaceCard';
 import { ThemeCircles } from './ThemeCircles';
+import { ChoiceHelpEntry } from '@/components/voorjou/ChoiceHelp';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/button';
@@ -714,6 +715,8 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
                   )
             }
           />
+          {/* Haarlem pilot: customer-initiated choice help (Q01 -> Give), closed until opened, outside the question caps. */}
+          <div className="px-4"><ChoiceHelpEntry placement="discover" /></div>
           <CuratedGiftRow
             title={cityLabel ? t('discover.new_gifts_in', 'New Gifts in {city}').replace('{city}', cityLabel) : t('discover.new_gifts', 'New Gifts')}
             gifts={newestPreview.data?.gifts}

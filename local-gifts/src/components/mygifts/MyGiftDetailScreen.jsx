@@ -67,6 +67,7 @@ export function MyGiftDetailScreen() {
     <RedemptionSuccess
       event={event}
       gift={data}
+      instanceId={instanceId}
       locale={locale}
       role={data.role ?? (data.is_gift ? 'received' : 'self')}
       onFinish={async () => {

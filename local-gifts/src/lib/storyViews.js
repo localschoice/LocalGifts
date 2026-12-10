@@ -1,13 +1,21 @@
 /**
- * Ontdek story viewing status (brief 1 Dec 2026, #6.6), kept only on this device (localStorage), no server state.
- *   unviewed / partial: coloured ring; viewed (every current slide seen): plain grey ring, sorted after the others.
+ * Ontdek story viewing status (brief 1 Dec 2026, #6.6; timing per client decision 10 Dec 2026), kept only on this device
+ * (localStorage), no server state.
+ *   unviewed / partial: coloured ring. Once every current slide is seen the story is grey at once ('viewed'), sorted after the others.
+ *   The clock is the device time the story became fully viewed (`done`, saved with the story); partial views have no clock.
+ *     18 h after completion: 'faded' (grey ring shown faded, after the viewed ones);
+ *     24 h: 'removed' from the row (the collection page and its links keep working, only the circle is left out);
+ *     36 h: the status is dropped, so the story is unviewed and back in the row with its colour.
+ *   Evaluated on page view / viewer close (no background process), like the old 72-hour rule it replaces.
  *   A slide counts once it played for at least half its time; a slide skipped earlier does not count.
- *   The status of a story is dropped on the first visit 72 hours after it was completed, and whenever the story's `view_version`
- *   changed (a slide added / replaced, or Admin "Reset now"); new slides therefore also make a story unviewed again.
+ *   The status is also dropped whenever the story's `view_version` changed (a slide added / replaced, or Admin "Reset now").
  * Read through useSyncExternalStore (subscribe / getSnapshot below), so every circle updates when the viewer saves progress.
  */
 const KEY = 'lg-story-views-v1';
-export const RESET_AFTER_MS = 72 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+export const FADE_AFTER_MS = 18 * HOUR;
+export const REMOVE_AFTER_MS = 24 * HOUR;
+export const RESET_AFTER_MS = 36 * HOUR;
 const listeners = new Set();
 
 function readRaw() {
@@ -38,21 +46,35 @@ function liveEntry(state, story, now) {
   return e;
 }
 
-/** 'unviewed' | 'partial' | 'viewed' for a story ({ id, view_version, posts }) from a snapshot string. */
+/** 'unviewed' | 'partial' | 'viewed' | 'faded' | 'removed' for a story ({ id, view_version, posts }) from a snapshot string. */
 export function storyStatus(snapshot, story, now = Date.now()) {
   const e = liveEntry(parse(snapshot), story, now);
   const ids = (story.posts ?? []).map((p) => p.id);
   if (!e || !ids.length) return 'unviewed';
   const seen = new Set(e.seen ?? []);
   const count = ids.filter((id) => seen.has(id)).length;
-  if (count === ids.length) return 'viewed';
+  if (count === ids.length) {
+    const age = e.done ? now - e.done : 0;
+    if (age >= REMOVE_AFTER_MS) return 'removed';
+    return age >= FADE_AFTER_MS ? 'faded' : 'viewed';
+  }
   return count ? 'partial' : 'unviewed';
 }
 
-/** Unviewed and partially viewed stories first, then fully viewed ones; Admin order kept within both groups. */
+/** Statuses drawn with the plain grey ring. */
+export const isGrey = (status) => status === 'viewed' || status === 'faded';
+
+/**
+ * The active row: unviewed and partially viewed stories first, then viewed, then faded ones (Admin order kept within each group);
+ * removed stories are left out.
+ */
 export function sortStories(stories, snapshot, now = Date.now()) {
-  const viewed = (s) => storyStatus(snapshot, s, now) === 'viewed';
-  return [...stories.filter((s) => !viewed(s)), ...stories.filter(viewed)];
+  const rank = { unviewed: 0, partial: 0, viewed: 1, faded: 2 };
+  return stories
+    .map((s, i) => ({ s, i, r: rank[storyStatus(snapshot, s, now)] }))
+    .filter((x) => x.r !== undefined)
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.s);
 }
 
 /** Records that `postId` of `story` was watched long enough; marks the story completed once every current slide is seen. */

@@ -19,6 +19,9 @@ export const INITIAL_GIVE3_STATE = {
   entrySource: null,
   // LocalGifts 1.0: one of the nine Moments, and the preference chips. `preferenceKeys: []` IS "Everything" (selected by default).
   momentKey: null,
+  // Voor jou shortcut (Haarlem pilot): true while momentKey is Zomaar only as a neutral stand-in for an unknown occasion; the match then
+  // does not narrow on it (hooks/useGive3.js). Any explicit Moment / occasion choice clears it.
+  momentNeutral: false,
   preferenceKeys: [],
   goalKey: null,
   subgoalKey: null,
@@ -55,7 +58,7 @@ const toggle = (list, key) => (list.includes(key) ? list.filter((k) => k !== key
 
 /** Single-select; every other answer (budget, chips, location) is kept when the Moment changes. */
 export function selectMoment(state, momentKey) {
-  return { momentKey: !momentKey || state.momentKey === momentKey ? null : momentKey };
+  return { momentKey: !momentKey || state.momentKey === momentKey ? null : momentKey, momentNeutral: false };
 }
 
 /**
@@ -266,7 +269,7 @@ export function applyEntryParams(state, params, tax) {
   if (!type) return null;
   // ONE MASTER 13 Nov §02 / UI-C02: a new entry starts Step 2 clean (no budget yet, Interests Alles, no specific preferences); an unrelated entry
   // never silently carries the filters of an earlier journey.
-  if (type === 'moment' || type === 'occasion') Object.assign(patch, { budget: null, preferenceKeys: [], step2: { ...INITIAL_GIVE3_STATE.step2 }, giftType: null });
+  if (type === 'moment' || type === 'occasion') Object.assign(patch, { momentNeutral: false, budget: null, preferenceKeys: [], step2: { ...INITIAL_GIVE3_STATE.step2 }, giftType: null });
   patch.entryType = type;
   patch.entrySource = type === 'moment' ? momentP : type === 'goal' ? goalP : type === 'subgoal' ? subP : type === 'wish' ? wishP : type === 'business' ? bizP : occP;
   return patch;

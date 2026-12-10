@@ -54,6 +54,7 @@ import { selectionDisplayLabel } from '@/lib/headerLocation';
 import { isAreaSelection } from '@/lib/regionSelection';
 import { HomeFooter } from './HomeFooter';
 import { HomeCarousels } from './HomeCarousels';
+import { ChoiceHelpEntry } from '@/components/voorjou/ChoiceHelp';
 
 // Fallback only — used while a category has no uploaded illustration yet.
 const CATEGORY_ICONS = {
@@ -397,6 +398,9 @@ export function HomeScreen() {
           <Image src="/home/help-choose-gift.jpg" alt="" aria-hidden="true" fill sizes="(min-width: 640px) 240px, 38vw" loading="lazy" className="object-contain" />
         </div>
       </motion.section>
+
+      {/* Haarlem pilot: customer-initiated choice help (Q01 -> Give), closed until opened, outside the question caps. */}
+      <ChoiceHelpEntry placement="home" />
 
       <motion.section
         variants={fadeUp}

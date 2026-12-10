@@ -33,7 +33,7 @@ const L = {
     shareTitle: 'Deel jouw Wishlist', whatsapp: 'Delen via WhatsApp', copy: 'Link kopiëren', view: 'Bekijk gedeelde Wishlist', deactivate: 'Deellink deactiveren', copied: 'Link gekopieerd',
     note: 'Iedereen met de link kan je Wishlist bekijken. Je andere favorieten blijven privé.', confirmDeact: 'Deellink deactiveren? De huidige link werkt daarna niet meer.', deactOk: 'Deactiveren',
     pubTitle: 'Waar Sophie blij van wordt', pubText: 'Ontdek de Gifts die Sophie graag zou krijgen.', pubGone: 'Deze Wishlist is niet beschikbaar.',
-    giftsCount: '2 opgeslagen Gifts', who: 'Voor wie?', menu: 'Profiel', profile: 'Profiel', favorites: 'Favorieten', wishlist: 'Wishlist', signOut: 'Uitloggen', back: 'Terug', close: 'Sluiten',
+    giftsCount: '2 opgeslagen Gifts', who: 'Voor wie?', menu: 'Voor jou', profile: 'Profiel', favorites: 'Favorieten', wishlist: 'Wishlist', signOut: 'Uitloggen', back: 'Terug', close: 'Sluiten',
   },
   en: {
     likeAdd: 'Add to Favorites', likeRemove: 'Remove from Favorites', wishAdd: 'Add to Wishlist', wishRemove: 'Remove from Wishlist',
@@ -45,7 +45,7 @@ const L = {
     shareTitle: 'Share your Wishlist', whatsapp: 'Share via WhatsApp', copy: 'Copy link', view: 'View shared Wishlist', deactivate: 'Deactivate share link', copied: 'Link copied',
     note: 'Anyone with the link can view your Wishlist. Your other favorites remain private.', confirmDeact: 'Deactivate share link? The current link will no longer work.', deactOk: 'Deactivate',
     pubTitle: 'What Sophie would love', pubText: 'Discover the Gifts Sophie would love to receive.', pubGone: 'This Wishlist is unavailable.',
-    giftsCount: '2 saved Gifts', who: 'Who is it for?', menu: 'Profile', profile: 'Profile', favorites: 'Favourites', wishlist: 'Wishlist', signOut: 'Log out', back: 'Back', close: 'Close',
+    giftsCount: '2 saved Gifts', who: 'Who is it for?', menu: 'For you', profile: 'Profile', favorites: 'Favourites', wishlist: 'Wishlist', signOut: 'Log out', back: 'Back', close: 'Close',
   },
 };
 
@@ -488,18 +488,21 @@ for (const locale of ['nl', 'en']) {
   const T = L[locale];
   const { ctx, page, errs } = await open({ locale, width: 390 });
   await page.goto(`${APP}/home`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  await page.getByTestId('bottom-nav-profile').waitFor({ timeout: 120000 });
+  await page.getByTestId('bottom-nav-voorjou').waitFor({ timeout: 120000 });
   const labels = (await page.locator('nav.fixed a, nav.fixed button').allInnerTexts()).map((s) => s.trim());
   ok(labels.length === 5 && labels[4] === T.menu, `nav ${locale}: fifth tab "${T.menu}" (${labels.join('/')})`);
   ok(!labels.includes('Menu') && await page.getByTestId('bottom-nav-menu').count() === 0, `nav ${locale}: no Menu tab`);
-  await page.getByTestId('bottom-nav-profile').click();
+  // Haarlem pilot (10 Dec 2026): the fifth tab is Voor jou; the profile sits behind its profile icon.
+  await page.getByTestId('bottom-nav-voorjou').click();
+  await page.waitForURL(/\/voor-jou$/, { timeout: 30000 });
+  await page.getByTestId('vj-profile-link').click();
   await page.waitForURL(/\/profile$/, { timeout: 30000 });
   await page.getByTestId('profile-row-favorites').waitFor({ timeout: 30000 });
   ok((await page.getByTestId('profile-row-favorites').innerText()).includes(T.favorites) && (await page.getByTestId('profile-row-wishlist').innerText()).includes(T.wishlist) && (await page.getByTestId('profile-row-sign-out').innerText()).includes(T.signOut), `nav ${locale}: profile has ${T.favorites} / ${T.wishlist} / ${T.signOut}`);
   await page.getByTestId('profile-row-favorites').click();
   await page.waitForURL(/\/favorites$/, { timeout: 30000 });
   ok(true, `nav ${locale}: Favorieten row navigates`);
-  ok(await page.getByTestId('bottom-nav-profile').getAttribute('aria-current') === 'page', `nav ${locale}: Profile tab active on Favorites`);
+  ok(await page.getByTestId('bottom-nav-voorjou').getAttribute('aria-current') === 'page', `nav ${locale}: Voor jou tab active on Favorites`);
   // save sheet back / close labels (Dutch in Dutch)
   await gotoGift(page, 'surprise-1');
   await page.getByTestId('gift-like').click();

@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
   Store, Users, Wallet, Bell, Star, CreditCard, LifeBuoy, ChevronRight, LogOut, Megaphone, Banknote, Clock, Images, Truck,
-  UtensilsCrossed, SlidersHorizontal, UserRound, ClipboardList, ExternalLink, Pencil, Euro,
+  UtensilsCrossed, SlidersHorizontal, UserRound, ClipboardList, ExternalLink, Pencil, Euro, Contact,
 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { MenuListSkeleton } from '@/components/shared/Skeletons';
@@ -31,6 +31,8 @@ const ORDERS_ITEM = { href: '/business/orders', labelKey: 'v2.more.orders', fall
 const OPERATIONS = [
   { href: '/business/more/promote', labelKey: 'shell.more.items.promote', fallback: 'Promote', icon: Megaphone },
   { href: '/business/more/reviews', labelKey: 'shell.more.items.reviews', fallback: 'Reviews', icon: Star },
+  // Haarlem pilot (10 Dec 2026): Klanten, owners and authorised managers only.
+  { href: '/business/more/customers', labelKey: 'kl.menu', fallback: 'Customers', icon: Contact, roles: ['owner', 'manager'] },
 ];
 const MANAGEMENT = [
   { href: '/business/more/profile', labelKey: 'v2.more.businessDetails', fallback: 'Business details', icon: Store },
@@ -163,7 +165,7 @@ export default function MoreIndexPage() {
   // Only a known, configured, not-ready connection shows the label; a failed status read shows nothing (never a false alarm).
   const { data: mollie } = useMollieStatus();
   const mollieNeedsAction = !!mollie?.configured && mollie.ready === false;
-  const allowed = (item) => !item.ownerOnly || session?.role === 'owner';
+  const allowed = (item) => (!item.ownerOnly || session?.role === 'owner') && (!item.roles || item.roles.includes(session?.role));
   const operations = [...(ordersVisible ? [ORDERS_ITEM] : []), ...OPERATIONS].filter(allowed);
   const management = MANAGEMENT.filter(allowed);
   const account = ACCOUNT.filter(allowed);
@@ -216,7 +218,7 @@ export default function MoreIndexPage() {
 
         <motion.section variants={fadeUp} aria-labelledby="more-operations">
           {groupTitle('more-operations', 'bc.group.operations', 'Business operations')}
-          <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${operations.length}, minmax(0, 1fr))` }} data-testid="more-operations">
+          <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${operations.length > 3 ? 2 : operations.length}, minmax(0, 1fr))` }} data-testid="more-operations">
             {operations.map(({ href, labelKey, fallback, icon: Icon }) => (
               <li key={href}>
                 <Link

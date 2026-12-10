@@ -3,9 +3,10 @@
 /**
  * Ontdek story circles (brief 04, 30 Nov; refined by brief 1 Dec 2026 #6 / #10). A horizontally scrolling row of fixed-size circles
  * (4.5 visible on a phone) with a thin glossy ring in ONE colour (lighter / darker tones of it) and a narrow white gap; purple for a
- * mixed story; plain light grey once the visitor saw every slide. Tapping the PHOTO opens the story viewer from its first slide; tapping
- * the TITLE opens the story's collection page. Unviewed and partially viewed stories come first, then viewed ones (Admin order within
- * both); the order and ring colours update when the viewer closes or the page is opened again (lib/storyViews.js, device only).
+ * mixed story; plain light grey once the visitor saw every slide (faded after 18 h, left out of the row after 24 h, coloured again after
+ * 36 h). Tapping the PHOTO opens the story viewer from its first slide; tapping the TITLE opens the story's collection page. Unviewed and partially viewed stories come first, then viewed ones (Admin order within
+ * both); the order updates when the viewer closes or the page is opened again, a ring turns grey as soon as the last slide is seen
+ * (lib/storyViews.js, device only).
  * Stories come from GET /api/lg/discover/themes for the selected region; an empty response renders nothing.
  */
 import { useRef, useState, useSyncExternalStore } from 'react';
@@ -15,7 +16,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { lgCustomerApi } from '@/services/customerApi';
 import { useDiscoverStore } from '@/stores/discoverStore';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { getServerSnapshot, getSnapshot, sortStories, storyStatus, subscribe } from '@/lib/storyViews';
+import { getServerSnapshot, getSnapshot, isGrey, sortStories, storyStatus, subscribe } from '@/lib/storyViews';
 import { ThemeViewer, ringColor, ringGradient, VIEWED_RING } from './ThemeViewer';
 
 /** Region query for the themes endpoint. The region selection may live under a few shapes; unknown ones fall back to the location. */
@@ -60,7 +61,7 @@ export function useDiscoverThemes() {
 export const collectionHref = (story) => (story?.slug ? `/collections/${story.slug}` : null);
 
 function StoryRing({ story, status, shine, reduceMotion }) {
-  const viewed = status === 'viewed';
+  const viewed = isGrey(status);
   return (
     <span
       className="relative flex size-[70px] items-center justify-center overflow-hidden rounded-full p-[2.5px]"
@@ -93,16 +94,18 @@ export function ThemeCircles() {
   const { data } = useDiscoverThemes();
   const reduceMotion = useReducedMotion();
   const live = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  // While the viewer is open the row keeps the order / colours it had when it opened; it updates once the viewer closes.
+  // While the viewer is open the row keeps the order it had when it opened (re-sorted once the viewer closes); the ring turns grey at
+  // once when the last slide is seen (client decision 10 Dec: fully viewed stories become grey immediately).
   const [frozen, setFrozen] = useState(null);
   const [openId, setOpenId] = useState(null);
-  // "now" for the 72-hour reset: fixed per page view and refreshed when the viewer closes (no ticking clock during render).
+  // "now" for the 18 / 24 / 36-hour steps: fixed per page view and refreshed when the viewer closes (no ticking clock during render).
   const [now, setNow] = useState(() => Date.now());
   const openerRef = useRef(null);
   const themes = data?.themes ?? [];
   if (!themes.length) return null;
   const snapshot = frozen ?? live;
   const ordered = sortStories(themes, snapshot, now);
+  if (!ordered.length) return null;
   const pick = (v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '';
   const openStory = themes.find((s) => s.id === openId) ?? null;
 
@@ -114,10 +117,10 @@ export function ThemeCircles() {
       >
         {ordered.map((story) => {
           const name = pick(story.name);
-          const status = storyStatus(snapshot, story, now);
+          const status = storyStatus(live, story, now);
           const href = collectionHref(story);
           return (
-            <li key={story.id} className="flex w-[74px] shrink-0 flex-col items-center gap-1.5" data-testid="discover-theme-item" data-story-id={story.id} data-status={status}>
+            <li key={story.id} className={`flex w-[74px] shrink-0 flex-col items-center gap-1.5 transition-opacity${status === 'faded' ? ' opacity-50' : ''}`} data-testid="discover-theme-item" data-story-id={story.id} data-status={status}>
               <button
                 type="button"
                 onClick={(e) => { openerRef.current = e.currentTarget; setFrozen(live); setOpenId(story.id); }}

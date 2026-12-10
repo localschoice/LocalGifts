@@ -53,7 +53,8 @@ export function buildGive3MatchParams(s, giveLoc, { broaden = false } = {}) {
     // LocalGifts 1.0 journey: the Moment (+ optional occasion context) and the preference chips. Answers left over from the older
     // goal/Wish journey in the same session are deliberately not sent.
     return {
-      moment: s.momentKey,
+      // a neutral Zomaar (Voor jou shortcut, occasion unknown) is not sent, so it does not narrow the results
+      moment: s.momentNeutral ? undefined : s.momentKey,
       preferences: csv(s.preferenceKeys),
       occasion: s.occasionKey || undefined,
       budget_min_cents: s.budget?.minCents,

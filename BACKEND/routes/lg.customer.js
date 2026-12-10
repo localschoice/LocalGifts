@@ -59,10 +59,12 @@ import {
 
 import { requireLgCardEnabled } from '../middleware/requireLgCardEnabled.js';
 import { getMyGiftRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
+import * as contactConsent from '../controllers/lg.contactConsent.controller.js';
 import * as wishlist from '../controllers/lg.wishlist.controller.js';
 import * as invites from '../controllers/lg.invites.controller.js';
 import multer from 'multer';
 import { postRenewReceiptCode } from '../controllers/lg.giftReceiptCode.controller.js';
+import { getVoorJouQuestion, postQuestionEvent, postReturnFeedback } from '../controllers/lg.voorJou.controller.js';
 const router = Router();
 
 // Invite V2 (1 Dec 2026): the card-front photo. 5 MB (lib/imageValidation checks the real bytes), one file field "image".
@@ -79,6 +81,14 @@ router.get('/me/gifts', getMyGifts);
 router.get('/me/gifts/:instanceId', getMyGiftDetail); // TASK 27, Part A
 router.get('/me/gifts/:instanceId/voucher-download', getMyGiftVoucherDownload); // 27 Nov 2026: current status checked on every card download
 router.get('/me/gifts/:instanceId/redemption-status', getMyGiftRedemptionStatus); // additional task #3 (30 Nov): polled while the QR is shown
+// Haarlem pilot (10 Dec 2026): verified redeemer proof + Q04 contact permission on the success screen, and Contactvoorkeuren.
+router.post('/me/gifts/:instanceId/redemption-confirmed', contactConsent.postMyRedemptionConfirmed);
+router.post('/me/gifts/:instanceId/contact-question', contactConsent.postMyContactQuestion);
+router.post('/me/gifts/:instanceId/contact-consent', contactConsent.postMyContactConsent);
+router.get('/me/contact-consents', contactConsent.getMyContactConsents);
+router.patch('/me/contact-consents/:consentId', contactConsent.patchMyContactConsent);
+router.post('/me/contact-consents/:consentId/withdraw', contactConsent.postWithdrawMyContactConsent);
+router.post('/me/contact-consents/:consentId/resubscribe', contactConsent.postResubscribeMyContactConsent);
 router.post('/me/gifts/:instanceId/reaction', postGiftReaction); // Review #1 - recipient reaction
 router.get('/me/given', getGiven);
 router.get('/me/given/:instanceId', getGivenDetail); // TASK 28, Part A
@@ -145,6 +155,11 @@ router.delete('/me/calendar/dates/:dateId', removePersonalDate);
 router.get('/me/calendar/holiday-preferences', getHolidayPreferences);
 router.put('/me/calendar/holiday-preferences/:holidayId', putHolidayPreference);
 router.get('/me/calendar/reminder-settings', getGiftReminderSettings);
+
+// Haarlem pilot "Voor jou" (migration 268): one proactive question (Q01-Q03 caps), question events, Q03 return feedback
+router.get('/me/voor-jou/question', getVoorJouQuestion);
+router.post('/me/questions/events', postQuestionEvent);
+router.post('/me/return-feedback', postReturnFeedback);
 router.patch('/me/calendar/reminder-settings', patchGiftReminderSettings);
 
 export default router;

@@ -2,7 +2,7 @@
 /**
  * BottomNav — the customer app's canonical shell tab bar.
  *
- *   Logged in:  Home · Discover · Give · My Gifts · Profile (3 Dec 2026 brief "Navigation & profile": Profile replaces the
+ *   Logged in:  Home · Discover · Give · My Gifts · Voor jou (Haarlem pilot, 10 Dec 2026; was Profile since 3 Dec 2026 brief "Navigation & profile": Profile replaces the
  *               1 Dec "Menu" tab; the hamburger menu stays in the header)
  *   Logged out: Home · Discover · Give · Account
  *
@@ -54,13 +54,18 @@ function isGiveActive(p) {
 function isProfileActive(p) {
   return startsWithAny(p, ['/profile', '/favorites', '/calendar']) || (startsWithAny(p, ['/invites']) && !isGiveActive(p));
 }
+// The profile and the pages behind its rows are reached from Voor jou, so they keep that tab highlighted.
+function isVoorJouActive(p) {
+  return startsWithAny(p, ['/voor-jou']) || isProfileActive(p);
+}
 
 export const LOGGED_IN_TABS = [
   { key: 'home', labelKey: 'nav.tab.home', fallback: 'Home', href: '/home', icon: Home },
   { key: 'discover', labelKey: 'nav.tab.discover', fallback: 'Discover', href: '/discover', icon: Compass },
   { key: 'give', labelKey: 'nav.tab.give', fallback: 'Give', href: '/give', icon: Gift, activeMatch: isGiveActive },
   { key: 'gift', labelKey: 'nav.tab.gift', fallback: 'My Gifts', href: '/my-gifts', icon: Wallet, activeMatch: (p) => p.startsWith('/my-gifts') || p.startsWith('/given') },
-  { key: 'profile', labelKey: 'nav.tab.profile', fallback: 'Profile', href: '/profile', icon: User, activeMatch: isProfileActive },
+  // Haarlem pilot (10 Dec 2026): "Voor jou" replaces Profiel for signed-in customers; the profile page stays at /profile (icon on Voor jou).
+  { key: 'voorjou', labelKey: 'vj.tab', fallback: 'For you', href: '/voor-jou', icon: User, activeMatch: isVoorJouActive },
 ];
 
 export const LOGGED_OUT_TABS = [

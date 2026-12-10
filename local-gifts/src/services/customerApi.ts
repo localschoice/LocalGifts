@@ -75,6 +75,11 @@ export const lgCustomerApi = {
   occasionPage: (key, params) => customerApiClient.get(`/api/lg/occasion-pages/${encodeURIComponent(key)}`, { params }),
   // #37 (migration 238): the two homepage Gift carousels { seasonal, evergreen }, each null when hidden.
   homeCarousels: (params) => customerApiClient.get('/api/lg/home/carousels', { params }),
+  // Haarlem pilot "Voor jou" (migration 268): suggestions (guest + signed in), the one proactive question, events and the Q03 answer.
+  voorJouSuggestions: (params) => customerApiClient.get('/api/lg/voor-jou/suggestions', { params }),
+  voorJouQuestion: (params) => customerApiClient.get('/api/lg/me/voor-jou/question', { params }),
+  postQuestionEvent: (body) => customerApiClient.post('/api/lg/me/questions/events', body),
+  postReturnFeedback: (body) => customerApiClient.post('/api/lg/me/return-feedback', body),
   // Discover theme circles (migration 251): published themes of the selected region with their available posts.
   discoverThemes: (params) => customerApiClient.get('/api/lg/discover/themes', { params }),
   // Shoppable collections (brief 1 Dec 2026, #10): one active story's collection page (header + Gift cards, location / distance / sort only).
@@ -148,6 +153,14 @@ export const lgCustomerApi = {
   myGifts: (params) => customerApiClient.get('/api/lg/me/gifts', { params }),
   myGiftDetail: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}`), // TASK 27, Part A
   myGiftRedemptionStatus: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}/redemption-status`), // additional task #3 (30 Nov): polled while the QR is shown
+  // Haarlem pilot (10 Dec 2026): the owner's device saw the redemption (verified redeemer) + the Q04 contact permission card.
+  myGiftRedemptionConfirmed: (instanceId, body) => customerApiClient.post(`/api/lg/me/gifts/${instanceId}/redemption-confirmed`, body),
+  myGiftContactQuestion: (instanceId, body) => customerApiClient.post(`/api/lg/me/gifts/${instanceId}/contact-question`, body),
+  myGiftContactConsent: (instanceId, body) => customerApiClient.post(`/api/lg/me/gifts/${instanceId}/contact-consent`, body),
+  myContactConsents: () => customerApiClient.get('/api/lg/me/contact-consents'),
+  changeContactConsent: (consentId, frequency) => customerApiClient.patch(`/api/lg/me/contact-consents/${encodeURIComponent(consentId)}`, { frequency }),
+  withdrawContactConsent: (consentId) => customerApiClient.post(`/api/lg/me/contact-consents/${encodeURIComponent(consentId)}/withdraw`),
+  resubscribeContactConsent: (consentId, body) => customerApiClient.post(`/api/lg/me/contact-consents/${encodeURIComponent(consentId)}/resubscribe`, body),
   myGiftVoucherDownload: (instanceId) => customerApiClient.get(`/api/lg/me/gifts/${instanceId}/voucher-download`), // 27 Nov 2026: status checked before every card download
   given: (params) => customerApiClient.get('/api/lg/me/given', { params }),
   givenDetail: (instanceId) => customerApiClient.get(`/api/lg/me/given/${instanceId}`), // TASK 28, Part A
@@ -210,6 +223,13 @@ export const lgCustomerApi = {
   // Reveal (guest-accessible, no auth attached even if signed in)
   reveal: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}`),
   revealRedemptionStatus: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/redemption-status`), // additional task #3 (30 Nov)
+  revealRedemptionConfirmed: (secureToken, body) => customerApiClient.post(`/api/lg/reveal/${secureToken}/redemption-confirmed`, body), // Haarlem pilot Q04
+  revealContactQuestion: (secureToken, body) => customerApiClient.post(`/api/lg/reveal/${secureToken}/contact-question`, body),
+  revealContactConsent: (secureToken, body) => customerApiClient.post(`/api/lg/reveal/${secureToken}/contact-consent`, body),
+  // Haarlem pilot Q04: the verification link and the secure no-login unsubscribe (one business only).
+  confirmContactConsent: (token) => customerApiClient.post('/api/lg/contact-consents/confirm', { token }),
+  contactUnsubscribeInfo: (token) => customerApiClient.get('/api/lg/contact-consents/unsubscribe', { params: { token } }),
+  contactUnsubscribe: (token) => customerApiClient.post('/api/lg/contact-consents/unsubscribe', { token }),
   revealVoucherDownload: (secureToken) => customerApiClient.get(`/api/lg/reveal/${secureToken}/voucher-download`), // 27 Nov 2026: same check through a Gift link
   // Voucher Strategy 1.0: the purchase-specific terms page. Needs no account.
   giftTerms: (termsToken) => customerApiClient.get(`/api/lg/gift-terms/${termsToken}`),

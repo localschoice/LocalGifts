@@ -38,6 +38,7 @@
  */
 
 import { getGive3Match, getGive3Counts } from '../controllers/lg.give3.controller.js';
+import { getVoorJouSuggestionsHandler } from '../controllers/lg.voorJou.controller.js';
 import { listCardTemplates, listCardMoments, DEFAULT_CARD_CODE } from '../services/lg.cardTemplates.service.js';
 import { getGive3Taxonomy } from '../services/lg.give3.taxonomy.service.js';
 import { listOccasionPicker } from '../services/lg.revealOccasion.service.js';
@@ -82,6 +83,7 @@ import * as homeCarousels from '../controllers/lg.homeCarousels.controller.js';
 import * as discoverThemes from '../controllers/lg.discoverThemes.controller.js';
 import { memoryRateLimit } from '../middleware/memoryRateLimit.js';
 import { getRevealRedemptionStatus } from '../controllers/lg.redemptionStatus.controller.js';
+import * as contactConsent from '../controllers/lg.contactConsent.controller.js';
 import { requireGiftLinkAccess } from '../middleware/requireGiftLinkAccess.js';
 import { postReceiptCode } from '../controllers/lg.giftReceiptCode.controller.js';
 import { getSharedWishlist } from '../controllers/lg.wishlist.controller.js';
@@ -124,6 +126,7 @@ router.get('/occasion-pages', occasionPages.listPublic);
 router.get('/occasion-pages/:key', occasionPages.getPublic);
 // #37 (migration 238): the two homepage Gift carousels (seasonal by Amsterdam date + evergreen), eligible LIVE Gifts in Admin order.
 router.get('/home/carousels', homeCarousels.getPublic);
+router.get('/voor-jou/suggestions', optionalCustomerAuth, getVoorJouSuggestionsHandler); // Haarlem pilot: Voor jou Gift suggestions (applied location, Q03 tie-break)
 // Discover theme circles (migration 251): published themes of the selected region, only posts whose Gift is LIVE.
 router.get('/discover/themes', discoverThemes.getPublic);
 // Shoppable collections (brief 1 Dec 2026, #10, migration 259): one active story's collection page; Ontdek location / distance / sort only.
@@ -226,6 +229,14 @@ router.get('/reveal/:secure_token/delivery/address', deliveryBrake, requireGiftL
 router.get('/reveal/:secure_token/teaser', getRevealTeaser);
 router.post('/reveal/:secure_token/receipt-code', receiptCodeBrake, postReceiptCode); // Gift security: the recipient enters the Receipt code
 router.get('/reveal/:secure_token/redemption-status', redemptionStatusBrake, requireGiftLinkAccess, getRevealRedemptionStatus); // additional task #3: success screen on the customer's phone
+// Haarlem pilot (10 Dec 2026): Q04 contact permission after a redemption through the Gift link, and the no-login confirm / unsubscribe.
+const contactConsentBrake = memoryRateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
+router.post('/reveal/:secure_token/redemption-confirmed', contactConsentBrake, requireGiftLinkAccess, contactConsent.postRevealRedemptionConfirmed);
+router.post('/reveal/:secure_token/contact-question', contactConsentBrake, requireGiftLinkAccess, contactConsent.postRevealContactQuestion);
+router.post('/reveal/:secure_token/contact-consent', contactConsentBrake, requireGiftLinkAccess, contactConsent.postRevealContactConsent);
+router.post('/contact-consents/confirm', contactConsentBrake, contactConsent.postConfirmConsent);
+router.get('/contact-consents/unsubscribe', contactConsentBrake, contactConsent.getUnsubscribe);
+router.post('/contact-consents/unsubscribe', contactConsentBrake, contactConsent.postUnsubscribe);
 router.get('/reveal/:secure_token/voucher-download', requireGiftLinkAccess, getRevealVoucherDownload); // 27 Nov 2026: current status checked on every card download
 router.get('/reveal-share/:share_token', getRevealShare); // 23 Nov 2026: Self Receive Reveal-only link (no QR / code / claim)
 router.post('/reveal-share/:share_token/opened', markRevealShareOpenedHandler); // 30 Nov 2026: Reveal recipient opened the emailed link (Reveal only)

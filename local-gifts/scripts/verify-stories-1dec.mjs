@@ -7,7 +7,7 @@
 //        progress segment, tap left / right, hold = pause and release = resume without navigating, Pause / Play button, controls never
 //        navigate, video slide muted with a Sound toggle, auto-close after the last slide, always reopens on the first slide;
 //   viewing status: fully viewed = grey ring and sorted last (after the viewer closes), skipped slides do not count, partial stays
-//        coloured, reset after 72 h and on a new view_version.
+//        coloured, reset 36 h after completion (client decision 10 Dec; full 18 / 24 / 36 h steps in verify-stories-timing.mjs) and on a new view_version.
 // Time is driven with Playwright's clock (pauseAt + runFor), so the 6-second rule is checked exactly.
 //   APP=http://localhost:3100 node scripts/verify-stories-1dec.mjs     (WIDTHS=320,390,1280 LOCALES=nl,en THEMES=light,dark)
 import { mkdirSync } from 'node:fs';
@@ -200,15 +200,15 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
   }
 }
 
-// 72-hour reset and content version, from saved device state.
+// 36-hour reset and content version, from saved device state.
 {
   const ids = STORIES.themes[1].posts.map((p) => p.id);
-  const old = JSON.stringify({ 's-workshops': { v: 1, seen: ids, done: Date.now() - 73 * 3600 * 1000 }, 's-winkels': { v: 1, seen: ['p7'], done: Date.now() - 2 * 3600 * 1000 }, 's-lunch': { v: 0, seen: ['p10'], done: Date.now() - 3600 * 1000 } });
+  const old = JSON.stringify({ 's-workshops': { v: 1, seen: ids, done: Date.now() - 37 * 3600 * 1000 }, 's-winkels': { v: 1, seen: ['p7'], done: Date.now() - 2 * 3600 * 1000 }, 's-lunch': { v: 0, seen: ['p10'], done: Date.now() - 3600 * 1000 } });
   const { ctx, page, errs } = await openApp(browser, { width: 390, locale: 'nl', views: old });
   await page.goto(`${APP}/discover`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.getByTestId('discover-themes-row').waitFor({ timeout: 120000 });
   const order = await rowOrder(page);
-  ok(order.includes('s-workshops:unviewed'), `72 h after completion the story is new again (${order.join(' ')})`);
+  ok(order.includes('s-workshops:unviewed'), `36 h after completion the story is new again (${order.join(' ')})`);
   ok(order.at(-1) === 's-winkels:viewed', 'completed 2 h ago: still viewed, last');
   ok(order.includes('s-lunch:unviewed'), 'older view_version: status dropped');
   ok(!errs.length, `reset: no page errors (${errs.join(' | ')})`);

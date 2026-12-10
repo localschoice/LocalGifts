@@ -17,18 +17,26 @@
  * @param {(e: object) => boolean} [props.journeyFilter] drop journey events the page has no data for (the Gift link)
  * @param {string} props.finishLabel   label of the last button
  * @param {() => void} props.onFinish
+ * @param {string} [props.instanceId]  the signed-in owner's Gift (Haarlem pilot: verified redeemer + Q04 card)
+ * @param {string} [props.revealToken] the Gift link token (same, as link holder)
  */
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { GiftJourney } from '@/components/mygifts/GiftJourney';
 import { formatEuro } from '@/lib/formatCustomer';
 import { redeemConfirmCopy } from '@/lib/i18n/redeemConfirm';
+import { useRedemptionConfirmation } from '@/hooks/useRedemptionConfirmation';
+import { ContactPermissionCard } from '@/components/redeemConfirm/ContactPermissionCard';
 
 export const AUTO_CONTINUE_MS = 6000;
 
-export function RedemptionSuccess({ event, gift, locale, role, journeyFilter, finishLabel, onFinish }) {
+export function RedemptionSuccess({ event, gift, locale, role, journeyFilter, finishLabel, onFinish, instanceId, revealToken }) {
   const t = redeemConfirmCopy(locale);
   const [phase, setPhase] = useState('success');
+  // Haarlem pilot: tell the server this device saw the redemption; the answer may carry the optional Q04 card (shown after success).
+  const { offer, sessionId } = useRedemptionConfirmation({ instanceId, revealToken, event });
+  const [q04Open, setQ04Open] = useState(true);
+  const holdOnSuccess = !!offer && q04Open;
   const headingRef = useRef(null);
 
   const isOffer = (event.type ?? gift?.type) === 'offer';
@@ -42,10 +50,10 @@ export function RedemptionSuccess({ event, gift, locale, role, journeyFilter, fi
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== 'success') return undefined;
+    if (phase !== 'success' || holdOnSuccess) return undefined; // never auto-continue away from an open question
     const timer = setTimeout(() => setPhase('journey'), AUTO_CONTINUE_MS);
     return () => clearTimeout(timer);
-  }, [phase]);
+  }, [phase, holdOnSuccess]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -113,6 +121,19 @@ export function RedemptionSuccess({ event, gift, locale, role, journeyFilter, fi
             </div>
           )}
 
+          {offer && (
+            <div className="mt-8 w-full max-w-sm">
+              <ContactPermissionCard
+                offer={offer}
+                instanceId={instanceId}
+                revealToken={revealToken}
+                sessionId={sessionId}
+                locale={locale}
+                onSettled={(s) => { if (s === 'skipped') setQ04Open(false); }}
+              />
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setPhase('journey')}
@@ -121,7 +142,7 @@ export function RedemptionSuccess({ event, gift, locale, role, journeyFilter, fi
           >
             {t('viewJourney')}
           </button>
-          <p className="mt-3 text-xs text-muted-foreground">{t('autoNote')}</p>
+          {!holdOnSuccess && <p className="mt-3 text-xs text-muted-foreground">{t('autoNote')}</p>}
         </div>
       ) : (
         <div className="mx-auto w-full max-w-lg px-6 py-10" data-testid="redeem-confirm-journey">

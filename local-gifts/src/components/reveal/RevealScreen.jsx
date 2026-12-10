@@ -383,6 +383,7 @@ function RevealRedemptionWatch() {
     <RedemptionSuccess
       event={event}
       gift={full}
+      revealToken={token}
       locale={teaser?.locale ?? full.locale ?? appLocale}
       role={full.is_gift === false ? 'self' : 'received'}
       journeyFilter={REDEEM_WATCH_JOURNEY}
