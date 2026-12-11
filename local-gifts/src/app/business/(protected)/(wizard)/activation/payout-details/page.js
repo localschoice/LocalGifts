@@ -107,7 +107,7 @@ export default function OnboardingPayoutDetailsPage() {
                   <CalendarDays className="mt-0.5 size-5 shrink-0 text-navy" aria-hidden="true" />
                   <div className="space-y-1 text-sm">
                     <p className="font-semibold text-navy">{t('w05.payout.after_sale', 'Get paid after the sale')}</p>
-                    <p className="text-muted-foreground">{t('w05.payout.schedule', 'On Mondays and Fridays.')}</p>
+                    <p className="text-muted-foreground">{t('w05.payout.schedule', 'Paid directly through Mollie, according to the payout settings of your Mollie account.')}</p>
                     <p className="text-muted-foreground">{t('w05.payout.no_wait', 'No need to wait for redemption.')}</p>
                   </div>
                 </div>

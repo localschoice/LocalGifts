@@ -116,7 +116,7 @@ export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLea
       </motion.section>
 
       <motion.section variants={fadeUp} className="space-y-2 rounded-xl bg-red-50/70 p-3 text-sm">
-        <p className="flex items-center gap-3 text-neutral-800"><Percent className="size-5 shrink-0 text-primary" strokeWidth={1.6} aria-hidden="true" />{t('w05.payment.fees', '0% sales commission · €0 transaction fees charged by LocalGifts')}</p>
+        <p className="flex items-center gap-3 text-neutral-800"><Percent className="size-5 shrink-0 text-primary" strokeWidth={1.6} aria-hidden="true" />{t('w05.payment.fees', '0% sales commission · Only Mollie’s standard transaction fees apply.')}</p>
         <div className="flex items-center gap-3 border-t border-red-100 pt-2">
           <CreditCard className="size-5 shrink-0 text-primary" strokeWidth={1.6} aria-hidden="true" />
           <div>
