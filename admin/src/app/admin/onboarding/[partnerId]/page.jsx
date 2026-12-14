@@ -43,6 +43,7 @@ import {
   useCancelPartnerSubscription,
 } from "@/hooks/usePartners";
 import { useUpdateLocation } from "@/hooks/useLocations";
+import { giveBusinessService } from "@/services/giveBusinessService";
 import { useUpdateGiveGiftBaseFields } from "@/hooks/useGiveGift";
 import { useVerifyLgPayoutDetails, useRejectLgPayoutDetails, useAdminEditLgPayoutDetails } from "@/hooks/usePayouts";
 import { keys } from "@/lib/query/keys";
@@ -486,10 +487,14 @@ export default function OnboardingReviewDetailPage() {
 
   const [fixingCoordinates, setFixingCoordinates] = useState(false);
   const [coordinatesError, setCoordinatesError] = useState("");
-  const handleCommitCoordinates = async (coords) => {
+  const [savingCoordinates, setSavingCoordinates] = useState(false);
+  const handleCommitCoordinates = async (coords, addressLabel) => {
     setCoordinatesError("");
+    setSavingCoordinates(true);
     try {
-      await updateLocation.mutateAsync({ id: data.location.id, data: { coordinates: coords } });
+      // 14 Dec 2026: the same endpoint as Give > Business, so the address text, postcode and city follow the corrected point.
+      await giveBusinessService.updateCoordinates(data.location.id, { ...coords, address_label: addressLabel });
+      await qc.invalidateQueries({ queryKey: keys.locations.all() });
       // Same real fix saveBusiness already needed: useUpdateLocation's own
       // onSuccess only invalidates the generic locations list/detail keys,
       // not THIS page's own onboarding-review-detail query — without this,
@@ -499,6 +504,8 @@ export default function OnboardingReviewDetailPage() {
       setFixingCoordinates(false);
     } catch (err) {
       setCoordinatesError(err.message ?? "Could not save the corrected location.");
+    } finally {
+      setSavingCoordinates(false);
     }
   };
 
@@ -841,7 +848,7 @@ export default function OnboardingReviewDetailPage() {
                   initialAddress={location?.address}
                   currentCoordinates={hasFiniteCoordinates(location?.coordinates) ? location.coordinates : null}
                   onCommit={handleCommitCoordinates}
-                  committing={updateLocation.isPending}
+                  committing={savingCoordinates}
                 />
                 {coordinatesError && <p className="mt-2 text-xs text-destructive">{coordinatesError}</p>}
                 <div className="flex justify-end pt-2">

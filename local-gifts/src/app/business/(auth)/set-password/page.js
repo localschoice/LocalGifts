@@ -103,7 +103,7 @@ function SetPasswordContent() {
       <BusinessLanguageToggle className="absolute right-4 top-4 z-20" />
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <Link href="/business/home" aria-label="LocalGifts Business, Home" className="mx-auto block w-fit" data-testid="business-logo-link"><Image src="/brand/localgifts-business-logo.png" alt="LocalGifts Business" width={216} height={62} priority className="mx-auto block mix-blend-multiply" data-logo="business" /></Link>
+          <Link href="/business/home" aria-label="LocalGifts Business, Home" className="mx-auto block w-fit" data-testid="business-logo-link"><Image src="/brand/localgifts-business-logo.svg" alt="LocalGifts Business" width={216} height={60} priority className="mx-auto block mix-blend-multiply" data-logo="business" /></Link>
         </div>
 
         <div className="rounded-3xl bg-background p-6 shadow-lg ring-1 ring-black/5">

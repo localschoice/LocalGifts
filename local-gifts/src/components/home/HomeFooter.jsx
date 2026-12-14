@@ -56,6 +56,7 @@
  */
 import Link from 'next/link';
 import Image from 'next/image';
+import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import { HOW_IT_WORKS_HREF } from '@/lib/brandPages';
 import { Loader2 } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -101,7 +102,7 @@ export function HomeFooter() {
       <div className="flex items-center">
         {/* Review #32/#47 - the official transparent dark logo (red symbol, white letters) directly on the navy footer: no
             white chip, border or backdrop. */}
-        <Image src="/logo-dark.png" alt="LocalGifts" width={140} height={67} className="h-9 w-auto" />
+        <Image src={CONSUMER_LOGO.dark} alt="LocalGifts" width={1421} height={326} className="h-auto w-[110px]" />
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">

@@ -16,10 +16,11 @@ export const giveBusinessService = {
 
   get: (id) => apiFetch(`/api/admin/give/business/${id}`),
 
-  updateCoordinates: (id, { lat, lng }) =>
+  // address_label: the address text the admin picked; the server saves the address, postcode and city from the point (14 Dec 2026).
+  updateCoordinates: (id, { lat, lng, address_label }) =>
     apiFetch(`/api/admin/give/business/${id}/coordinates`, {
       method: "PATCH",
-      body: JSON.stringify({ lat, lng }),
+      body: JSON.stringify({ lat, lng, address_label: address_label ?? null }),
     }),
 
   // Store Page "Hier kom je voor": up to 3 canonical offering ids, in display order (ONE MASTER 13 Nov 2026).

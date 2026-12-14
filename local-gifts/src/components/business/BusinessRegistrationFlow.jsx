@@ -69,7 +69,7 @@ function RegistrationHeader({ signInHref, showSignIn }) {
         </Link>
       )}
       <Link href="/discover" className="block w-fit">
-        <Link href="/business/home" aria-label="LocalGifts Business, Home" className="inline-flex shrink-0" data-testid="business-logo-link"><Image src="/brand/localgifts-business-logo.png" alt="LocalGifts Business" width={140} height={40} priority className="mb-2 mix-blend-multiply" data-logo="business" /></Link>
+        <Link href="/business/home" aria-label="LocalGifts Business, Home" className="inline-flex shrink-0" data-testid="business-logo-link"><Image src="/brand/localgifts-business-logo.svg" alt="LocalGifts Business" width={140} height={39} priority className="mb-2 mix-blend-multiply" data-logo="business" /></Link>
       </Link>
       <OnboardingProgressTracker current="business" completed={[]} variant="default" className="w-full max-w-lg" translate={t} />
     </header>

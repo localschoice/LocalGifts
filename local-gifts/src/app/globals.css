@@ -388,12 +388,16 @@
 .dark [data-testid="home-impact"] .text-muted-foreground:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
   color: #c9d6c4;
 }
-/* The client's logo SVGs sit on a white backdrop and rely on mix-blend-multiply; on a dark page the backdrop is inverted to black and
-   screened away, the black wordmark becomes white and the red keeps its hue. (The header, sign-in and loading screens use the trimmed
-   dark artwork from lib/brandAssets.js instead.) */
-.dark img:is([src*="localgifts-logo.svg"], [src*="localgifts-logo-slogan.svg"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
-  filter: invert(1) hue-rotate(180deg) saturate(1.4);
-  mix-blend-mode: screen;
+/* The padded logo files (localgifts-logo.svg / -slogan.svg, transparent) used as plain images: on a dark page they show the pack's
+   dark artwork in the same box (localgifts-logo-dark.svg / -slogan-dark.svg). (The header, sign-in, loading screens and dark footers
+   use the pack's dark artwork from lib/brandAssets.js directly.) */
+.dark img[src*="localgifts-logo.svg"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  content: url('/brand/localgifts-logo-dark.svg');
+  mix-blend-mode: normal;
+}
+.dark img[src*="localgifts-logo-slogan.svg"]:not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {
+  content: url('/brand/localgifts-logo-slogan-dark.svg');
+  mix-blend-mode: normal;
 }
 /* Any other picture that used multiply to hide a white backdrop would turn almost black on a dark surface. */
 .dark .mix-blend-multiply:not(img[src*="localgifts-logo"]):not(:is(.theme-light, .lg-card, .lgr-card-face, .lgr-env, .gc-page) *) {

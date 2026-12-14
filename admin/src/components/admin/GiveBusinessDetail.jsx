@@ -116,9 +116,9 @@ export default function GiveBusinessDetail({ id, backHref, backLabel = "Back", p
 
   const GeoIcon = GEOCODING_STATUS_STYLE[business.geocoding_status]?.icon ?? AlertTriangle;
 
-  async function handleCommitCoordinates(coords) {
+  async function handleCommitCoordinates(coords, addressLabel) {
     try {
-      await updateCoordinates.mutateAsync(coords);
+      await updateCoordinates.mutateAsync({ ...coords, address_label: addressLabel });
       setShowReGeocode(false);
     } catch {
       // error surfaced via updateCoordinates.isError below; dialog stays open so the admin can retry

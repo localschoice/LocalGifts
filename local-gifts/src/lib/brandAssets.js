@@ -1,22 +1,21 @@
 // Brand artwork paths and their target sizes (client brief "Header, navigation & logos", 27 Nov 2026).
 //
-// The *-trim files are the client's SVGs (public/brand/localgifts-logo.svg / -slogan.svg) cropped to the artwork itself, without the
-// white backdrop: a width set on them is the visible artwork width the brief measures ("excluding file padding"). The *-dark files are the
-// same artwork with the black wordmark in white, for the dark theme.
+// The *-trim files are the client's official logo pack (14 Dec 2026, LocalGifts_Official_Logo_Pack, light/ and dark/), already cropped
+// to the artwork: a width set on them is the visible artwork width the brief measures ("excluding file padding"). The *-dark files are
+// the pack's dark versions (white wordmark, red unchanged), for the dark theme.
 
 export const CONSUMER_LOGO = {
   light: '/brand/localgifts-logo-trim.svg',
   dark: '/brand/localgifts-logo-trim-dark.svg',
-  ratio: 360 / 1401, // height / width of the artwork
+  ratio: 326 / 1421, // height / width of the artwork (wordmark viewBox)
 };
 
 // Full-screen loading screens: the logo with the slogan, 240 px wide (24 px clear on each side on narrow phones).
-// 30 Nov 2026: the client's refined artwork (12_Logo_Assets, transparent version), cropped to the artwork like the other -trim files; the
-// -dark file has the black wordmark and slogan in white. Same artwork box as before (1401 x 468), so sizes are unchanged.
+// 14 Dec 2026: the official logo pack's tagline artwork (light / dark), cropped to the artwork like the other -trim files.
 export const LOADING_LOGO = {
   light: '/brand/localgifts-logo-slogan-refined-trim.svg',
   dark: '/brand/localgifts-logo-slogan-refined-trim-dark.svg',
-  ratio: 468 / 1401,
+  ratio: 485 / 1590,
   alt: 'LocalGifts - De mooiste cadeaus, van dichtbij.',
 };
 

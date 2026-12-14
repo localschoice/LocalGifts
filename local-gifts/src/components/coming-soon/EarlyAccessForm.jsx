@@ -3,46 +3,21 @@
 /**
  * Review #30 - the Coming Soon notification sign-up. Email required, first name optional, explicit consent, validated, no
  * account/location/category asked. The backend keeps one row per email and answers the same for a repeat sign-up. Wording is the
- * handoff's website.coming_soon.* copy; what was typed stays in place when sending fails.
+ * handoff's website.coming_soon.* copy. The sending logic lives in useEarlyAccessSignup (shared with the one-screen page).
  */
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, Check, Loader2 } from 'lucide-react';
-import { lgCustomerApi } from '@/services/customerApi';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { useEarlyAccessSignup } from './useEarlyAccessSignup';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INPUT = 'h-12 w-full rounded-lg border-0 bg-white px-4 text-[16px] text-neutral-900 placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 export function EarlyAccessForm() {
-  const { t, locale } = useLocalization();
+  const { t } = useLocalization();
   const uid = useId();
-  const [email, setEmail] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [trap, setTrap] = useState('');
-  const [state, setState] = useState('idle'); // idle | sending | done | already
-  const [emailSent, setEmailSent] = useState(false); // true only when the email service accepted the confirmation
-  const [error, setError] = useState('');
+  const { email, setEmail, firstName, setFirstName, consent, setConsent, trap, setTrap, state, emailSent, error, submit } = useEarlyAccessSignup();
   const c = (n) => t(`website.coming_soon.${n}`);
-
-  async function submit(e) {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!EMAIL_RE.test(trimmed)) return setError(c('061'));
-    if (!consent) return setError(c('062'));
-    setError('');
-    setState('sending');
-    try {
-      const res = await lgCustomerApi.earlyAccess({ email: trimmed, first_name: firstName.trim() || undefined, locale, consent: true, website: trap });
-      setEmailSent(res?.data?.email_sent === true);
-      setState(res?.data?.status === 'already_subscribed' ? 'already' : 'done');
-    } catch (err) {
-      const fields = err?.response?.data?.errors;
-      setError(fields?.email ? c('061') : fields?.consent ? c('062') : c('063'));
-      setState('idle');
-    }
-  }
 
   // The confirmation replaces the form on the same page (no redirect).
   if (state === 'already' || state === 'done') {

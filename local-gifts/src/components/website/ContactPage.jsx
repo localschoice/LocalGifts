@@ -21,7 +21,7 @@ import { serif } from './fonts';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Contact details confirmed by the client (17 Nov 2026); the env vars can still override them per environment.
 const CONTACT_PHONE = process.env.NEXT_PUBLIC_LG_CONTACT_PHONE?.trim() || '085 333 21 15';
-const CONTACT_ADDRESS = process.env.NEXT_PUBLIC_LG_CONTACT_ADDRESS?.trim() || 'Herengracht 582|1017 CJ Amsterdam';
+const CONTACT_ADDRESS = process.env.NEXT_PUBLIC_LG_CONTACT_ADDRESS?.trim() || 'Herengracht 449A|1017 BS Amsterdam';
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_LG_CONTACT_EMAIL?.trim() || 'info@localgifts.nl';
 const INPUT = 'w-full rounded-md border border-neutral-300 bg-white px-4 text-[16px] text-neutral-900 placeholder:text-neutral-400 focus:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 aria-[invalid=true]:border-destructive';
 

@@ -421,7 +421,7 @@ for (const width of [320, 390, 1280]) {
   const img = page.locator('[data-testid=business-logo-link] img[data-logo=business]').first();
   await img.waitFor({ timeout: 60000 }).catch(() => {});
   const b = await img.boundingBox();
-  const visible = b ? b.width * (1573 / 1589) : 0;
+  const visible = b ? b.width : 0; // the Business SVG is cropped to the artwork
   ok(near(visible, Math.min(width * 0.32, 125)), `business header ${width}px logo visible width ${visible.toFixed(1)} (want ${Math.min(width * 0.32, 125)})`);
   const name = await page.getByText('Soulfood Originals').first().boundingBox().catch(() => null);
   const rowLeft = await page.evaluate(() => document.querySelector('[data-testid=business-logo-link]')?.parentElement.getBoundingClientRect().left ?? 0);

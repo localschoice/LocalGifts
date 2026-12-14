@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
+import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, LogIn, Menu, X } from 'lucide-react';
@@ -133,7 +134,9 @@ export function SiteHeader({ tone = 'light' }) {
     <header className={dark ? '' : 'sticky top-0 z-40 border-b border-neutral-100 bg-white/95 backdrop-blur'} data-testid="site-header">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
         <Link href="/" aria-label="LocalGifts" data-testid="site-logo" className="shrink-0">
-          <Image src={dark ? '/logo-dark.png' : '/brand/localgifts-logo.svg'} alt="LocalGifts" width={150} height={46} priority className={`h-10 w-auto ${dark ? '' : 'mix-blend-multiply'}`} />
+          {dark
+            ? <Image src={CONSUMER_LOGO.dark} alt="LocalGifts" width={1421} height={326} priority className="h-auto w-[122px]" />
+            : <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={150} height={46} priority className="h-10 w-auto mix-blend-multiply" />}
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium lg:flex" data-testid="site-nav-desktop">

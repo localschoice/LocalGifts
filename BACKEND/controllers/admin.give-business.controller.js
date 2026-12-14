@@ -16,6 +16,7 @@
 
 import * as businessService from '../services/adminGive.business.service.js';
 import { updateLocation } from '../services/admin.locations.service.js';
+import { addressFieldsForPoint } from '../services/locationAddress.service.js';
 import { logAuditEvent } from '../services/audit.service.js';
 import { AUDIT_ACTION, ACTOR_TYPE, ENTITY_TYPE } from '../constants/auditEvents.js';
 
@@ -51,7 +52,7 @@ export const getBusinessDetail = async (req, res, next) => {
 export const updateBusinessCoordinates = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { lat, lng } = req.body;
+    const { lat, lng, address_label: addressLabel } = req.body;
 
     const latNum = Number(lat);
     const lngNum = Number(lng);
@@ -64,7 +65,13 @@ export const updateBusinessCoordinates = async (req, res, next) => {
       return res.status(404).json({ error: 'Business not found' });
     }
 
-    const updated = await updateLocation(id, { coordinates: { lat: latNum, lng: lngNum } });
+    // 14 Dec 2026: the address text, postcode and city follow the corrected point (they used to keep their old values).
+    const addressFields = await addressFieldsForPoint(latNum, lngNum, addressLabel);
+    const patch = { coordinates: { lat: latNum, lng: lngNum } };
+    if (addressFields.address) patch.address = addressFields.address;
+    if (addressFields.address) patch.postcode = addressFields.postcode;
+    if (addressFields.city_id) patch.city_id = addressFields.city_id;
+    const updated = await updateLocation(id, patch);
 
     // Business/location-scoped — the EXISTING audit_events table (real
     // partner_id, when this location has one), not TASK 1's platform-wide
@@ -83,7 +90,10 @@ export const updateBusinessCoordinates = async (req, res, next) => {
         action: AUDIT_ACTION.LOCATION_COORDINATES_CORRECTED,
         actorId: req.admin.sub,
         actorType: ACTOR_TYPE.ADMIN,
-        metadata: { before: before.location.coordinates, after: { lat: latNum, lng: lngNum } },
+        metadata: {
+          before: { coordinates: before.location.coordinates, address: before.location.address ?? null, postcode: before.location.postcode ?? null },
+          after: { coordinates: { lat: latNum, lng: lngNum }, address: updated.address ?? null, postcode: updated.postcode ?? null },
+        },
       });
     } else {
       console.log(`[admin] Location coordinates corrected (no partner_id, not audited to audit_events) | location=${id} | by admin: ${req.admin?.email ?? 'unknown'}`);

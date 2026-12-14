@@ -76,7 +76,7 @@ export function GiftCardFront({ theme, title, subtitle, className, testId, artVe
 
         {/* subtle watermark: the logo turned white, very low opacity */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-v2.png" alt="" aria-hidden="true" className="pointer-events-none absolute left-1/2 -translate-x-1/2 select-none brightness-0 invert" style={{ bottom: '6cqw', width: '30cqw', opacity: 0.28 }} />
+        <img src="/brand/localgifts-logo-trim.svg" alt="" aria-hidden="true" className="pointer-events-none absolute left-1/2 -translate-x-1/2 select-none brightness-0 invert" style={{ bottom: '9cqw', width: '26cqw', opacity: 0.28 }} />
       </div>
     </div>
   );

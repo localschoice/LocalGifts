@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import Link from 'next/link';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { CustomerLanguageToggle } from '@/components/shared/CustomerLanguageToggle';
@@ -16,7 +17,7 @@ export function SiteFooter() {
     <footer className="bg-neutral-950 text-white" data-testid="site-footer">
       <div className="mx-auto max-w-5xl px-5 py-7 sm:px-8">
         <div className="flex items-center justify-between gap-4">
-          <Link href="/" aria-label="LocalGifts"><Image src="/logo-dark.png" alt="LocalGifts" width={150} height={72} className="h-10 w-auto" /></Link>
+          <Link href="/" aria-label="LocalGifts"><Image src={CONSUMER_LOGO.dark} alt="LocalGifts" width={1421} height={326} className="h-auto w-[122px]" /></Link>
           <CustomerLanguageToggle className="!bg-white/15 [&_button]:text-white/80 [&_button[aria-pressed=true]]:!bg-white [&_button[aria-pressed=true]]:!text-neutral-900" />
         </div>
         <nav aria-label="Footer" className="mt-5 text-sm">

@@ -25,7 +25,7 @@
  */
 import { useId } from 'react';
 import { CalendarDays, Gift } from 'lucide-react';
-import { BOW_EMBLEM_PATH } from '@/components/voucher/BowEmblem';
+import { BowEmblemShape, BOW_EMBLEM_VIEWBOX } from '@/components/voucher/BowEmblem';
 import { envelopeFrom, envelopeTitle, envelopeVariant } from '@/lib/reveal/envelopeCopy';
 import './envelope.css';
 
@@ -51,8 +51,8 @@ const WAX = (() => {
 
 function Emblem({ cx, cy, size, fill }) {
   return (
-    <svg x={cx - size / 2} y={cy - size / 2} width={size} height={size} viewBox="0 0 959 954" overflow="visible">
-      <path d={BOW_EMBLEM_PATH} fill={fill} fillRule="evenodd" />
+    <svg x={cx - size / 2} y={cy - size / 2} width={size} height={size} viewBox={BOW_EMBLEM_VIEWBOX} overflow="visible">
+      <BowEmblemShape fill={fill} />
     </svg>
   );
 }

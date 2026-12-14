@@ -64,12 +64,36 @@ export async function searchAddress(query) {
  * @returns {Promise<{ label: string, lat: number, lng: number }>}
  */
 export async function reverseGeocode(lat, lng) {
+  const { label } = await reverseGeocodeDetails(lat, lng);
+  return { label, lat, lng };
+}
+
+/**
+ * Same lookup as reverseGeocode, plus the separate parts a stored business address needs (Admin "correct address", 14 Dec 2026):
+ * `label` "Kruisweg 70, 2011 LE Haarlem", `postcode` "2011 LE" (Dutch format normalised, or null) and the place name.
+ */
+export async function reverseGeocodeDetails(lat, lng) {
   const url = `${NOMINATIM_BASE}/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
   if (!res.ok) throw new Error(`Nominatim reverse failed: ${res.status}`);
   const data = await res.json();
-  const label = formatReverseGeocodeLabel(data.address) ?? data.display_name ?? `${lat}, ${lng}`;
-  return { label, lat, lng };
+  const a = data.address ?? {};
+  const label = formatReverseGeocodeLabel(a) ?? data.display_name ?? `${lat}, ${lng}`;
+  return { label, postcode: normalisePostcode(a.postcode), city: a.city || a.town || a.village || a.municipality || null };
+}
+
+/** "2011le" / "2011 LE" -> "2011 LE"; anything that is not a Dutch postcode is returned trimmed, empty -> null. */
+export function normalisePostcode(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  const m = raw.match(/^(\d{4})\s?([a-zA-Z]{2})$/);
+  return m ? `${m[1]} ${m[2].toUpperCase()}` : raw;
+}
+
+/** First Dutch postcode inside a free-text address ("Grote Houtstraat 23, 2011 SB Haarlem" -> "2011 SB"), or null. */
+export function postcodeFromText(text) {
+  const m = String(text ?? '').match(/\b(\d{4})\s?([A-Z]{2})\b/);
+  return m ? `${m[1]} ${m[2]}` : null;
 }
 
 /**

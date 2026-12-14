@@ -29,6 +29,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import { motion } from 'motion/react';
 import { Gift, User, Mail, Sparkles, Heart, CreditCard, ArrowRight, Loader2, Check, AlertCircle } from 'lucide-react';
 import { PageHeader } from '@/components/customer/PageHeader';
@@ -165,7 +166,7 @@ export function CardBuyScreen() {
 
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Image src="/logo-dark.png" alt="LocalGifts" width={110} height={36} priority className="h-6 w-auto object-contain" />
+              <Image src={CONSUMER_LOGO.dark} alt="LocalGifts" width={1421} height={326} priority className="h-auto w-[72px]" />
               <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
                 {t('cards.buy.badge', 'Gift Card')}
               </span>

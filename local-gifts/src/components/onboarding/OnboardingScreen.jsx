@@ -19,6 +19,7 @@
  */
 import { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
+import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Gift, Loader2 } from 'lucide-react';
@@ -103,7 +104,9 @@ function Logo({ light }) {
   return (
     // Review #32 - the official dark logo (red symbol, white letters) on dark backgrounds, not a filtered copy of the light one.
     <Link href="/home" aria-label="LocalGifts, Home" className="inline-flex">
-      <Image src={light ? '/logo-dark.png' : '/brand/localgifts-logo.svg'} alt="LocalGifts" width={217} height={66} priority className={`h-9 w-auto object-contain ${light ? '' : 'mix-blend-multiply'}`} />
+      {light
+        ? <Image src={CONSUMER_LOGO.dark} alt="LocalGifts" width={1421} height={326} priority className="h-auto w-[110px]" />
+        : <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={217} height={66} priority className="h-9 w-auto object-contain mix-blend-multiply" />}
     </Link>
   );
 }
