@@ -22,6 +22,7 @@ import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import { useEarlyAccessSignup } from './useEarlyAccessSignup';
 
 export const COMING_SOON_PHOTO = '/coming-soon/haarlem-night.jpg';
+export const COMING_SOON_PHOTO_WIDE = '/coming-soon/haarlem-night-desktop.jpg';
 // Same target as the full Coming Soon page: on localgifts.nl the proxy sends /business to the Business page on business.localgifts.nl.
 const BUSINESS_HREF = '/business';
 
@@ -54,7 +55,9 @@ export function ComingSoonOneScreen() {
     <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-[#060914] text-white" data-testid="coming-soon-one-screen">
       {/* Photo: full-bleed on phones and tablets, the right-hand panel on wide screens. */}
       <div className="absolute inset-y-0 right-0 -z-20 w-full lg:w-[46%]" aria-hidden="true">
-        <Image src={COMING_SOON_PHOTO} alt="" fill priority sizes="(min-width: 1024px) 46vw, 100vw" className="object-cover object-[64%_center] lg:object-right" data-testid="cs1-photo" />
+        <Image src={COMING_SOON_PHOTO} alt="" fill priority sizes="100vw" className="object-cover object-[64%_center] lg:hidden" data-testid="cs1-photo" />
+        {/* Wide screens: the same photo with the areas the mockup covered faded to night, so only the sharp church shows beside the text. */}
+        <Image src={COMING_SOON_PHOTO_WIDE} alt="" fill priority sizes="46vw" className="hidden object-cover object-right lg:block" data-testid="cs1-photo-wide" />
         <div className="absolute inset-0 hidden bg-gradient-to-r from-[#060914] from-10% via-[#060914]/80 via-45% to-transparent to-80% lg:block" />
       </div>
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent lg:hidden" aria-hidden="true" />
