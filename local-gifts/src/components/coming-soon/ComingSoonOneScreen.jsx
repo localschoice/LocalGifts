@@ -9,7 +9,7 @@
  * (not drawn in the mockup, kept on the client's instruction); the supporting line sits under the two buttons. Copy: website.cs1.*.
  *
  * Vertical gaps and the headline size scale with the viewport height (vh clamps) so the page fits one phone screen.
- * Background: public/coming-soon/haarlem-night.jpg (portrait, 2:3, church tower on the right); replacing that file swaps the photo.
+ * Background: COMING_SOON_PHOTO below (for now the existing Haarlem evening photo; the client's own photo replaces it).
  */
 import { useEffect, useId } from 'react';
 import Image from 'next/image';
@@ -21,8 +21,8 @@ import { Title } from '@/components/website/siteUi';
 import { CONSUMER_LOGO } from '@/lib/brandAssets';
 import { useEarlyAccessSignup } from './useEarlyAccessSignup';
 
-export const COMING_SOON_PHOTO = '/coming-soon/haarlem-night.jpg';
-export const COMING_SOON_PHOTO_WIDE = '/coming-soon/haarlem-night-desktop.jpg';
+// Until the client supplies the clean Coming Soon photo: the existing Haarlem evening photo (also used by the full Coming Soon page).
+export const COMING_SOON_PHOTO = '/home/hero-haarlem.jpg';
 // Same target as the full Coming Soon page: on localgifts.nl the proxy sends /business to the Business page on business.localgifts.nl.
 const BUSINESS_HREF = '/business';
 
@@ -55,9 +55,7 @@ export function ComingSoonOneScreen() {
     <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-[#060914] text-white" data-testid="coming-soon-one-screen">
       {/* Photo: full-bleed on phones and tablets, the right-hand panel on wide screens. */}
       <div className="absolute inset-y-0 right-0 -z-20 w-full lg:w-[46%]" aria-hidden="true">
-        <Image src={COMING_SOON_PHOTO} alt="" fill priority sizes="100vw" className="object-cover object-[64%_center] lg:hidden" data-testid="cs1-photo" />
-        {/* Wide screens: the same photo with the areas the mockup covered faded to night, so only the sharp church shows beside the text. */}
-        <Image src={COMING_SOON_PHOTO_WIDE} alt="" fill priority sizes="46vw" className="hidden object-cover object-right lg:block" data-testid="cs1-photo-wide" />
+        <Image src={COMING_SOON_PHOTO} alt="" fill priority sizes="(min-width: 1024px) 46vw, 100vw" className="object-cover object-[68%_center]" data-testid="cs1-photo" />
         <div className="absolute inset-0 hidden bg-gradient-to-r from-[#060914] from-10% via-[#060914]/80 via-45% to-transparent to-80% lg:block" />
       </div>
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent lg:hidden" aria-hidden="true" />
