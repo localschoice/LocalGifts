@@ -57,6 +57,9 @@ const GIFTS = {
   multi: { ...base, id: 'multi', type: 'value', title_nl: 'Cadeautegoed', title_en: 'Gift credit', price_cents: 2500, value_cents: 2500, reference_value_cents: null, is_flexible_value: true, enabled_value_cents: [2500, 5000, 7500, 10000], flexible_markup_cents: 0, inclusions: [], usage_options: null, offer_conditions_nl: null, offer_conditions_en: null },
   photos: { ...SURPRISE, id: 'photos', home_delivery: null, images: [IMG[0], IMG[1], IMG[2]] },
   choice: { ...base, id: 'choice', type: 'value', title_nl: '€50 Gift Voucher', title_en: '€50 Gift Voucher', price_cents: 5000, value_cents: 5000, reference_value_cents: null, inclusions: [], usage_options: null, together_eligible: 'unknown', offer_conditions_nl: 'Niet inwisselbaar voor geld.', offer_conditions_en: 'Not exchangeable for cash.', sibling_vouchers: [{ id: 'choice', value_cents: 5000, price_cents: 5000 }] },
+  // Client 15 Dec 2026: a Value Gift shows the business cover after the voucher card, never its own uploaded photos.
+  choicecover: { ...base, id: 'choicecover', type: 'value', price_cents: 5000, value_cents: 5000, reference_value_cents: null, inclusions: [], usage_options: null, images: [IMG[0], IMG[1]], location: { ...LOC, images: [IMG[2]] }, sibling_vouchers: [{ id: 'choicecover', value_cents: 5000, price_cents: 5000 }] },
+  choicenocover: { ...base, id: 'choicenocover', type: 'value', price_cents: 5000, value_cents: 5000, reference_value_cents: null, inclusions: [], usage_options: null, images: [IMG[0], IMG[1]], location: { ...LOC, images: [] }, sibling_vouchers: [{ id: 'choicenocover', value_cents: 5000, price_cents: 5000 }] },
 };
 
 const T = {
@@ -266,6 +269,16 @@ for (const width of WIDTHS) {
     ok(cterms.toLowerCase().includes(L.termParts) && !cterms.includes(L.termRes) && cterms.includes(locale === 'nl' ? 'Niet inwisselbaar' : 'Not exchangeable'), `${tag} Choice terms: partial use, no reservation, saved term`);
     ok(await noH(page), `${tag} Choice: no horizontal scroll`);
     await page.screenshot({ path: `${SHOTS}/${width}-${locale}-choice.png`, fullPage: true });
+
+    // ── Choice photos (client 15 Dec 2026): voucher card, then the business cover; no cover = the voucher card only ──
+    await go(page, 'choicecover');
+    await page.waitForTimeout(500);
+    ok((await txt(page, '[data-testid=gift-photo-counter]')) === '1/2', `${tag} Choice with cover: voucher card + cover (1/2)`);
+    const heroImgs = await page.getByTestId('gift-hero').evaluate((el) => [...el.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? ''));
+    ok(!heroImgs.some((src) => src.includes(encodeURIComponent(IMG[0]).slice(0, 40)) || src === IMG[0]), `${tag} Choice: own uploaded photos not shown`);
+    await go(page, 'choicenocover');
+    await page.waitForTimeout(500);
+    ok(await page.getByTestId('gift-photo-counter').count() === 0, `${tag} Choice without cover: only the standard voucher card`);
 
     // ── reservation from the saved terms (no Maker prefix): "required", never "none" ──
     await go(page, 'termsres');

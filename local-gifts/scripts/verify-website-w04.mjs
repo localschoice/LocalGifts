@@ -195,7 +195,7 @@ console.log('\n# Contact form');
   await go(page, '/contact');
   // 17 Nov 2026: the client confirmed the contact details, so they now show (phone, address, email).
   const details = await page.locator('[data-testid=contact-details]').innerText().catch(() => '');
-  ok(details.includes('085 333 21 15') && details.includes('Herengracht 582') && details.includes('info@localgifts.nl'), 'confirmed contact details are shown');
+  ok(details.includes('085 333 21 15') && details.includes('Herengracht 449A') && details.includes('info@localgifts.nl'), 'confirmed contact details are shown');
   await page.locator('[data-testid=contact-submit]').click();
   ok((await page.locator('[data-testid=contact-form] [role=alert]').allInnerTexts()).filter((s) => s === 'Please complete this field.').length === 3, 'required-field messages');
   await page.locator('[data-testid=contact-name]').fill('Test Person');

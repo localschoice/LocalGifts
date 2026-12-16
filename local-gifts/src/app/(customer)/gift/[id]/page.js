@@ -123,6 +123,13 @@ function useAlternativeGifts(enabled) {
  * 0-1 real images — the counter/nav controls only render once there's
  * actually more than one photo to page through.
  */
+// Client 15 Dec 2026: a Value Gift has no photos of its own. After the voucher card it shows the business cover (the Store Page's
+// first photo); with no cover only the standard voucher card shows.
+function valueGiftPhotos(gift) {
+  const cover = gift?.location?.images?.[0];
+  return cover ? [cover] : [];
+}
+
 function GiftImageGallery({ images, fallbackUrl, alt, voucherGift, labels, video }) {
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState(false); // Addendum 16 Nov (3): tap a photo for the large viewer
@@ -680,7 +687,7 @@ export default function GiftDetailPage() {
         {/* 1. Compact hero with the small type badge (phone ~2.4:1; desktop keeps the square photo column). */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="group relative mx-4 mt-1 aspect-[12/5] overflow-hidden rounded-2xl bg-muted lg:mx-0 lg:mt-0 lg:aspect-square lg:rounded-3xl lg:border lg:border-border/50 lg:shadow-md" data-testid="gift-hero">
-            <GiftImageGallery images={gift.images} fallbackUrl={displayImageUrl} alt={heading} voucherGift={isVoucherGift(gift) ? voucherVisualGift : null} labels={viewerLabels} video={gift.video} />
+            <GiftImageGallery images={isVoucherGift(gift) ? valueGiftPhotos(gift) : gift.images} fallbackUrl={displayImageUrl} alt={heading} voucherGift={isVoucherGift(gift) ? voucherVisualGift : null} labels={viewerLabels} video={gift.video} />
             {/* A voucher prints the business name top-left, so its type badge sits top-right (12 Nov live review); photos keep top-left. */}
             <div className={`absolute top-2.5 ${isVoucherGift(gift) ? 'right-2.5' : 'left-2.5'}`} data-testid="gift-type-badge">
               <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-primary shadow-sm">

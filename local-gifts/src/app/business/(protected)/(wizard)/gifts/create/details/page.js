@@ -36,7 +36,6 @@ import { GiftVideoInput } from '@/components/business/GiftVideoInput';
 
 // Gift video (#9) stays hidden until it moves to Cloudflare (owner decision 1 Dec 2026).
 const GIFT_VIDEO_ENABLED = process.env.NEXT_PUBLIC_GIFT_VIDEO_ENABLED === 'true';
-import { ImageInput } from '@/components/shared/ImageInput';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useGiftWizardStore } from '@/stores/giftWizardStore';
@@ -80,55 +79,6 @@ function WizardProgress({ step }) {
           />
         </div>
       ))}
-    </div>
-  );
-}
-
-// UXUI pack §5 — additional photos beyond the one required `imageUrl`
-// (migration 172's `gifts.images` gallery). Reuses `ImageInput`'s own
-// upload-or-URL logic per slot — not a second upload mechanism — just
-// repeated for N slots with add/remove.
-function ExtraImagesInput({ value, onChange, locationId, max = 5, onMakeMain }) {
-  const { t } = useBusinessLocalization();
-  function updateAt(i, url) {
-    const next = [...value];
-    if (url) next[i] = url;
-    else next.splice(i, 1);
-    onChange(next);
-  }
-  // Developer Addendum 16 Nov (point 3): reorder or remove a photo, or make it the main/cover photo (the first image customers see).
-  // Changed imagery still goes through the existing Gift review rules on save.
-  function move(i, d) {
-    const next = [...value];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    onChange(next);
-  }
-  const tool = 'flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-navy hover:bg-background disabled:opacity-30';
-
-  return (
-    <div className="space-y-2.5">
-      {value.map((url, i) => (
-        <div key={i} className="space-y-1" data-testid="maker-extra-photo">
-          <ImageInput value={url} onChange={(u) => updateAt(i, u)} locationId={locationId} />
-          {url && (
-            <div className="flex flex-wrap items-center gap-1">
-              {onMakeMain && <button type="button" onClick={() => onMakeMain(i)} className={tool} data-testid="maker-photo-main"><Star className="size-3.5" aria-hidden="true" />{t('w05.maker.make_main', 'Make main photo')}</button>}
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('w05.maker.move_up', 'Move up')} className={tool} data-testid="maker-photo-up"><ArrowUp className="size-3.5" aria-hidden="true" /></button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={t('w05.maker.move_down', 'Move down')} className={tool} data-testid="maker-photo-down"><ArrowDown className="size-3.5" aria-hidden="true" /></button>
-              <button type="button" onClick={() => updateAt(i, '')} className={tool} data-testid="maker-photo-remove"><Trash2 className="size-3.5" aria-hidden="true" />{t('w05.maker.remove_photo', 'Remove')}</button>
-            </div>
-          )}
-        </div>
-      ))}
-      {value.length < max && (
-        <button
-          type="button"
-          onClick={() => onChange([...value, ''])}
-          className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-input text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60"
-        >
-          <ImagePlus className="size-4" /> {t('w05.maker.add_photo', 'Add a photo')}
-        </button>
-      )}
     </div>
   );
 }
@@ -707,18 +657,8 @@ export default function GiftDetailsStep() {
                 </div>
               </div>
 
-              {/* UXUI pack §5 — additional photos for the gallery, on top
-                  of the auto-picked voucher artwork above. */}
-              <div className="space-y-1.5 rounded-2xl bg-muted/70 p-4">
-                <label className="text-sm font-semibold">{t('w05.maker.images_label', 'Images (optional)')}</label>
-                <Controller
-                  name="extraImages"
-                  control={control}
-                  render={({ field }) => (
-                    <ExtraImagesInput value={field.value ?? []} onChange={field.onChange} locationId={locationId} />
-                  )}
-                />
-              </div>
+              {/* Client 15 Dec 2026: a Value Gift has no photo section. Its Gift page shows the business cover photo after the voucher
+                  card automatically (the standard voucher card alone when the business has no cover). */}
 
               {/* #9 (1 Dec 2026): one optional short video next to the photos (MP4, max. 15 s, 20 MB). Hidden until Gift video moves to
                   Cloudflare (NEXT_PUBLIC_GIFT_VIDEO_ENABLED=true + backend GIFT_VIDEO_ENABLED=true switch it on). */}
@@ -828,8 +768,9 @@ export default function GiftDetailsStep() {
             <Controller name="menuPhotoId" control={control} render={({ field }) => <MenuReferenceField value={field.value ?? null} onChange={field.onChange} locationId={locationId} t={t} />} />
           )}
 
-          {/* Gift Wrapped "Together". (Classification - categories, interests, moments - is done by Admin during review, not here.) */}
-          <GiftTogetherField control={control} />
+          {/* Gift Wrapped "Together", Offer only (client 15 Dec 2026: removed from the Value Gift flow). (Classification - categories,
+              interests, moments - is done by Admin during review, not here.) */}
+          {localType === GIFT_TYPE.OFFER && <GiftTogetherField control={control} />}
 
           {/* Home Delivery (16 Nov 2026 master pack): Offer only. */}
           {localType === GIFT_TYPE.OFFER && <GiftDeliveryField control={control} />}

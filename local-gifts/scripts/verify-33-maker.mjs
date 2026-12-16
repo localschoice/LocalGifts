@@ -325,6 +325,29 @@ for (const [prefsOn, locale] of [[['on_site', 'delivery'], 'nl'], [['on_site'], 
   await ctx.close();
 }
 
+// Client 15 Dec 2026: the Value (Choice) Gift maker has no "Images (optional)" section and no "Together" question; the Surprise keeps Together.
+for (const [type, locale] of [['value', 'nl'], ['value', 'en'], ['offer', 'nl']]) {
+  const tag = `${type} maker ${locale}`;
+  const { ctx, page, errs } = await open({ width: 390, locale, business: true, prefsOn: ['on_site'] });
+  const seed = { ...FRESH, state: { ...FRESH.state, type, details: type === 'value' ? { giftAmount: 50, sellingPrice: 50, enabledAmounts: [5000] } : FRESH.state.details } };
+  await page.addInitScript((sd) => sessionStorage.getItem('lg-gift-wizard-draft') || sessionStorage.setItem('lg-gift-wizard-draft', JSON.stringify(sd)), seed);
+  await page.goto(`${APP}/business/gifts/create/details`, { waitUntil: 'networkidle' });
+  await page.getByTestId('details-title').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(400);
+  const body = await text(page, 'main, body');
+  const together = locale === 'nl' ? 'Kan de gever het samen' : 'Can the giver';
+  const images = locale === 'nl' ? 'Afbeeldingen (optioneel)' : 'Images (optional)';
+  if (type === 'value') {
+    ok(/1. (Kies een tegoedwaarde|Choose a Gift value)/.test(body), `${tag}: the Value form is shown`);
+    ok(!body.includes(images), `${tag}: no Images section`);
+    ok(!body.includes(together), `${tag}: no Together question`);
+  } else {
+    ok(body.includes(together), `${tag}: Surprise still asks Together`);
+  }
+  ok(errs.length === 0, `${tag}: no page errors ${errs.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
 await browser.close();
 for (const f of fails) console.log(`FAIL  ${f}`);
 console.log(`\n${pass} passed, ${fail} failed  (screenshots: ${SHOTS})`);

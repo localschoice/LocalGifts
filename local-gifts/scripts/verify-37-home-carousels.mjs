@@ -140,7 +140,7 @@ for (const locale of ['nl', 'en']) {
 // logo not smaller than the 30 Nov sizing (26% / 28% / 30% of the width); no place yet = a neutral "Locatie" / "Location", never "…".
 {
   // 30 Nov header refinement (TopNav.jsx): logo 26% of the width below 340 px, 28% below 390 px, 30% (max 117 px) from 390 px
-  const LOGO_MIN = (w) => Math.floor(0.25 * Math.min(117, w * (w < 340 ? 0.26 : w < 390 ? 0.28 : 0.3))); // artwork is ~0.257 high per px of width
+  const LOGO_MIN = (w) => Math.floor(0.225 * Math.min(117, w * (w < 340 ? 0.26 : w < 390 ? 0.28 : 0.3))); // official logo pack (14 Dec): artwork is ~0.229 high per px of width
   for (const locale of ['nl', 'en']) {
     for (const place of ['Haarlem', 'Bloemendaal', 'Heemstede', 'Amsterdam', "'s-Hertogenbosch", 'Zandvoort', null]) {
       const { ctx, page, errs } = await open({ width: 320, locale, rows: { seasonal: null, evergreen: null }, place });
