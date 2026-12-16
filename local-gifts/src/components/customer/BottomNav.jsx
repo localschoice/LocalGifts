@@ -38,6 +38,7 @@ import { usePathname } from 'next/navigation';
 import { Home, Compass, Gift, Wallet, User, LogIn } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { isKidsPath, KIDS_HOME } from '@/lib/kids/world';
 
 // TASK 10 audit finding: this whole file previously hardcoded every tab
 // label as a raw English string — a real gap, not caught by TASK 9's own
@@ -67,6 +68,12 @@ export const LOGGED_IN_TABS = [
   // Haarlem pilot (10 Dec 2026): "Voor jou" replaces Profiel for signed-in customers; the profile page stays at /profile (icon on Voor jou).
   { key: 'voorjou', labelKey: 'vj.tab', fallback: 'For you', href: '/voor-jou', icon: User, activeMatch: isVoorJouActive },
 ];
+
+/** LocalGifts for Kids: in the Kids world the Home tab opens Kids Home (logo and Home always open the current world's Home). */
+export function worldTab(tab, pathname) {
+  if (tab.key !== 'home' || !isKidsPath(pathname)) return tab;
+  return { ...tab, href: KIDS_HOME, activeMatch: (p) => p === KIDS_HOME };
+}
 
 export const LOGGED_OUT_TABS = [
   { key: 'home', labelKey: 'nav.tab.home', fallback: 'Home', href: '/home', icon: Home },
@@ -102,7 +109,7 @@ export function BottomNav() {
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="mx-auto flex max-w-2xl items-center justify-around px-2">
-        {tabs.map(({ key, labelKey, fallback, href, icon: Icon, activeMatch }) => {
+        {tabs.map((tab) => worldTab(tab, pathname)).map(({ key, labelKey, fallback, href, icon: Icon, activeMatch }) => {
           const active = activeMatch ? activeMatch(pathname) : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link

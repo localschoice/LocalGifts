@@ -15,6 +15,7 @@ import * as adminLgCardController from "../controllers/admin.lgCard.controller.j
 import * as adminCustomersController from "../controllers/admin.customers.controller.js";
 import * as adminPartnersController from "../controllers/admin.partners.controller.js";
 import * as adminSelectedPartnersController from "../controllers/admin.selectedPartners.controller.js";
+import * as kidsController from "../controllers/kids.controller.js";
 import * as adminCapabilitiesController from "../controllers/admin.capabilities.controller.js";
 import * as adminSubscriptionsController from "../controllers/admin.subscriptions.controller.js";
 import * as adminAuditController from "../controllers/admin.audit.controller.js";
@@ -392,6 +393,14 @@ router.get("/selected-partners/offers", requireAdmin, adminSelectedPartnersContr
 router.post("/selected-partners/emails/:emailId/resend", requireAdmin, adminSelectedPartnersController.resendEmail);
 router.get("/selected-partners/settings", requireAdmin, adminSelectedPartnersController.getSettings);
 router.put("/selected-partners/settings", requireAdmin, adminSelectedPartnersController.putSettings);
+
+// LocalGifts for Kids, phase 0 (migration 270): global switch + threshold, per-region mode, Gift review queue.
+router.get("/kids/settings", requireAdmin, kidsController.getSettings);
+router.put("/kids/settings", requireAdmin, kidsController.putSettings);
+router.patch("/kids/regions/:id", requireAdmin, kidsController.patchRegion);
+router.get("/kids/reviews", requireAdmin, kidsController.getReviewQueue);
+router.get("/kids/reviews/:giftId", requireAdmin, kidsController.getGiftReview);
+router.put("/kids/reviews/:giftId", requireAdmin, kidsController.putGiftReview);
 router.get("/selected-partners/follow-up", requireAdmin, adminSelectedPartnersController.followUp);
 router.get("/selected-partners/report", requireAdmin, adminSelectedPartnersController.report);
 router.get("/partners/:id/mollie", requireAdmin, mollieConnectController.adminGetPartnerMollie);

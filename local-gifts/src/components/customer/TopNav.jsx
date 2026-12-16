@@ -41,7 +41,9 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { headerLocationLabel } from '@/lib/headerLocation';
 import { BrandLogo } from '@/components/shared/BrandLogo';
-import { LOGGED_IN_TABS, LOGGED_OUT_TABS } from './BottomNav';
+import { LOGGED_IN_TABS, LOGGED_OUT_TABS, worldTab } from './BottomNav';
+import { isKidsPath, KIDS_HOME } from '@/lib/kids/world';
+import { useKidsStatus } from '@/hooks/useKids';
 import { ConsumerMenu, MENU_CLOSE_MS } from './ConsumerMenu';
 
 /**
@@ -105,6 +107,11 @@ export function TopNav() {
   // The Give wizard's own steps bring their own back/progress header on phone.
   const hideOnPhone = pathname.startsWith('/give/');
   const onCalendar = pathname.startsWith('/calendar');
+  // LocalGifts for Kids: in the Kids world the logo opens Kids Home and carries the orange "for kids." addition; on regular Home a
+  // subtle "for kids." link sits under the logo, only while Kids is on and the selected region is live (Admin switch + threshold).
+  const inKids = isKidsPath(pathname);
+  const kidsStatus = useKidsStatus({ enabled: pathname === '/home' });
+  const showKidsEntry = !inKids && pathname === '/home' && kidsStatus.data?.region_live === true;
 
   return (
     <header
@@ -112,9 +119,25 @@ export function TopNav() {
       className={`sticky top-0 z-20 h-14 items-center justify-between gap-0.5 bg-background px-1.5 [--lg-logo-w:min(26vw,117px)] min-[340px]:gap-1 min-[340px]:px-2 min-[340px]:[--lg-logo-w:min(28vw,117px)] min-[360px]:px-3 min-[390px]:[--lg-logo-w:min(30vw,117px)] sm:gap-3 sm:px-4 lg:flex lg:h-16 lg:gap-6 lg:border-b lg:border-border lg:px-8 lg:[--lg-logo-w:140px] ${hideOnPhone ? 'hidden' : 'flex'}`}
     >
       <div className="flex min-w-0 items-center" data-testid="nav-brand-location">
-        <Link href="/home" className="flex min-h-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
-          <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
-        </Link>
+        {inKids ? (
+          <Link href={KIDS_HOME} className="flex min-h-11 shrink-0 flex-col items-start justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`LocalGifts ${t('kids.header.enter', 'for kids.')}, Home`} data-testid="nav-logo">
+            <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
+            <span className="self-end text-[13px] font-extrabold leading-none tracking-tight text-[#ff7800] lg:text-sm" aria-hidden="true" data-testid="nav-kids-mark">{t('kids.header.enter', 'for kids.')}</span>
+          </Link>
+        ) : showKidsEntry ? (
+          <span className="flex shrink-0 flex-col items-stretch" data-testid="nav-logo-stack">
+            <Link href="/home" className="flex h-8 items-end rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
+              <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
+            </Link>
+            <Link href={KIDS_HOME} className="flex h-6 items-center justify-end rounded-md text-xs font-bold leading-none text-[#a84700] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7800] dark:text-[#ff9a3d]" data-testid="nav-kids-entry">
+              {t('kids.header.enter', 'for kids.')}
+            </Link>
+          </span>
+        ) : (
+          <Link href="/home" className="flex min-h-11 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="LocalGifts, Home" data-testid="nav-logo">
+            <BrandLogo width="var(--lg-logo-w)" testId="nav-logo-art" />
+          </Link>
+        )}
         <span className="mx-1 hidden h-6 w-px shrink-0 bg-border lg:mx-3 lg:block" aria-hidden="true" data-testid="nav-location-divider" />
         {/* 1 Dec 2026 (brief #3, definitive header): no pill - the red pin centred above the selected region / place, a small chevron
             right of the name, on the plain header background (light + dark). Opens the Location & distance selector (#2). */}
@@ -138,7 +161,7 @@ export function TopNav() {
 
       {/* Desktop nav — same destinations as the phone BottomNav */}
       <nav aria-label="Primary" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
-        {tabs.map(({ key, labelKey, fallback, href, activeMatch }) => {
+        {tabs.map((tab) => worldTab(tab, pathname)).map(({ key, labelKey, fallback, href, activeMatch }) => {
           const active = activeMatch ? activeMatch(pathname) : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link

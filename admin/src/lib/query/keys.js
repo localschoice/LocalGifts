@@ -288,6 +288,13 @@ export const keys = {
   },
 
   // Selected Partners (15 Dec 2026): offer per business, reminders, follow-up queue, report.
+  // LocalGifts for Kids, phase 0 (BACKEND routes/admin.js /kids/*)
+  kids: {
+    all:      () => ["kids"],
+    settings: () => ["kids", "settings"],
+    reviews:  (status) => ["kids", "reviews", status],
+  },
+
   selectedPartners: {
     all:      () => ["selectedPartners"],
     offer:    (partnerId) => ["selectedPartners", "offer", partnerId],

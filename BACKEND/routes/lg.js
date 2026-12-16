@@ -48,6 +48,7 @@ import { getPublicWebsitePhase } from '../controllers/websitePhase.controller.js
 import { publicFormThrottle } from '../middleware/publicFormThrottle.js';
 import { getGiftTerms } from '../controllers/lg.public.controller.js';
 import { getRegionsHandler } from '../controllers/lg.regions.controller.js';
+import { getStatus as kidsStatus } from '../controllers/kids.controller.js';
 import { getDiscoverGifts, getDiscoverPlaces, getReferenceLocation, getCities, getMarketingQR, getGiftDetail, getLocationPage, getReveal, getRevealTeaser, getRevealShare, markRevealShareOpenedHandler, getRevealVoucherDownload } from '../controllers/lg.public.controller.js';
 import {
   createCheckoutIntent,
@@ -135,6 +136,8 @@ router.get('/places', getDiscoverPlaces);
 router.get('/reference-location', getReferenceLocation);
 // Nationwide regions + places for the location selector (migration 252): region on/off is Admin's areas toggle.
 router.get('/regions', getRegionsHandler);
+// LocalGifts for Kids (migration 270): is the Kids world open (globally / for a region)? Drives the "for kids." entry link.
+router.get('/kids/status', kidsStatus);
 // UXUI pack §15 ("Profile") — the real "Haarlem & Coast" city list for
 // Preferences' location picker.
 router.get('/cities', getCities);

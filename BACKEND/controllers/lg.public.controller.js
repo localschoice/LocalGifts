@@ -38,6 +38,15 @@ import supabaseAdmin from '../config/supabaseAdmin.js';
 import { generateLgGiftQRBuffer, generateMarketingQRDataUrl } from '../lib/qr.js';
 import { sendLgGiftRevealedEmail } from '../lib/email.js';
 import { GIFT_CATEGORIES, GIFT_TYPES, GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
+import { KIDS_USE, getKidsEligibleGiftIds } from '../services/kids.service.js';
+
+// Store fields the Kids world may show: facts of the business, no free text from reviews, menu, external links or contact.
+const KIDS_STORE_FIELDS = ['id', 'slug', 'name', 'category', 'main_category', 'availability_state', 'description_nl', 'description_en', 'address', 'images', 'city', 'coordinates', 'opening_hours', 'weekly_hours', 'timezone', 'location_special_dates', 'indoor_outdoor', 'logo_url', 'store_facts'];
+export function kidsStoreProjection(location, gifts) {
+  const out = {};
+  for (const k of KIDS_STORE_FIELDS) if (location[k] !== undefined) out[k] = location[k];
+  return { ...out, gifts, world: 'kids' };
+}
 
 const SORT_MODES = ['recommended', 'nearest', 'highest_rated', 'name_asc'];
 // Gifts-only extra sort, backing the Discover "New Gifts in [city]" curated
@@ -124,7 +133,21 @@ export function parseDiscoverQuery(query, allowedSorts = SORT_MODES) {
   // Region / place selection (30 Nov 2026): area_ids / city_ids, comma-separated uuids (lib/regionFilter.js).
   const region = regionSelectionFromQuery(query);
 
-  return { categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort, page, limit };
+  // LocalGifts for Kids (migration 270): world=kids limits every result to Admin-approved Kids Gifts (services/kids.service.js).
+  // kids_use=display = Gifts a child may see as a present for an adult (Give); default child = a child's own use.
+  const kids = parseKidsWorld(query);
+  if (kids?.error) return kids;
+
+  return { categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort, page, limit, kids };
+}
+
+/** `{ use }` for world=kids, null for the regular world, `{ error }` for a bad value. */
+export function parseKidsWorld(query = {}) {
+  if (query.world == null || query.world === '' || query.world === 'regular') return null;
+  if (query.world !== 'kids') return { error: 'world must be regular or kids' };
+  const use = query.kids_use ?? KIDS_USE.CHILD;
+  if (!Object.values(KIDS_USE).includes(use)) return { error: 'kids_use must be child or display' };
+  return { use };
 }
 
 // ─── GET /api/lg/gifts ────────────────────────────────────────────────────────
@@ -240,6 +263,11 @@ export async function getGiftDetail(req, res) {
     // owns it (owner or active team member). Everyone else gets the normal public behaviour (404).
     const allowDraft = req.query.preview === '1' && (await canPreviewGift(req, req.params.id));
 
+    // Kids: a Gift outside the approved Kids catalogue does not exist in the Kids world (deep links included).
+    const kids = parseKidsWorld(req.query);
+    if (kids?.error) return res.status(400).json({ error: kids.error });
+    if (kids && !(await getKidsEligibleGiftIds({ use: kids.use })).has(req.params.id)) return res.status(404).json({ error: 'Gift not found' });
+
     const gift = await getPublishedGiftById(req.params.id, {
       lat: req.query.lat,
       lng: req.query.lng,
@@ -279,9 +307,19 @@ export async function getGiftTerms(req, res) {
 
 export async function getLocationPage(req, res) {
   try {
+    const kids = parseKidsWorld(req.query);
+    if (kids?.error) return res.status(400).json({ error: kids.error });
     const location = await getLgLocationPage(req.params.id, { lat: req.query.lat, lng: req.query.lng, lang: req.query.lang === 'en' ? 'en' : 'nl' }); // TASK 23
     if (!location) {
       return res.status(404).json({ error: 'Location not found' });
+    }
+    if (kids) {
+      // Kids: only the approved Kids Gifts, and only the store's factual basics; menu, reviews, links and contact stay in the
+      // regular world (brief P07: hide what cannot be verified as safe). No eligible Gift = no store in Kids.
+      const eligible = await getKidsEligibleGiftIds({ use: kids.use });
+      const gifts = (location.gifts ?? []).filter((g) => eligible.has(g.id));
+      if (!gifts.length) return res.status(404).json({ error: 'Location not found' });
+      return res.status(200).json(kidsStoreProjection(location, gifts));
     }
     return res.status(200).json(location);
   } catch (err) {

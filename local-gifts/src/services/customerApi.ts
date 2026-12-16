@@ -70,6 +70,8 @@ export const lgCustomerApi = {
   // TASK 21 — Discover
   // config: e.g. { signal } so a newer location / filter aborts the older request (brief 1 Dec #2: no stale results)
   discoverGifts: (params, config = {}) => customerApiClient.get('/api/lg/gifts', { params, ...config }),
+  // LocalGifts for Kids (migration 270): global switch + whether the selected region is live for Kids.
+  kidsStatus: (params) => customerApiClient.get('/api/lg/kids/status', { params }),
   // Give Home V15 (migration 229): Admin-managed occasion pages and their eligible linked Gifts.
   occasionPages: () => customerApiClient.get('/api/lg/occasion-pages'),
   occasionPage: (key, params) => customerApiClient.get(`/api/lg/occasion-pages/${encodeURIComponent(key)}`, { params }),

@@ -430,3 +430,24 @@ html.theme-transition *::after {
 @media (prefers-reduced-motion: reduce) {
   .lg-menu-backdrop, .lg-menu-panel, .lg-menu-group, .lg-menu-chevron { transition: none; }
 }
+
+/* LocalGifts for Kids (handoff V2.0 §1): the same app in the orange Kids theme, set by `.theme-kids` on the shell of a /kids route
+   (components/kids/KidsWorld.js). Fills, active tab, rings: #FF7800 with dark text #211408 on it; the soft tint #FFF0DF; small orange
+   text #A84700 (AA on white; #FF7800 itself is only for large text and icons). Regular red stays everywhere else. */
+.theme-kids {
+  --primary: #ff7800;
+  --primary-foreground: #211408;
+  --ring: #ff7800;
+  --accent: #fff0df;
+  --accent-foreground: #a84700;
+  --primary-text: #a84700;
+  --sidebar-primary: #ff7800;
+}
+.theme-kids :is(.text-primary):not(:where(.text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl)) { color: #a84700; }
+.theme-kids svg.text-primary { color: #ff7800; }
+.dark .theme-kids {
+  --accent: #2b2c2e;
+  --accent-foreground: #ffa552; /* AA on the raised grey */
+  --primary-text: #ff9a3d; /* AA on the dark page */
+}
+.dark .theme-kids :is(.text-primary):not(:where(.text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl)) { color: var(--primary-text); }

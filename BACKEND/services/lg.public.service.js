@@ -35,6 +35,7 @@
  * left untouched on purpose, not overlooked.
  */
 
+import { getKidsEligibleGiftIds } from './kids.service.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { hasRegionSelection } from '../lib/regionFilter.js';
 import { resolveSelectionCentres } from './lg.regions.service.js';
@@ -191,9 +192,18 @@ async function loadGiftIdsByActiveCategory() {
   return { classified, bySlug, slugById };
 }
 
-async function fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds } = {}) {
+async function fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds, kidsGiftIds } = {}) {
   // Give Home V15 occasion pages: restrict to an explicit (Admin-linked) id list. Same eligibility as Discover.
   if (giftIds && !giftIds.length) return [];
+  // LocalGifts for Kids: only the Admin-approved Kids Gifts (a Set from kids.service.js; empty = Kids off / region not live).
+  if (kidsGiftIds) {
+    if (!kidsGiftIds.size) return [];
+    const ids = giftIds ? giftIds.filter((id) => kidsGiftIds.has(id)) : [...kidsGiftIds];
+    if (!ids.length) return [];
+    const rows = [];
+    for (const part of chunk(ids, IN_CHUNK_SIZE)) rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds: part })));
+    return rows;
+  }
   const { classified, bySlug, slugById } = await loadGiftIdsByActiveCategory();
   let occasionGiftIds;
   if (occasions?.length) {
@@ -657,11 +667,13 @@ export async function listPublishedGifts({
   categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
   // Shoppable collections (brief 1 Dec 2026, #10): only these Gifts; 'recommended' then keeps Admin's collection order (onlyGiftIds order).
   onlyGiftIds,
+  kids = null, // { use } for the Kids world (controllers/lg.public.controller.js parseKidsWorld)
 } = {}) {
   if (onlyGiftIds && !onlyGiftIds.length) return { gifts: [], page, limit, total: 0 };
+  const kidsGiftIds = kids ? await getKidsEligibleGiftIds({ use: kids.use }) : undefined;
   const rows = [];
-  if (onlyGiftIds) for (const part of chunk([...new Set(onlyGiftIds)], IN_CHUNK_SIZE)) rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds: part })));
-  else rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions })));
+  if (onlyGiftIds) for (const part of chunk([...new Set(onlyGiftIds)], IN_CHUNK_SIZE)) rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, giftIds: part, kidsGiftIds })));
+  else rows.push(...(await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, kidsGiftIds })));
 
   const refPoint = resolveReferencePoint(lat, lng);
   let candidates = await applyLocationFilter(rows, refPoint, radiusKm, region, (g) => g.location?.coordinates);
@@ -746,8 +758,10 @@ export async function listDiscoverableGiftsByIds(giftIds, { lat, lng } = {}) {
  */
 export async function listPlaces({
   categories, occasions, subcategories, excludeSubcategories, usage, giftType, search, priceMin, priceMax, lat, lng, radiusKm, region, sort = 'recommended', page = 1, limit = 20,
+  kids = null, // Kids world: only places with an approved Kids Gift
 } = {}) {
-  const giftRows = await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions });
+  const kidsGiftIds = kids ? await getKidsEligibleGiftIds({ use: kids.use }) : undefined;
+  const giftRows = await fetchDiscoverableGiftRows({ categories, subcategories, excludeSubcategories, usage, giftType, occasions, kidsGiftIds });
   let eligibleGifts = giftRows;
   if (priceMin != null) eligibleGifts = eligibleGifts.filter((g) => g.price_cents >= priceMin);
   if (priceMax != null) eligibleGifts = eligibleGifts.filter((g) => g.price_cents <= priceMax);

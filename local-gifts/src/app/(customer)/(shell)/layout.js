@@ -3,6 +3,7 @@ import { BottomNav } from "@/components/customer/BottomNav";
 import { BusinessAccountGuard } from "@/components/customer/BusinessAccountGuard";
 import { OnboardingGate } from "@/components/customer/OnboardingGate";
 import { InShellProvider } from "@/components/customer/ShellContext";
+import { WorldFrame } from "@/components/customer/WorldFrame";
 
 /**
  * TASK 22, Part 2 — the 5-tab shell (spec §2). Wraps only the routes
@@ -47,7 +48,8 @@ export default function CustomerShellLayout({ children, modal }) {
     <BusinessAccountGuard>
       {/* Review #19 - a customer still in onboarding is sent to /onboarding until they finish or skip. */}
       <OnboardingGate>
-      <div className="flex h-dvh flex-col overflow-hidden">
+      {/* LocalGifts for Kids: WorldFrame adds the orange Kids theme on /kids (same frame classes as before). */}
+      <WorldFrame>
         <TopNav />
         {/*
          * `overflow-x-hidden` is a real safety net, not decoration — a
@@ -80,7 +82,7 @@ export default function CustomerShellLayout({ children, modal }) {
         </main>
         <BottomNav />
         {modal}
-      </div>
+      </WorldFrame>
       </OnboardingGate>
     </BusinessAccountGuard>
     </InShellProvider>

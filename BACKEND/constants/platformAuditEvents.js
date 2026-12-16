@@ -77,6 +77,11 @@ export const PLATFORM_AUDIT_ACTION = {
   // Gift Reveal V10 page-1 copy per occasion (services/adminOccasionReveal.service.js)
   OCCASION_REVEAL_CREATED:       'occasion_reveal_created',
   OCCASION_REVEAL_UPDATED:       'occasion_reveal_updated',
+
+  // LocalGifts for Kids (services/kids.service.js, migration 270)
+  KIDS_SETTINGS_CHANGED:         'kids_settings_changed',
+  KIDS_REGION_MODE_CHANGED:      'kids_region_mode_changed',
+  KIDS_REVIEW_SAVED:             'kids_review_saved',
 };
 
 export const PLATFORM_AUDIT_ACTION_KEYS = Object.values(PLATFORM_AUDIT_ACTION);
@@ -97,4 +102,6 @@ export const PLATFORM_ENTITY_TYPE = {
   CARD_TEMPLATE: 'card_template',
   WEBSITE_PHASE: 'website_phase',
   GIVE_OCCASION_REVEAL: 'give_occasion_reveal',
+  KIDS_SETTINGS: 'kids_settings',
+  KIDS_REGION: 'kids_region',
 };

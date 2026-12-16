@@ -28,6 +28,7 @@ import {
   GalleryHorizontal,
   MapPinned,
   BadgePercent,
+  Baby,
 } from "lucide-react";
 
 /**
@@ -92,6 +93,8 @@ export const lgAdminNavGroups = [
       // Selected Partners (15 Dec 2026): reminders, follow-up and the offer report.
       { label: "Selected Partners", href: "/lg-admin/selected-partners", icon: BadgePercent },
       { label: "Regions & places", href: "/lg-admin/regions", icon: Map },
+      // LocalGifts for Kids (phase 0): on/off, regions and the Kids Gift review.
+      { label: "LG for Kids", href: "/lg-admin/kids", icon: Baby },
     ],
   },
   {

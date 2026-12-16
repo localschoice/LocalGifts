@@ -67,6 +67,16 @@ async function open({ width = 390, locale = 'nl', subOffer = offer(6), attempt =
   return { ctx, page, st, errs };
 }
 const txt = async (page, id) => ((await page.getByTestId(id).first().innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+// Full-page shot without stitching: grow the window to the page height first (a stitched shot repeats the sticky header).
+async function shot(page, path) {
+  await page.waitForTimeout(900);
+  const vp = page.viewportSize();
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: vp.width, height: Math.max(vp.height, h) });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path });
+  await page.setViewportSize(vp);
+}
 const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 // 1. each Selected offer shows the right amounts, terms are required, payment sends terms_accepted
@@ -88,8 +98,8 @@ for (const locale of ['nl', 'en']) {
       await page.getByTestId('sp-terms-toggle').click();
       const terms = await txt(page, 'sp-terms');
       ok(terms.includes(L[m][0]) && terms.includes(L[m][2]) && !terms.includes('{'), `${tag}: terms filled in`);
-      if (m === 6 && width === 390) await page.screenshot({ path: `${SHOTS}/step4-${locale}-${width}.png`, fullPage: true });
-      if (m === 6 && width === 1280) await page.screenshot({ path: `${SHOTS}/step4-${locale}-${width}.png`, fullPage: true });
+      if (m === 6 && width === 390) await shot(page, `${SHOTS}/step4-${locale}-${width}.png`);
+      if (m === 6 && width === 1280) await shot(page, `${SHOTS}/step4-${locale}-${width}.png`);
       await page.getByTestId('sp-cta').click();
       ok(await page.getByTestId('sp-terms-error').waitFor({ timeout: 5000 }).then(() => true, () => false), `${tag}: terms error without checkbox`);
       ok((await txt(page, 'sp-terms-error')).startsWith(L.needed), `${tag}: terms error text`);
@@ -107,7 +117,7 @@ for (const locale of ['nl', 'en']) {
   await page.getByTestId('selected-partner').waitFor();
   await page.waitForTimeout(700);
   ok(await noHScroll(page), `${locale} 320px: no horizontal scroll`);
-  await page.screenshot({ path: `${SHOTS}/step4-${locale}-320.png`, fullPage: true });
+  await shot(page, `${SHOTS}/step4-${locale}-320.png`);
   await ctx.close();
 }
 
@@ -129,7 +139,7 @@ for (const locale of ['nl', 'en']) {
   const { ctx, page } = await open({ locale, attempt: { status: 'held', plan_type: 'day_one', price_cents: 5990, created_at: '2026-12-15T10:00:00Z' } });
   ok(await page.getByText(EXPECT[locale].held).first().waitFor({ timeout: 20000 }).then(() => true, () => false), `${locale}: held screen`);
   ok(await page.getByTestId('selected-partner').count() === 0, `${locale}: no offer / pay button while held`);
-  await page.screenshot({ path: `${SHOTS}/held-${locale}.png`, fullPage: true });
+  await shot(page, `${SHOTS}/held-${locale}.png`);
   await ctx.close();
 }
 {
