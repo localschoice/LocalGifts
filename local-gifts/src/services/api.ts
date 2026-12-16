@@ -104,7 +104,7 @@ export const businessApi = {
   getSession: () => apiClient.get('/api/business/me'),
   // Subscriptions & Billing — BACKEND/API_DOCS_LG.md §18.
   getSubscription: () => apiClient.get('/api/business/subscription'),
-  selectPlan: (planType) => apiClient.post('/api/business/subscription/select-plan', { plan_type: planType }),
+  selectPlan: (planType, termsAccepted) => apiClient.post('/api/business/subscription/select-plan', termsAccepted ? { plan_type: planType, terms_accepted: true } : { plan_type: planType }),
   discardPaymentAttempt: () => apiClient.post('/api/business/subscription/discard-attempt'),
   cancelSubscription: () => apiClient.post('/api/business/subscription/cancel'),
   listInvoices: (params) => apiClient.get('/api/business/subscription/invoices', { params }),

@@ -31,6 +31,8 @@ import {
   updateSubscriptionAttemptStatus,
 } from '../services/lg.subscription.webhook.service.js';
 
+import { getOfferById, offerIsConsistent, logOfferAlert, lockOfferToSubscription } from '../services/selectedPartnerOffer.service.js';
+
 export async function handleLgSubscriptionWebhook({ status, metadata, molliePaymentId, mollie = null }) {
   if (metadata.subscriptionId) {
     return handleRecurringCharge({ status, subscriptionId: metadata.subscriptionId, molliePaymentId });
@@ -64,8 +66,26 @@ async function handleFirstPayment({ status, metadata, molliePaymentId, mollie = 
     return;
   }
 
+  // Selected Partners (15 Dec 2026): a payment made for an offer must still match that offer's snapshot. A payment for an
+  // offer that was reissued in the meantime (or does not match) is held for Admin instead of activating anything.
+  let offer = null;
+  if (metadata.offerId) {
+    offer = await getOfferById(metadata.offerId);
+    const valid = !!offer
+      && offer.partner_id === partnerId
+      && offerIsConsistent(offer)
+      && offer.total_cents === Number(priceCents)
+      && ['approved', 'paid'].includes(offer.status);
+    if (!valid) {
+      await updateSubscriptionAttemptStatus(molliePaymentId, 'held');
+      await logOfferAlert(partnerId, { offerId: metadata.offerId, problem: 'payment_for_inactive_offer', details: { mollie_payment_id: molliePaymentId, offer_status: offer?.status ?? null, paid_cents: Number(priceCents) } });
+      return;
+    }
+  }
+
   await updateSubscriptionAttemptStatus(molliePaymentId, 'paid');
-  const subscription = await activateSubscription({ partnerId, planType, priceCents, mollieCustomerId });
+  const subscription = await activateSubscription({ partnerId, planType, priceCents, mollieCustomerId, offer });
+  if (offer) await lockOfferToSubscription(offer.id, subscription.id);
   console.log(`[lg.subscription.webhook] Subscription activated | partner=${partnerId} | plan=${planType} | subscription=${subscription.id}`);
 
   const invoice = await recordInvoice({
@@ -94,7 +114,7 @@ async function handleFirstPayment({ status, metadata, molliePaymentId, mollie = 
   // the recurring-Subscription creation fails; logs loudly for manual
   // follow-up instead.
   try {
-    const planLabel = LG_SUBSCRIPTION_PLANS[planType].label;
+    const planLabel = offer ? 'Selected Partner' : LG_SUBSCRIPTION_PLANS[planType].label;
     // Mollie Connect: the recurring Subscription lives on the same account as the first payment (its customer and mandate are there).
     const account = mollie?.account ?? MOLLIE_ACCOUNT.LEGACY;
     const mollieSubscription = await (mollie?.client ?? mollieClient).customerSubscriptions.create({

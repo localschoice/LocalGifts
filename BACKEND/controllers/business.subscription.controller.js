@@ -29,6 +29,7 @@ function requireOwnerRole(req, res) {
 
 import { getSubscriptionByPartnerId, startPlanSelection, cancelSubscription, listInvoices, getLatestSubscriptionAttempt, discardOpenSubscriptionAttempts } from '../services/lg.subscription.service.js';
 import { isValidPlanType } from '../constants/lgSubscriptions.js';
+import { getCurrentOffer, getOfferById, presentOffer } from '../services/selectedPartnerOffer.service.js';
 
 // ─── GET /api/business/subscription ────────────────────────────────────────
 
@@ -40,8 +41,14 @@ export async function getMySubscription(req, res) {
     // got here is irrelevant history, not a status worth polling (also
     // avoids an extra query on every ordinary, already-subscribed
     // business's poll).
-    const latestAttempt = subscription?.access_active ? null : await getLatestSubscriptionAttempt(req.partner.partnerId);
-    return res.status(200).json({ subscription, latest_attempt: latestAttempt });
+    let latestAttempt = subscription?.access_active ? null : await getLatestSubscriptionAttempt(req.partner.partnerId);
+    // Selected Partners: the offer this business can pay now (Step 4), or the one its subscription was paid under.
+    const current = subscription?.access_active ? null : await getCurrentOffer(req.partner.partnerId);
+    // A held payment (made for an older offer version) stops blocking Step 4 once Admin approves a new offer after it.
+    if (latestAttempt?.status === 'held' && current?.approved_at && latestAttempt.updated_at
+      && new Date(current.approved_at) > new Date(latestAttempt.updated_at)) latestAttempt = null;
+    const offer = presentOffer(current ?? (subscription?.offer_id ? await getOfferById(subscription.offer_id) : null));
+    return res.status(200).json({ subscription, latest_attempt: latestAttempt, offer });
   } catch (err) {
     console.error('[business.subscription] getMySubscription error:', err);
     return res.status(500).json({ error: 'Internal server error' });
@@ -59,7 +66,7 @@ export async function selectPlan(req, res) {
       return res.status(400).json({ error: `plan_type must be one of: day_one, regular` });
     }
 
-    const { checkoutUrl } = await startPlanSelection({ partnerId: req.partner.partnerId, planType: plan_type });
+    const { checkoutUrl } = await startPlanSelection({ partnerId: req.partner.partnerId, planType: plan_type, termsAccepted: req.body?.terms_accepted === true });
     if (!checkoutUrl) {
       console.error('[business.subscription] Mollie returned no checkout URL');
       return res.status(500).json({ error: 'Payment initiation failed' });

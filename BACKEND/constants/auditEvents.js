@@ -158,6 +158,12 @@ export const AUDIT_ACTION = {
   // paid_awaiting_activation -> live — distinct from ONBOARDING_APPROVED
   // (that's the earlier in_review -> approved_awaiting_payment step).
   ONBOARDING_ACTIVATED:          'onboarding_activated',
+  // Selected Partners (15 Dec 2026, services/selectedPartnerOffer.service.js): the annual offer Admin assigns at approval,
+  // a deliberate reissue before payment, and an alert for an inconsistent snapshot or a payment for a superseded offer.
+  PARTNER_OFFER_ASSIGNED:        'partner_offer_assigned',
+  PARTNER_OFFER_REISSUED:        'partner_offer_reissued',
+  PARTNER_OFFER_ALERT:           'partner_offer_alert',
+  PARTNER_OFFER_EMAIL_RESENT:    'partner_offer_email_resent',
   // Onboarding Admin (Track 04, TASK 6) — closes a real, confirmed gap:
   // `services/admin.lg.service.js:approveGiftReview`/`rejectGiftReview`
   // (TASK 37's per-Gift review queue for a `live` business's Gifts AFTER

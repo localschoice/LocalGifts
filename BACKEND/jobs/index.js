@@ -15,6 +15,7 @@ import { reconcileStaleRefunds } from '../services/lg.refund.service.js';
 import { sendLgWeeklySummaries } from './lgWeeklySummary.js';
 import { sendUnopenedGiftReminders } from './lgUnopenedReminder.js';
 import { sendBusinessUpdateDigests } from './lgBusinessUpdateDigest.js';
+import { runSelectedPartnerEmails } from '../services/selectedPartnerEmails.service.js';
 import { sendCalendarReminders } from './lgCalendarReminders.js';
 import { sendReviewInvites } from './lgReviewInvites.js';
 import { sendCalendarDateGapsNotice } from './lgCalendarDateGapsNotice.js';
@@ -135,6 +136,11 @@ export function startJobs() {
   });
 
   console.log('[jobs] Scheduled: Localgifts business-update digests every 5 minutes');
+
+  // Selected Partners (15 Dec 2026): payment reminders + retry of failed offer emails (same 5-minute trigger in production).
+  cron.schedule('*/5 * * * *', () => {
+    runSelectedPartnerEmails().catch((err) => console.error('[jobs] runSelectedPartnerEmails error:', err));
+  });
 
   // Run daily at 09:30 UTC — review-doc item 7 ("Gift Calendar") reminders.
   // Just after the existing 09:00 pass-expiry sweep, same "daily morning

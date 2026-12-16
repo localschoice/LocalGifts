@@ -8,15 +8,19 @@
  */
 import { useEffect, useState } from 'react';
 import { PaymentStatus, PAYMENT_STATUS } from '@/components/payment/PaymentStatus';
-import { useLatestSubscriptionAttempt, useSelectPlan, useDiscardPaymentAttempt } from '@/hooks/useSubscription';
+import { useLatestSubscriptionAttempt, useSelectPlan, useDiscardPaymentAttempt, useSubscriptionOffer } from '@/hooks/useSubscription';
 import { LG_SUBSCRIPTION_PLAN } from '@/lib/constants/subscription';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
 import { LaunchPartnerOffer } from './LaunchPartnerOffer';
 import { StorePreviewCta } from './StorePreviewCta';
+import { SelectedPartnerOffer } from './SelectedPartnerOffer';
 
 export function LaunchPartnerPayment({ priceCents, isLaunch, payoutComplete, gift }) {
   const { t } = useBusinessLocalization();
   const { data: attempt, isLoading, isError, refetch, isFetching } = useLatestSubscriptionAttempt({ poll: true });
+  const { data: offer } = useSubscriptionOffer({ poll: true });
+  // Selected Partners: an assigned offer needs the terms accepted again, so a retry goes back to the offer page.
+  const selected = !!offer?.selected_partner;
   const selectPlan = useSelectPlan();
   const discardAttempt = useDiscardPaymentAttempt();
   const [error, setError] = useState(null);
@@ -29,6 +33,7 @@ export function LaunchPartnerPayment({ priceCents, isLaunch, payoutComplete, gif
   }, []);
 
   async function tryAgain() {
+    if (selected) { discardAttempt.mutate(); return; }
     setError(null);
     setLeaving(true);
     try {
@@ -70,6 +75,15 @@ export function LaunchPartnerPayment({ priceCents, isLaunch, payoutComplete, gif
       <PaymentStatus fullHeight={false} status={PAYMENT_STATUS.PROCESSING}
         heading={t('onboarding.plan.processingTitle', 'Processing payment')}
         message={t('w05.payment.processing', 'Your payment is being checked. We will update your status once it is confirmed.')}>{preview}</PaymentStatus>
+    );
+  }
+
+  // Selected Partners: a payment made for an older version of the offer is held for Admin, never activated.
+  if (attempt?.status === 'held') {
+    return (
+      <PaymentStatus fullHeight={false} status={PAYMENT_STATUS.PENDING}
+        heading={t('sp.held_title', 'We are checking your payment')}
+        message={t('sp.held_body', 'Your payment was made for an earlier version of your offer. LocalGifts will contact you about it. Nothing else is charged.')}>{preview}</PaymentStatus>
     );
   }
 
@@ -117,5 +131,6 @@ export function LaunchPartnerPayment({ priceCents, isLaunch, payoutComplete, gif
     );
   }
 
+  if (selected) return <SelectedPartnerOffer offer={offer} payoutComplete={payoutComplete} onLeaving={setLeaving} gift={gift} />;
   return <LaunchPartnerOffer priceCents={priceCents} isLaunch={isLaunch} payoutComplete={payoutComplete} onLeaving={setLeaving} gift={gift} />;
 }

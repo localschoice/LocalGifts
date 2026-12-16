@@ -27,6 +27,7 @@ import { sendCalendarDateGapsNotice } from "../jobs/lgCalendarDateGapsNotice.js"
 import { sendUnopenedGiftReminders } from "../jobs/lgUnopenedReminder.js";
 import { sendBusinessUpdateDigests } from "../jobs/lgBusinessUpdateDigest.js";
 import { sendCalendarReminders } from "../jobs/lgCalendarReminders.js";
+import { runSelectedPartnerEmails } from "../services/selectedPartnerEmails.service.js";
 
 const router = Router();
 
@@ -52,6 +53,8 @@ router.get("/lg-scheduled-delivery", requireCronSecret, runJob("lg-scheduled-del
   refunds: await reconcileStaleRefunds().catch((err) => ({ error: err.message })),
   // E16 business-update digests ride on the most frequent trigger (debounced inside the job itself).
   businessDigests: await sendBusinessUpdateDigests().catch((err) => ({ error: err.message })),
+  // Selected Partners (15 Dec 2026): payment reminders after approval + retry of failed offer emails.
+  selectedPartners: await runSelectedPartnerEmails().catch((err) => ({ error: err.message })),
 })));
 // These three only ran in-process (jobs/index.js), so on Vercel they never ran (found 30 Nov 2026).
 router.get("/lg-unopened-reminders", requireCronSecret, runJob("lg-unopened-reminders", sendUnopenedGiftReminders));

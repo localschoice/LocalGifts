@@ -11,7 +11,8 @@
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { onPlatformAccounts, platformClient, subscriptionAccount, webhookUrlFor } from '../lib/mollieAccounts.js';
-import { getPlanPriceCents, isValidPlanType, LG_SUBSCRIPTION_STATUS, LG_SUBSCRIPTION_PLANS } from '../constants/lgSubscriptions.js';
+import { getPlanPriceCents, isValidPlanType, LG_SUBSCRIPTION_STATUS, LG_SUBSCRIPTION_PLANS, LG_SUBSCRIPTION_PLAN } from '../constants/lgSubscriptions.js';
+import { resolvePaymentOffer, isSelectedOffer } from './selectedPartnerOffer.service.js';
 import { logAuditEvent } from './audit.service.js';
 import { AUDIT_ACTION, ENTITY_TYPE, actorTypeFromPartnerRole } from '../constants/auditEvents.js';
 
@@ -47,7 +48,7 @@ export async function getSubscriptionByPartnerId(partnerId) {
 export async function getLatestSubscriptionAttempt(partnerId) {
   const { data, error } = await supabaseAdmin
     .from('lg_subscription_attempts')
-    .select('mollie_payment_id, status, plan_type, price_cents, created_at')
+    .select('mollie_payment_id, status, plan_type, price_cents, created_at, updated_at')
     .eq('partner_id', partnerId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -153,7 +154,7 @@ export { computeAccessActive };
  *   plan page; the Admin-assisted wizard passes its own page so the admin lands back where they started.
  * @returns {Promise<{ checkoutUrl: string }>}
  */
-export async function startPlanSelection({ partnerId, planType, redirectUrl }) {
+export async function startPlanSelection({ partnerId, planType, redirectUrl, termsAccepted = false }) {
   if (!isValidPlanType(planType)) {
     const err = new Error(`Unknown plan_type: ${planType}`);
     err.status = 400;
@@ -218,9 +219,31 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl }) {
     throw err;
   }
 
-  const priceCents = getPlanPriceCents(planType);
+  // Selected Partners (15 Dec 2026): an approved, unpaid business pays exactly its assigned offer snapshot. A Selected
+  // offer charges its fee incl. 21% VAT and needs the subscription terms accepted; Standard (and a business approved
+  // before offers existed) keeps the existing EUR 99 flow. The amount never comes from the browser.
+  let offer = null;
+  if (partner.onboarding_status === 'approved_awaiting_payment') {
+    const resolved = await resolvePaymentOffer(partnerId);
+    if (resolved.error) {
+      const err = new Error('This offer cannot be paid right now. LocalGifts has been notified.');
+      err.status = 409;
+      err.code = resolved.error;
+      throw err;
+    }
+    if (isSelectedOffer(resolved.offer)) offer = resolved.offer;
+  }
+  if (offer && !termsAccepted) {
+    const err = new Error('Accept the subscription terms to continue.');
+    err.status = 400;
+    err.code = 'terms_not_accepted';
+    throw err;
+  }
+
+  const effectivePlanType = offer ? LG_SUBSCRIPTION_PLAN.DAY_ONE : planType;
+  const priceCents = offer ? offer.total_cents : getPlanPriceCents(planType);
   const amountValue = (priceCents / 100).toFixed(2);
-  const planLabel = LG_SUBSCRIPTION_PLANS[planType].label;
+  const planLabel = offer ? `Selected Partner (${offer.free_months} months free)` : LG_SUBSCRIPTION_PLANS[planType].label;
 
   // Mollie Connect (8 Dec 2026): from the switch-over, new subscriptions run on the LocalGifts platform account. A Mollie customer only
   // exists on the account it was made on, so a customer from the old account is replaced by a new one there.
@@ -271,9 +294,10 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl }) {
     metadata: {
       kind: 'lg_subscription',
       partnerId,
-      planType,
+      planType: effectivePlanType,
       priceCents,
       mollieCustomerId,
+      ...(offer ? { offerId: offer.id, offerVersion: offer.version } : {}),
     },
   });
 
@@ -287,9 +311,10 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl }) {
   const { error: attemptError } = await supabaseAdmin.from('lg_subscription_attempts').insert({
     partner_id: partnerId,
     mollie_payment_id: molliePayment.id,
-    plan_type: planType,
+    plan_type: effectivePlanType,
     price_cents: priceCents,
     status: 'open',
+    ...(offer ? { offer_id: offer.id, terms_accepted_at: new Date().toISOString() } : {}),
   });
   if (attemptError) console.error('[lg.subscription] startPlanSelection: failed to record subscription attempt (non-fatal, payment still proceeds):', attemptError.message);
 

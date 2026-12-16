@@ -49,6 +49,8 @@ import { useVerifyLgPayoutDetails, useRejectLgPayoutDetails, useAdminEditLgPayou
 import { keys } from "@/lib/query/keys";
 import PageHeader from "@/components/admin/PageHeader";
 import { PaidAwaitingActivationPanel } from "@/components/admin/PaidAwaitingActivationPanel";
+import { PartnerOfferPicker, OfferAmount, offerLabel } from "@/components/admin/PartnerOfferPicker";
+import { PartnerOfferPanel } from "@/components/admin/PartnerOfferPanel";
 import GiveAuditDetailSheet from "@/components/admin/GiveAuditDetailSheet";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -524,6 +526,9 @@ export default function OnboardingReviewDetailPage() {
   // click immediately called the mutation. Board screen 04 ("Beslissing"/
   // "Approve business?") shows this exact confirmation in the mock too.
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
+  // Selected Partners: Standard preselected, never an automatic discount.
+  const [offerMonths, setOfferMonths] = useState(0);
+  const [offerReason, setOfferReason] = useState("");
   const [translationsOk, setTranslationsOk] = useState(false); // A5
   const [changesConfirmOpen, setChangesConfirmOpen] = useState(false);
   const [changesNote, setChangesNote] = useState("");
@@ -576,7 +581,7 @@ export default function OnboardingReviewDetailPage() {
   const handleApprove = async () => {
     setActionError("");
     try {
-      await approve.mutateAsync(translationsOk);
+      await approve.mutateAsync({ translationsConfirmed: translationsOk, offer: { freeMonths: offerMonths, reason: offerReason } });
       setApproveConfirmOpen(false);
     } catch (err) {
       setActionError(approveErrorMessage(err, "Could not approve."));
@@ -735,6 +740,11 @@ export default function OnboardingReviewDetailPage() {
         </div>
 
         <ReadOnlyStatusNotice partner={partner} />
+
+        {/* Selected Partners (15 Dec 2026): the offer assigned at approval, its emails, and a reissue before payment. */}
+        {["approved_awaiting_payment", "paid_awaiting_activation", "live"].includes(partner.onboarding_status) && (
+          <PartnerOfferPanel partnerId={partnerId} onboardingStatus={partner.onboarding_status} />
+        )}
 
         {/* Critical Blocker #2 — payout becomes REQUIRED after Business+Gift
             are approved (the client's own confirmed required order), and is
@@ -1044,6 +1054,12 @@ export default function OnboardingReviewDetailPage() {
 
         {actionError && <p className="text-xs text-destructive">{actionError}</p>}
 
+        {isInReview && (
+          <div className="rounded-lg border border-border bg-surface p-4">
+            <PartnerOfferPicker value={offerMonths} onChange={setOfferMonths} reason={offerReason} onReasonChange={setOfferReason} disabled={approve.isPending} />
+          </div>
+        )}
+
         {isInReview && blockedByReference && <p className="text-xs font-medium text-destructive" data-testid="approve-blocked-reason">{offerBlock.reason}</p>}
         {isInReview && (
           <div className="flex flex-wrap items-center gap-2">
@@ -1096,6 +1112,10 @@ export default function OnboardingReviewDetailPage() {
           <p className="text-sm text-muted-fg">
             This moves the business to &ldquo;Awaiting payment&rdquo; — they&apos;ll be able to choose a plan and pay. Locked business/Gift fields take effect immediately.
           </p>
+          <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-charcoal" data-testid="approve-offer-summary">
+            Partner offer: <strong>{offerLabel(offerMonths)}</strong> (<OfferAmount freeMonths={offerMonths} />)
+            {offerMonths > 0 ? " — the business receives its personal offer by email and sees only this offer in Step 4." : " — the existing €99 payment page."}
+          </p>
           <TranslationConfirm checked={translationsOk} onChange={setTranslationsOk} hint="Use Edit on the First Gift section above to add or correct the NL / EN text." />
           {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           <div className="flex justify-end gap-2 mt-2">
@@ -1103,7 +1123,7 @@ export default function OnboardingReviewDetailPage() {
               Cancel
             </button>
             <button onClick={handleApprove} disabled={approve.isPending || !translationsOk} className="rounded-lg bg-success px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer" data-testid="onboarding-approve-confirm">
-              {approve.isPending ? "Approving…" : "Approve"}
+              {approve.isPending ? "Approving…" : "Approve & send to payment"}
             </button>
           </div>
         </DialogContent>

@@ -22,6 +22,10 @@ import { isReferenceValueVerified } from '../constants/voucher.js';
 import { LG_SUBSCRIPTION_STATUS } from '../constants/lgSubscriptions.js';
 import { hasFiniteCoordinates } from './lg.give.service.js';
 import { REVIEW_LOCATION_FIELDS, REVIEW_GIFT_FIELDS, buildOnboardingSnapshot, LOCKED_ONBOARDING_STATUSES } from './business.onboarding.service.js';
+import {
+  OFFER_FREE_MONTHS, createOfferVersion, discardOfferVersion, getCurrentOffer, isSelectedOffer, logOfferAssigned, presentOffer, settleOpenAttempts,
+} from './selectedPartnerOffer.service.js';
+import { queueOfferEmail } from './selectedPartnerEmails.service.js';
 import { notifyOnboardingEvent } from './onboardingNotifications.service.js';
 import { getPayoutDetails } from './payout.service.js';
 import { connectSwitchActive } from '../lib/mollieAccounts.js';
@@ -542,7 +546,11 @@ async function resolveOpenReview(partnerId, { status, resolvedBy, note }) {
  *   jwt.sign() call rather than guessing `.id`/`.adminId`).
  * @returns {Promise<{ error: string } | { data: object }>}
  */
-export async function approveOnboarding(id, adminSub, { translationsConfirmed = false } = {}) {
+export async function approveOnboarding(id, adminSub, { translationsConfirmed = false, offer: offerInput = null } = {}) {
+  // Selected Partners (15 Dec 2026): the annual offer is chosen in this same review. Nothing chosen = Standard (never an
+  // automatic discount). Validated before anything is written.
+  const offerFreeMonths = offerInput?.freeMonths == null ? 0 : Number(offerInput.freeMonths);
+  if (!OFFER_FREE_MONTHS.includes(offerFreeMonths)) return { error: 'invalid_offer' };
   const { data: partner, error: pErr } = await supabaseAdmin
     .from('partners')
     .select('onboarding_status, phone_verified, in_person_verified, onboarding_gift_id')
@@ -593,6 +601,17 @@ export async function approveOnboarding(id, adminSub, { translationsConfirmed = 
   const alreadyPaid = existingSubscription?.status === LG_SUBSCRIPTION_STATUS.ACTIVE;
   const nextStatus = alreadyPaid ? 'paid_awaiting_activation' : 'approved_awaiting_payment';
 
+  // The offer is saved before the approval itself: if saving fails, the business does not advance. Once a business has
+  // paid, its locked fee is never changed through the review (a re-review after payment keeps the paid offer).
+  let assignedOffer = null;
+  let previousOffer = null;
+  if (!alreadyPaid) {
+    const settled = await settleOpenAttempts(id);
+    if (settled.error) return { error: settled.error };
+    previousOffer = await getCurrentOffer(id);
+    assignedOffer = await createOfferVersion(id, { freeMonths: offerFreeMonths, adminId: adminSub, reason: offerInput?.reason });
+  }
+
   const { data, error } = await supabaseAdmin
     .from('partners')
     .update({
@@ -602,9 +621,14 @@ export async function approveOnboarding(id, adminSub, { translationsConfirmed = 
       changes_requested_note: null, // nothing pending to show the business anymore
     })
     .eq('id', id)
+    .eq('onboarding_status', 'in_review')
     .select('onboarding_status, reviewed_by, reviewed_at')
-    .single();
-  if (error) throw error;
+    .maybeSingle();
+  if (error || !data) {
+    await discardOfferVersion(assignedOffer, previousOffer);
+    if (error) throw error;
+    return { error: 'invalid_status' };
+  }
 
   const review = await resolveOpenReview(id, { status: 'approved', resolvedBy: adminSub });
   await logAuditEvent({
@@ -614,11 +638,39 @@ export async function approveOnboarding(id, adminSub, { translationsConfirmed = 
     action: AUDIT_ACTION.ONBOARDING_APPROVED,
     actorId: adminSub,
     actorType: ACTOR_TYPE.ADMIN,
-    metadata: { previousStatus: 'in_review', newStatus: nextStatus },
+    metadata: { previousStatus: 'in_review', newStatus: nextStatus, offer_free_months: assignedOffer?.free_months ?? null },
   });
-  await notifyOnboardingEvent(id, 'approved', { revision: review?.revision });
+  if (assignedOffer) await logOfferAssigned(id, assignedOffer, { adminId: adminSub, previousOffer });
+  // A Selected Partner gets the personal offer email (queued only now, after the approval committed); everyone else keeps
+  // the existing approval notification.
+  if (assignedOffer && isSelectedOffer(assignedOffer)) await queueOfferEmail(assignedOffer, 'approval');
+  else await notifyOnboardingEvent(id, 'approved', { revision: review?.revision });
 
-  return { data };
+  return { data: { ...data, offer: presentOffer(assignedOffer) } };
+}
+
+/**
+ * POST .../offer/reissue — a deliberate correction of an approved, still unpaid offer. Open payment attempts for the old
+ * price are cancelled at Mollie first (a payment Mollie is still processing blocks the reissue), the old version is
+ * superseded, and a Selected Partner receives the corrected confirmation once the new snapshot is saved.
+ */
+export async function reissuePartnerOffer(id, adminSub, { freeMonths, reason } = {}) {
+  const months = Number(freeMonths);
+  if (!OFFER_FREE_MONTHS.includes(months)) return { error: 'invalid_offer' };
+  const { data: partner, error: pErr } = await supabaseAdmin.from('partners').select('onboarding_status').eq('id', id).maybeSingle();
+  if (pErr) throw pErr;
+  if (!partner) return { error: 'not_found' };
+  if (partner.onboarding_status !== 'approved_awaiting_payment') return { error: 'invalid_status' };
+  const { data: sub } = await supabaseAdmin.from('lg_subscriptions').select('status').eq('partner_id', id).maybeSingle();
+  if (sub && ['active', 'past_due'].includes(sub.status)) return { error: 'already_paid' };
+
+  const settled = await settleOpenAttempts(id);
+  if (settled.error) return { error: settled.error };
+  const previousOffer = await getCurrentOffer(id);
+  const offer = await createOfferVersion(id, { freeMonths: months, adminId: adminSub, reason });
+  await logOfferAssigned(id, offer, { adminId: adminSub, reissue: true, previousOffer });
+  if (isSelectedOffer(offer)) await queueOfferEmail(offer, 'approval');
+  return { data: presentOffer(offer) };
 }
 
 /**

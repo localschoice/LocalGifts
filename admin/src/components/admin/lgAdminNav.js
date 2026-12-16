@@ -27,6 +27,7 @@ import {
   Mail,
   GalleryHorizontal,
   MapPinned,
+  BadgePercent,
 } from "lucide-react";
 
 /**
@@ -88,6 +89,8 @@ export const lgAdminNavGroups = [
     items: [
       { label: "Businesses", href: "/lg-admin/locations", icon: MapPin },
       { label: "Partners", href: "/lg-admin/partners", icon: Handshake },
+      // Selected Partners (15 Dec 2026): reminders, follow-up and the offer report.
+      { label: "Selected Partners", href: "/lg-admin/selected-partners", icon: BadgePercent },
       { label: "Regions & places", href: "/lg-admin/regions", icon: Map },
     ],
   },

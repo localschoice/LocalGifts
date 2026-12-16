@@ -1532,6 +1532,92 @@ export async function sendLgOnboardingStatusEmail({ to, ownerName, event, note, 
   return { messageId: data.id };
 }
 
+// Selected Partners (client brief 15 Dec 2026, V3, pages 6 and 8): the personal offer email after approval and the two
+// payment reminders. Copy is the brief's own NL/EN text. The link only opens Step 4 (sign-in required); it carries no price.
+const SELECTED_OFFER_COPY = {
+  nl: {
+    approval: {
+      subject: 'Je zaak is goedgekeurd – jouw persoonlijke LocalGifts-aanbod',
+      heading: 'Welkom bij onze selectie.',
+      body: (v) => [
+        `Goed nieuws! ${v.business} is goedgekeurd en persoonlijk geselecteerd als LocalGifts Selected Partner.`,
+        `Je krijgt ${v.months} maanden gratis en betaalt slechts ${v.fee} per jaar excl. btw voor 12 maanden volledige toegang.`,
+        'Zolang je aangesloten blijft, krijg je dit voordeel ieder jaar opnieuw cadeau. Rond je aanmelding af om jouw zaak te activeren.',
+      ],
+      cta: 'Bekijk mijn persoonlijke aanbod',
+      note: 'Je ziet het definitieve betaalbedrag en de abonnementsvoorwaarden in stap 4.',
+    },
+    reminder: {
+      subject: 'Jouw persoonlijke LocalGifts-aanbod staat klaar',
+      heading: 'Jouw persoonlijke aanbod staat klaar',
+      body: (v) => [
+        `Jouw zaak is goedgekeurd. Je persoonlijke aanbod van ${v.months} maanden gratis staat klaar: ${v.fee} per jaar excl. btw, voor 12 maanden toegang.`,
+        'Rond je aanmelding af wanneer het jou uitkomt.',
+      ],
+      cta: 'Bekijk mijn aanbod →',
+      note: null,
+    },
+    hi: (n) => (n ? `Hallo ${n},` : 'Hallo,'),
+  },
+  en: {
+    approval: {
+      subject: 'Your business is approved – your personal LocalGifts offer',
+      heading: 'Welcome to our selection.',
+      body: (v) => [
+        `Great news! ${v.business} has been approved and personally selected as a LocalGifts Selected Partner.`,
+        `Enjoy ${v.months} months free and pay just ${v.fee} per year excl. VAT for 12 months of full access.`,
+        'Keep your benefit every year while your subscription remains continuously active. Complete your registration to activate your business.',
+      ],
+      cta: 'View my personal offer',
+      note: 'Your final payment amount and subscription terms are shown in Step 4.',
+    },
+    reminder: {
+      subject: 'Your personal LocalGifts offer is ready',
+      heading: 'Your personal offer is ready',
+      body: (v) => [
+        `Your business is approved. Your personal offer of ${v.months} months free is ready: ${v.fee} per year excl. VAT, for 12 months of access.`,
+        'Complete your registration when convenient.',
+      ],
+      cta: 'View my offer →',
+      note: null,
+    },
+    hi: (n) => (n ? `Hi ${n},` : 'Hi,'),
+  },
+};
+
+export function formatOfferEuro(cents, locale) {
+  const value = (cents / 100).toFixed(2);
+  return `€${locale === 'nl' ? value.replace('.', ',') : value}`;
+}
+
+/** Subject + HTML of a Selected Partner email (exported for tests and the Admin preview). */
+export function buildSelectedOfferEmail({ kind, locale, firstName, businessName, freeMonths, annualFeeCents, ctaUrl }) {
+  const lang = locale === 'en' ? 'en' : 'nl';
+  const copy = SELECTED_OFFER_COPY[lang];
+  const t = kind === 'approval' ? copy.approval : copy.reminder;
+  const vars = { business: esc(businessName), months: Number(freeMonths), fee: formatOfferEuro(annualFeeCents, lang) };
+  const paragraphs = t.body(vars).map((line) => `<p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 12px;">${line}</p>`).join('');
+  const html = lgEmailShell({
+    locale: lang,
+    tagline: t.heading,
+    bodyHtml: `
+      <h2 style="font-size:18px;font-weight:600;margin:0 0 16px;">${esc(copy.hi(firstName))}</h2>
+      ${paragraphs}
+    `,
+    ctaLabel: t.cta,
+    ctaUrl,
+    footer: t.note ? `<p style="font-size:13px;color:#6b7280;line-height:1.5;margin:12px 0 0;text-align:center;">${t.note}</p>` : '',
+  });
+  return { subject: t.subject, html };
+}
+
+export async function sendSelectedOfferEmail({ to, ...opts }) {
+  const { subject, html } = buildSelectedOfferEmail(opts);
+  const { data, error } = await getResend().emails.send({ from: `"Localgifts" <${getSenderAddress()}>`, to, subject, html });
+  if (error) throw new Error(`[email] Resend error: ${error.message}`);
+  return { messageId: data.id };
+}
+
 const EARLY_ACCESS_COPY = {
   en: {
     subject: "You’re on the list! 🎁 | LocalGifts",

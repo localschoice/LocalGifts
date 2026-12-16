@@ -287,6 +287,15 @@ export const keys = {
     vibes:  () => ["wrappedStories", "vibes"],
   },
 
+  // Selected Partners (15 Dec 2026): offer per business, reminders, follow-up queue, report.
+  selectedPartners: {
+    all:      () => ["selectedPartners"],
+    offer:    (partnerId) => ["selectedPartners", "offer", partnerId],
+    settings: () => ["selectedPartners", "settings"],
+    followUp: () => ["selectedPartners", "followUp"],
+    report:   (params) => ["selectedPartners", "report", params],
+  },
+
   // Onboarding Admin (Track 04, TASK 3/4) — Review Queue + Review Detail
   // (BACKEND routes/admin.js /onboarding/reviews[/:partnerId])
   onboardingReviews: {

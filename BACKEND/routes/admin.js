@@ -14,6 +14,7 @@ import * as adminLgController from "../controllers/admin.lg.controller.js";
 import * as adminLgCardController from "../controllers/admin.lgCard.controller.js";
 import * as adminCustomersController from "../controllers/admin.customers.controller.js";
 import * as adminPartnersController from "../controllers/admin.partners.controller.js";
+import * as adminSelectedPartnersController from "../controllers/admin.selectedPartners.controller.js";
 import * as adminCapabilitiesController from "../controllers/admin.capabilities.controller.js";
 import * as adminSubscriptionsController from "../controllers/admin.subscriptions.controller.js";
 import * as adminAuditController from "../controllers/admin.audit.controller.js";
@@ -384,6 +385,15 @@ router.post("/partners/:id/accept-current-data", requireAdmin, adminPartnersCont
 // Onboarding State Machine Rework (Tracks 03+04, TASK 1) — the new manual
 // "Confirm Go Live" gate between payment (paid_awaiting_activation) and live.
 router.post("/partners/:id/confirm-go-live", requireAdmin, adminPartnersController.confirmGoLiveHandler);
+// Selected Partners (15 Dec 2026): offer per business, reissue before payment, emails, reminders, follow-up and report.
+router.get("/partners/:id/offer", requireAdmin, adminSelectedPartnersController.getPartnerOffer);
+router.post("/partners/:id/offer/reissue", requireAdmin, adminPartnersController.reissueOfferHandler);
+router.get("/selected-partners/offers", requireAdmin, adminSelectedPartnersController.listOfferOptions);
+router.post("/selected-partners/emails/:emailId/resend", requireAdmin, adminSelectedPartnersController.resendEmail);
+router.get("/selected-partners/settings", requireAdmin, adminSelectedPartnersController.getSettings);
+router.put("/selected-partners/settings", requireAdmin, adminSelectedPartnersController.putSettings);
+router.get("/selected-partners/follow-up", requireAdmin, adminSelectedPartnersController.followUp);
+router.get("/selected-partners/report", requireAdmin, adminSelectedPartnersController.report);
 router.get("/partners/:id/mollie", requireAdmin, mollieConnectController.adminGetPartnerMollie);
 router.post("/partners/:id/mollie/sync", requireAdmin, mollieConnectController.adminSyncPartnerMollie);
 

@@ -44,7 +44,7 @@ export function computePeriodEnd(fromDate) {
  * @param {string} opts.mollieCustomerId
  * @returns {Promise<object>} the new/updated lg_subscriptions row
  */
-export async function activateSubscription({ partnerId, planType, priceCents, mollieCustomerId }) {
+export async function activateSubscription({ partnerId, planType, priceCents, mollieCustomerId, offer = null }) {
   const now = new Date();
 
   // Onboarding State Machine Rework (Tracks 03+04, TASK 1) — real
@@ -85,6 +85,13 @@ export async function activateSubscription({ partnerId, planType, priceCents, mo
         cancel_at_period_end: false,
         cancelled_at: null,
         updated_at: now.toISOString(),
+        // Selected Partners: the paid offer is locked here; renewals charge price_cents (this offer's total) again. A
+        // Standard payment or a rejoin clears it, so a lapsed business never keeps an old benefit.
+        offer_id: offer?.id ?? null,
+        free_months: offer?.free_months ?? null,
+        annual_fee_cents: offer?.annual_fee_cents ?? null,
+        vat_cents: offer?.vat_cents ?? null,
+        currency: offer?.currency ?? 'EUR',
       },
       { onConflict: 'partner_id' }
     )
@@ -104,7 +111,7 @@ export async function activateSubscription({ partnerId, planType, priceCents, mo
     action: AUDIT_ACTION.SUBSCRIPTION_STARTED,
     actorId: null,
     actorType: ACTOR_TYPE.SYSTEM,
-    metadata: { plan_type: planType, price_cents: priceCents },
+    metadata: { plan_type: planType, price_cents: priceCents, offer_id: offer?.id ?? null, free_months: offer?.free_months ?? null },
   });
 
   // Onboarding State Machine Rework (Tracks 03+04, TASK 1) — this used to be

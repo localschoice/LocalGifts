@@ -30,8 +30,15 @@ export const partnerService = {
       body: JSON.stringify(data),
     }),
 
-  approveOnboarding: (id, translationsConfirmed = false) =>
-    apiFetch(`/api/admin/partners/${id}/approve`, { method: "POST", body: JSON.stringify({ translations_confirmed: translationsConfirmed }) }),
+  // Selected Partners (15 Dec 2026): the offer Admin chose travels with the approval (0 = Standard).
+  approveOnboarding: (id, translationsConfirmed = false, offer = null) =>
+    apiFetch(`/api/admin/partners/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({
+        translations_confirmed: translationsConfirmed,
+        ...(offer ? { offer_free_months: offer.freeMonths, offer_reason: offer.reason || undefined } : {}),
+      }),
+    }),
 
   requestOnboardingChanges: (id, note) =>
     apiFetch(`/api/admin/partners/${id}/request-changes`, {

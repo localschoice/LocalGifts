@@ -44,10 +44,20 @@ export function useLatestSubscriptionAttempt(opts) {
   return { ...rest, data: data?.latest_attempt };
 }
 
+/** Selected Partners: the business's assigned annual offer (null for Standard / businesses approved before offers existed). */
+export function useSubscriptionOffer(opts) {
+  const { data, ...rest } = useSubscriptionData(opts);
+  return { ...rest, data: data?.offer ?? null };
+}
+
+// Accepts a plain plan type, or `{ planType, termsAccepted }` (a Selected Partner offer requires the terms to be accepted).
 export function useSelectPlan() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (planType) => businessApi.selectPlan(planType).then((res) => res.data),
+    mutationFn: (arg) => {
+      const { planType, termsAccepted } = typeof arg === 'object' && arg ? arg : { planType: arg, termsAccepted: false };
+      return businessApi.selectPlan(planType, termsAccepted).then((res) => res.data);
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }

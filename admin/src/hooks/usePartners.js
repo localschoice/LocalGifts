@@ -101,11 +101,15 @@ export function useUpdatePartnerVerification(id) {
 export function useApprovePartnerOnboarding(id) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (translationsConfirmed = false) => partnerService.approveOnboarding(id, translationsConfirmed === true), // A5
+    // A5 translations confirmation; Selected Partners: `{ translationsConfirmed, offer: { freeMonths, reason } }`.
+    mutationFn: (arg = false) => (typeof arg === "object" && arg !== null
+      ? partnerService.approveOnboarding(id, arg.translationsConfirmed === true, arg.offer ?? null)
+      : partnerService.approveOnboarding(id, arg === true)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.partners.detail(id) });
       qc.invalidateQueries({ queryKey: keys.partners.all() });
       qc.invalidateQueries({ queryKey: keys.onboardingReviews.all() });
+      qc.invalidateQueries({ queryKey: keys.selectedPartners.all() });
     },
   });
 }

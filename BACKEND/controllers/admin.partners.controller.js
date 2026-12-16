@@ -25,6 +25,7 @@ import {
   reopenOnboarding,
   acceptCurrentOnboardingData,
   confirmGoLive,
+  reissuePartnerOffer,
 } from '../services/admin.partners.service.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -183,7 +184,10 @@ export async function updateLocaleHandler(req, res) {
 export async function approveOnboardingHandler(req, res) {
   try {
     const { id } = req.params;
-    const result = await approveOnboarding(id, req.admin.sub, { translationsConfirmed: req.body?.translations_confirmed === true });
+    const offer = req.body?.offer_free_months == null ? null : { freeMonths: req.body.offer_free_months, reason: req.body.offer_reason };
+    const result = await approveOnboarding(id, req.admin.sub, { translationsConfirmed: req.body?.translations_confirmed === true, offer });
+    const offerError = offerErrorResponse(result.error);
+    if (offerError) return res.status(offerError.status).json(offerError.body);
     if (result.error === 'translations_incomplete') {
       return res.status(409).json({ error: 'translations_incomplete', missing: result.missing, message: 'Add the missing Dutch / English Gift text before approving.' });
     }
@@ -209,6 +213,29 @@ export async function approveOnboardingHandler(req, res) {
     return res.status(200).json(result.data);
   } catch (err) {
     console.error('[admin.partners.controller] approveOnboarding error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+// Selected Partners (15 Dec 2026): error codes shared by approve and reissue.
+function offerErrorResponse(code) {
+  if (code === 'invalid_offer') return { status: 400, body: { error: 'invalid_offer', message: 'Choose Standard or 3, 6 or 9 free months.' } };
+  if (code === 'already_paid') return { status: 409, body: { error: 'already_paid', message: 'This business has already paid. Its annual fee is locked.' } };
+  if (code === 'payment_in_progress') return { status: 409, body: { error: 'payment_in_progress', message: 'A payment for the current offer is still being processed. Try again once it has finished.' } };
+  return null;
+}
+
+// POST /api/admin/partners/:id/offer/reissue
+export async function reissueOfferHandler(req, res) {
+  try {
+    const result = await reissuePartnerOffer(req.params.id, req.admin.sub, { freeMonths: req.body?.free_months, reason: req.body?.reason });
+    const offerError = offerErrorResponse(result.error);
+    if (offerError) return res.status(offerError.status).json(offerError.body);
+    if (result.error === 'not_found') return res.status(404).json({ error: 'not_found', message: 'Partner not found' });
+    if (result.error === 'invalid_status') return res.status(400).json({ error: 'invalid_status', message: 'An offer can only be reissued after approval and before payment.' });
+    return res.status(200).json({ offer: result.data });
+  } catch (err) {
+    console.error('[admin.partners.controller] reissueOffer error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 }
