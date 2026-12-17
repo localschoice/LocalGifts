@@ -11,6 +11,7 @@
  * `isLaunch` is false for a business that already had a (lapsed) subscription: the Launch Partner rate is a first-time
  * founding rate, so those see the plain annual plan at the price that actually applies instead of a promise we cannot keep.
  */
+import { formatOfferEuro } from './SelectedPartnerOffer';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Inter_Tight } from 'next/font/google';
@@ -42,8 +43,11 @@ const fadeUp = {
 
 // `onLeaving(true|false)`: lets the parent swap the whole page to "Redirecting to checkout" the moment checkout starts, so a freshly
 // created payment never flashes as "not finished" on the way to Mollie.
+/** Client decision (17 Dec 2026): the annual rate is excl. VAT; the business pays it + 21% VAT (EUR 99 -> EUR 119.79). */
+const grossCents = (net) => net + Math.round((net * 2100) / 10000);
+
 export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLeaving, gift }) {
-  const { t } = useBusinessLocalization();
+  const { t, locale } = useBusinessLocalization();
   const price = `€${(priceCents / 100).toFixed(0)}`;
   const ctaHref = payoutComplete ? '/business/activation/plan' : '/business/activation/payout-details';
   const selectPlan = useSelectPlan();
@@ -134,7 +138,7 @@ export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLea
           <span className={`${display.className} text-[68px] font-[900] leading-[0.95] tracking-[-0.05em] text-neutral-950`} data-testid="lp-price">{price}</span>
           <span className="text-xl text-neutral-500">{t('w05.payment.period', '/ year')}</span>
         </p>
-        <p className="text-sm text-neutral-500">{t('w05.payment.vat', 'Excl. VAT')}</p>
+        <p className="text-sm text-neutral-500">{t('w05.payment.vat', 'Excl. VAT')} · <span className="font-semibold text-neutral-800" data-testid="lp-total">{t('sp.incl_total', '{total} incl. 21% VAT').replace('{total}', formatOfferEuro(grossCents(priceCents), locale))}</span></p>
         {isLaunch && <p className="mt-2 border-t border-neutral-200 pt-2 text-sm text-neutral-600">{t('w05.payment.rate_note', 'Keep this annual rate for as long as your subscription stays active.')}</p>}
         {isLaunch ? (
           <button type="button" data-testid="lp-cta" onClick={startLaunchCheckout} disabled={selectPlan.isPending || leaving} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70">

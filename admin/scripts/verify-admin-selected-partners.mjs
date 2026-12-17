@@ -52,9 +52,9 @@ for (const [width, locale] of [[1280, 'nl'], [390, 'en']]) {
       return json({ partner: partner(), offer: st.offer });
     }
     if (p === '/api/admin/partners/p-1/offer' && m === 'GET') {
-      return json({ current: st.offer, paid: null, versions: st.versions.map((v) => ({ ...v, reason: v.version === 2 ? 'Correctie' : null, assigned_by: 'admin-1', assigned_at: '2026-12-16T09:00:00Z' })),
+      return json({ current: st.rejoin ? null : st.offer, paid: st.rejoin ? st.offer : null, versions: st.versions.map((v) => ({ ...v, reason: v.version === 2 ? 'Correctie' : null, assigned_by: 'admin-1', assigned_at: '2026-12-16T09:00:00Z' })),
         emails: st.offer?.selected_partner ? [{ id: 'em-1', offer_id: st.offer.id, kind: 'approval', status: 'sent', attempts: 1, sent_at: '2026-12-16T09:01:00Z', resent_count: st.resends.length, last_error: null, created_at: '2026-12-16T09:00:00Z', updated_at: '2026-12-16T09:01:00Z' }] : [],
-        reminder_settings: { enabled: true, first_after_hours: 48, second_after_hours: 168 } });
+        reminder_settings: { enabled: true, first_after_hours: 48, second_after_hours: 168 }, ...(st.rejoin ? { rejoin: true, can_assign: true } : {}) });
     }
     if (p === '/api/admin/partners/p-1/offer/reissue' && m === 'POST') {
       const b = req.postDataJSON(); st.reissues.push(b);
@@ -93,7 +93,8 @@ for (const [width, locale] of [[1280, 'nl'], [390, 'en']]) {
   const body0 = await page.locator('body').innerText();
   const opts = await page.getByTestId('partner-offer-picker').innerText();
   check(`${tag} picker lists Standard €99 and 3/6/9 months with their fees`, /Standard[\s\S]*€99\.00/.test(opts) && opts.includes('€74.25') && opts.includes('€49.50') && opts.includes('€24.75'), opts);
-  check(`${tag} Standard preselected, no VAT total`, (await page.getByTestId('assigned-offer').innerText()).includes('€99.00') && !(await page.getByTestId('assigned-offer').innerText()).includes('incl. VAT'));
+  { const std = await page.getByTestId('assigned-offer').innerText();
+    check(`${tag} Standard preselected: €99.00 excl., €119.79 incl. VAT`, std.includes('€99.00') && /€119[.,]79/.test(std) && /incl\.? (VAT|btw)/i.test(std), std); }
   await page.getByTestId('offer-option-6').click();
   const assigned = await page.getByTestId('assigned-offer').innerText();
   check(`${tag} 6 months: €49.50 excl., €10.40 VAT, €59.90 incl.`, assigned.includes('€49.50') && assigned.includes('€10.40') && assigned.includes('€59.90'), assigned);
@@ -129,6 +130,13 @@ for (const [width, locale] of [[1280, 'nl'], [390, 'en']]) {
   check(`${tag} reissue sends 9 months + reason`, st.reissues[0]?.free_months === 9 && st.reissues[0]?.reason === 'Correctie', JSON.stringify(st.reissues));
   const body2 = await page.locator('body').innerText();
   check(`${tag} panel shows version 2`, /€24[.,]75/.test(body2) && /2/.test(body2));
+
+  // 2b. rejoin (17 Dec 2026): a live business whose subscription ended can be assigned a new offer
+  st.status = 'live'; st.rejoin = true; st.reissues = [];
+  await page.reload({ waitUntil: 'networkidle' });
+  check(`${tag} rejoin note shown`, await page.getByTestId('offer-rejoin-note').waitFor({ timeout: 15000 }).then(() => true, () => false));
+  check(`${tag} rejoin: assign new offer button`, await page.getByRole('button', { name: /Assign new offer|Nieuw aanbod toewijzen|new offer|nieuw aanbod/i }).count() > 0);
+  await page.screenshot({ path: `${SHOTS}/offer-rejoin-${locale}-${width}.png`, fullPage: true });
 
   // 3. Selected Partners page
   await page.goto(`${ADMIN}/lg-admin/selected-partners`, { waitUntil: 'networkidle' });

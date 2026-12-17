@@ -228,8 +228,9 @@ export const mollie = {
   getImpl: async () => ({ id: 're_stub', status: 'refunded' }),
   pageImpl: async () => [],
   subscriptionCalls: [],
+  subscriptionUpdates: [],
   reset() {
-    mollie.createCalls = []; mollie.getCalls = []; mollie.subscriptionCalls = [];
+    mollie.createCalls = []; mollie.getCalls = []; mollie.subscriptionCalls = []; mollie.subscriptionUpdates = [];
     mollie.createImpl = async (args) => ({ id: 're_stub', status: 'refunded', metadata: args.metadata });
     mollie.getImpl = async () => ({ id: 're_stub', status: 'refunded' });
     mollie.pageImpl = async () => [];
@@ -243,7 +244,11 @@ mock.module(new URL('../../lib/mollie.js', import.meta.url).href, {
       page: (args) => mollie.pageImpl(args),
     },
     payments: {},
-    customerSubscriptions: { create: (args) => { mollie.subscriptionCalls.push(args); return { id: `sub_${mollie.subscriptionCalls.length}` }; } },
+    customers: { get: async (id) => ({ id }) },
+    customerSubscriptions: {
+      create: (args) => { mollie.subscriptionCalls.push(args); return { id: `sub_${mollie.subscriptionCalls.length}` }; },
+      update: (id, args) => { mollie.subscriptionUpdates.push({ id, ...args }); return { id, ...args }; },
+    },
   },
 });
 

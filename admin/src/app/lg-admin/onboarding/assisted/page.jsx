@@ -1451,7 +1451,7 @@ function AssistedOnboardingWizard() {
                     >
                       <div className="flex justify-between items-center">
                         <span className="font-bold text-sm text-charcoal">{plan.label}</span>
-                        <span className="text-sm font-bold text-charcoal">{formatEuro(plan.price_cents)} / yr</span>
+                        <span className="text-right text-sm font-bold text-charcoal">{formatEuro(plan.price_cents)} / yr excl. VAT{plan.total_cents ? <span className="block text-xs font-normal text-muted-fg">{formatEuro(plan.total_cents)} incl. 21% VAT</span> : null}</span>
                       </div>
                     </div>
                   ))}

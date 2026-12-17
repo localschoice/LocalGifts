@@ -1114,7 +1114,7 @@ export default function OnboardingReviewDetailPage() {
           </p>
           <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-charcoal" data-testid="approve-offer-summary">
             Partner offer: <strong>{offerLabel(offerMonths)}</strong> (<OfferAmount freeMonths={offerMonths} />)
-            {offerMonths > 0 ? " — the business receives its personal offer by email and sees only this offer in Step 4." : " — the existing €99 payment page."}
+            {offerMonths > 0 ? " — the business receives its personal offer by email and sees only this offer in Step 4." : " — the Standard payment page."}
           </p>
           <TranslationConfirm checked={translationsOk} onChange={setTranslationsOk} hint="Use Edit on the First Gift section above to add or correct the NL / EN text." />
           {actionError && <p className="text-sm text-destructive">{actionError}</p>}

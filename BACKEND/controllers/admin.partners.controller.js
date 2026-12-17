@@ -222,6 +222,7 @@ function offerErrorResponse(code) {
   if (code === 'invalid_offer') return { status: 400, body: { error: 'invalid_offer', message: 'Choose Standard or 3, 6 or 9 free months.' } };
   if (code === 'already_paid') return { status: 409, body: { error: 'already_paid', message: 'This business has already paid. Its annual fee is locked.' } };
   if (code === 'payment_in_progress') return { status: 409, body: { error: 'payment_in_progress', message: 'A payment for the current offer is still being processed. Try again once it has finished.' } };
+  if (code === 'subscription_active') return { status: 409, body: { error: 'subscription_active', message: 'This business still has an active subscription. A new offer can be assigned once it has ended.' } };
   return null;
 }
 
@@ -232,7 +233,7 @@ export async function reissueOfferHandler(req, res) {
     const offerError = offerErrorResponse(result.error);
     if (offerError) return res.status(offerError.status).json(offerError.body);
     if (result.error === 'not_found') return res.status(404).json({ error: 'not_found', message: 'Partner not found' });
-    if (result.error === 'invalid_status') return res.status(400).json({ error: 'invalid_status', message: 'An offer can only be reissued after approval and before payment.' });
+    if (result.error === 'invalid_status') return res.status(400).json({ error: 'invalid_status', message: 'An offer can only be assigned after approval and before payment, or to a live business whose subscription has ended.' });
     return res.status(200).json({ offer: result.data });
   } catch (err) {
     console.error('[admin.partners.controller] reissueOffer error:', err);

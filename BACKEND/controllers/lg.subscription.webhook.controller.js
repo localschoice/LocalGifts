@@ -18,20 +18,18 @@
  *     below): metadata = { kind, subscriptionId }
  */
 
-import mollieClient from '../lib/mollie.js';
-import { MOLLIE_ACCOUNT, webhookUrlFor } from '../lib/mollieAccounts.js';
-import { LG_SUBSCRIPTION_INTERVAL, LG_SUBSCRIPTION_PLANS } from '../constants/lgSubscriptions.js';
 import {
   activateSubscription,
-  setMollieSubscriptionId,
   getSubscriptionById,
   recordInvoice,
   extendSubscriptionPeriod,
   markPastDue,
   updateSubscriptionAttemptStatus,
+  findInvoiceForPayment,
 } from '../services/lg.subscription.webhook.service.js';
 
 import { getOfferById, offerIsConsistent, logOfferAlert, lockOfferToSubscription } from '../services/selectedPartnerOffer.service.js';
+import { scheduleRenewal, partnerIsLive } from '../services/lg.subscriptionRenewal.service.js';
 
 export async function handleLgSubscriptionWebhook({ status, metadata, molliePaymentId, mollie = null }) {
   if (metadata.subscriptionId) {
@@ -84,6 +82,13 @@ async function handleFirstPayment({ status, metadata, molliePaymentId, mollie = 
   }
 
   await updateSubscriptionAttemptStatus(molliePaymentId, 'paid');
+  // A repeat delivery of an already-recorded first payment changes nothing: re-running the activation would reset the
+  // subscription's year to the payment date (after Go Live it must run from Go Live). A missing renewal is retried by the
+  // cron (ensureMissingRenewals), not here.
+  if (molliePaymentId && await findInvoiceForPayment(molliePaymentId)) {
+    console.log(`[lg.subscription.webhook] Repeat delivery of a recorded first payment, nothing to do | payment=${molliePaymentId}`);
+    return;
+  }
   const subscription = await activateSubscription({ partnerId, planType, priceCents, mollieCustomerId, offer });
   if (offer) await lockOfferToSubscription(offer.id, subscription.id);
   console.log(`[lg.subscription.webhook] Subscription activated | partner=${partnerId} | plan=${planType} | subscription=${subscription.id}`);
@@ -97,39 +102,26 @@ async function handleFirstPayment({ status, metadata, molliePaymentId, mollie = 
     paid: true,
   });
 
-  // A repeat delivery must not start a second recurring charge. Both conditions are needed: a resubscribing partner still carries the old
-  // Mollie id on a real first delivery, and a repeat whose first run failed to create the subscription should try again.
-  if (!invoice.recorded && subscription.mollie_subscription_id) {
+  // A concurrent repeat delivery (both passed the check above) must not start a second recurring charge.
+  if (!invoice.recorded) {
     console.log(`[lg.subscription.webhook] Repeat delivery, subscription already set up | subscription=${subscription.id} | payment=${molliePaymentId}`);
     return;
   }
 
-  // Create the Mollie recurring Subscription that drives future annual
-  // charges — no `times` limit, so it renews indefinitely until cancelled
-  // (contrast with LC's fixed times:11 installment plan for a 1year pass;
-  // LG's subscription is genuinely ongoing, not a fixed-length payment
-  // plan). Non-fatal on error, matching
-  // webhook.service.js:createSubscriptionForPass's own discipline — the
-  // subscription row and its first paid invoice must not be lost even if
-  // the recurring-Subscription creation fails; logs loudly for manual
-  // follow-up instead.
+  // The yearly renewal (client decision 17 Dec 2026). A business still onboarding (now paid_awaiting_activation) gets its
+  // 12 months from its Go Live date, so its renewal is scheduled at Confirm Go Live (services/lg.subscriptionRenewal.service.js:
+  // startTermAtGoLive), not here. An already-live business starts its year now; its first renewal charge is one year after
+  // this payment (explicit startDate, so the year just paid is never charged twice). Non-fatal on error: the subscription row
+  // and its paid invoice must not be lost; ensureMissingRenewals() retries from the cron.
+  if (subscription.completing_onboarding || !(await partnerIsLive(partnerId))) {
+    console.log(`[lg.subscription.webhook] Renewal waits for Go Live | subscription=${subscription.id}`);
+    return;
+  }
   try {
-    const planLabel = offer ? 'Selected Partner' : LG_SUBSCRIPTION_PLANS[planType].label;
-    // Mollie Connect: the recurring Subscription lives on the same account as the first payment (its customer and mandate are there).
-    const account = mollie?.account ?? MOLLIE_ACCOUNT.LEGACY;
-    const mollieSubscription = await (mollie?.client ?? mollieClient).customerSubscriptions.create({
-      customerId: mollieCustomerId,
-      amount: { currency: 'EUR', value: (priceCents / 100).toFixed(2) },
-      interval: LG_SUBSCRIPTION_INTERVAL,
-      description: `Localgifts — ${planLabel} subscription`,
-      webhookUrl: webhookUrlFor(account),
-      metadata: { kind: 'lg_subscription', subscriptionId: subscription.id }, // Mollie copies this onto every generated recurring payment
-    });
-
-    await setMollieSubscriptionId(subscription.id, mollieSubscription.id);
-    console.log(`[lg.subscription.webhook] Mollie subscription created | subscription=${subscription.id} | mollie_subscription=${mollieSubscription.id}`);
+    const result = await scheduleRenewal(subscription, subscription.current_period_end);
+    console.log(`[lg.subscription.webhook] Mollie renewal scheduled | subscription=${subscription.id} | ${JSON.stringify(result)}`);
   } catch (err) {
-    console.error(`[lg.subscription.webhook] Mollie subscription creation FAILED (needs manual follow-up) | subscription=${subscription.id}:`, err.message);
+    console.error(`[lg.subscription.webhook] Mollie renewal setup FAILED (cron retries) | subscription=${subscription.id}:`, err.message);
   }
 }
 

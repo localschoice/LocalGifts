@@ -10,6 +10,7 @@
  * that is not a "[SMOKE TEST]" fixture. While the platform runs on Mollie test mode every sale is a test payment; the report
  * shows them so it can be checked, and says so.
  */
+import { computeAccessActive } from './lg.subscription.service.js';
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { listOffers, presentOffer, STANDARD_ANNUAL_FEE_CENTS } from './selectedPartnerOffer.service.js';
 import { listOfferEmails, getReminderSettings } from './selectedPartnerEmails.service.js';
@@ -23,7 +24,18 @@ export async function getPartnerOfferDetail(partnerId) {
   const [offers, emails, settings] = await Promise.all([listOffers(partnerId), listOfferEmails(partnerId), getReminderSettings()]);
   const current = offers.find((o) => o.status === 'approved') ?? null;
   const paid = offers.find((o) => o.status === 'paid') ?? null;
+  // Who may get a (new) offer now: an approved business before payment, or a live business whose subscription ended
+  // (client decision 17 Dec 2026: rejoining is Standard by default, Admin may assign a new offer).
+  const [{ data: partner }, { data: sub }] = await Promise.all([
+    supabaseAdmin.from('partners').select('onboarding_status').eq('id', partnerId).maybeSingle(),
+    supabaseAdmin.from('lg_subscriptions').select('status, current_period_end').eq('partner_id', partnerId).maybeSingle(),
+  ]);
+  const access = !!sub && computeAccessActive(sub);
+  const rejoin = partner?.onboarding_status === 'live' && !!sub && !access;
+  const canAssign = (partner?.onboarding_status === 'approved_awaiting_payment' && !access) || rejoin;
   return {
+    can_assign: canAssign,
+    rejoin,
     current: presentOffer(current),
     paid: presentOffer(paid),
     versions: offers.map((o) => ({ ...presentOffer(o), reason: o.reason, assigned_by: o.assigned_by, assigned_at: o.assigned_at })),

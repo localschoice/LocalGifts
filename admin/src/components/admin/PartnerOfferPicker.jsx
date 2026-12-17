@@ -18,7 +18,6 @@ export function OfferAmount({ freeMonths }) {
   const { data } = useOfferOptions();
   const o = (data?.offers ?? []).find((x) => x.free_months === Number(freeMonths));
   if (!o) return null;
-  if (!o.selected_partner) return <span data-testid="offer-amount">{eur(o.annual_fee_cents)} / year</span>;
   return <span data-testid="offer-amount">{eur(o.annual_fee_cents)} / year excl. VAT · {eur(o.total_cents)} incl. VAT</span>;
 }
 
@@ -60,7 +59,7 @@ export function PartnerOfferPicker({ value, onChange, reason, onReasonChange, di
           <p className="text-xs text-muted-fg">
             {chosen.free_months > 0
               ? `${chosen.benefit_percent}% benefit · 12 months access · ${eur(chosen.vat_cents)} VAT · ${eur(chosen.total_cents)} incl. VAT`
-              : "12 months access · the existing €99 payment page, unchanged"}
+              : `12 months access · ${eur(chosen.vat_cents)} VAT · ${eur(chosen.total_cents)} incl. VAT · the Standard payment page`}
           </p>
         </div>
       )}

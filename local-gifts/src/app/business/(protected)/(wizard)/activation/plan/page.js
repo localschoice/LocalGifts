@@ -49,14 +49,14 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FormSkeleton } from '@/components/shared/Skeletons';
 import { Button } from '@/components/ui/button';
 import { PaymentStatus, PAYMENT_STATUS } from '@/components/payment/PaymentStatus';
-import { useSubscriptionQuery, useLatestSubscriptionAttempt, useSelectPlan, useDiscardPaymentAttempt } from '@/hooks/useSubscription';
+import { useSubscriptionQuery, useLatestSubscriptionAttempt, useSelectPlan, useDiscardPaymentAttempt, useSubscriptionOffer } from '@/hooks/useSubscription';
+import { OfferTermsSheet, formatOfferEuro } from '@/components/business/SelectedPartnerOffer';
 import { useBusinessSession } from '@/hooks/useBusinessSession';
 import { LG_SUBSCRIPTION_PLAN, LG_SUBSCRIPTION_PLANS } from '@/lib/constants/subscription';
 import { useBusinessLocalization } from '@/providers/BusinessLocalizationProvider';
 
-function money(cents) {
-  return `€${(cents / 100).toFixed(2)}`;
-}
+// Client decision (17 Dec 2026): plan prices are excl. VAT; the business pays them + 21% VAT (same rule as the backend).
+const grossCents = (net) => net + Math.round((net * 2100) / 10000);
 
 // motion.dev, direct user request (2026-09-22) — shared entrance variants,
 // same shape used across the rest of this app.
@@ -71,7 +71,7 @@ const staggerContainer = {
 
 export default function ActivationPlanPage() {
   const router = useRouter();
-  const { t } = useBusinessLocalization();
+  const { t, locale } = useBusinessLocalization();
   // Poll while we don't yet have an active subscription — covers both the
   // pre-payment state and the "just came back from Mollie, waiting for the
   // webhook" window.
@@ -85,6 +85,18 @@ export default function ActivationPlanPage() {
   // so the CTA/checkout below stay driven by one single value.
   const [selected] = useState(LG_SUBSCRIPTION_PLAN.DAY_ONE);
   const plan = LG_SUBSCRIPTION_PLANS[selected];
+  // Selected Partners, rejoin (17 Dec 2026): a live business whose subscription ended pays Standard, unless Admin assigned it a
+  // new offer - then that offer is paid here, with the subscription terms accepted (the backend enforces both).
+  const { data: offerData } = useSubscriptionOffer();
+  const offer = offerData?.status === 'approved' && offerData?.selected_partner ? offerData : null;
+  const eur = (c) => formatOfferEuro(c, locale);
+  const fillTerms = (str) => (offer ? str.replaceAll('{N}', String(offer.free_months)).replaceAll('{fee}', eur(offer.annual_fee_cents)).replaceAll('{total}', eur(offer.total_cents)) : str);
+  const netCents = offer ? offer.annual_fee_cents : plan.priceCents;
+  const vatCents = offer ? offer.vat_cents : grossCents(plan.priceCents) - plan.priceCents;
+  const totalCents = offer ? offer.total_cents : grossCents(plan.priceCents);
+  const [accepted, setAccepted] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [termsError, setTermsError] = useState(false);
   const [error, setError] = useState(null);
   // Client doc "LG - Review" point 5 — set when `selectPlan` itself
   // returns the new `already_active` guard (a real double-submit, e.g. a
@@ -140,11 +152,12 @@ export default function ActivationPlanPage() {
   }, []);
 
   async function subscribe() {
+    if (offer && !accepted) { setTermsError(true); return; }
     setError(null);
     setAlreadyActive(false);
     setRedirecting(true);
     try {
-      const { checkoutUrl } = await selectPlan.mutateAsync(selected);
+      const { checkoutUrl } = await selectPlan.mutateAsync(offer ? { planType: selected, termsAccepted: true } : selected);
       window.location.href = checkoutUrl;
     } catch (err) {
       setRedirecting(false);
@@ -392,14 +405,39 @@ export default function ActivationPlanPage() {
               <div className="absolute right-3 top-3">
                 <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
               </div>
-              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{selected === LG_SUBSCRIPTION_PLAN.DAY_ONE ? t('lp.card.title', 'Launch Partner') : plan.label}</p>
-              <p className="mt-1 text-3xl font-bold text-navy">
-                {money(plan.priceCents)}
+              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{offer ? t('sp.eyebrow', 'LOCALGIFTS · SELECTED PARTNER') : selected === LG_SUBSCRIPTION_PLAN.DAY_ONE ? t('lp.card.title', 'Launch Partner') : plan.label}</p>
+              {offer && (
+                <p className="mt-1 text-xs font-semibold text-primary" data-testid="plan-offer">{fillTerms(t('sp.months', '{N} months free.'))}</p>
+              )}
+              <p className="mt-1 text-3xl font-bold text-navy" data-testid="plan-net">
+                {eur(netCents)}
                 <span className="text-sm font-medium text-muted-foreground">{t('onboarding.plan.perYear', '/yr')}</span>
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground/80">{selected === LG_SUBSCRIPTION_PLAN.DAY_ONE ? t('lp.card.badge', 'Fixed annual rate') : plan.note}</p>
+              <p className="mt-1 text-xs text-muted-foreground" data-testid="plan-vat">
+                {t('w05.payment.vat', 'Excl. VAT')} · {t('sp.row_vat', 'VAT 21%')} {eur(vatCents)} · <span className="font-semibold text-navy" data-testid="plan-total">{t('sp.incl_total', '{total} incl. 21% VAT').replace('{total}', eur(totalCents))}</span>
+              </p>
+              {!offer && <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground/80">{selected === LG_SUBSCRIPTION_PLAN.DAY_ONE ? t('lp.card.badge', 'Fixed annual rate') : plan.note}</p>}
             </motion.div>
           </motion.div>
+
+          {offer && (
+            <div className="mx-auto w-full max-w-xs">
+              <div className="flex items-start justify-between gap-2">
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm text-neutral-800">
+                  <input type="checkbox" checked={accepted} data-testid="sp-terms-check"
+                    onChange={(e) => { setAccepted(e.target.checked); if (e.target.checked) setTermsError(false); }}
+                    className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" aria-invalid={termsError || undefined} />
+                  <span>{t('sp.terms', 'I agree to the subscription terms.')}</span>
+                </label>
+                <button type="button" onClick={() => setShowTerms(true)} aria-haspopup="dialog" className="shrink-0 text-sm font-semibold text-primary underline underline-offset-2" data-testid="sp-terms-toggle">
+                  {t('sp.terms_read', 'Read')}
+                </button>
+              </div>
+              {termsError && <p role="alert" className="mt-1 text-[13px] text-destructive" data-testid="sp-terms-error">{t('sp.terms_needed', 'Please accept the subscription terms to continue.')}</p>}
+              <OfferTermsSheet open={showTerms} onOpenChange={setShowTerms} fill={fillTerms}
+                onAccept={() => { setAccepted(true); setTermsError(false); setShowTerms(false); }} />
+            </div>
+          )}
 
           <AnimatePresence>
             {error && (
@@ -426,7 +464,7 @@ export default function ActivationPlanPage() {
           >
             {selectPlan.isPending ? t('onboarding.plan.redirecting', 'Redirecting to checkout…') : (
               <span className="flex items-center gap-2">
-                {t('onboarding.plan.subscribePrefix', 'Subscribe,')} {money(plan.priceCents)}{t('onboarding.plan.perYear', '/yr')}
+                {t('onboarding.plan.subscribePrefix', 'Subscribe,')} {eur(totalCents)}{t('onboarding.plan.perYear', '/yr')}
                 <ArrowRight className="size-4" />
               </span>
             )}

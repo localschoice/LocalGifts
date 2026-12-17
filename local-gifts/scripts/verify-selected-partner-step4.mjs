@@ -21,6 +21,7 @@ const offer = (m) => {
   const fee = Math.round((9900 * (12 - m)) / 12); const vat = Math.round(fee * 0.21);
   return { id: `offer-${m}`, version: 1, status: 'approved', free_months: m, selected_partner: m > 0, standard_fee_cents: 9900, annual_fee_cents: fee, vat_rate_bps: 2100, vat_cents: vat, total_cents: fee + vat, currency: 'EUR', benefit_percent: Math.round((m / 12) * 100) };
 };
+const SAVE = { nl: { 3: '€24,75', 6: '€49,50', 9: '€74,25' }, en: { 3: '€24.75', 6: '€49.50', 9: '€74.25' } };
 const EXPECT = {
   nl: { 3: ['€74,25', '€15,59', '€89,84'], 6: ['€49,50', '€10,40', '€59,90'], 9: ['€24,75', '€5,20', '€29,95'], months: (n) => `${n} maanden gratis.`, cta: 'Betaal en activeer mijn abonnement', needed: 'Ga akkoord met de abonnementsvoorwaarden', held: 'We controleren je betaling', title: 'Welkom bij onze selectie.' },
   en: { 3: ['€74.25', '€15.59', '€89.84'], 6: ['€49.50', '€10.40', '€59.90'], 9: ['€24.75', '€5.20', '€29.95'], months: (n) => `${n} months free.`, cta: 'Pay and activate my subscription', needed: 'Please accept the subscription terms', held: 'We are checking your payment', title: 'Welcome to our selection.' },
@@ -28,9 +29,9 @@ const EXPECT = {
 
 const browser = await engine.launch();
 
-async function open({ width = 390, locale = 'nl', subOffer = offer(6), attempt = null }) {
+async function open({ width = 390, height, locale = 'nl', subOffer = offer(6), attempt = null, status = 'approved_awaiting_payment', subscription = null, path = '/business/onboarding/activate' }) {
   const st = { selects: [], discards: 0, leaks: [] };
-  const ctx = await browser.newContext(ctxOptions(width, width > 900 ? 900 : 844));
+  const ctx = await browser.newContext(ctxOptions(width, height || (width > 900 ? 900 : 844)));
   await ctx.addInitScript(({ session, key, l }) => {
     localStorage.setItem(key, JSON.stringify(session)); localStorage.setItem('lg_locale', l); localStorage.setItem('lg_cookie_consent', 'all');
   }, { session: SESSION, key: AUTH_KEY, l: locale });
@@ -42,11 +43,11 @@ async function open({ width = 390, locale = 'nl', subOffer = offer(6), attempt =
       if (req.method() === 'OPTIONS') return json({});
       const p = url.pathname; const m = req.method();
       if (p === '/api/business/me') {
-        return json({ role: 'owner', permissions: 'all', partnerId: 'partner-a', locale, onboarding_status: 'approved_awaiting_payment', onboarding_live_celebrated: true, onboarding_revision: 1, locked_fields: { location: [], gift: [] },
+        return json({ role: 'owner', permissions: 'all', partnerId: 'partner-a', locale, onboarding_status: status, onboarding_live_celebrated: true, onboarding_revision: 1, locked_fields: { location: [], gift: [] },
           onboarding_readiness: { business_complete: true, gift_complete: true, gift_id: 'g-1', gift_count: 1, payout_complete: true, payout_verification_status: 'verified' } });
       }
       if (p === '/api/business/locations') return json([{ id: 'loc-a', name: 'Bistro Noor', active: true }]);
-      if (p === '/api/business/subscription' && m === 'GET') return json({ subscription: null, latest_attempt: attempt, offer: subOffer });
+      if (p === '/api/business/subscription' && m === 'GET') return json({ subscription, latest_attempt: attempt, offer: subOffer });
       if (p === '/api/business/subscription/select-plan' && m === 'POST') {
         const body = req.postDataJSON(); st.selects.push(body);
         if (subOffer?.selected_partner && !body.terms_accepted) return json({ error: 'terms_not_accepted' }, 400);
@@ -63,7 +64,7 @@ async function open({ width = 390, locale = 'nl', subOffer = offer(6), attempt =
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   page.setDefaultTimeout(30000);
-  await page.goto(`${APP}/business/onboarding/activate`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${APP}${path}`, { waitUntil: 'domcontentloaded' });
   return { ctx, page, st, errs };
 }
 const txt = async (page, id) => ((await page.getByTestId(id).first().innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
@@ -95,16 +96,31 @@ for (const locale of ['nl', 'en']) {
       const bd = await txt(page, 'sp-breakdown');
       ok(bd.includes(L[m][0]) && bd.includes(L[m][1]) && bd.includes(L[m][2]), `${tag}: breakdown "${bd}"`);
       ok(await page.getByTestId('launch-partner').count() === 0, `${tag}: no Standard card`);
-      await page.getByTestId('sp-terms-toggle').click();
-      const terms = await txt(page, 'sp-terms');
-      ok(terms.includes(L[m][0]) && terms.includes(L[m][2]) && !terms.includes('{'), `${tag}: terms filled in`);
+      ok((await txt(page, 'sp-saving')).includes(SAVE[locale][m]), `${tag}: saving "${await txt(page, 'sp-saving')}"`);
+      ok((await txt(page, 'sp-total')) === L[m][2], `${tag}: total ${await txt(page, 'sp-total')}`);
+      const renewal = await txt(page, 'sp-renewal');
+      ok(/live/.test(renewal) && !/notice|opzegtermijn|maand van tevoren/i.test(renewal), `${tag}: renewal from Go Live, no notice "${renewal}"`);
       if (m === 6 && width === 390) await shot(page, `${SHOTS}/step4-${locale}-${width}.png`);
       if (m === 6 && width === 1280) await shot(page, `${SHOTS}/step4-${locale}-${width}.png`);
+      ok(await page.getByTestId('sp-terms').count() === 0, `${tag}: terms not on the page until opened`);
+      await page.getByTestId('sp-terms-toggle').click();
+      ok(await page.getByTestId('sp-terms-sheet').waitFor({ timeout: 5000 }).then(() => true, () => false), `${tag}: terms sheet opens`);
+      const terms = await txt(page, 'sp-terms');
+      ok(terms.includes(L[m][0]) && terms.includes(L[m][2]) && !terms.includes('{'), `${tag}: terms filled in`);
+      ok(!/one month|notice period|opzegtermijn|een maand voor/i.test(terms), `${tag}: no one-month notice in terms`);
+      if (m === 6 && width === 390) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/step4-${locale}-terms.png` }); }
+      await page.getByTestId('sp-terms-close').click();
+      await page.getByTestId('sp-terms-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
       await page.getByTestId('sp-cta').click();
       ok(await page.getByTestId('sp-terms-error').waitFor({ timeout: 5000 }).then(() => true, () => false), `${tag}: terms error without checkbox`);
       ok((await txt(page, 'sp-terms-error')).startsWith(L.needed), `${tag}: terms error text`);
       ok(st.selects.length === 0, `${tag}: no payment without terms`);
-      await page.getByTestId('sp-terms-check').check();
+      if (m === 9) {
+        await page.getByTestId('sp-terms-toggle').click();
+        await page.getByTestId('sp-terms-accept').click();
+        await page.getByTestId('sp-terms-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        ok(await page.getByTestId('sp-terms-check').isChecked(), `${tag}: accept in the sheet ticks the box`);
+      } else await page.getByTestId('sp-terms-check').check();
       await page.getByTestId('sp-cta').click();
       ok(await page.waitForURL(/__mollie_stub/, { timeout: 15000 }).then(() => true, () => false), `${tag}: goes to Mollie`);
       ok(st.selects.length === 1 && st.selects[0].terms_accepted === true && st.selects[0].plan_type === 'day_one', `${tag}: select-plan body ${JSON.stringify(st.selects)}`);
@@ -121,12 +137,28 @@ for (const locale of ['nl', 'en']) {
   await ctx.close();
 }
 
+// 1b. mobile: the payment button is visible without scrolling
+for (const [w, h] of [[360, 640], [375, 667], [390, 844]]) {
+  for (const locale of ['nl', 'en']) {
+    const { ctx, page } = await open({ width: w, height: h, locale, subOffer: offer(6) });
+    await page.getByTestId('selected-partner').waitFor();
+    await page.waitForTimeout(900);
+    const box = await page.getByTestId('sp-cta').boundingBox();
+    const scrollY = await page.evaluate(() => window.scrollY);
+    ok(box && scrollY === 0 && box.y >= 0 && box.y + box.height <= h, `${locale} ${w}x${h}: CTA in first screen (bottom ${box && Math.round(box.y + box.height)})`);
+    if (locale === 'nl') await page.screenshot({ path: `${SHOTS}/step4-first-screen-${w}x${h}.png` });
+    await ctx.close();
+  }
+}
+
 // 2. Standard (no offer, or a 0-month offer) keeps the existing €99 card and pays without terms
 for (const [name, subOffer] of [['no offer', null], ['standard offer', offer(0)]]) {
   const { ctx, page, st, errs } = await open({ locale: 'nl', subOffer });
   ok(await page.getByTestId('launch-partner').waitFor().then(() => true, () => false), `${name}: Standard card`);
   ok(await page.getByTestId('selected-partner').count() === 0, `${name}: no Selected card`);
   ok((await txt(page, 'lp-price')) === '€99', `${name}: €99`);
+  ok((await txt(page, 'lp-total')).includes('€119,79'), `${name}: €119,79 incl. VAT "${await txt(page, 'lp-total')}"`);
+  if (name === 'no offer') await shot(page, `${SHOTS}/standard-nl-390.png`);
   await page.getByTestId('lp-cta').click();
   ok(await page.waitForURL(/__mollie_stub/, { timeout: 15000 }).then(() => true, () => false), `${name}: goes to Mollie`);
   ok(st.selects.length === 1 && !('terms_accepted' in st.selects[0]), `${name}: no terms flag ${JSON.stringify(st.selects)}`);
@@ -149,6 +181,41 @@ for (const locale of ['nl', 'en']) {
   await retry.click();
   ok(await page.getByTestId('selected-partner').waitFor({ timeout: 15000 }).then(() => true, () => false), 'failed: retry shows the offer again');
   ok(st.discards === 1 && st.selects.length === 0, `failed: attempt discarded, no payment without terms (${st.discards}/${st.selects.length})`);
+  await ctx.close();
+}
+
+// 4. rejoin: a live business whose subscription ended pays Standard incl. VAT, or the new offer Admin assigned (terms required)
+const ENDED = { status: 'cancelled', access_active: false, plan_type: 'day_one', current_period_end: '2026-11-01T00:00:00Z' };
+{
+  const { ctx, page, st, errs } = await open({ locale: 'nl', status: 'live', subscription: ENDED, subOffer: null, path: '/business/activation/plan' });
+  ok(await page.getByTestId('plan-total').waitFor({ timeout: 20000 }).then(() => true, () => false), 'rejoin standard: plan page');
+  ok((await txt(page, 'plan-net')).startsWith('€99'), `rejoin standard: €99 excl. "${await txt(page, 'plan-net')}"`);
+  ok((await txt(page, 'plan-total')).includes('€119,79'), `rejoin standard: €119,79 "${await txt(page, 'plan-total')}"`);
+  ok(await page.getByTestId('sp-terms-check').count() === 0, 'rejoin standard: no terms checkbox');
+  await shot(page, `${SHOTS}/rejoin-standard-nl.png`);
+  await page.getByRole('button', { name: /€119,79/ }).click();
+  ok(await page.waitForURL(/__mollie_stub/, { timeout: 15000 }).then(() => true, () => false), 'rejoin standard: goes to Mollie');
+  ok(st.selects.length === 1 && !('terms_accepted' in st.selects[0]), `rejoin standard: no terms flag ${JSON.stringify(st.selects)}`);
+  ok(errs.length === 0, `rejoin standard: no page errors ${errs.join(' | ')}`);
+  await ctx.close();
+}
+{
+  const { ctx, page, st, errs } = await open({ locale: 'nl', status: 'live', subscription: ENDED, subOffer: offer(6), path: '/business/activation/plan' });
+  ok(await page.getByTestId('plan-offer').waitFor({ timeout: 20000 }).then(() => true, () => false), 'rejoin offer: offer shown');
+  ok((await txt(page, 'plan-net')).startsWith('€49,50'), `rejoin offer: €49,50 "${await txt(page, 'plan-net')}"`);
+  ok((await txt(page, 'plan-total')).includes('€59,90'), `rejoin offer: €59,90 "${await txt(page, 'plan-total')}"`);
+  await shot(page, `${SHOTS}/rejoin-offer-nl.png`);
+  const pay = page.getByRole('button', { name: /€59,90/ });
+  await pay.click();
+  ok(await page.getByTestId('sp-terms-error').waitFor({ timeout: 5000 }).then(() => true, () => false), 'rejoin offer: terms required');
+  ok(st.selects.length === 0, 'rejoin offer: no payment without terms');
+  await page.getByTestId('sp-terms-toggle').click();
+  await page.getByTestId('sp-terms-accept').click();
+  await page.getByTestId('sp-terms-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  await pay.click();
+  ok(await page.waitForURL(/__mollie_stub/, { timeout: 15000 }).then(() => true, () => false), 'rejoin offer: goes to Mollie');
+  ok(st.selects.length === 1 && st.selects[0].terms_accepted === true, `rejoin offer: terms sent ${JSON.stringify(st.selects)}`);
+  ok(errs.length === 0, `rejoin offer: no page errors ${errs.join(' | ')}`);
   await ctx.close();
 }
 

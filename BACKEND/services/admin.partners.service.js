@@ -11,6 +11,8 @@
  *   togglePartnerActive(id)      → flip active boolean, return { id, active }
  */
 
+import { computeAccessActive } from './lg.subscription.service.js';
+import { startTermAtGoLive } from './lg.subscriptionRenewal.service.js';
 import { confirmGiftTranslations } from './giftTranslation.service.js';
 import crypto from 'crypto';
 import { nanoid } from 'nanoid';
@@ -660,16 +662,21 @@ export async function reissuePartnerOffer(id, adminSub, { freeMonths, reason } =
   const { data: partner, error: pErr } = await supabaseAdmin.from('partners').select('onboarding_status').eq('id', id).maybeSingle();
   if (pErr) throw pErr;
   if (!partner) return { error: 'not_found' };
-  if (partner.onboarding_status !== 'approved_awaiting_payment') return { error: 'invalid_status' };
-  const { data: sub } = await supabaseAdmin.from('lg_subscriptions').select('status').eq('partner_id', id).maybeSingle();
-  if (sub && ['active', 'past_due'].includes(sub.status)) return { error: 'already_paid' };
+  // Client decision (17 Dec 2026): a business rejoining after its subscription lapsed pays the Standard rate by default, but
+  // Admin may assign it a new offer. So an offer can be (re)assigned while approved and unpaid, or while live without access.
+  if (!['approved_awaiting_payment', 'live'].includes(partner.onboarding_status)) return { error: 'invalid_status' };
+  const { data: sub } = await supabaseAdmin.from('lg_subscriptions').select('status, current_period_end').eq('partner_id', id).maybeSingle();
+  if (sub && computeAccessActive(sub)) return { error: partner.onboarding_status === 'live' ? 'subscription_active' : 'already_paid' };
+  if (partner.onboarding_status === 'live' && !sub) return { error: 'invalid_status' };
 
   const settled = await settleOpenAttempts(id);
   if (settled.error) return { error: settled.error };
   const previousOffer = await getCurrentOffer(id);
   const offer = await createOfferVersion(id, { freeMonths: months, adminId: adminSub, reason });
   await logOfferAssigned(id, offer, { adminId: adminSub, reissue: true, previousOffer });
-  if (isSelectedOffer(offer)) await queueOfferEmail(offer, 'approval');
+  // The offer email links to the onboarding payment step; a rejoining (live) business pays on its plan page instead, so
+  // LocalGifts tells it personally.
+  if (isSelectedOffer(offer) && partner.onboarding_status === 'approved_awaiting_payment') await queueOfferEmail(offer, 'approval');
   return { data: presentOffer(offer) };
 }
 
@@ -1180,6 +1187,10 @@ export async function confirmGoLive(partnerId, adminId, correlationId) {
   });
   if (rpcErr) throw rpcErr;
 
+  // Client decision (17 Dec 2026): the 12 months run from the Go Live date, not from the payment date. The subscription's
+  // period restarts now and its yearly Mollie renewal is scheduled for one year from today. Never blocks the Go Live itself.
+  const term = await startTermAtGoLive(partnerId, new Date());
+
   await logAuditEvent({
     partnerId,
     entityType: ENTITY_TYPE.ONBOARDING,
@@ -1187,7 +1198,7 @@ export async function confirmGoLive(partnerId, adminId, correlationId) {
     action: AUDIT_ACTION.ONBOARDING_ACTIVATED,
     actorId: adminId,
     actorType: ACTOR_TYPE.ADMIN,
-    metadata: { previousStatus: 'paid_awaiting_activation', newStatus: 'live', reviewRevision: approvedReview.revision, correlationId: correlationId ?? null },
+    metadata: { previousStatus: 'paid_awaiting_activation', newStatus: 'live', reviewRevision: approvedReview.revision, correlationId: correlationId ?? null, period_end: term.current_period_end ?? null, renewal_error: term.error ?? null },
   });
   // Closes docs/KNOWN_ISSUES.md #23 for real this time — the grant now lives
   // in exactly one place (the RPC above), never duplicated in

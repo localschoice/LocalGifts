@@ -99,3 +99,19 @@ export const LG_INVOICE_STATUS_KEYS = Object.values(LG_INVOICE_STATUS);
 
 /** Mollie subscription billing interval — annual, per the client's €/year pricing. No `times` limit is set when creating the Mollie subscription (see services/lg.webhook.service.js), so it renews indefinitely until cancelled. */
 export const LG_SUBSCRIPTION_INTERVAL = '12 months';
+
+/**
+ * Client decision (17 Dec 2026): plan prices are EXCLUDING VAT; a business pays the price plus 21% VAT
+ * (Standard EUR 99 excl. = EUR 119.79 incl.). Same rounding as the Selected Partner offers (selectedPartnerOffer.service.js).
+ */
+export const LG_SUBSCRIPTION_VAT_RATE_BPS = 2100;
+
+export function vatOnCents(netCents) {
+  return Math.round((netCents * LG_SUBSCRIPTION_VAT_RATE_BPS) / 10000);
+}
+
+/** What the business actually pays for a plan: net price + VAT. */
+export function getPlanGrossCents(planType) {
+  const net = getPlanPriceCents(planType);
+  return net + vatOnCents(net);
+}

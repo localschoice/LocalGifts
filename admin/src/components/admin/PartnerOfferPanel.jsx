@@ -23,7 +23,8 @@ const fmt = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeri
 const REISSUE_ERRORS = {
   payment_in_progress: "A payment for the current offer is still being processed at Mollie. Try again once it has finished.",
   already_paid: "This business has already paid. Its annual fee is locked.",
-  invalid_status: "An offer can only be reissued after approval and before payment.",
+  invalid_status: "An offer can only be assigned after approval and before payment, or to a live business whose subscription has ended.",
+  subscription_active: "This business still has an active subscription. A new offer can be assigned once it has ended.",
 };
 
 export function PartnerOfferPanel({ partnerId, onboardingStatus }) {
@@ -38,8 +39,9 @@ export function PartnerOfferPanel({ partnerId, onboardingStatus }) {
   if (isLoading) return <div className="rounded-lg border border-border bg-surface p-3 text-xs text-muted-fg">Loading partner offer…</div>;
   if (isError || !data) return <div className="rounded-lg border border-border bg-surface p-3 text-xs text-destructive">Could not load the partner offer.</div>;
 
-  const offer = data.paid ?? data.current;
-  const canReissue = onboardingStatus === "approved_awaiting_payment" && !data.paid;
+  // A business whose subscription ended (rejoin) shows the new offer if Admin assigned one, else its old, ended one.
+  const offer = data.rejoin ? (data.current ?? data.paid) : (data.paid ?? data.current);
+  const canReissue = data.can_assign ?? (onboardingStatus === "approved_awaiting_payment" && !data.paid);
 
   const startReissue = () => { setMonths(data.current?.free_months ?? 0); setReason(""); setError(""); setOpen(true); };
   const confirmReissue = async () => {
@@ -62,8 +64,9 @@ export function PartnerOfferPanel({ partnerId, onboardingStatus }) {
               <p className="text-sm font-semibold text-charcoal" data-testid="partner-offer-name">{offerLabel(offer.free_months)}</p>
               <p className="text-xs text-muted-fg">
                 {eur(offer.annual_fee_cents)} / year excl. VAT · {eur(offer.total_cents)} incl. VAT · version {offer.version}
-                {data.paid ? ` · locked ${fmt(offer.locked_at)}` : " · awaiting payment"}
+                {data.rejoin ? (data.current ? " · awaiting payment" : " · subscription ended") : data.paid ? ` · locked ${fmt(offer.locked_at)}` : " · awaiting payment"}
               </p>
+              {data.rejoin && !data.current && <p className="text-xs text-muted-fg" data-testid="offer-rejoin-note">Subscription ended: rejoining is at the Standard rate unless you assign a new offer.</p>}
             </>
           ) : (
             <p className="text-sm text-charcoal">Standard (approved before partner offers existed)</p>
@@ -71,7 +74,7 @@ export function PartnerOfferPanel({ partnerId, onboardingStatus }) {
         </div>
         {canReissue && (
           <button type="button" onClick={startReissue} data-testid="offer-reissue-open" className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-charcoal hover:bg-surface-muted cursor-pointer">
-            Reissue offer
+            {data.rejoin ? "Assign new offer" : "Reissue offer"}
           </button>
         )}
       </div>

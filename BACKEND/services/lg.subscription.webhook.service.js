@@ -80,6 +80,8 @@ export async function activateSubscription({ partnerId, planType, priceCents, mo
         status: LG_SUBSCRIPTION_STATUS.ACTIVE,
         price_cents: priceCents,
         mollie_customer_id: mollieCustomerId,
+        // A new paid subscription gets its own Mollie renewal (a rejoining business's old one was cancelled).
+        mollie_subscription_id: null,
         billing_start_date: now.toISOString(),
         current_period_end: computePeriodEnd(now).toISOString(),
         cancel_at_period_end: false,
@@ -145,7 +147,8 @@ export async function activateSubscription({ partnerId, planType, priceCents, mo
     await notifyOnboardingEvent(partnerId, 'paid', { revision: approvedReview?.revision });
   }
 
-  return data;
+  // completing_onboarding: the business is now paid_awaiting_activation; its year (and its Mollie renewal) start at Go Live.
+  return { ...data, completing_onboarding: completingOnboarding };
 }
 
 /**
@@ -204,7 +207,7 @@ export async function getSubscriptionById(subscriptionId) {
   return data;
 }
 
-async function findInvoiceForPayment(molliePaymentId) {
+export async function findInvoiceForPayment(molliePaymentId) {
   const { data, error } = await supabaseAdmin
     .from('lg_billing_invoices')
     .select('id, status')

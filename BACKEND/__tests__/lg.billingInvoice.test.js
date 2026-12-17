@@ -9,6 +9,7 @@ import { db, mollie, IDS, seedBusiness } from './helpers/voucherHarness.js';
 
 const { recordInvoice } = await import('../services/lg.subscription.webhook.service.js');
 const { handleLgSubscriptionWebhook } = await import('../controllers/lg.subscription.webhook.controller.js');
+const { ensureMissingRenewals, mollieDate } = await import('../services/lg.subscriptionRenewal.service.js');
 
 const SUB = 'sub-row-1';
 const PERIOD_END = '2027-01-01T00:00:00.000Z';
@@ -103,11 +104,30 @@ test('a resubscribing partner keeps the old Mollie id on the row and still gets 
   assert.equal(mollie.subscriptionCalls.length, 1);
 });
 
-test('a repeat after the first run failed to create the subscription tries again', async () => {
+test('a repeat after the first run failed to create the renewal changes nothing; the cron creates it', async () => {
   db.rows('lg_subscriptions').length = 0;
   await first();
-  db.rows('lg_subscriptions')[0].mollie_subscription_id = null;
+  const row = db.rows('lg_subscriptions')[0];
+  row.mollie_subscription_id = null;
+  const periodEnd = row.current_period_end;
   await first();
-  assert.equal(mollie.subscriptionCalls.length, 2);
+  assert.equal(mollie.subscriptionCalls.length, 1);
   assert.equal(db.rows('lg_billing_invoices').length, 1);
+  assert.equal(row.current_period_end, periodEnd);
+  row.updated_at = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  const r = await ensureMissingRenewals();
+  assert.equal(r.created, 1);
+  assert.equal(mollie.subscriptionCalls.length, 2);
+  assert.equal(mollie.subscriptionCalls[1].startDate, periodEnd.slice(0, 10));
+});
+
+test('the renewal of a live business starts one year after the payment (explicit startDate, never the same day)', async () => {
+  db.rows('lg_subscriptions').length = 0;
+  await first();
+  const call = mollie.subscriptionCalls[0];
+  const row = db.rows('lg_subscriptions')[0];
+  assert.ok(call.startDate, 'startDate is always sent');
+  assert.equal(call.startDate, mollieDate(row.current_period_end));
+  const days = (new Date(call.startDate) - new Date(row.billing_start_date)) / 86400000;
+  assert.ok(days >= 364 && days <= 367, `first renewal ~1 year later (${days} days)`);
 });

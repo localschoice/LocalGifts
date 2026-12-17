@@ -16,6 +16,7 @@ import { sendLgWeeklySummaries } from './lgWeeklySummary.js';
 import { sendUnopenedGiftReminders } from './lgUnopenedReminder.js';
 import { sendBusinessUpdateDigests } from './lgBusinessUpdateDigest.js';
 import { runSelectedPartnerEmails } from '../services/selectedPartnerEmails.service.js';
+import { ensureMissingRenewals } from '../services/lg.subscriptionRenewal.service.js';
 import { sendCalendarReminders } from './lgCalendarReminders.js';
 import { sendReviewInvites } from './lgReviewInvites.js';
 import { sendCalendarDateGapsNotice } from './lgCalendarDateGapsNotice.js';
@@ -140,6 +141,7 @@ export function startJobs() {
   // Selected Partners (15 Dec 2026): payment reminders + retry of failed offer emails (same 5-minute trigger in production).
   cron.schedule('*/5 * * * *', () => {
     runSelectedPartnerEmails().catch((err) => console.error('[jobs] runSelectedPartnerEmails error:', err));
+    ensureMissingRenewals().catch((err) => console.error('[jobs] ensureMissingRenewals error:', err));
   });
 
   // Run daily at 09:30 UTC — review-doc item 7 ("Gift Calendar") reminders.

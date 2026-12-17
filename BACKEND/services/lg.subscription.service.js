@@ -11,7 +11,7 @@
 
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { onPlatformAccounts, platformClient, subscriptionAccount, webhookUrlFor } from '../lib/mollieAccounts.js';
-import { getPlanPriceCents, isValidPlanType, LG_SUBSCRIPTION_STATUS, LG_SUBSCRIPTION_PLANS, LG_SUBSCRIPTION_PLAN } from '../constants/lgSubscriptions.js';
+import { getPlanGrossCents, isValidPlanType, LG_SUBSCRIPTION_STATUS, LG_SUBSCRIPTION_PLANS, LG_SUBSCRIPTION_PLAN } from '../constants/lgSubscriptions.js';
 import { resolvePaymentOffer, isSelectedOffer } from './selectedPartnerOffer.service.js';
 import { logAuditEvent } from './audit.service.js';
 import { AUDIT_ACTION, ENTITY_TYPE, actorTypeFromPartnerRole } from '../constants/auditEvents.js';
@@ -222,8 +222,10 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl, ter
   // Selected Partners (15 Dec 2026): an approved, unpaid business pays exactly its assigned offer snapshot. A Selected
   // offer charges its fee incl. 21% VAT and needs the subscription terms accepted; Standard (and a business approved
   // before offers existed) keeps the existing EUR 99 flow. The amount never comes from the browser.
+  // Client decision (17 Dec 2026), rejoining: a live business whose subscription lapsed pays the Standard rate, unless Admin
+  // assigned it a new offer (reissuePartnerOffer allows that for a lapsed business); then that offer is paid, same as in Step 4.
   let offer = null;
-  if (partner.onboarding_status === 'approved_awaiting_payment') {
+  if (partner.onboarding_status === 'approved_awaiting_payment' || partner.onboarding_status === 'live') {
     const resolved = await resolvePaymentOffer(partnerId);
     if (resolved.error) {
       const err = new Error('This offer cannot be paid right now. LocalGifts has been notified.');
@@ -241,7 +243,8 @@ export async function startPlanSelection({ partnerId, planType, redirectUrl, ter
   }
 
   const effectivePlanType = offer ? LG_SUBSCRIPTION_PLAN.DAY_ONE : planType;
-  const priceCents = offer ? offer.total_cents : getPlanPriceCents(planType);
+  // Client decision (17 Dec 2026): plan prices are excl. VAT; the business pays price + 21% VAT (Standard EUR 119.79).
+  const priceCents = offer ? offer.total_cents : getPlanGrossCents(planType);
   const amountValue = (priceCents / 100).toFixed(2);
   const planLabel = offer ? `Selected Partner (${offer.free_months} months free)` : LG_SUBSCRIPTION_PLANS[planType].label;
 

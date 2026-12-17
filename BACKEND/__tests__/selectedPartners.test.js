@@ -81,7 +81,7 @@ class Q {
 mock.module('../config/supabaseAdmin.js', { defaultExport: { from: (t) => new Q(t), rpc: async () => ({ data: null, error: null }) } });
 
 // ── Mollie + Resend fakes ───────────────────────────────────────────────────
-const mollie = { payments: [], subscriptions: [], cancelled: [], statuses: {} };
+const mollie = { payments: [], subscriptions: [], subscriptionUpdates: [], cancelled: [], statuses: {} };
 const fakeMollie = {
   customers: { get: async (id) => ({ id }), create: async () => ({ id: 'cst_1' }) },
   payments: {
@@ -91,6 +91,7 @@ const fakeMollie = {
   },
   customerSubscriptions: {
     create: async (s) => { mollie.subscriptions.push(s); return { id: `sub_${mollie.subscriptions.length}` }; },
+    update: async (id, s) => { mollie.subscriptionUpdates.push({ id, ...s }); return { id, ...s }; },
     cancel: async () => ({}),
   },
 };
@@ -102,7 +103,8 @@ mock.module('resend', { namedExports: { Resend: class { constructor() { this.ema
 const offerSvc = await import('../services/selectedPartnerOffer.service.js');
 const emailSvc = await import('../services/selectedPartnerEmails.service.js');
 const { approveOnboarding, reissuePartnerOffer } = await import('../services/admin.partners.service.js');
-const { startPlanSelection } = await import('../services/lg.subscription.service.js');
+const { startPlanSelection, cancelSubscription } = await import('../services/lg.subscription.service.js');
+const { startTermAtGoLive } = await import('../services/lg.subscriptionRenewal.service.js');
 const { handleLgSubscriptionWebhook } = await import('../controllers/lg.subscription.webhook.controller.js');
 const { summariseGroup, reportRowsToCsv } = await import('../services/admin.selectedPartners.service.js');
 const { buildSelectedOfferEmail } = await import('../lib/email.js');
@@ -110,7 +112,7 @@ const { buildSelectedOfferEmail } = await import('../lib/email.js');
 const P = 'partner-1';
 function seedReviewedBusiness({ locale = 'nl', name = 'Anna de Vries' } = {}) {
   for (const k of Object.keys(db)) delete db[k];
-  sentEmails.length = 0; mollie.payments.length = 0; mollie.subscriptions.length = 0; mollie.cancelled.length = 0;
+  sentEmails.length = 0; mollie.payments.length = 0; mollie.subscriptions.length = 0; mollie.subscriptionUpdates.length = 0; mollie.cancelled.length = 0;
   table('partners').push({ id: P, name, email: 'anna@zaak.test', locale, onboarding_status: 'in_review', phone_verified: true, in_person_verified: false, onboarding_gift_id: 'g1', profile_id: null });
   table('locations').push({ id: 'loc-1', partner_id: P, name: 'Bloemenzaak Anna', created_at: '2026-12-01T00:00:00Z', images: [] });
   table('gifts').push({ id: 'g1', type: 'value', title_nl: 'Cadeaubon', title_en: 'Gift card', translation_checked_at: '2026-12-01T00:00:00Z' });
@@ -183,10 +185,11 @@ test('Step 4: Selected offer charges the total incl. VAT, needs the terms accept
   assert.ok(attempt.terms_accepted_at);
 });
 
-test('Step 4: Standard keeps the existing EUR 99 payment (no terms checkbox required)', async () => {
+test('Step 4: Standard is EUR 99 excl. VAT, so EUR 119.79 is charged (no terms checkbox required)', async () => {
   await approveOnboarding(P, 'admin-1', {});
   await startPlanSelection({ partnerId: P, planType: 'day_one' });
-  assert.deepEqual(mollie.payments.at(-1).amount, { currency: 'EUR', value: '99.00' });
+  assert.deepEqual(mollie.payments.at(-1).amount, { currency: 'EUR', value: '119.79' });
+  assert.equal(mollie.payments.at(-1).metadata.priceCents, 11979);
   assert.equal(mollie.payments.at(-1).metadata.offerId, undefined);
 });
 
@@ -211,12 +214,29 @@ test('payment webhook: the paid offer is locked onto the subscription and renews
   assert.equal(table('partner_offers')[0].status, 'paid');
   assert.ok(table('partner_offers')[0].locked_at);
   assert.equal(table('partners')[0].onboarding_status, 'paid_awaiting_activation');
+  // The 12 months start at Go Live (client 17 Dec 2026): no renewal is scheduled at payment.
+  assert.equal(mollie.subscriptions.length, 0);
+  // A duplicate delivery changes nothing.
+  await handleLgSubscriptionWebhook({ status: 'paid', metadata: pay.metadata, molliePaymentId: pay.id });
+  assert.equal(mollie.subscriptions.length, 0);
+  assert.equal(table('lg_billing_invoices').length, 1);
+  // Go Live: the term restarts and the renewal (same amount) starts one year after Go Live.
+  table('partners')[0].onboarding_status = 'live';
+  const goLive = new Date('2027-02-10T10:00:00Z');
+  const term = await startTermAtGoLive(P, goLive);
+  assert.equal(term.ok, true);
+  assert.equal(sub.billing_start_date, goLive.toISOString());
+  assert.equal(sub.current_period_end, '2028-02-10T10:00:00.000Z');
   assert.equal(mollie.subscriptions.length, 1);
   assert.deepEqual(mollie.subscriptions[0].amount, { currency: 'EUR', value: '89.84' });
   assert.equal(mollie.subscriptions[0].interval, '12 months');
-  // A duplicate delivery does not create a second recurring subscription.
+  assert.equal(mollie.subscriptions[0].startDate, '2028-02-10');
+  assert.equal(sub.mollie_subscription_id, 'sub_1');
+  // A late repeat of the first payment after Go Live does not move the year back to the payment date.
   await handleLgSubscriptionWebhook({ status: 'paid', metadata: pay.metadata, molliePaymentId: pay.id });
+  assert.equal(sub.current_period_end, '2028-02-10T10:00:00.000Z');
   assert.equal(mollie.subscriptions.length, 1);
+  table('partners')[0].onboarding_status = 'paid_awaiting_activation';
   // After payment the offer cannot be reissued.
   table('partners')[0].onboarding_status = 'approved_awaiting_payment';
   assert.equal((await reissuePartnerOffer(P, 'admin-1', { freeMonths: 9 })).error, 'already_paid');
@@ -339,4 +359,58 @@ test('Step 4: a held payment shows until Admin approves a new offer after it, th
   const after = await call();
   assert.equal(after.latest_attempt, null, 'a newer offer releases Step 4');
   assert.equal(after.offer.version, 2);
+});
+
+test('Go Live: a subscription paid before this rule (renewal already at Mollie) has its renewal moved to one year after Go Live', async () => {
+  table('partners')[0].onboarding_status = 'live';
+  table('lg_subscriptions').push({ id: 'sub-row', partner_id: P, status: 'active', price_cents: 11979, plan_type: 'day_one', mollie_customer_id: 'cst_1', mollie_subscription_id: 'sub_old', cancel_at_period_end: false, billing_start_date: '2027-01-01T00:00:00Z', current_period_end: '2028-01-01T00:00:00Z' });
+  const r = await startTermAtGoLive(P, new Date('2027-03-01T09:00:00Z'));
+  assert.equal(r.moved, true);
+  assert.deepEqual(mollie.subscriptionUpdates, [{ id: 'sub_old', customerId: 'cst_1', startDate: '2028-03-01' }]);
+  assert.equal(mollie.subscriptions.length, 0);
+  assert.equal(table('lg_subscriptions')[0].current_period_end, '2028-03-01T09:00:00.000Z');
+});
+
+test('cancelled before Go Live: no renewal is ever created, access runs to the end of the term', async () => {
+  await approveOnboarding(P, 'admin-1', {});
+  await startPlanSelection({ partnerId: P, planType: 'day_one' });
+  const pay = mollie.payments.at(-1);
+  await handleLgSubscriptionWebhook({ status: 'paid', metadata: pay.metadata, molliePaymentId: pay.id });
+  const cancelled = await cancelSubscription(P, null);
+  assert.equal(cancelled.access_active, true);
+  table('partners')[0].onboarding_status = 'live';
+  const r = await startTermAtGoLive(P, new Date());
+  assert.equal(r.skipped, 'cancelled');
+  assert.equal(mollie.subscriptions.length, 0);
+});
+
+test('rejoining after the subscription ended: Standard by default, an Admin-assigned offer when there is one', async () => {
+  table('partners')[0].onboarding_status = 'live';
+  table('lg_subscriptions').push({ id: 'sub-row', partner_id: P, status: 'expired', price_cents: 8984, plan_type: 'day_one', mollie_customer_id: 'cst_1', mollie_subscription_id: 'sub_old', cancel_at_period_end: true, current_period_end: '2026-01-01T00:00:00Z', offer_id: 'old-offer', free_months: 3 });
+  // Default: the Standard rate incl. VAT, no old benefit.
+  await startPlanSelection({ partnerId: P, planType: 'day_one' });
+  assert.deepEqual(mollie.payments.at(-1).amount, { currency: 'EUR', value: '119.79' });
+  assert.equal(mollie.payments.at(-1).metadata.offerId, undefined);
+  // Admin assigns a new 6-months-free offer to the lapsed business; no offer email (it pays on its plan page).
+  const assigned = await reissuePartnerOffer(P, 'admin-1', { freeMonths: 6 });
+  assert.equal(assigned.data.free_months, 6);
+  assert.equal(sentEmails.length, 0);
+  await assert.rejects(() => startPlanSelection({ partnerId: P, planType: 'day_one' }), (e) => e.code === 'terms_not_accepted');
+  await startPlanSelection({ partnerId: P, planType: 'day_one', termsAccepted: true });
+  assert.deepEqual(mollie.payments.at(-1).amount, { currency: 'EUR', value: '59.90' });
+  // Paid: a live business starts its year at payment; renewal one year later at the new rate.
+  const pay = mollie.payments.at(-1);
+  await handleLgSubscriptionWebhook({ status: 'paid', metadata: pay.metadata, molliePaymentId: pay.id });
+  const sub = table('lg_subscriptions')[0];
+  assert.equal(sub.price_cents, 5990);
+  assert.equal(sub.free_months, 6);
+  assert.equal(mollie.subscriptions.length, 1);
+  assert.equal(mollie.subscriptions[0].startDate, sub.current_period_end.slice(0, 10));
+  assert.equal(sub.mollie_subscription_id, 'sub_1');
+});
+
+test('an offer cannot be assigned while the subscription is still active (the locked rate stays)', async () => {
+  table('partners')[0].onboarding_status = 'live';
+  table('lg_subscriptions').push({ id: 'sub-row', partner_id: P, status: 'cancelled', cancel_at_period_end: true, current_period_end: new Date(Date.now() + 30 * 86400000).toISOString() });
+  assert.equal((await reissuePartnerOffer(P, 'admin-1', { freeMonths: 6 })).error, 'subscription_active');
 });

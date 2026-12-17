@@ -49,7 +49,7 @@ import { isValidIban } from '../lib/iban.js';
 import {
   GIFT_CATEGORIES, GIFT_TYPE, VALUE_GIFT_DENOMINATIONS_CENTS, GIFT_STATUS,
 } from '../constants/localgifts.js';
-import { LG_SUBSCRIPTION_PLANS } from '../constants/lgSubscriptions.js';
+import { LG_SUBSCRIPTION_PLANS, getPlanGrossCents } from '../constants/lgSubscriptions.js';
 import { KVK_NUMBER_PATTERN } from '../constants/localgifts.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -78,7 +78,7 @@ export async function getAssistedOptions() {
     giftCategories: GIFT_CATEGORIES,
     giftTypes: Object.values(GIFT_TYPE),
     valueDenominationsCents: VALUE_GIFT_DENOMINATIONS_CENTS,
-    plans: Object.entries(LG_SUBSCRIPTION_PLANS).map(([key, p]) => ({ key, label: p.label, price_cents: p.price_cents })),
+    plans: Object.entries(LG_SUBSCRIPTION_PLANS).map(([key, p]) => ({ key, label: p.label, price_cents: p.price_cents, total_cents: getPlanGrossCents(key) })),
   };
 }
 

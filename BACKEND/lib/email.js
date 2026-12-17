@@ -1477,17 +1477,9 @@ export async function sendLgOnboardingStatusEmail({ to, ownerName, event, note, 
         .maybeSingle();
       business = data ?? null;
     }
-    // The membership price in the "approved" email follows the same rule as the plan page: the Day One founding
-    // rate, unless this business already had a subscription that ended (then the Regular rate).
-    let planPriceCents = null;
-    if (event === 'approved') {
-      let ended = false;
-      if (partnerId) {
-        const { data: prior } = await supabaseAdmin.from('lg_subscriptions').select('status').eq('partner_id', partnerId).in('status', ['cancelled', 'expired']).limit(1);
-        ended = (prior ?? []).length > 0;
-      }
-      planPriceCents = LG_SUBSCRIPTION_PLANS[ended ? LG_SUBSCRIPTION_PLAN.REGULAR : LG_SUBSCRIPTION_PLAN.DAY_ONE].price_cents;
-    }
+    // The membership price in the "approved" email: the Standard rate (EUR 99 excl. VAT), also for a business that is
+    // joining again after a subscription ended (client decision 17 Dec 2026: rejoining defaults to Standard).
+    const planPriceCents = event === 'approved' ? LG_SUBSCRIPTION_PLANS[LG_SUBSCRIPTION_PLAN.DAY_ONE].price_cents : null;
     const appUrl = process.env.LG_BUSINESS_APP_URL || process.env.LG_FRONTEND_URL || 'http://localhost:3000';
     const html = buildOnboardingEmailHtml({
       event,
