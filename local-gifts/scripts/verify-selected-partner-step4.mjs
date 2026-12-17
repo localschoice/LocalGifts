@@ -23,8 +23,8 @@ const offer = (m) => {
 };
 const SAVE = { nl: { 3: '€24,75', 6: '€49,50', 9: '€74,25' }, en: { 3: '€24.75', 6: '€49.50', 9: '€74.25' } };
 const EXPECT = {
-  nl: { 3: ['€74,25', '€15,59', '€89,84'], 6: ['€49,50', '€10,40', '€59,90'], 9: ['€24,75', '€5,20', '€29,95'], months: (n) => `${n} maanden gratis.`, cta: 'Betaal en activeer mijn abonnement', needed: 'Ga akkoord met de abonnementsvoorwaarden', held: 'We controleren je betaling', title: 'Welkom bij onze selectie.' },
-  en: { 3: ['€74.25', '€15.59', '€89.84'], 6: ['€49.50', '€10.40', '€59.90'], 9: ['€24.75', '€5.20', '€29.95'], months: (n) => `${n} months free.`, cta: 'Pay and activate my subscription', needed: 'Please accept the subscription terms', held: 'We are checking your payment', title: 'Welcome to our selection.' },
+  nl: { 3: ['€74,25', '€15,59', '€89,84'], 6: ['€49,50', '€10,40', '€59,90'], 9: ['€24,75', '€5,20', '€29,95'], months: (n) => `${n} maanden gratis.`, cta: 'Betaal', needed: 'Ga akkoord met de abonnementsvoorwaarden', held: 'We controleren je betaling', title: 'Welkom bij onze selectie.' },
+  en: { 3: ['€74.25', '€15.59', '€89.84'], 6: ['€49.50', '€10.40', '€59.90'], 9: ['€24.75', '€5.20', '€29.95'], months: (n) => `${n} months free.`, cta: 'Pay', needed: 'Please accept the subscription terms', held: 'We are checking your payment', title: 'Welcome to our selection.' },
 };
 
 const browser = await engine.launch();
@@ -98,6 +98,10 @@ for (const locale of ['nl', 'en']) {
       ok(await page.getByTestId('launch-partner').count() === 0, `${tag}: no Standard card`);
       ok((await txt(page, 'sp-saving')).includes(SAVE[locale][m]), `${tag}: saving "${await txt(page, 'sp-saving')}"`);
       ok((await txt(page, 'sp-total')) === L[m][2], `${tag}: total ${await txt(page, 'sp-total')}`);
+      ok((await txt(page, 'sp-cta')) === `${L.cta} ${L[m][2]}`, `${tag}: CTA "${await txt(page, 'sp-cta')}"`);
+      await page.waitForTimeout(800);
+      const states = await page.locator('nav li[data-step]').evaluateAll((els) => els.map((e) => `${e.dataset.step}:${e.dataset.state}`).join(' '));
+      ok(states === 'business:complete first_gift:complete review:complete payout_details:complete activate:current live:upcoming', `${tag}: tracker on Activate "${states}"`);
       const renewal = await txt(page, 'sp-renewal');
       ok(/live/.test(renewal) && !/notice|opzegtermijn|maand van tevoren/i.test(renewal), `${tag}: renewal from Go Live, no notice "${renewal}"`);
       if (m === 6 && width === 390) await shot(page, `${SHOTS}/step4-${locale}-${width}.png`);
@@ -151,6 +155,27 @@ for (const [w, h] of [[360, 640], [375, 667], [390, 844]]) {
   }
 }
 
+// 1c. Standard: the payment button is visible without scrolling too, and a returning business sees "Standaard"
+for (const [w, h] of [[360, 640], [375, 667], [390, 844]]) {
+  for (const locale of ['nl', 'en']) {
+    const { ctx, page } = await open({ width: w, height: h, locale, subOffer: null });
+    await page.getByTestId('launch-partner').waitFor();
+    await page.waitForTimeout(1200);
+    const box = await page.getByTestId('lp-cta').boundingBox();
+    const scrollY = await page.evaluate(() => window.scrollY);
+    ok(box && scrollY === 0 && box.y >= 0 && box.y + box.height <= h, `standard ${locale} ${w}x${h}: CTA in first screen (bottom ${box && Math.round(box.y + box.height)})`);
+    if (locale === 'nl') await page.screenshot({ path: `${SHOTS}/standard-first-screen-${w}x${h}.png` });
+    await ctx.close();
+  }
+}
+{
+  const { ctx, page } = await open({ locale: 'nl', subOffer: null, subscription: { status: 'cancelled', access_active: false, plan_type: 'day_one' } });
+  await page.getByTestId('lp-card').waitFor();
+  const card = await txt(page, 'lp-card');
+  ok(/^Standaard/i.test(card) && !/Launch Partner/i.test(card), `returning standard: "Standaard" label "${card.slice(0, 40)}"`);
+  await ctx.close();
+}
+
 // 2. Standard (no offer, or a 0-month offer) keeps the existing €99 card and pays without terms
 for (const [name, subOffer] of [['no offer', null], ['standard offer', offer(0)]]) {
   const { ctx, page, st, errs } = await open({ locale: 'nl', subOffer });
@@ -158,6 +183,7 @@ for (const [name, subOffer] of [['no offer', null], ['standard offer', offer(0)]
   ok(await page.getByTestId('selected-partner').count() === 0, `${name}: no Selected card`);
   ok((await txt(page, 'lp-price')) === '€99', `${name}: €99`);
   ok((await txt(page, 'lp-total')).includes('€119,79'), `${name}: €119,79 incl. VAT "${await txt(page, 'lp-total')}"`);
+  ok((await txt(page, 'lp-cta')) === 'Betaal €119,79', `${name}: CTA "${await txt(page, 'lp-cta')}"`);
   if (name === 'no offer') await shot(page, `${SHOTS}/standard-nl-390.png`);
   await page.getByTestId('lp-cta').click();
   ok(await page.waitForURL(/__mollie_stub/, { timeout: 15000 }).then(() => true, () => false), `${name}: goes to Mollie`);
@@ -192,6 +218,8 @@ const ENDED = { status: 'cancelled', access_active: false, plan_type: 'day_one',
   ok((await txt(page, 'plan-net')).startsWith('€99'), `rejoin standard: €99 excl. "${await txt(page, 'plan-net')}"`);
   ok((await txt(page, 'plan-total')).includes('€119,79'), `rejoin standard: €119,79 "${await txt(page, 'plan-total')}"`);
   ok(await page.getByTestId('sp-terms-check').count() === 0, 'rejoin standard: no terms checkbox');
+  ok(/Standaard/i.test(await page.locator('body').innerText()) && !/Launch Partner/.test(await page.locator('body').innerText()), 'rejoin standard: "Standaard", no "Launch Partner"');
+  ok(await page.getByRole('button', { name: 'Betaal €119,79' }).count() === 1, 'rejoin standard: CTA "Betaal €119,79"');
   await shot(page, `${SHOTS}/rejoin-standard-nl.png`);
   await page.getByRole('button', { name: /€119,79/ }).click();
   ok(await page.waitForURL(/__mollie_stub/, { timeout: 15000 }).then(() => true, () => false), 'rejoin standard: goes to Mollie');
@@ -204,6 +232,7 @@ const ENDED = { status: 'cancelled', access_active: false, plan_type: 'day_one',
   ok(await page.getByTestId('plan-offer').waitFor({ timeout: 20000 }).then(() => true, () => false), 'rejoin offer: offer shown');
   ok((await txt(page, 'plan-net')).startsWith('€49,50'), `rejoin offer: €49,50 "${await txt(page, 'plan-net')}"`);
   ok((await txt(page, 'plan-total')).includes('€59,90'), `rejoin offer: €59,90 "${await txt(page, 'plan-total')}"`);
+  ok(await page.getByRole('button', { name: 'Betaal €59,90' }).count() === 1, 'rejoin offer: CTA "Betaal €59,90"');
   await shot(page, `${SHOTS}/rejoin-offer-nl.png`);
   const pay = page.getByRole('button', { name: /€59,90/ });
   await pay.click();

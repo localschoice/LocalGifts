@@ -129,12 +129,12 @@ export function SelectedPartnerOffer({ offer, payoutComplete, onLeaving, gift })
 
         <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
           <span className="text-xl text-neutral-400 line-through" data-testid="sp-standard">{eur(offer.standard_fee_cents)}</span>
-          <span className={`${display.className} text-[48px] font-[900] leading-none tracking-[-0.05em] text-neutral-950`} data-testid="sp-fee">{eur(offer.annual_fee_cents)}</span>
+          <span className={`${display.className} text-[40px] font-[900] leading-none tracking-[-0.05em] text-neutral-950 sm:text-[48px]`} data-testid="sp-fee">{eur(offer.annual_fee_cents)}</span>
           <span className="text-base text-neutral-500">{t('sp.per_year', '/ year')} {t('sp.excl_vat', 'excl. VAT')}</span>
         </div>
         <p className="mt-1 text-sm font-semibold text-emerald-700" data-testid="sp-saving">{t('sp.save', 'You save {saving} per year').replace('{saving}', eur(saving))}</p>
 
-        <dl className="mt-3 flex items-end justify-between gap-3 border-t border-neutral-200 pt-3" data-testid="sp-breakdown">
+        <dl className="mt-2.5 flex items-end justify-between gap-3 border-t border-neutral-200 pt-2.5" data-testid="sp-breakdown">
           <div>
             <dt className="text-sm font-bold text-neutral-950">{t('sp.row_total', 'Total payable')}</dt>
             <dd className="text-xs text-neutral-500">{eur(offer.annual_fee_cents)} + {t('sp.row_vat', 'VAT 21%')} {eur(offer.vat_cents)}</dd>
@@ -155,8 +155,8 @@ export function SelectedPartnerOffer({ offer, payoutComplete, onLeaving, gift })
         </div>
         {termsError && <p role="alert" className="mt-1 text-[13px] text-destructive" data-testid="sp-terms-error">{t('sp.terms_needed', 'Please accept the subscription terms to continue.')}</p>}
 
-        <button type="button" data-testid="sp-cta" onClick={pay} disabled={busy} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[15px] leading-tight font-bold min-[400px]:text-base text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70">
-          {busy ? (<><Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t('lp.card.redirecting', 'Taking you to secure payment…')}</>) : t('sp.cta', 'Pay and activate my subscription →')}
+        <button type="button" data-testid="sp-cta" onClick={pay} disabled={busy} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-base font-bold text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70">
+          {busy ? (<><Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t('lp.card.redirecting', 'Taking you to secure payment…')}</>) : t('sp.pay', 'Pay {total}').replace('{total}', eur(offer.total_cents))}
         </button>
         {checkoutError && <p role="alert" className="mt-2 text-center text-[13px] text-destructive">{checkoutError}</p>}
         <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-neutral-500"><Lock className="size-3.5" aria-hidden="true" />{t('sp.secure', 'Secure payment via Mollie.')}</p>

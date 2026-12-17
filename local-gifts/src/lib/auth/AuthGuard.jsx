@@ -275,6 +275,7 @@ export function AuthGuard({ children }) {
         // #33: the Gift maker's step 3 is the Review step of the journey (updated reference: tracker on "Beoordeling")
         giftComplete: (businessCheck.onboarding_readiness?.gift_complete ?? false) || pathname === '/business/gifts/create/preview',
         payoutComplete: businessCheck.onboarding_readiness?.payout_complete ?? false,
+        payoutRejected: businessCheck.onboarding_readiness?.payout_verification_status === 'rejected',
       });
       // Direct user report ("I am not able to go to prev step") — a
       // completed step here is always safely revisitable per

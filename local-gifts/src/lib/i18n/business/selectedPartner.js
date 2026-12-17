@@ -7,6 +7,8 @@ export default {
   en: {
     'sp.approved_short': 'Approved',
     'sp.save': 'You save {saving} per year',
+    'sp.pay': 'Pay {total}',
+    'sp.standard': 'Standard',
     'sp.incl_total': '{total} incl. 21% VAT',
     'sp.terms_read': 'Read',
     'sp.terms_title': 'Subscription terms',
@@ -45,6 +47,8 @@ export default {
   nl: {
     'sp.approved_short': 'Goedgekeurd',
     'sp.save': 'Je bespaart {saving} per jaar',
+    'sp.pay': 'Betaal {total}',
+    'sp.standard': 'Standaard',
     'sp.incl_total': '{total} incl. 21% btw',
     'sp.terms_read': 'Lezen',
     'sp.terms_title': 'Abonnementsvoorwaarden',

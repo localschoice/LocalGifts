@@ -153,7 +153,7 @@ export function OnboardingProgressTracker({ current, completed, variant, classNa
     // own animation runs — successive steps arrive while the previous
     // one's animation is still finishing, reading as one continuous
     // cascade rather than a strict one-at-a-time queue.
-    const timer = setTimeout(() => setRevealCount((n) => n + 1), 260);
+    const timer = setTimeout(() => setRevealCount((n) => n + 1), 120); // client 17 Dec: reach the real stage quickly (under 1 s)
     return () => clearTimeout(timer);
   }, [revealCount, targetRevealCount]);
 
@@ -186,7 +186,7 @@ export function OnboardingProgressTracker({ current, completed, variant, classNa
           const nextFilled = i < STEPS.length - 1 && i + 1 <= revealCount;
 
           return (
-            <li key={step} className="flex flex-1 items-center last:flex-none">
+            <li key={step} data-step={step} data-state={isRevealedComplete ? 'complete' : isRevealedCurrent ? 'current' : 'upcoming'} aria-current={isRevealedCurrent ? 'step' : undefined} className="flex flex-1 items-center last:flex-none">
               {/* Direct user report ("the lines are still not fully merging
                   within the circle") — root cause: this column's width used
                   to be driven by the LABEL text below the dot (e.g. "First

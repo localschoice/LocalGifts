@@ -47,8 +47,9 @@ export default function OnboardingPayoutDetailsPage() {
     status: status ?? 'approved_awaiting_payment',
     businessComplete: true,
     giftComplete: true,
-    payoutComplete: isComplete,
-    payoutRejected: payoutData?.verification_status === 'rejected',
+    // Client feedback (17 Dec 2026): the tracker shows the real stage, the same server flags every other onboarding screen uses.
+    payoutComplete: businessSession?.onboarding_readiness?.payout_complete ?? isComplete,
+    payoutRejected: (businessSession?.onboarding_readiness?.payout_verification_status ?? payoutData?.verification_status) === 'rejected',
   });
 
   // Real, direct user-found bug: this used to send EVERY non-draft status

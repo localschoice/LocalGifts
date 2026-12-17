@@ -49,7 +49,7 @@ const grossCents = (net) => net + Math.round((net * 2100) / 10000);
 export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLeaving, gift }) {
   const { t, locale } = useBusinessLocalization();
   const price = `€${(priceCents / 100).toFixed(0)}`;
-  const ctaHref = payoutComplete ? '/business/activation/plan' : '/business/activation/payout-details';
+  const ctaHref = '/business/activation/payout-details';
   const selectPlan = useSelectPlan();
   // Mollie Connect: after the switch-over date the business's own Mollie account receives the money, so the old
   // "paid after the sale" (LocalGifts payout) line no longer applies.
@@ -89,18 +89,41 @@ export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLea
   const benefitsTitle = t('w05.payment.benefits_title', 'Everything you need to sell your Gifts.');
 
   return (
-    <motion.div initial="hidden" animate="visible" transition={{ staggerChildren: 0.07 }} className="flex w-full flex-col gap-5" data-testid="launch-partner">
+    <motion.div initial="hidden" animate="visible" transition={{ staggerChildren: 0.07 }} className="flex w-full flex-col gap-4 sm:gap-5" data-testid="launch-partner">
       <motion.p variants={fadeUp} className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800">
         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><Check className="size-3" strokeWidth={3.5} aria-hidden="true" /></span>
         {t('w05.payout.approved', 'Your business and first Gift have been approved')}
       </motion.p>
 
       <motion.div variants={fadeUp} className="space-y-2">
-        <h1 className={`${display.className} text-[40px] font-[900] leading-[0.98] tracking-[-0.04em] text-neutral-950 sm:text-[52px]`}>
+        <h1 className={`${display.className} text-[34px] font-[900] leading-[0.98] tracking-[-0.04em] text-neutral-950 sm:text-[52px]`}>
           {hero.slice(0, heroBreak)}<br />{hero.slice(heroBreak + 1, heroAccentFrom)}<span className="text-primary">{hero.slice(heroAccentFrom)}</span>
         </h1>
-        <p className="text-lg leading-snug text-neutral-700">{t('w05.payment.intro', 'Let customers give your products, services and experiences as gifts.')}</p>
+        <p className="text-base leading-snug text-neutral-700 sm:text-lg">{t('w05.payment.intro', 'Let customers give your products, services and experiences as gifts.')}</p>
       </motion.div>
+
+      <motion.section variants={fadeUp} data-testid="lp-card" className="rounded-2xl bg-white p-4 shadow-md ring-1 ring-black/5 sm:p-5">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{isLaunch ? t('w05.payment.price_label', 'ONE FIXED ANNUAL RATE') : t('sp.standard', 'Standard')}</p>
+        <p className="mt-0.5 flex items-baseline gap-2">
+          <span className={`${display.className} text-[52px] font-[900] leading-[0.95] sm:text-[68px] tracking-[-0.05em] text-neutral-950`} data-testid="lp-price">{price}</span>
+          <span className="text-xl text-neutral-500">{t('w05.payment.period', '/ year')}</span>
+        </p>
+        <p className="text-sm text-neutral-500">{t('w05.payment.vat', 'Excl. VAT')} · <span className="font-semibold text-neutral-800" data-testid="lp-total">{t('sp.incl_total', '{total} incl. 21% VAT').replace('{total}', formatOfferEuro(grossCents(priceCents), locale))}</span></p>
+        {isLaunch || payoutComplete ? (
+          <button type="button" data-testid="lp-cta" onClick={startLaunchCheckout} disabled={selectPlan.isPending || leaving} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70">
+            {selectPlan.isPending || leaving ? (<><Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t('lp.card.redirecting', 'Taking you to secure payment…')}</>) : t('sp.pay', 'Pay {total}').replace('{total}', formatOfferEuro(grossCents(priceCents), locale))}
+          </button>
+        ) : (
+          <Link href={ctaHref} data-testid="lp-cta" className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            {t('w05.payment.submit', 'Continue to payment')} <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        )}
+        {isLaunch && <p className="mt-2.5 text-center text-[13px] text-neutral-600">{t('w05.payment.rate_note', 'Keep this annual rate for as long as your subscription stays active.')}</p>}
+        {checkoutError && <p role="alert" className="mt-2.5 text-center text-[13px] text-destructive">{checkoutError}</p>}
+        <p className="mt-2.5 text-center text-[13px] text-neutral-500">
+          {payoutComplete ? t('w05.payment.after_payment', 'After payment, we will confirm when your page is live.') : t('lp.card.payoutFirst', 'First add your payout details, then pay.')}
+        </p>
+      </motion.section>
 
       <motion.div variants={fadeUp} className="space-y-3"><OnboardingGiftSummary gift={gift} status="approved" /><StorePreviewCta /></motion.div>
 
@@ -132,28 +155,6 @@ export function LaunchPartnerOffer({ priceCents, isLaunch, payoutComplete, onLea
 
       <motion.div variants={fadeUp}><MollieConnectCard /></motion.div>
 
-      <motion.section variants={fadeUp} className="rounded-2xl bg-white p-4 shadow-md ring-1 ring-black/5 sm:p-5">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{t('w05.payment.price_label', 'ONE FIXED ANNUAL RATE')}</p>
-        <p className="mt-1 flex items-baseline gap-2">
-          <span className={`${display.className} text-[68px] font-[900] leading-[0.95] tracking-[-0.05em] text-neutral-950`} data-testid="lp-price">{price}</span>
-          <span className="text-xl text-neutral-500">{t('w05.payment.period', '/ year')}</span>
-        </p>
-        <p className="text-sm text-neutral-500">{t('w05.payment.vat', 'Excl. VAT')} · <span className="font-semibold text-neutral-800" data-testid="lp-total">{t('sp.incl_total', '{total} incl. 21% VAT').replace('{total}', formatOfferEuro(grossCents(priceCents), locale))}</span></p>
-        {isLaunch && <p className="mt-2 border-t border-neutral-200 pt-2 text-sm text-neutral-600">{t('w05.payment.rate_note', 'Keep this annual rate for as long as your subscription stays active.')}</p>}
-        {isLaunch ? (
-          <button type="button" data-testid="lp-cta" onClick={startLaunchCheckout} disabled={selectPlan.isPending || leaving} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70">
-            {selectPlan.isPending || leaving ? (<><Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t('lp.card.redirecting', 'Taking you to secure payment…')}</>) : (<>{t('w05.payment.submit', 'Continue to payment')} <ArrowRight className="size-4" aria-hidden="true" /></>)}
-          </button>
-        ) : (
-          <Link href={ctaHref} data-testid="lp-cta" className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-md transition hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-            {t('w05.payment.submit', 'Continue to payment')} <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        )}
-        {checkoutError && <p role="alert" className="mt-2.5 text-center text-[13px] text-destructive">{checkoutError}</p>}
-        <p className="mt-2.5 text-center text-[13px] text-neutral-500">
-          {payoutComplete ? t('w05.payment.after_payment', 'After payment, we will confirm when your page is live.') : t('lp.card.payoutFirst', 'First add your payout details, then pay.')}
-        </p>
-      </motion.section>
 
 
       <motion.section variants={fadeUp} className="space-y-1 border-t border-neutral-200 pt-4">

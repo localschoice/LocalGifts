@@ -405,7 +405,7 @@ export default function ActivationPlanPage() {
               <div className="absolute right-3 top-3">
                 <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
               </div>
-              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{offer ? t('sp.eyebrow', 'LOCALGIFTS · SELECTED PARTNER') : selected === LG_SUBSCRIPTION_PLAN.DAY_ONE ? t('lp.card.title', 'Launch Partner') : plan.label}</p>
+              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{offer ? t('sp.eyebrow', 'LOCALGIFTS · SELECTED PARTNER') : selected === LG_SUBSCRIPTION_PLAN.DAY_ONE ? t('sp.standard', 'Standard') : plan.label}</p>
               {offer && (
                 <p className="mt-1 text-xs font-semibold text-primary" data-testid="plan-offer">{fillTerms(t('sp.months', '{N} months free.'))}</p>
               )}
@@ -464,7 +464,7 @@ export default function ActivationPlanPage() {
           >
             {selectPlan.isPending ? t('onboarding.plan.redirecting', 'Redirecting to checkout…') : (
               <span className="flex items-center gap-2">
-                {t('onboarding.plan.subscribePrefix', 'Subscribe,')} {eur(totalCents)}{t('onboarding.plan.perYear', '/yr')}
+                {t('sp.pay', 'Pay {total}').replace('{total}', eur(totalCents))}
                 <ArrowRight className="size-4" />
               </span>
             )}
