@@ -1,7 +1,7 @@
 // Haarlem pilot "Voor jou" (10 Dec 2026), workstreams D + E in the browser: the Q04 contact permission card on the customer's own
 // redemption success screen (success first, nothing preselected, email + unchecked consent only after a positive frequency, refusal,
 // skip, not eligible), the no-login confirm and unsubscribe pages, the profile's Contactvoorkeuren, and the business Klanten screen
-// (counts, "not available", privacy-threshold text, contacts, role gate, More tile). NL + EN, 390 / 1280 px, 320 px for overflow.
+// (Customers V2.1: overview, activity Top 5 with sorts, repeat intention, collapsed contacts, "not available", role gate, More tile). NL + EN, 390 / 1280 px, 320 px for overflow.
 // Every API call is mocked in the browser (port 3001 is never reached); nothing leaves localhost.
 //   APP=http://localhost:3152 [SHOTS=<dir>] node scripts/verify-voor-jou-consent.mjs
 import { mkdirSync } from 'node:fs';
@@ -48,10 +48,15 @@ const CONSENTS = () => [
   { id: 'c-3', location_id: 'loc-3', business_name: 'Bloem & Zo', status: 'withdrawn', frequency: 'quarterly', email: 'anna@example.invalid', requested_at: '2026-10-01T10:00:00Z', confirmed_at: '2026-10-01T10:00:00Z', withdrawn_at: '2026-11-01T10:00:00Z' },
 ];
 const KLANTEN = {
-  full: { period: '30d', counts: { available: true, recognised: 12, new: 8, returning: 4 }, feedback: { status: 'ok', respondents: 14, metrics: [{ key: 'would_return', count: 9 }] },
+  full: { period: '30d', timezone: 'Europe/Amsterdam', counts: { available: true, recognised: 12, new: 8, returning: 4, returning_pct: 33.3, avg_value_cents: 4250 },
+    activity: { available: true, sort: 'recent', items: [
+      { rank: 1, name: 'Sophie de Vries', reference: '1A2B', last_redeemed_at: '2026-12-17T13:32:00Z', gift_count: 8, value_cents: 28500 },
+      { rank: 2, name: null, reference: 'A7F3', last_redeemed_at: '2026-12-17T10:08:00Z', gift_count: 1, value_cents: null },
+    ] },
+    feedback: { status: 'ok', respondents: 14, metrics: [{ key: 'would_return', count: 9 }] },
     contacts: { available: true, items: [{ email: 'sanne@example.invalid', frequency: 'monthly', signed_up_at: '2026-12-06T10:00:00Z' }, { email: 'mark@example.invalid', frequency: 'weekly', signed_up_at: '2026-12-04T10:00:00Z' }] } },
-  empty: { period: '30d', counts: { available: false }, feedback: { status: 'insufficient' }, contacts: { available: true, items: [] } },
-  zero: { period: '30d', counts: { available: true, recognised: 0, new: 0, returning: 0 }, feedback: { status: 'insufficient' }, contacts: { available: true, items: [] } },
+  empty: { period: '30d', counts: { available: false }, activity: { available: false, items: [] }, feedback: { status: 'insufficient' }, contacts: { available: true, items: [] } },
+  zero: { period: '30d', counts: { available: true, recognised: 0, new: 0, returning: 0, returning_pct: null, avg_value_cents: null }, activity: { available: true, sort: 'recent', items: [] }, feedback: { status: 'insufficient' }, contacts: { available: true, items: [] } },
 };
 
 const T = {
@@ -59,19 +64,19 @@ const T = {
     errConsent: 'Vink het vakje aan om je aan te melden.', skip: 'Overslaan / sluiten', consent: CONSENT_NL, success: 'Gift verzilverd!', confirmBtn: 'Bevestig mijn aanmelding', confirmed: 'Je bent aangemeld voor e-mail van Soulfood Originals.',
     bad: 'Deze link is niet geldig', unsubTitle: 'Afmelden voor e-mail van Soulfood Originals?', unsubDone: 'Je bent afgemeld', prefs: 'Contactvoorkeuren', active: 'Aangemeld', pendingSt: 'Wacht op bevestiging', withdrawn: 'Afgemeld',
     kl: 'Klanten', recognised: 'Herkenbare klanten', returningNote: 'Terugkerend betekent meerdere verschillende ingewisselde Gifts, niet noodzakelijk meerdere bezoeken.', na: 'Nog niet beschikbaar',
-    neutral: 'Nog onvoldoende feedback voor een betrouwbaar inzicht', emptyContacts: 'Zodra iemand zich aanmeldt voor e-mail van jouw zaak, verschijnt het contact hier.', noAccess: 'Alleen eigenaren en managers kunnen Klanten bekijken.', month: 'Maand' },
+    neutral: 'Nog onvoldoende klantfeedback.', pct: '33,3%', avg: '€42,50', row1: 'Sophie de Vries', when1: '17 dec 2026 · 14:32', ref: 'Klant A7F3', gifts8: '8 Gifts', subRecent: 'Laatste 5 actieve klanten', subValue: 'Top 5 op waarde', activityEmpty: 'Nog geen klantactiviteit', active2: '2 actief', fb: 'Zou opnieuw voor jouw zaak kiezen · 14 reacties', fbPct: '64%', emptyContacts: 'Zodra iemand zich aanmeldt voor e-mail van jouw zaak, verschijnt het contact hier.', noAccess: 'Alleen eigenaren en managers kunnen Klanten bekijken.', month: 'Maand' },
   en: { q04title: 'Something nice from Soulfood Originals now and then?', monthly: 'At most once a month', none: 'No thanks', submit: 'Keep me updated', pending: 'You’re almost signed up', refused: 'We share nothing with Soulfood Originals.',
     errConsent: 'Tick the box to sign up.', skip: 'Skip / close', consent: CONSENT_EN, success: 'Gift redeemed!', confirmBtn: 'Confirm my sign-up', confirmed: 'You’re signed up for email from Soulfood Originals.',
     bad: 'This link is not valid', unsubTitle: 'Unsubscribe from email from Soulfood Originals?', unsubDone: 'You’ve been unsubscribed', prefs: 'Contact preferences', active: 'Subscribed', pendingSt: 'Waiting for confirmation', withdrawn: 'Unsubscribed',
     kl: 'Customers', recognised: 'Recognisable customers', returningNote: 'Returning means multiple distinct redeemed Gifts, not necessarily multiple visits.', na: 'Not available yet',
-    neutral: 'Not enough feedback for a reliable insight yet', emptyContacts: 'When someone signs up for email from your business, their contact will appear here.', noAccess: 'Only owners and managers can see Customers.', month: 'Month' },
+    neutral: 'Not enough customer feedback yet.', pct: '33.3%', avg: '€42.50', row1: 'Sophie de Vries', when1: '17 Dec 2026 · 14:32', ref: 'Customer A7F3', gifts8: '8 Gifts', subRecent: '5 most recently active customers', subValue: 'Top 5 by Gift value', activityEmpty: 'No customer activity yet', active2: '2 active', fb: 'Would choose your business again · 14 responses', fbPct: '64%', emptyContacts: 'When someone signs up for email from your business, their contact will appear here.', noAccess: 'Only owners and managers can see Customers.', month: 'Month' },
 };
 
 const browser = await engine.launch();
 
 async function open({ width = 390, locale = 'nl', business = null, offer = OFFER, klanten = KLANTEN.full }) {
   const user = business ? userOf('owner-1', 'owner@example.invalid') : userOf('cust-1', 'anna@example.invalid');
-  const st = { redeemed: false, posts: [], periods: [], consents: CONSENTS(), leaks: [] };
+  const st = { redeemed: false, posts: [], periods: [], sorts: [], consents: CONSENTS(), leaks: [] };
   const ctx = await browser.newContext(ctxOptions(width, width > 900 ? 900 : 844));
   await ctx.addInitScript(({ session, key, l }) => {
     localStorage.setItem(key, JSON.stringify(session)); localStorage.setItem('lg_locale', l); localStorage.setItem('lg_cookie_consent', 'all'); sessionStorage.setItem('lg-intro-seen', '1');
@@ -117,6 +122,7 @@ async function open({ width = 390, locale = 'nl', business = null, offer = OFFER
       if (p === '/api/business/locations') return json([{ id: 'loc-1', name: LOC.name, active: true }]);
       if (p === '/api/business/locations/loc-1/customers') {
         st.periods.push(url.searchParams.get('period'));
+        st.sorts.push(url.searchParams.get('sort'));
         return business === 'staff' ? json({ error: 'forbidden' }, 403) : json(klanten);
       }
       if (p === '/api/business/mollie') return json({ configured: false });
@@ -315,9 +321,28 @@ for (const locale of ['nl', 'en']) {
       }
       await page.locator(tid('customers-page')).waitFor({ timeout: 30000 }).catch(() => {});
       ok(await txt(page, tid('kl-recognised-value')) === '12' && await txt(page, tid('kl-new-value')) === '8' && await txt(page, tid('kl-returning-value')) === '4', `${tag}: three totals`);
-      ok(await txt(page, tid('kl-returning-note')) === L.returningNote, `${tag}: returning note`);
-      ok(await page.locator(tid('kl-feedback-would_return')).count() === 1 && await page.locator(tid('kl-feedback-would_give')).count() === 0, `${tag}: only safe Q03 counts`);
-      ok(await page.locator(tid('kl-contact-row')).count() === 2, `${tag}: two active contacts`);
+      ok(await page.locator(tid('kl-returning-info-text')).count() === 0, `${tag}: explanation hidden until the info icon`);
+      await page.locator(tid('kl-returning-info')).click();
+      ok(await txt(page, tid('kl-returning-info-text')) === L.returningNote, `${tag}: returning note behind the info icon`);
+      ok(await txt(page, tid('kl-returning-pct-value')) === L.pct, `${tag}: returning share ${L.pct}`);
+      ok(await txt(page, tid('kl-avg-value-value')) === L.avg, `${tag}: average value ${L.avg}`);
+      ok(await txt(page, tid('kl-activity-subtitle')) === L.subRecent && st.sorts[0] === 'recent', `${tag}: Recent is the default`);
+      const rows = page.locator(tid('kl-activity-row'));
+      ok(await rows.count() === 2, `${tag}: available rows only`);
+      ok(norm(await rows.nth(0).locator(tid('kl-activity-name')).innerText()) === L.row1, `${tag}: customer name`);
+      ok(norm(await rows.nth(0).locator(tid('kl-activity-date')).innerText()).replace('.', '') === L.when1, `${tag}: date + time in the business timezone (${norm(await rows.nth(0).locator(tid('kl-activity-date')).innerText())})`);
+      ok(norm(await rows.nth(0).locator(tid('kl-activity-value')).innerText()) === '€285' && norm(await rows.nth(0).locator(tid('kl-activity-gifts')).innerText()) === L.gifts8, `${tag}: value + Gift count`);
+      ok(norm(await rows.nth(1).locator(tid('kl-activity-name')).innerText()) === L.ref, `${tag}: reference when no name`);
+      ok(norm(await rows.nth(1).locator(tid('kl-activity-value')).innerText()) === '—', `${tag}: unknown value is —, not €0`);
+      await page.locator(tid('kl-sort-value')).click();
+      await page.waitForTimeout(600);
+      ok(st.sorts.includes('value') && await txt(page, tid('kl-activity-subtitle')) === L.subValue, `${tag}: Gift value sort + subtitle`);
+      ok(await txt(page, tid('kl-feedback-pct')) === L.fbPct && await txt(page, tid('kl-feedback-would_return')) === L.fb, `${tag}: repeat intention % + responses`);
+      ok(await page.locator(tid('kl-feedback-would_give')).count() === 0, `${tag}: only safe Q03 counts`);
+      ok(await page.locator(tid('kl-contact-row')).count() === 0 && await txt(page, tid('kl-contacts-count')) === L.active2, `${tag}: contacts collapsed with the active total`);
+      await page.locator(tid('kl-contacts-toggle')).click();
+      ok(await page.locator(tid('kl-contact-row')).count() === 2, `${tag}: two active contacts after expanding`);
+      ok((await txt(page, tid('kl-contacts-consent'))).length > 20, `${tag}: recognition is not consent note`);
       ok((await txt(page, tid('kl-contact-row'))).includes('sanne@example.invalid') && (await txt(page, tid('kl-contact-row'))).includes(L.month), `${tag}: newest contact first with frequency`);
       ok((await txt(page, tid('kl-contacts-duty'))).length > 20, `${tag}: frequency / withdrawal duty note`);
       ok(st.periods[0] === '30d', `${tag}: default last 30 days`);
@@ -339,10 +364,14 @@ for (const locale of ['nl', 'en']) {
       ok(await txt(page, tid('kl-recognised-na')) === L.na && await page.locator(tid('kl-recognised-value')).count() === 0, `${tag}: unsupported metric "not available", no 0`);
       ok(await txt(page, tid('kl-feedback-neutral')) === L.neutral, `${tag}: neutral feedback text`);
       ok(!/\d/.test(await txt(page, tid('kl-feedback'))), `${tag}: no numbers in the neutral feedback block`);
+      ok(await txt(page, tid('kl-activity-na')) === L.na, `${tag}: activity not available`);
+      await page.locator(tid('kl-contacts-toggle')).click();
       ok(await txt(page, tid('kl-contacts-empty')) === L.emptyContacts, `${tag}: empty contacts text`);
       await page.screenshot({ path: `${SHOTS}/klanten-empty-${locale}-390.png`, fullPage: true });
     } else {
       ok(await txt(page, tid('kl-recognised-value')) === '0', `${tag}: verified empty shows 0`);
+      ok(await txt(page, tid('kl-returning-pct-value')) === '—' && await txt(page, tid('kl-avg-value-value')) === '—', `${tag}: undefined ratio and average are —`);
+      ok(await txt(page, tid('kl-activity-empty')) === L.activityEmpty, `${tag}: no activity text`);
     }
     await ctx.close();
   }

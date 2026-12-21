@@ -424,7 +424,7 @@ export const reviewsApi = {
 
 // Haarlem pilot (10 Dec 2026): Meer -> Klanten (owners and managers), period = 7d | 30d | 90d | 365d.
 export const customersApi = {
-  get: (locationId, period) => apiClient.get(`/api/business/locations/${locationId}/customers`, { params: { period } }),
+  get: (locationId, period, sort = 'recent') => apiClient.get(`/api/business/locations/${locationId}/customers`, { params: { period, sort } }),
 };
 
 // Business Promote & Sales Pack — one permanent link + QR (see
