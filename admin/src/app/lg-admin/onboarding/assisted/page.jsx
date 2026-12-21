@@ -107,6 +107,21 @@ const STEPS = [
 // only ever offer values the real validators accept.
 const giftCategoryLabel = (slug) => slug.replace(/_/g, " & ").replace(/\b\w/g, (c) => c.toUpperCase());
 
+// Client report 21 Dec 2026: the same validity rule and choices as regular Gift creation (Gift maker step 2): at least 24 months,
+// stored as days (731 = 24 months incl. a possible leap day). The old 365-day default was below the server minimum, so guided
+// onboarding could not get past Step 3.
+const GIFT_VALIDITY_OPTIONS = [
+  { months: 24, days: 731 },
+  { months: 36, days: 1096 },
+  { months: 48, days: 1461 },
+];
+const GIFT_VALIDITY_DEFAULT_DAYS = GIFT_VALIDITY_OPTIONS[0].days;
+function validityLabel(days) {
+  const o = GIFT_VALIDITY_OPTIONS.find((x) => x.days === Number(days));
+  if (!o) return `${days} days`;
+  return o.months === 24 ? "24 months (standard)" : `${o.months} months`;
+}
+
 function formatEuro(cents) {
   if (cents == null || isNaN(cents)) return "€0.00";
   return `€${(cents / 100).toFixed(2)}`;
@@ -176,7 +191,7 @@ function AssistedOnboardingWizard() {
   const [valueCents, setValueCents] = useState(0);
   const [conditionsNl, setConditionsNl] = useState("");
   const [conditionsEn, setConditionsEn] = useState("");
-  const [validityDays, setValidityDays] = useState(365);
+  const [validityDays, setValidityDays] = useState(GIFT_VALIDITY_DEFAULT_DAYS);
   const [giftImageUrl, setGiftImageUrl] = useState("");
   // Payout details
   const [accountHolder, setAccountHolder] = useState("");
@@ -254,7 +269,7 @@ function AssistedOnboardingWizard() {
       setValueCents(g.value_cents || 0);
       setConditionsNl(g.offer_conditions_nl || "");
       setConditionsEn(g.offer_conditions_en || "");
-      setValidityDays(g.validity_days || 365);
+      setValidityDays(Math.max(Number(g.validity_days) || 0, GIFT_VALIDITY_DEFAULT_DAYS));
       setGiftImageUrl(g.image_url || "");
 
       setAccountHolder(po.account_holder_name || "");
@@ -305,7 +320,7 @@ function AssistedOnboardingWizard() {
     setAddress(""); setCoordinates(null); setDescNl(""); setDescEn(""); setWebsite(""); setKvkNumber("");
     setGiftTitleNl(""); setGiftTitleEn(""); setGiftDescNl(""); setGiftDescEn("");
     setGiftCategory(""); setGiftType("value"); setPriceCents(0); setValueCents(0);
-    setConditionsNl(""); setConditionsEn(""); setValidityDays(365); setGiftImageUrl("");
+    setConditionsNl(""); setConditionsEn(""); setValidityDays(GIFT_VALIDITY_DEFAULT_DAYS); setGiftImageUrl("");
     setAccountHolder(""); setIban(""); setBankName("");
     setPhoneVerified(false); setInPersonVerified(false); setVerificationNote("");
     setPlanType("day_one"); setCheckoutUrl(""); setPaymentVerified(false); setHandoverData(null);
@@ -351,6 +366,11 @@ function AssistedOnboardingWizard() {
 
   // Autosave debounced trigger
   const autosaveTimeoutRef = useRef(null);
+  // The autosave timer fires after the field's new value has rendered; reading the payload builder from the render that
+  // scheduled it sent the value from BEFORE the change (found 21 Dec 2026 while testing the validity choice).
+  const latestPayloadRef = useRef(buildSavePayload);
+  useEffect(() => { latestPayloadRef.current = buildSavePayload; });
+
   const triggerAutosave = () => {
     if (!partnerId) return; // Autosave after initial creation
     setSaveStatus("saving");
@@ -358,7 +378,7 @@ function AssistedOnboardingWizard() {
 
     autosaveTimeoutRef.current = setTimeout(async () => {
       try {
-        await queuedSave({ partnerId, ...buildSavePayload() });
+        await queuedSave({ partnerId, ...latestPayloadRef.current() });
         setSaveStatus("saved");
         setTimeout(() => setSaveStatus("idle"), 2500);
       } catch (err) {
@@ -1149,6 +1169,23 @@ function AssistedOnboardingWizard() {
                   )}
 
                   <div className="space-y-1.5">
+                    <Label htmlFor="gift-validity">Validity</Label>
+                    <Select
+                      value={String(validityDays)}
+                      onValueChange={(v) => { setValidityDays(Number(v)); triggerAutosave(); }}
+                    >
+                      <SelectTrigger id="gift-validity" data-testid="gift-validity">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(GIFT_VALIDITY_OPTIONS.some((o) => o.days === validityDays) ? GIFT_VALIDITY_OPTIONS : [...GIFT_VALIDITY_OPTIONS, { months: null, days: validityDays }]).map((o) => (
+                          <SelectItem key={o.days} value={String(o.days)}>{validityLabel(o.days)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
                     <Label htmlFor="gift-cond-nl">Conditions / Terms (NL)</Label>
                     <Input
                       id="gift-cond-nl"
@@ -1335,7 +1372,7 @@ function AssistedOnboardingWizard() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-fg">Validity:</span>
-                      <span className="font-medium text-charcoal">{validityDays} days</span>
+                      <span className="font-medium text-charcoal">{validityLabel(validityDays)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-fg">Bank IBAN:</span>

@@ -37,6 +37,7 @@ import {
 import { approveOnboarding } from './admin.partners.service.js';
 import { adminUpsertPayoutDetails } from './admin.payouts.service.js';
 import { createGift, updateGift } from './business.lg.service.js';
+import { MIN_GIFT_VALIDITY_DAYS } from '../constants/localgifts.js';
 import { startPlanSelection } from './lg.subscription.service.js';
 import { handleLgSubscriptionWebhook } from '../controllers/lg.subscription.webhook.controller.js';
 import { acquireIdempotencyLock } from './webhook.service.js';
@@ -368,6 +369,11 @@ export async function saveDraft({ adminId, partnerId, partner = {}, location = {
     const { data: candidates } = await supabaseAdmin.from('gifts').select('*').eq('location_id', loc.id).in('status', [GIFT_STATUS.DRAFT, GIFT_STATUS.PUBLISHED, GIFT_STATUS.PAUSED]);
     if ((candidates?.length ?? 0) > 1) throw fail('multiple_gifts', 'This business has more than one Gift — only one can be submitted with the application.', 409);
     const existing = candidates?.[0] ?? null;
+    // Client report 21 Dec 2026: guided onboarding stuck at Step 3 because the Admin form sent 365 days, below the 24-month
+    // minimum every Gift must meet (same rule as regular Gift creation). Apply the regular default automatically: a missing or
+    // too-short period (including drafts saved before this fix) becomes the standard 24 months.
+    const currentValidity = giftFields.validity_days ?? existing?.validity_days ?? null;
+    if (currentValidity == null || currentValidity < MIN_GIFT_VALIDITY_DAYS) giftFields.validity_days = MIN_GIFT_VALIDITY_DAYS;
 
     if (existing) {
       try { assertFieldsNotLocked(current.onboarding_status, giftFields, MATERIAL_GIFT_FIELDS); }
