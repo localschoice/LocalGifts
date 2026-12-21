@@ -873,6 +873,7 @@ function AssistedOnboardingWizard() {
                   <Select
                     value={category}
                     onValueChange={(val) => {
+                      if (!val) return;
                       setCategory(val);
                       triggerAutosave();
                     }}
@@ -895,6 +896,7 @@ function AssistedOnboardingWizard() {
                   <Select
                     value={locale}
                     onValueChange={(val) => {
+                      if (!val) return;
                       setLocale(val);
                       triggerAutosave();
                     }}
@@ -1089,6 +1091,8 @@ function AssistedOnboardingWizard() {
                     <Select
                       value={giftCategory}
                       onValueChange={(val) => {
+                        // Radix can report "" from its hidden native select (form reset / translation); never clear a choice that way.
+                        if (!val || !(options?.giftCategories ?? []).includes(val)) return;
                         setGiftCategory(val);
                         triggerAutosave();
                       }}
@@ -1111,6 +1115,7 @@ function AssistedOnboardingWizard() {
                     <Select
                       value={giftType}
                       onValueChange={(val) => {
+                        if (val !== "value" && val !== "offer") return;
                         setGiftType(val);
                         triggerAutosave();
                       }}
@@ -1149,6 +1154,7 @@ function AssistedOnboardingWizard() {
                         value={valueCents > 0 ? String(valueCents) : ""}
                         onValueChange={(val) => {
                           const v = parseInt(val, 10);
+                          if (!Number.isFinite(v) || v <= 0) return;
                           setValueCents(v);
                           if (priceCents <= 0) setPriceCents(v);
                           triggerAutosave();
@@ -1172,7 +1178,7 @@ function AssistedOnboardingWizard() {
                     <Label htmlFor="gift-validity">Validity</Label>
                     <Select
                       value={String(validityDays)}
-                      onValueChange={(v) => { setValidityDays(Number(v)); triggerAutosave(); }}
+                      onValueChange={(v) => { if (!GIFT_VALIDITY_OPTIONS.some((o) => String(o.days) === v)) return; setValidityDays(Number(v)); triggerAutosave(); }}
                     >
                       <SelectTrigger id="gift-validity" data-testid="gift-validity">
                         <SelectValue />

@@ -9,7 +9,9 @@
 import { NL, NL_PATTERNS } from "./dictionary.nl";
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"];
-const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "SVG", "PATH"]);
+// SELECT/OPTION: Radix keeps a hidden native <select> in sync with its value; rewriting its option text makes it
+// fire a change with an empty value, which wiped the chosen category / voucher value in Dutch.
+const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "SVG", "PATH", "SELECT", "OPTION"]);
 const originals = new WeakMap(); // Text node -> { original, translated }
 const attrOriginals = new WeakMap(); // Element -> { attr: { original, translated } }
 

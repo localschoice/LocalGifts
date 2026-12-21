@@ -38,6 +38,7 @@ import { approveOnboarding } from './admin.partners.service.js';
 import { adminUpsertPayoutDetails } from './admin.payouts.service.js';
 import { createGift, updateGift } from './business.lg.service.js';
 import { MIN_GIFT_VALIDITY_DAYS } from '../constants/localgifts.js';
+import { assertGiftClassified, setGiftClassification } from './giftClassification.service.js';
 import { startPlanSelection } from './lg.subscription.service.js';
 import { handleLgSubscriptionWebhook } from '../controllers/lg.subscription.webhook.controller.js';
 import { acquireIdempotencyLock } from './webhook.service.js';
@@ -429,6 +430,23 @@ export async function saveDraft({ adminId, partnerId, partner = {}, location = {
  * requirement approveOnboarding enforces for the self-service queue) — they
  * are never defaulted to true.
  */
+/**
+ * Approval needs the first Gift classified (one active Admin category, `assertGiftClassified`). In guided onboarding the Admin already
+ * picks that category in Step 3 (gifts.category, e.g. eat_drink), so it is applied as the Gift's classification here (main_categories
+ * slug eat-drink). Only when the Gift has no classification yet: an existing one (set on the review page) is never replaced.
+ */
+async function classifyFirstGiftFromWizard(partnerId, adminId) {
+  const { data: partner } = await supabaseAdmin.from('partners').select('onboarding_gift_id').eq('id', partnerId).maybeSingle();
+  const giftId = partner?.onboarding_gift_id;
+  if (!giftId || (await assertGiftClassified(giftId)).ok) return;
+  const { data: gift } = await supabaseAdmin.from('gifts').select('category').eq('id', giftId).maybeSingle();
+  if (!gift?.category) return;
+  const { data: cat } = await supabaseAdmin.from('main_categories').select('id').eq('slug', String(gift.category).replace(/_/g, '-')).eq('is_active', true).maybeSingle();
+  if (!cat) return; // no matching active category: approval reports gift_not_classified as before
+  const res = await setGiftClassification(giftId, { categoryIds: [cat.id], momentIds: [], interestIds: [] }, adminId);
+  if (!res.ok) throw fail(res.error, `Could not classify the first Gift: ${res.error}`, 400);
+}
+
 export async function submitAndApprove({ adminId, partnerId, verification = {}, corrections = null }) {
   if (corrections) await saveDraft({ adminId, partnerId, ...corrections });
 
@@ -451,6 +469,8 @@ export async function submitAndApprove({ adminId, partnerId, verification = {}, 
     // Same submit the merchant's own button runs — enforces location + Gift readiness, snapshots the revision.
     await submitForReview(partnerId, { actorId: adminId, actorType: ACTOR_TYPE.ADMIN });
   }
+
+  await classifyFirstGiftFromWizard(partnerId, adminId);
 
   const result = await approveOnboarding(partnerId, adminId);
   if (result.error) throw fail(result.error, `Could not approve: ${result.error}`, 400);
