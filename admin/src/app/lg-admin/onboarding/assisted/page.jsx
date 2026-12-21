@@ -22,6 +22,7 @@
  */
 
 import { useState, useEffect, useRef, useMemo, Suspense } from "react";
+import TranslationConfirm from "@/components/admin/TranslationConfirm";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -202,6 +203,7 @@ function AssistedOnboardingWizard() {
   // Never pre-ticked: the admin must actively confirm what they verified.
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [inPersonVerified, setInPersonVerified] = useState(false);
+  const [translationsOk, setTranslationsOk] = useState(false); // same NL/EN check as the review page
   const [verificationNote, setVerificationNote] = useState("");
 
   // Step 5: Subscription payment
@@ -492,6 +494,10 @@ function AssistedOnboardingWizard() {
       setErrorMessage("Confirm at least one verification (Phone or In-Person) before approving.");
       return;
     }
+    if (!translationsOk) {
+      setErrorMessage("Check the Dutch and English Gift text and confirm the translations before approving.");
+      return;
+    }
 
     try {
       setSaveStatus("saving");
@@ -501,6 +507,7 @@ function AssistedOnboardingWizard() {
           in_person_verified: inPersonVerified,
           verification_note: verificationNote,
         },
+        translations_confirmed: translationsOk,
       });
       setSaveStatus("saved");
       setSuccessNotice("Business and first Gift approved. Next: subscription payment (the business is NOT live yet).");
@@ -1431,6 +1438,8 @@ function AssistedOnboardingWizard() {
                 </div>
               </div>
 
+              <TranslationConfirm checked={translationsOk} onChange={setTranslationsOk} hint="Use Back to Step 3 to add or correct the NL / EN text." />
+
               <div className="flex justify-between items-center pt-4 border-t border-border">
                 <Button
                   type="button"
@@ -1442,7 +1451,7 @@ function AssistedOnboardingWizard() {
                 </Button>
                 <Button
                   onClick={handleStep4Approve}
-                  disabled={submitApproveMutation.isPending || (!phoneVerified && !inPersonVerified)}
+                  disabled={submitApproveMutation.isPending || (!phoneVerified && !inPersonVerified) || !translationsOk}
                   className="bg-success text-white hover:bg-success/90 cursor-pointer text-xs font-medium"
                 >
                   {submitApproveMutation.isPending ? "Approving…" : "Approve Application"} <ArrowRight className="ml-1 size-3.5" />

@@ -56,8 +56,8 @@ export async function saveDraft(req, res) {
 
 export async function submitAndApprove(req, res) {
   try {
-    const { verification, corrections } = req.body || {};
-    const result = await assistedService.submitAndApprove({ adminId: req.admin?.sub, partnerId: req.params.partnerId, verification, corrections });
+    const { verification, corrections, translations_confirmed: translationsConfirmed } = req.body || {};
+    const result = await assistedService.submitAndApprove({ adminId: req.admin?.sub, partnerId: req.params.partnerId, verification, corrections, translationsConfirmed: translationsConfirmed === true });
     return res.status(200).json(result);
   } catch (err) {
     // submitForReview's own validation errors carry .code + .status = 400

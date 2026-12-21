@@ -24,9 +24,11 @@ mock.module('../services/giftClassification.service.js', {
   },
 });
 let approveSawClassified = null;
+let approveOpts = null;
 mock.module('../services/admin.partners.service.js', {
   namedExports: {
-    approveOnboarding: async () => {
+    approveOnboarding: async (id, admin, opts) => {
+      approveOpts = opts;
       approveSawClassified = classified.has('g-1');
       if (!approveSawClassified) return { error: 'gift_not_classified' };
       fake.rows('partners')[0].onboarding_status = 'approved_awaiting_payment';
@@ -49,7 +51,7 @@ const seed = (giftCategory) => {
   ]);
 };
 beforeEach(() => seed('eat_drink'));
-const approve = () => submitAndApprove({ adminId: 'a-1', partnerId: 'p-1', verification: { phone_verified: true } });
+const approve = (extra = {}) => submitAndApprove({ adminId: 'a-1', partnerId: 'p-1', verification: { phone_verified: true }, ...extra });
 
 test('the Step 3 category becomes the classification, then approval passes', async () => {
   const r = await approve();
@@ -74,4 +76,12 @@ test('no matching active category: approval still reports gift_not_classified', 
   seed('groceries');
   await assert.rejects(approve(), (e) => e.code === 'gift_not_classified' || /gift_not_classified/.test(e.message));
   assert.equal(setCalls.length, 0);
+});
+
+test('the Step 4 translation confirmation reaches the approval (default: not confirmed)', async () => {
+  await approve({ translationsConfirmed: true });
+  assert.equal(approveOpts.translationsConfirmed, true);
+  seed('eat_drink');
+  await approve();
+  assert.equal(approveOpts.translationsConfirmed, false);
 });

@@ -447,7 +447,7 @@ async function classifyFirstGiftFromWizard(partnerId, adminId) {
   if (!res.ok) throw fail(res.error, `Could not classify the first Gift: ${res.error}`, 400);
 }
 
-export async function submitAndApprove({ adminId, partnerId, verification = {}, corrections = null }) {
+export async function submitAndApprove({ adminId, partnerId, verification = {}, corrections = null, translationsConfirmed = false }) {
   if (corrections) await saveDraft({ adminId, partnerId, ...corrections });
 
   if (verification.phone_verified !== true && verification.in_person_verified !== true) {
@@ -472,7 +472,8 @@ export async function submitAndApprove({ adminId, partnerId, verification = {}, 
 
   await classifyFirstGiftFromWizard(partnerId, adminId);
 
-  const result = await approveOnboarding(partnerId, adminId);
+  // A5: the Admin confirms the NL / EN Gift text in Step 4, same rule as the review page. No offer chosen here = Standard.
+  const result = await approveOnboarding(partnerId, adminId, { translationsConfirmed });
   if (result.error) throw fail(result.error, `Could not approve: ${result.error}`, 400);
 
   const { data: updated } = await supabaseAdmin.from('partners').select('onboarding_status').eq('id', partnerId).single();

@@ -368,6 +368,8 @@ export const part3 = {
   "24 months (standard)": "24 maanden (standaard)",
   "36 months": "36 maanden",
   "48 months": "48 maanden",
+  "Use Back to Step 3 to add or correct the NL / EN text.": "Ga terug naar Stap 3 om de NL / EN-tekst toe te voegen of te verbeteren.",
+  "Check the Dutch and English Gift text and confirm the translations before approving.": "Controleer de Nederlandse en Engelse Gift-tekst en bevestig de vertalingen voordat je goedkeurt.",
   "Value": "Waarde",
   "Value (%)": "Waarde (%)",
   "Value (€)": "Waarde (€)",
