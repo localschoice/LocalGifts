@@ -230,7 +230,9 @@ test('Wishlist: global deactivation revokes access through every invitation; sha
 });
 
 test('controller: public reads are no-store + noindex; guest edit token travels in a header; organiser routes use the session customer', async () => {
-  const inv = await I.createInvite(ME, body({ rsvp_enabled: true }));
+  // The controller uses the real clock, so the event must lie in the future (a fixed date made this test fail once it had passed).
+  const future = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const inv = await I.createInvite(ME, body({ rsvp_enabled: true, event_date: future }));
   const resOf = () => {
     const res = { headers: {}, statusCode: 200, body: null };
     res.set = (k, v) => { res.headers[k] = v; return res; };
