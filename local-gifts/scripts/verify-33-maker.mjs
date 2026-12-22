@@ -81,6 +81,14 @@ async function open({ width, locale, business = false, usage = null, prefsOn = [
   return { ctx, page, st, errs };
 }
 
+// Gebruik & Contact V2.6 (18 Dec 2026): step 2 starts with no usage method ticked and asks "Is vooraf contact nodig?" instead of the
+// reservation question; tick "In de zaak" and answer "No" so the existing flow can continue.
+const answerUsage = async (page) => {
+  await page.getByTestId('usage-loading').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  if (!(await page.getByTestId('usage-on_site').isChecked())) await page.getByTestId('usage-on_site').check();
+  const r = page.getByTestId('usage-rule-none');
+  if (await r.count() && !(await r.isChecked())) await r.locator('xpath=..').click();
+};
 const text = async (page, sel) => (await page.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 const L = {
   nl: { showValue: 'Toon waarde op de cadeaubon', name: 'Naam van de Gift', advanced: 'Geavanceerde instellingen', previewCta: 'Bekijk je Gift', mainPhoto: 'Hoofdfoto', dragHint: "Sleep om de volgorde te wijzigen. Max. 5 foto's.", includedLabel: 'Inbegrepen', oneP: '1 persoon', review: 'Beoordeling', reviewIntro: 'Zo ziet de klant jouw Gift.', step36: 'Stap 3 van 6', step33: 'Stap 3 van 3', back: 'Terug', submit: 'Verstuur voor beoordeling', joint: 'Je zaak en eerste Gift worden samen ingediend.', saved: 'Je eerste Gift is opgeslagen.', store: 'Bekijk je zaakpagina', choice: 'Zelf kiezen', surprise: 'Verrassing', title: 'Jouw Verrassing', recipient: 'Wat krijgt de ontvanger?', included: 'Inbegrepen items', photos: "Foto's van je cadeau", price: 'Prijs en waarde', menu: 'Menureferentie', none: 'Geen voorkeur', usage: 'Gebruiksdetails', people: 'Voor hoeveel personen is deze Verrassing?', one: '1 persoon', three: '3 personen', reservation: 'Is reserveren nodig?', valid24: '24 maanden geldig', valid36: '36 maanden geldig', months24: '24 maanden', edit: 'Aanpassen' },
@@ -178,7 +186,9 @@ for (const locale of ['nl', 'en']) {
     ok((await text(page, '[data-testid=rules-people]')).includes(T.people) && (await text(page, '[data-testid=rules-people-chip]')) === T.one, `${tag} people question, new Surprise defaults to ${T.one}`);
     await page.locator('[data-testid=rules-people] button').nth(1).click(); await page.locator('[data-testid=rules-people] button').nth(1).click();
     ok((await text(page, '[data-testid=rules-people-chip]')) === T.three, `${tag} chip follows the stepper (${T.three})`);
-    ok((await text(page, '[data-testid=rules-reservation]')).includes(T.reservation) && await page.locator('[data-testid=rules-reservation] input[type=radio]').nth(1).isChecked(), `${tag} reservation question, default No`);
+    // V2.6: the reservation question became "Is vooraf contact nodig?" in the usage section (verify-usage-contact-business.mjs covers it)
+    ok(await page.locator('[data-testid=rules-reservation]').count() === 0, `${tag} old reservation question replaced`);
+    await answerUsage(page);
     ok((await text(page, '[data-testid=rules-validity-text]')) === T.valid24, `${tag} validity card "${T.valid24}"`);
     ok(await page.getByText(locale === 'nl' ? 'Gedeeltelijk gebruiken' : 'Partial redemption').count() === 0, `${tag} no partial-redemption row on a Surprise`);
     ok((await text(page, '[data-testid=rules-preview]')).includes(T.previewCta), `${tag} step 2 button "${T.previewCta}"`);
@@ -252,6 +262,7 @@ for (const locale of ['nl', 'en']) {
     await page.getByTestId('rules-title').waitFor({ timeout: 30000 });
     ok(await noSecondHeader(), `${tag} step 2 has no second header`);
     ok(await page.getByRole('button', { name: T.back, exact: true }).isVisible(), `${tag} step 2 "${T.back}" with its label`);
+    await answerUsage(page);
     await page.getByTestId('rules-preview').click();
     await page.getByTestId('preview-title').waitFor({ timeout: 30000 });
     await page.waitForTimeout(2200); // tracker intro animation
@@ -285,7 +296,7 @@ for (const locale of ['nl', 'en']) {
 for (const [prefsOn, locale] of [[['on_site', 'delivery'], 'nl'], [['on_site'], 'en']]) {
   const tag = `delivery ${locale} prefs=${prefsOn.join('+')}`;
   const { ctx, page, st, errs } = await open({ width: 390, locale, business: true, prefsOn });
-  const seed = { ...FRESH, state: { ...FRESH.state, details: { ...FRESH.state.details, deliveryEnabled: true, deliveryAck: true }, rules: { usageOptions: ['on_site'] } } };
+  const seed = { ...FRESH, state: { ...FRESH.state, details: { ...FRESH.state.details, deliveryEnabled: true, deliveryAck: true }, rules: { usageOptions: ['on_site'], usageContact: { on_site: 'none' }, usagePrefill: 'none' } } };
   await page.addInitScript((x) => sessionStorage.getItem('lg-gift-wizard-draft') || sessionStorage.setItem('lg-gift-wizard-draft', JSON.stringify(x)), seed);
   await page.goto(`${APP}/business/gifts/create/rules`, { waitUntil: 'networkidle' });
   await page.getByTestId('rules-usage').waitFor({ timeout: 30000 });
@@ -301,7 +312,8 @@ for (const [prefsOn, locale] of [[['on_site', 'delivery'], 'nl'], [['on_site'], 
     const saved = [...st.posts, ...st.patches].at(-1) ?? {};
     ok(JSON.stringify(saved.usage_options) === JSON.stringify(['on_site', 'delivery']) && saved.delivery_enabled === true, `${tag} saved with delivery in the usage options (${JSON.stringify(saved.usage_options)})`);
   } else {
-    ok(await page.getByTestId('usage-delivery').count() === 0 && await page.getByTestId('usage-delivery-missing').isVisible(), `${tag} hint shown when Bezorgen is not a Business Preference`);
+    // V2.6: the four boxes are always shown; Bezorgen stays off (disabled) when it is not switched on under Uitvoering
+    ok(await page.getByTestId('usage-delivery').isDisabled() && !(await page.getByTestId('usage-delivery').isChecked()) && await page.getByTestId('usage-delivery-missing').isVisible(), `${tag} hint shown when Bezorgen is not a Business Preference`);
     await page.getByTestId('rules-preview').click();
     await page.waitForTimeout(1200);
     ok(page.url().includes('/rules') && (await page.getByTestId('usage-delivery-missing').getAttribute('role')) === 'alert', `${tag} continuing is blocked`);

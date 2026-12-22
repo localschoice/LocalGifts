@@ -1071,6 +1071,7 @@ const en = {
   "legal.privacy.s4.p2": "Mollie processes payments (iDEAL, card, etc.). We never see or store your full card or bank details — Mollie handles those directly.",
   "legal.privacy.s4.p3": "Resend delivers our transactional emails (account, order and delivery notifications).",
   "legal.privacy.s4.p4": "OpenStreetMap (via our own backend, never directly from your browser) helps turn coordinates into a readable address when you use location features.",
+  "legal.privacy.s4.p6": "Businesses where you redeem a Gift: when you redeem a Gift with your LocalGifts account, that business sees your name, when you redeemed Gifts there, how many and the redeemed value in its customer overview. The business only sees your email address if you sign up for email from that business yourself; that is a separate choice you can withdraw at any time.",
   "legal.privacy.s4.p5": "We do not sell your data, and we do not share it with advertisers or data brokers.",
   "legal.privacy.s5.title": "5. Cookies and local storage",
   "legal.privacy.s5.p1": "We do not use tracking or advertising cookies. Your sign-in session is kept in your browser’s local storage (not a cookie) so you stay signed in. A few in-progress screens (like an unfinished Gift or search filters) are kept temporarily in your browser to make the app feel responsive — this data never leaves your device.",

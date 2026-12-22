@@ -89,6 +89,7 @@ import { CircularVideoPreview } from './CircularVideoPreview';
 import { VideoPlayerModal } from './VideoPlayerModal';
 import { CardLanding, CardOpenedView } from './CardReveal';
 import { GiftRevealV10 } from './v10/GiftRevealV10';
+import { UsageGuide } from '@/components/usage/UsageGuide';
 import { RevealShareLinkCard } from '@/components/shared/RevealShareLinkCard';
 import { ReceiptCodeScreen } from './ReceiptCodeScreen';
 import { readGiftAccess } from '@/lib/giftAccess';
@@ -1478,6 +1479,9 @@ function OfferReveal({ data, t, locale, claimOutcome, showAccountPrompt, onCreat
           )}
           {restText && <ConditionsRow t={t}><ConditionList text={restText} /></ConditionsRow>}
 
+          <div className="mx-auto w-full max-w-lg px-6 lg:mx-0 lg:max-w-none lg:px-0">
+            <UsageGuide guide={data.usage_guide} gift={data.gift} locale={locale} location={data.location} testId="reveal-usage-guide" />
+          </div>
           <ViewMenuLink locationId={data.location?.id} t={t} />
           <AccountPrompt claimOutcome={claimOutcome} showAccountPrompt={showAccountPrompt} onCreateAccount={onCreateAccount} onReplay={onReplay} t={t} />
           <RedeemCard data={data} t={t} locale={locale} heading={t.redeemCta} />
@@ -1519,6 +1523,9 @@ function ValueReveal({ data, t, locale, claimOutcome, showAccountPrompt, onCreat
             </div>
           </div>
 
+          <div className="mx-auto w-full max-w-lg px-6 lg:mx-0 lg:max-w-none lg:px-0">
+            <UsageGuide guide={data.usage_guide} gift={data.gift} locale={locale} location={data.location} testId="reveal-usage-guide" />
+          </div>
           <ViewMenuLink locationId={data.location?.id} t={t} />
           <AccountPrompt claimOutcome={claimOutcome} showAccountPrompt={showAccountPrompt} onCreateAccount={onCreateAccount} onReplay={onReplay} t={t} />
           <RedeemCard data={data} t={t} locale={locale} heading={t.redeemCta} />

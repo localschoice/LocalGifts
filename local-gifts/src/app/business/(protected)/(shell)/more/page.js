@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
   Store, Users, Wallet, Bell, Star, CreditCard, LifeBuoy, ChevronRight, LogOut, Megaphone, Banknote, Clock, Images, Truck,
-  UtensilsCrossed, SlidersHorizontal, UserRound, ClipboardList, ExternalLink, Pencil, Euro, Contact,
+  UtensilsCrossed, SlidersHorizontal, Settings2, UserRound, ClipboardList, ExternalLink, Pencil, Euro, Contact,
 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { MenuListSkeleton } from '@/components/shared/Skeletons';
@@ -39,10 +39,12 @@ const MANAGEMENT = [
   { href: '/business/more/gallery', labelKey: 'A4.gallery.manage', fallback: 'Manage photo gallery', icon: Images },
   { href: '/business/menu', labelKey: 'v2.more.menu', fallback: 'Menu & Prices', icon: UtensilsCrossed },
   { href: '/business/more/hours', labelKey: 'A4.hours.title', fallback: 'Opening hours', icon: Clock },
-  { href: '/business/more/business-preferences', labelKey: 'v2.more.businessPreferences', fallback: 'Business preferences', icon: SlidersHorizontal },
+  // Gebruik & Contact V2.6: the former Zaakvoorkeuren page is now Kenmerken; Zaakvoorkeuren = usage + contact defaults for new Gifts.
+  { href: '/business/more/business-preferences', labelKey: 'us.features.title', fallback: 'Features', icon: SlidersHorizontal },
+  { href: '/business/more/usage-preferences', labelKey: 'us.prefs.title', fallback: 'Business preferences', icon: Settings2 },
   { href: '/business/more/delivery', labelKey: 'v2.more.delivery', fallback: 'Home delivery', icon: Truck },
 ];
-// Zaakvoorkeuren opens its own page (client answer 10); Meldingen opens "Notifications & language"; Account = email, password, privacy.
+// Kenmerken opens its own page (client answer 10); Meldingen opens "Notifications & language"; Account = email, password, privacy.
 const ACCOUNT = [
   { href: '/business/more/preferences#notifications', labelKey: 'v2.more.notifications', fallback: 'Notifications', icon: Bell },
   { href: '/business/more/account', labelKey: 'v2.more.account', fallback: 'Account', icon: UserRound },

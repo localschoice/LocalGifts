@@ -85,3 +85,16 @@ test('the Step 4 translation confirmation reaches the approval (default: not con
   await approve();
   assert.equal(approveOpts.translationsConfirmed, false);
 });
+
+test('the Partner offer chosen in Step 4 reaches the approval (nothing chosen = Standard)', async () => {
+  await approve({ offer: { freeMonths: 6, reason: 'Selected' } });
+  assert.deepEqual(approveOpts.offer, { freeMonths: 6, reason: 'Selected' });
+  seed('eat_drink');
+  await approve();
+  assert.equal(approveOpts.offer, null);
+});
+
+test('guided onboarding never charges the old Regular rate', async () => {
+  const { generatePaymentLink } = await import('../services/admin.assistedOnboarding.service.js');
+  await assert.rejects(generatePaymentLink({ partnerId: 'p-1', planType: 'regular' }), (e) => e.code === 'plan_not_offered');
+});

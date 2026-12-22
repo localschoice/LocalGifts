@@ -22,6 +22,7 @@ import { apiClient, deliveryApi } from '@/services/api';
 import { giftTitle } from '@/lib/giftTitle';
 import { cn } from '@/lib/utils';
 import { buildHomeTasks } from '@/lib/businessHomeTasks';
+import { UsageHomeCard } from '@/components/business/usage/UsageHomeCard';
 
 const fadeUp = { hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: 'easeOut' } } };
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.04 } } };
@@ -68,6 +69,8 @@ export default function BusinessHomePage() {
     <div className="flex min-h-full flex-col bg-background" data-testid="business-home">
       <PageHeader title={t('v2.home.title', 'Home')} />
       <motion.div variants={stagger} initial="hidden" animate="visible" className="space-y-5 p-4">
+        {/* Gebruik & Contact V2.6: one inline card after Go Live until the usage defaults are confirmed or deferred. */}
+        {locationId && <UsageHomeCard locationId={locationId} locale={locale} />}
         <motion.section variants={fadeUp} aria-labelledby="home-urgent" className="space-y-2" data-testid="home-urgent">
           <h2 id="home-urgent" className="text-sm font-bold text-navy">{t('v2.home.urgent', 'To do now')}</h2>
           {loadingTasks ? (

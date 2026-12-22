@@ -87,6 +87,9 @@ import { InfoPanel, InfoLinkCard } from '@/components/shared/InfoPanel';
 import { GiftMenuCarousel, useGiftMenuPhotos } from '@/components/gift/GiftMenuCarousel';
 import { parseOfferConditions, reservationStatus } from '@/lib/offerDetails';
 import { giftWorthCents } from '@/lib/worthValue';
+import { UsageGuide } from '@/components/usage/UsageGuide';
+import { resolveGuide, methodView } from '@/lib/usage/rules';
+import { usageCopy } from '@/lib/i18n/usage';
 
 // Gift Page V2: the four usage modes in their fixed order, each with its line icon.
 const USAGE_ORDER = ['on_site', 'pickup', 'delivery', 'at_home'];
@@ -357,6 +360,8 @@ export default function GiftDetailPage() {
   const [going, setGoing] = useState(null);
   // Gift Page V2: the four information blocks, all closed by default, each opens on its own (several may be open).
   const [openPanels, setOpenPanels] = useState(() => new Set());
+  // Usage Selection Addendum: the method a buyer explores in "Waar te gebruiken" (screen state only, never stored or sent).
+  const [usageMethod, setUsageMethod] = useState(null);
   const togglePanel = (key) => setOpenPanels((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   // 30 Nov 2026: the page reserves exactly the sticky bar's height (+ a small gap), so the bar never covers the last content.
   const barRef = useRef(null);
@@ -549,7 +554,21 @@ export default function GiftDetailPage() {
   const extraTerms = parsedConditions.restText?.trim() || null;
   const reservationLabel = reservation.status === 'required' ? t('gp.reservation.required', 'Reservation required')
     : reservation.status === 'none' ? t('gp.reservation.none', 'No reservation required') : null;
-  const modeDetail = (k) => (k === 'on_site' ? reservationLabel : k === 'delivery' && homeDelivery ? t('gp.delivery.area', 'Within the delivery area') : null);
+  // Gebruik & Contact V2.6: a Gift with its own contact rules shows the rule per tile (Reserveren verplicht / Vooraf contact aanbevolen);
+  // without them (legacy) the saved reservation terms as before. The tiles are the method selector of the guide below them.
+  const usageGuide = gift.usage_guide ?? null;
+  const hasRules = !!usageGuide?.contact_rules;
+  const usageT = usageCopy(locale);
+  const ruleDetail = (k) => {
+    if (!hasRules || !['on_site', 'pickup'].includes(k)) return undefined;
+    return methodView(resolveGuide({ ...usageGuide, methods: modes }, gift), k, { t: usageT, locale }).heading;
+  };
+  const modeDetail = (k) => {
+    const v2 = ruleDetail(k);
+    if (v2 !== undefined) return v2;
+    return k === 'on_site' ? reservationLabel : k === 'delivery' && homeDelivery ? t('gp.delivery.area', 'Within the delivery area') : null;
+  };
+  const selectedMode = modes.includes(usageMethod) ? usageMethod : modes[0];
   const worthCents = giftWorthCents(gift);
   const quickFacts = [
     isOffer ? { key: 'redeem', icon: CheckCircle2, label: t('gift.a2.fact_once', 'Use once') } : { key: 'redeem', icon: CheckCircle2, label: t('gift.a2.fact_parts', 'Spend in parts') },
@@ -813,22 +832,53 @@ export default function GiftDetailPage() {
               sub={modes.map(modeLabel).join(' · ')}
               open={openPanels.has('where')} onToggle={togglePanel}
             >
+              {modes.length > 1 && <p className="text-[12px] text-muted-foreground" data-testid="gift-usage-question">{usageT('us.chooseQ')}</p>}
               <ul className={`grid gap-2 ${modes.length === 1 ? 'grid-cols-1' : modes.length === 2 ? 'grid-cols-2' : modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`} data-testid="gift-modes">
                 {modes.map((k) => {
                   const Icon = MODE_ICONS[k];
                   const detail = modeDetail(k);
-                  return (
-                    <li key={k} className="flex flex-col items-center gap-0.5 rounded-xl bg-muted/60 px-2 py-2.5 text-center" data-testid="gift-mode" data-mode={k}>
+                  const inner = (
+                    <>
                       <Icon className="size-5 text-primary" aria-hidden="true" />
                       <span className="text-[13px] font-bold leading-tight text-navy">{modeLabel(k)}</span>
                       {detail && <span className="text-[11px] leading-tight text-navy/70" data-testid={k === 'on_site' ? 'gift-reservation' : undefined}>{detail}</span>}
+                    </>
+                  );
+                  const on = k === selectedMode;
+                  return (
+                    <li key={k} className="flex" data-testid="gift-mode" data-mode={k} data-selected={modes.length > 1 ? String(on) : undefined}>
+                      {modes.length > 1 ? (
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setUsageMethod(k)}
+                          className={`flex w-full flex-col items-center gap-0.5 rounded-xl px-2 py-2.5 text-center ring-inset transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-accent ring-2 ring-primary' : 'bg-muted/60 hover:bg-muted'}`}
+                        >
+                          {inner}
+                        </button>
+                      ) : (
+                        <div className="flex w-full flex-col items-center gap-0.5 rounded-xl bg-muted/60 px-2 py-2.5 text-center">{inner}</div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
-              {!modes.includes('on_site') && reservationRequired && (
+              {!modes.includes('on_site') && reservationRequired && !hasRules && (
                 <p className="rounded-lg bg-muted/60 px-3 py-2 text-[13px] font-semibold text-navy" data-testid="gift-reservation">{reservationLabel}</p>
               )}
+              <UsageGuide
+                guide={usageGuide}
+                gift={gift}
+                methods={modes}
+                locale={locale}
+                location={gift.location}
+                before
+                method={selectedMode}
+                onMethodChange={setUsageMethod}
+                hideSelector
+                hideTitle
+                className="pt-1"
+              />
               {homeDelivery && !isUnavailable && (
                 <div className="pt-1">
                   <GiftDeliveryCheck variant="compact" giftId={gift.id} delivery={homeDelivery} onResult={setDeliveryPc4} initialPc4={deliveryPc4} />

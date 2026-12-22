@@ -34,6 +34,7 @@ import { envelopeFrom, envelopeTitle } from '@/lib/reveal/envelopeCopy';
 import { GiftBoxStage } from './GiftBoxStage';
 import { EnvelopeCardStage } from './EnvelopeCardStage';
 import { DeliveryRequestPanel } from '../DeliveryRequestPanel';
+import { UsageGuide } from '@/components/usage/UsageGuide';
 import { InvitationRevealScene } from '@/components/invite/InvitationRevealScene';
 import './reveal-v10.css';
 
@@ -379,6 +380,8 @@ function StaticGiftStage({ token, teaser, full, locale, t, onViewVoucher, onRepl
             {expiry && <div className="py-3 text-muted-foreground" data-testid="reveal-validity">{t.validUntil(expiry)}</div>}
           </dl>
         )}
+        {/* Gebruik & Contact V2.6: "Zo gebruik je jouw Gift" (the method choice stays on this screen; the voucher / QR stays one tap away). */}
+        {full && <UsageGuide guide={full.usage_guide} gift={full.gift} locale={locale} location={full.location} className="mt-6" testId="reveal-usage-guide" />}
         {/* Home Delivery (16 Nov 2026): request / status of the included delivery; renders nothing for a Gift without one. */}
         {full && full.type === 'offer' && token && <DeliveryRequestPanel token={token} locale={locale} />}
       </main>

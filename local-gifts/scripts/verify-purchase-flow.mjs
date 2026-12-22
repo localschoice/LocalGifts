@@ -261,6 +261,9 @@ for (const locale of LOCALES) {
         ok((await pv.innerText()).includes(T.preview), `${jtag} "${T.preview}" on the pay page`);
         const gb = await page.locator('[data-testid=pay-review]').boundingBox(); const pb = await pv.boundingBox();
         ok(pb && gb && pb.y < gb.y, `${jtag} preview sits above the review rows (below the gift)`);
+        // Gebruik & Contact V2.6: usage conditions repeated before payment, below the Reveal preview, above the review rows
+        const ub = await page.getByTestId('usage-conditions').boundingBox();
+        ok(ub && ub.y > pb.y && ub.y < gb.y, `${jtag} usage conditions shown before payment (below the preview)`);
         await pv.click(); await page.getByTestId('reveal-preview-overlay').waitFor({ timeout: 8000 }); await page.getByTestId('reveal-preview-close').click();
         ok(page.url().includes('/payment') && await page.getByTestId('pay-review').isVisible(), `${jtag} closing the preview returns to the pay page`);
       } else ok(await page.getByTestId('pay-reveal-preview').count() === 0, `${jtag} no preview without Gift Reveal`);

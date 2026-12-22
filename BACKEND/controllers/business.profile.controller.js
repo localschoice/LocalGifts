@@ -1,6 +1,7 @@
 import { normalizeWebsite } from '../lib/websiteUrl.js';
 import { sanitizeSocialLinks } from '../lib/storeLinks.js';
 import * as preferencesService from '../services/business.preferences.service.js';
+import * as usageContactService from '../services/usageContact.service.js';
 import * as profileService from '../services/business.profile.service.js';
 import * as galleryService from '../services/business.gallery.service.js';
 import { getCurrentChangeRequestForBusiness, dismissChangeRequest } from '../services/locationProfileChange.service.js';
@@ -395,4 +396,46 @@ export const saveBusinessPreferences = async (req, res, next) => {
     if (error?.status && error.status < 600) return res.status(error.status).json({ error: error.code, message: error.message });
     next(error);
   }
+};
+
+// Gebruik & Contact V2.6 (migration 271): business usage defaults, Home card, new-Gift prefill. Owners and managers edit; staff read.
+const canEditUsage = (req) => ['owner', 'manager'].includes(req.partner?.role);
+const usageError = (res, next, error) => {
+  if (error?.status && error.status < 600) return res.status(error.status).json({ error: error.code, message: error.message, ...(error.details ?? {}) });
+  return next(error);
+};
+
+export const getUsageDefaults = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await usageContactService.getUsageDefaults(req.params.locationId, { canEdit: canEditUsage(req) }));
+  } catch (error) { usageError(res, next, error); }
+};
+
+export const saveUsageDefaults = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await usageContactService.saveUsageDefaults(req.params.locationId, req.body ?? {}, { actorId: req.partner?.profileId ?? null, canEdit: canEditUsage(req) }));
+  } catch (error) { usageError(res, next, error); }
+};
+
+export const deferUsageDefaults = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await usageContactService.deferUsageDefaults(req.params.locationId, { canEdit: canEditUsage(req) }));
+  } catch (error) { usageError(res, next, error); }
+};
+
+export const dismissUsageShortcut = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await usageContactService.dismissUsageShortcut(req.params.locationId, { canEdit: canEditUsage(req) }));
+  } catch (error) { usageError(res, next, error); }
+};
+
+export const getGiftUsagePrefill = async (req, res, next) => {
+  try {
+    if (!(await requireOwnedLocation(req, res))) return;
+    res.status(200).json(await usageContactService.prefillForNewGift(req.params.locationId));
+  } catch (error) { usageError(res, next, error); }
 };

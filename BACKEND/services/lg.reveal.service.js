@@ -118,7 +118,7 @@ export async function getRevealByToken(token) {
       recipient_profile_id,
       buyer_profile_id,
       gift:gifts(title_nl, title_en, description_nl, description_en, offer_conditions_nl, offer_conditions_en, image_url),
-      location:locations(id, name, address, images, city:cities(name)),
+      location:locations(id, name, address, coordinates, images, city:cities(name)),
       payment:payments!gift_instances_payment_id_fkey(locale)
     `)
     .eq('secure_token', token)

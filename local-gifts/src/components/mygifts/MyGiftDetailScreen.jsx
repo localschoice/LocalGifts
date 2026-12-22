@@ -49,6 +49,7 @@ import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { giftTitle } from '@/lib/giftTitle';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { giftSenderLine } from '@/lib/giftSender';
+import { UsageGuide } from '@/components/usage/UsageGuide';
 
 const USABLE_STATUSES = ['active', 'delivered', 'partially_redeemed'];
 
@@ -208,6 +209,9 @@ function ActiveDetailView({ data, onBack, t }) {
           )}
 
           <GiftAvailabilityNotice data={data} />
+
+          {/* Gebruik & Contact V2.6 + Usage Selection Addendum: the recipient switches freely between the Gift's methods (screen state only). */}
+          {usable && <UsageGuide guide={data.usage_guide} gift={data.gift} locale={locale} location={data.location} testId="mygift-usage-guide" />}
 
           {isOffer && conditions && <TermsRow conditions={conditions} validity={validity} t={t} />}
 

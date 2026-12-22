@@ -32,7 +32,8 @@ export default function RedeemActivityPage() {
   const auth = useRedeemAuth();
   const { data, isLoading } = useRecentRedemptions(auth.locationId, auth.authHeaders, { limit: 30 });
 
-  function giftTitle(entry) {
+  // Not named giftTitle: that shadowed the imported helper and called itself (endless recursion, page crash once there was a row).
+  function rowGiftTitle(entry) {
     return giftTitle(entry.gift_instance?.gift, locale) || t('redeem.activity.giftFallback', 'Localgift');
   }
 
@@ -63,7 +64,7 @@ export default function RedeemActivityPage() {
               {data.redemptions.map((r) => (
                 <motion.li key={r.id} layout variants={fadeUp} exit={{ opacity: 0 }} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-navy">{giftTitle(r)}</p>
+                    <p className="truncate text-sm font-medium text-navy">{rowGiftTitle(r)}</p>
                     <p className="text-xs text-muted-foreground">{new Date(r.redeemed_at).toLocaleString()}</p>
                   </div>
                   {r.result === 'success' ? (

@@ -58,7 +58,7 @@ export default {
     'maker.journey_progress': 'Step {step} of 6',
     'maker.included_label': 'Included',
     'maker.usage_delivery_locked': 'On because home delivery is switched on for this Gift (step 1).',
-    'maker.usage_delivery_missing': 'Home delivery is switched on for this Gift, but Delivery is not switched on in your Business preferences. Switch it on there, or turn off home delivery in step 1.',
+    'maker.usage_delivery_missing': 'Home delivery is switched on for this Gift, but Delivery is not switched on under Features → Fulfilment. Switch it on there, or turn off home delivery in step 1.',
   },
   nl: {
     'maker.offer_title': 'Jouw Verrassing',
@@ -118,6 +118,6 @@ export default {
     'maker.journey_progress': 'Stap {step} van 6',
     'maker.included_label': 'Inbegrepen',
     'maker.usage_delivery_locked': 'Staat aan omdat thuisbezorging bij deze Gift aanstaat (stap 1).',
-    'maker.usage_delivery_missing': 'Thuisbezorging staat aan bij deze Gift, maar Bezorgen staat niet aan in je zaakvoorkeuren. Zet het daar aan, of zet thuisbezorging uit in stap 1.',
+    'maker.usage_delivery_missing': 'Thuisbezorging staat aan bij deze Gift, maar Bezorgen staat niet aan onder Kenmerken → Uitvoering. Zet het daar aan, of zet thuisbezorging uit in stap 1.',
   },
 };

@@ -7,6 +7,7 @@
  */
 
 import { getDeliveryJourney } from '../services/lg.homeDelivery.service.js';
+import { usageGuideForInstance } from '../services/usageContact.service.js';
 import {
   listReceivedGifts, MY_GIFTS_FILTERS, listBoughtGifts, listGiftHistory, listGiven, getOwnedGiftInstance, getLatestRedemption, getReviewForInstance,
   getOwnedGivenInstance, resendOrCorrectGivenDelivery, rescheduleGivenGift, cancelScheduledGivenGift,
@@ -155,6 +156,8 @@ export async function getMyGiftDetail(req, res) {
       reveal_path: revealPathForViewer(revealFields, customerId),
       // A3 + A4: the delivery order attempts of this Gift with their committed events (recipient / self: full details)
       delivery_orders: await getDeliveryJourney(instance.id, { includePrivate: true }).catch(() => []),
+      // Gebruik & Contact V2.6: "Zo gebruik je jouw Gift" (null when unreadable)
+      usage_guide: await usageGuideForInstance(instance.id),
     });
   } catch (err) {
     console.error('[lg.customer] getMyGiftDetail error:', err);

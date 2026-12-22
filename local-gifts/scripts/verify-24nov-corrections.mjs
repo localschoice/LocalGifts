@@ -197,10 +197,12 @@ for (const locale of ['nl', 'en']) {
     const geo = await page.evaluate(() => { const r = document.querySelector('[data-testid=rules-usage]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, left: r.left, right: r.right }; });
     ok(geo.sw <= geo.iw + 1 && geo.left >= 0 && geo.right <= geo.iw + 1, `${tag} #34 step 2 fits the phone width, no sideways scroll (${JSON.stringify(geo)})`);
     if (locale === 'nl' && prefsOn.length) { await page.getByTestId('rules-usage').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/maker-usage-view-${locale}.png` }); }
-    const shown = await page.locator('[data-testid^=usage-]').evaluateAll((els) => els.filter((e) => e.matches('input')).map((e) => e.dataset.testid.replace('usage-', '')));
+    // Gebruik & Contact V2.6 (18 Dec 2026): the four boxes are always shown, only the Business Preferences (Uitvoering) ones enabled, and a
+    // new Gift starts with none ticked (no default any more).
+    const shown = await page.locator('[data-testid^=usage-]').evaluateAll((els) => els.filter((e) => e.matches('input[type=checkbox]') && !e.disabled).map((e) => e.dataset.testid.replace('usage-', '')));
     const expected = prefsOn.length ? prefsOn : ['on_site'];
     ok(JSON.stringify(shown) === JSON.stringify(expected), `${tag} #34 step 2 offers exactly the Business Preferences options (${shown.join(',')})`);
-    ok(await page.getByTestId('usage-on_site').isChecked(), `${tag} #34 "In de zaak" ticked by default`);
+    ok(!(await page.getByTestId('usage-on_site').isChecked()), `${tag} #34 (V2.6) nothing ticked on a new Gift`);
     ok((await page.getByTestId('usage-prefs-hint').count()) === (prefsOn.length ? 0 : 1), `${tag} #34 hint to Business Preferences only when none are chosen`);
     if (prefsOn.length) {
       await page.getByTestId('usage-pickup').check();
@@ -210,6 +212,7 @@ for (const locale of ['nl', 'en']) {
       ok(await page.getByTestId('usage-error').isVisible() && page.url().includes('/rules'), `${tag} #34 at least one option is required`);
       await page.getByTestId('usage-pickup').check();
       await page.getByTestId('usage-at_home').check();
+      await page.getByTestId('usage-rule-none').locator('xpath=..').click(); // V2.6: "Is vooraf contact nodig?"
       if (locale === 'nl') await page.screenshot({ path: `${SHOTS}/maker-usage-${locale}.png`, fullPage: true });
       await page.getByRole('button', { name: locale === 'nl' ? /Bekijk preview|Bekijk je Gift/ : /View preview|Preview your Gift/ }).click();
       await page.waitForURL(/\/preview/, { timeout: 15000 }).catch(() => {});
@@ -224,11 +227,11 @@ for (const locale of ['nl', 'en']) {
       ok(JSON.stringify(saved?.usage_options) === JSON.stringify(['pickup', 'at_home']), `${tag} #34 the Gift is saved with exactly the ticked options (${JSON.stringify(saved?.usage_options)})`);
     }
     if (!prefsOn.length) {
-      // the proposed default ("In de zaak") is saved even when the business does not touch it
+      // V2.6: "Concept opslaan" may save a partial step; with nothing ticked no usage options are saved
       await page.getByTestId('gift-save-draft').first().click();
       await page.waitForTimeout(1500);
       const saved = [...st.posts].reverse().find((b) => 'usage_options' in b);
-      ok(JSON.stringify(saved?.usage_options) === JSON.stringify(['on_site']), `${tag} #34 untouched default saved as ["on_site"] (${JSON.stringify(saved?.usage_options)})`);
+      ok(saved?.usage_options === null, `${tag} #34 (V2.6) untouched step saved without usage options (${JSON.stringify(saved?.usage_options)})`);
     }
     ok(errs.length === 0, `${tag} gift maker: no page errors ${errs.slice(0, 2).join(' | ')}`);
     await ctx.close();

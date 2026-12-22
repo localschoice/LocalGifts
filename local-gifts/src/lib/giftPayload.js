@@ -1,5 +1,18 @@
 import { GIFT_TYPE } from '@/lib/constants/gifts';
-import { composeOfferConditions, parseOfferConditions } from '@/lib/offerDetails';
+import { composeOfferConditions, parseOfferConditions, reservationStatus } from '@/lib/offerDetails';
+import { contactFor, contactMethodsOf, normalizeMethods } from '@/lib/usage/rules';
+
+/**
+ * Gebruik & Contact V2.6: "Is vooraf contact nodig?" replaces the old reservation question. "Ja, vooraf reserveren of bestellen" for a
+ * selected In de zaak / Afhalen means a reservation is required, so the Surprise's "Reservation required." line in its conditions keeps
+ * working for every existing reader. A Gift without such a method (or without the new answer) keeps its own saved reservation flag.
+ */
+export function reservationFromUsage(rules = {}) {
+  const methods = normalizeMethods(rules.usageOptions);
+  const cms = contactMethodsOf(methods);
+  if (rules.usageContact === undefined || !cms.length) return !!rules.reservationRequired;
+  return cms.some((m) => rules.usageContact?.[m] === 'required');
+}
 
 /**
  * Maps the wizard's { type, details, rules } store shape to the real
@@ -41,6 +54,12 @@ export function buildGiftPayload({ type, details, rules }) {
     together_terms_en: details.togetherEligible === 'yes' ? (details.togetherTermsEn || null) : null,
     // #34 / #40: "Waar te gebruiken?" per Gift (omitted = keep what is saved, e.g. a Gift edited before this existed)
     ...(Array.isArray(rules.usageOptions) ? { usage_options: rules.usageOptions.length ? rules.usageOptions : null } : {}),
+    // Gebruik & Contact V2.6 (migration 271): only the selected methods' contact rules, the optional instructions, and the provisional flag
+    // (a draft prefilled from the first Gift before the defaults were confirmed). Omitted = keep what is saved.
+    ...(rules.usageContact !== undefined ? { usage_contact: contactFor(normalizeMethods(rules.usageOptions), rules.usageContact) } : {}),
+    ...(rules.usageInstructionsNl !== undefined ? { usage_instructions_nl: (rules.usageInstructionsNl ?? '').trim() || null } : {}),
+    ...(rules.usageInstructionsEn !== undefined ? { usage_instructions_en: (rules.usageInstructionsEn ?? '').trim() || null } : {}),
+    ...(rules.usageProvisional !== undefined ? { usage_provisional: rules.usageProvisional === true } : {}),
     // Gift Page V2 (migration 240): optional Menu & Prijzen reference (Step 1). Omitted = keep what is saved; null/'' = no preference.
     ...(details.menuPhotoId !== undefined ? { menu_photo_id: details.menuPhotoId || null } : {}),
     // #9 (migration 259): the Gift's optional video. Omitted = keep what is saved; null = remove it.
@@ -80,7 +99,7 @@ export function buildGiftPayload({ type, details, rules }) {
   // their own columns.
   const conditions = composeOfferConditions(rules.terms, {
     peopleCount: rules.peopleCount,
-    reservationRequired: rules.reservationRequired,
+    reservationRequired: reservationFromUsage(rules),
   });
   return {
     ...base,
@@ -202,7 +221,20 @@ export function giftToWizardState(gift) {
     };
   }
 
-  // #34 / #40: the Gift's own usage options come back into step 2 (none saved yet = step 2 proposes its default)
+  // #34 / #40: the Gift's own usage options come back into step 2 (none saved = empty: a deliberate choice is required)
   if (Array.isArray(gift.usage_options)) rules.usageOptions = gift.usage_options;
+  // Gebruik & Contact V2.6: the Gift's own stored rules; defaults are never reapplied to an existing Gift. A Gift saved before V2.6 has
+  // no rules: its saved reservation terms become the answer (required -> 'required'), so existing data is kept; a non-draft Gift
+  // without a reservation reads 'none' (what customers already saw). A new-style draft saved before answering stays unanswered.
+  if (gift.usage_contact && typeof gift.usage_contact === 'object') {
+    rules.usageContact = { ...gift.usage_contact };
+  } else {
+    const legacy = reservationStatus(gift.offer_conditions_nl, gift.offer_conditions_en).status === 'required' ? 'required' : gift.status && gift.status !== 'draft' ? 'none' : null;
+    rules.usageContact = legacy ? { on_site: legacy, pickup: legacy } : {};
+  }
+  rules.usageInstructionsNl = gift.usage_instructions_nl ?? '';
+  rules.usageInstructionsEn = gift.usage_instructions_en ?? '';
+  rules.usageProvisional = gift.usage_provisional === true;
+  rules.usagePrefill = 'existing';
   return { details, rules };
 }

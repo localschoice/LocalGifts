@@ -1,11 +1,14 @@
 'use client';
 
 /**
- * Meer › Zaakvoorkeuren (client answer 10, 19 Nov 2026; approved list in the 20 Nov handoff, section 03).
+ * Meer › Kenmerken (client answer 10, 19 Nov 2026; approved list in the 20 Nov handoff, section 03). Renamed from "Zaakvoorkeuren" by
+ * Gebruik & Contact V2.6 (18 Dec 2026): that name now belongs to the usage defaults page (more/usage-preferences). Groups, counts,
+ * saved data and Uitvoering are unchanged. Opened with #fulfilment (link from Zaakvoorkeuren / the Gift Maker) the Uitvoering group
+ * starts open.
  * Five groups, collapsed by default, several choices per group, "selected/total" per group and one central Save button.
  * Business-wide: these never switch on pickup / delivery / on-site for individual Gifts (existing settings stay authoritative).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -24,6 +27,11 @@ export default function BusinessPreferencesPage() {
   const isError = failed || (!isLoading && raw !== undefined && !data);
   const save = useSaveBusinessPreferences(locationId);
   const [open, setOpen] = useState({});
+  // #<group key> (e.g. #fulfilment from Zaakvoorkeuren) opens that group once.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) queueMicrotask(() => setOpen((s) => ({ ...s, [id]: true })));
+  }, []);
   const [draft, setDraft] = useState(null); // null = untouched (shows the saved choice)
   const label = (o) => (locale === 'en' ? o.label_en || o.label_nl : o.label_nl || o.label_en);
 
@@ -44,9 +52,9 @@ export default function BusinessPreferencesPage() {
 
   return (
     <div className="flex min-h-full flex-col bg-background">
-      <PageHeader title={t('v2.more.businessPreferences', 'Business preferences')} backHref="/business/more" />
+      <PageHeader title={t('us.features.title', 'Features')} backHref="/business/more" />
       <div className="flex-1 space-y-3 p-4 pb-28">
-        <p className="text-sm text-muted-foreground">{t('v2.prefs.intro', 'Tell customers what your business offers. These choices apply to your whole business; they do not change the settings of individual Gifts.')}</p>
+        <p className="text-sm text-muted-foreground">{t('us.features.intro', 'Show customers what your business offers. Set what we fill in for new Gifts under Business preferences.')}</p>
         {isLoading && <FormSkeleton />}
         {isError && <p role="alert" className="text-sm text-destructive">{t('v2.prefs.loadError', 'Could not load your preferences.')}</p>}
         {data && !data.available && <p className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-navy">{t('v2.prefs.unavailable', 'Business preferences are not available yet.')}</p>}
@@ -54,7 +62,7 @@ export default function BusinessPreferencesPage() {
           const count = g.options.filter((o) => chosen.has(o.key)).length;
           const isOpen = !!open[g.key];
           return (
-            <section key={g.key} className="overflow-hidden rounded-2xl border border-border bg-card" data-testid={`prefs-group-${g.key}`}>
+            <section key={g.key} id={g.key} className="scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-card" data-testid={`prefs-group-${g.key}`}>
               <button
                 type="button"
                 onClick={() => setOpen((s) => ({ ...s, [g.key]: !s[g.key] }))}
@@ -90,7 +98,7 @@ export default function BusinessPreferencesPage() {
         })}
       </div>
       {data?.available && (
-        <div className="sticky bottom-0 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 pb-3 pt-3 backdrop-blur">
           <button
             type="button"
             onClick={onSave}

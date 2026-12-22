@@ -152,6 +152,7 @@ export const REVIEWED_GIFT_FIELDS = [
   'menu_photo_id', // Gift Page V2 (migration 240): the Menu & Prijzen reference is customer-visible too
   'show_value_on_voucher', // migration 242: whether the purchaser's voucher prints the t.w.v. (customer-visible)
   'video_url', // #9 (migration 259): the Gift's optional video is customer-visible media, reviewed like the photos
+  'usage_contact', 'usage_instructions_nl', 'usage_instructions_en', // Gebruik & Contact V2.6 (migration 271): shown in the customer's usage guide
 ];
 
 /**

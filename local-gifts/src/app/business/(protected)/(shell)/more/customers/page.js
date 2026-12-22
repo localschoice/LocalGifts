@@ -144,7 +144,7 @@ export default function CustomersPage() {
   const activity = data.activity ?? { available: false, items: [] };
   const timeZone = data.timezone || 'Europe/Amsterdam';
   const contacts = data.contacts?.items ?? [];
-  const fb = data.feedback;
+  const fb = data.feedback ?? {}; // never undefined: the React compiler reads fb.respondents as a memo key even when no metric shows
   const fbReturn = fb?.status === 'ok' ? fb.metrics.find((m) => m.key === 'would_return') : null;
   const fbGive = fb?.status === 'ok' ? fb.metrics.find((m) => m.key === 'would_give') : null;
   const pctOf = (m) => formatPct(Math.round((m.count / fb.respondents) * 100), locale);

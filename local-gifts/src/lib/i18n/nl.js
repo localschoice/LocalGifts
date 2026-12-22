@@ -1063,6 +1063,7 @@ const nl = {
   "legal.privacy.s4.p2": "Mollie verwerkt betalingen (iDEAL, kaart, enz.). We zien of bewaren nooit je volledige kaart- of bankgegevens — Mollie regelt dit rechtstreeks.",
   "legal.privacy.s4.p3": "Resend verzorgt onze transactionele e-mails (account-, order- en leveringsmeldingen).",
   "legal.privacy.s4.p4": "OpenStreetMap (via onze eigen backend, nooit rechtstreeks vanuit je browser) helpt coördinaten om te zetten naar een leesbaar adres wanneer je locatiefuncties gebruikt.",
+  "legal.privacy.s4.p6": "Zaken waar je een Gift inwisselt: als je met je LocalGifts-account een Gift inwisselt, ziet die zaak in haar klantenoverzicht je naam, wanneer je er een Gift hebt ingewisseld, het aantal Gifts en de ingewisselde waarde. Je e-mailadres ziet de zaak alleen als je je zelf aanmeldt voor e-mail van die zaak; dat is een aparte keuze die je altijd kunt intrekken.",
   "legal.privacy.s4.p5": "We verkopen je gegevens niet en delen ze niet met adverteerders of databrokers.",
   "legal.privacy.s5.title": "5. Cookies en lokale opslag",
   "legal.privacy.s5.p1": "We gebruiken geen tracking- of advertentiecookies. Je inlogsessie wordt bewaard in de lokale opslag van je browser (geen cookie) zodat je ingelogd blijft. Een paar schermen die nog in bewerking zijn (zoals een onafgemaakte Gift of zoekfilters) worden tijdelijk in je browser bewaard om de app responsief te laten aanvoelen — deze gegevens verlaten nooit je apparaat.",

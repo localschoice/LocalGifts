@@ -18,6 +18,7 @@ import { getLocationSubcategoryOptions } from './business.locationCategories.ser
 import { stageOrMergeGiftChange } from './giftChange.service.js';
 import { getCanonicalLgFinancialOverview } from './lg.financial.service.js';
 import { getBusinessUsageOptions, USAGE_OPTIONS } from './business.preferences.service.js';
+import { applyUsageContact, usagePublishIssue } from './usageContact.service.js';
 import { applyGiftVideo } from './business.giftVideo.service.js';
 import { pruneRemovedVideoSlides } from './lg.discoverThemes.service.js';
 
@@ -38,7 +39,9 @@ const MENU_REF_FIELD = 'menu_photo_id';
 export const SHOW_VALUE_FIELD = 'show_value_on_voucher';
 // #9 (migration 259): the Gift's one optional video (identity URL of a validated upload, business.giftVideo.service.js).
 export const VIDEO_FIELD = 'video_url';
-const OPTIONAL_GIFT_COLUMNS = [MENU_REF_FIELD, SHOW_VALUE_FIELD, VIDEO_FIELD];
+// Gebruik & Contact V2.6 (migration 271): per-Gift contact rules, extra instructions, provisional prefill marker.
+export const USAGE_CONTACT_FIELDS = ['usage_contact', 'usage_instructions_nl', 'usage_instructions_en', 'usage_provisional'];
+const OPTIONAL_GIFT_COLUMNS = [MENU_REF_FIELD, SHOW_VALUE_FIELD, VIDEO_FIELD, ...USAGE_CONTACT_FIELDS];
 export const isMissingGiftColumn = (error, column) => !!error
   && new RegExp(column).test(error.message ?? '')
   && (error.code === '42703' || error.code === 'PGRST204' || /does not exist|schema cache/i.test(error.message ?? ''));
@@ -86,6 +89,8 @@ const EDITABLE_FIELDS = [
   'show_value_on_voucher',
   // #9 (migration 259): one optional video per Gift (applyGiftVideo checks it is a validated upload of this location).
   'video_url',
+  // Gebruik & Contact V2.6 (migration 271): "Is vooraf contact nodig?" per method, instructions, provisional prefill (applyUsageContact).
+  'usage_contact', 'usage_instructions_nl', 'usage_instructions_en', 'usage_provisional',
 ];
 
 function pickEditable(body) {
@@ -482,6 +487,7 @@ export async function createGift(locationId, body) {
   const editable = pickEditable(body);
   applyDeliveryRules(editable, body);
   await applyUsageOptions(editable, locationId);
+  applyUsageContact(editable);
   await applyMenuPhotoReference(editable, locationId);
   await applyGiftVideo(editable, locationId);
   normalizeAmounts(editable);
@@ -649,8 +655,10 @@ export async function updateGift(giftId, locationId, body, { isAdmin = false } =
 
   const categoryFields = await resolveCategoryFields(locationId, body.category);
   const updateData = { ...pickEditable(body), ...categoryFields };
-  applyDeliveryRules(updateData, body, await getGiftByIdAndLocation(giftId, locationId).catch(() => null));
+  const currentGift = await getGiftByIdAndLocation(giftId, locationId).catch(() => null);
+  applyDeliveryRules(updateData, body, currentGift);
   await applyUsageOptions(updateData, locationId, { isAdmin });
+  applyUsageContact(updateData, currentGift);
   await applyMenuPhotoReference(updateData, locationId);
   await applyGiftVideo(updateData, locationId);
   if (updateData.enabled_value_cents !== undefined || updateData.flexible_markup_cents !== undefined) {
@@ -926,6 +934,11 @@ export async function setGiftStatus(giftId, locationId, targetStatus, actor) {
   if (targetStatus === GIFT_STATUS.PUBLISHED) {
     const validationError = validateGiftForPublish(gift);
     if (validationError) return { error: validationError };
+    // V2.6: a new publication needs a reachable business when its methods need contact, and a provisional prefill reviewed first.
+    if (gift.status === GIFT_STATUS.DRAFT) {
+      const usageIssue = await usagePublishIssue(gift, locationId);
+      if (usageIssue) return { error: usageIssue };
+    }
   }
 
   // Voucher 1.0: a new Offer needs a t.w.v. to go to review. An Offer already live before this rule can still be paused and resumed.

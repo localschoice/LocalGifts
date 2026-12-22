@@ -207,6 +207,7 @@ for (const locale of ['nl', 'en']) {
     ok(await page.getByTestId('vj-card-gifts').count() === 1, `${tag}: unused Gifts card`);
     ok((await txt(page, 'vj-card-gifts')).includes('2'), `${tag}: shows 2 Gifts`);
     ok(await page.getByTestId('vj-card-gifts-cta').getAttribute('href') === '/my-gifts', `${tag}: -> My Gifts`);
+    ok(await page.getByTestId('vj-card-gifts-extra').count() === 0, `${tag}: no usage link with several Gifts`);
     ok(await page.getByTestId('vj-card-calendar').count() === 1, `${tag}: only the moment that still needs a Gift`);
     ok((await page.getByTestId('vj-card-calendar-cta').getAttribute('href')).startsWith('/give/wish?moment=birthday&occasion=birthday&recipient=Emma'), `${tag}: calendar -> existing Give deep link`);
     ok(await page.locator('article[data-testid^=vj-card-invite]').count() === 1, `${tag}: past invitation hidden`);
@@ -220,6 +221,17 @@ for (const locale of ['nl', 'en']) {
     await waitUrl(page, /\/my-gifts/);
     await go(page, '/voor-jou', 'vj-card-gifts');
     ok(await page.getByTestId('vj-card-gifts').count() === 1, `${tag}: still there after opening`);
+    await ctx.close();
+  }
+
+  // Gebruik & Contact V2.6: one unused Gift -> extra link to its "Zo gebruik je jouw Gift" block; several -> no extra link
+  {
+    const tag = `usage link ${locale}`;
+    const { ctx, page } = await open({ width: 390, locale, data: { gifts: [{ id: 'mg-1', status: 'delivered', gift: { title_nl: 'Diner', title_en: 'Dinner' }, location: { name: 'Bistro Noor' } }] } });
+    await go(page, '/voor-jou', 'vj-card-gifts');
+    const extra = page.getByTestId('vj-card-gifts-extra');
+    ok(await extra.getAttribute('href') === '/my-gifts/mg-1#mygift-usage-guide', `${tag}: link to the Gift's usage block`);
+    ok((await extra.innerText()).includes(locale === 'en' ? 'How to use your Gift' : 'Zo gebruik je jouw Gift'), `${tag}: label`);
     await ctx.close();
   }
 

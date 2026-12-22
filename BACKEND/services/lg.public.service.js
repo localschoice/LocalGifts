@@ -40,6 +40,7 @@ import supabaseAdmin from '../config/supabaseAdmin.js';
 import { hasRegionSelection } from '../lib/regionFilter.js';
 import { resolveSelectionCentres } from './lg.regions.service.js';
 import { getBusinessPreferences, getBusinessUsageOptions } from './business.preferences.service.js';
+import { usageGuideFor } from './usageContact.service.js';
 import { publicLogoUrl } from './business.logo.service.js';
 import { buildSubcategoryRules, filterRowsByUsage, giftPassesSubcategoryRules, isSmokeTestGift, loadSubcategoryParents } from './lg.discoverFilters.service.js';
 import { placeStorePage } from '../lib/googlePlaces.js';
@@ -898,6 +899,12 @@ export async function getPublishedGiftById(giftId, { lat, lng, allowUnavailable 
     try { businessUsageOptions = await getBusinessUsageOptions(data.location.id); } catch (e) { console.error('[lg.public] business usage options unavailable:', e.message); }
   }
 
+  // Gebruik & Contact V2.6: "Zo gebruik je jouw Gift" (methods, contact rules, public contact, online links). Never blocks the page.
+  let usageGuide = null;
+  if (data.location?.id) {
+    try { usageGuide = await usageGuideFor(data.id, data.location.id); } catch (e) { console.error('[lg.public] usage guide unavailable:', e.message); }
+  }
+
   // #2 (24 Nov 2026): the t.w.v. is public only once Admin verified it (same rule as the issued voucher); the verification stamp itself is not.
   const { reference_value_verified_at: _verifiedAt, together_verified_at: _togetherAt, ...publicGift } = withDist;
   return {
@@ -906,6 +913,7 @@ export async function getPublishedGiftById(giftId, { lat, lng, allowUnavailable 
     together_approved: data.together_eligible === 'yes' && !!data.together_verified_at,
     reference_value_cents: isReferenceValueVerified(data) ? data.reference_value_cents : null,
     business_usage_options: businessUsageOptions?.length ? businessUsageOptions : null,
+    usage_guide: usageGuide,
     attributes,
     sibling_vouchers: siblingVouchers,
     availability_state: availability.state,

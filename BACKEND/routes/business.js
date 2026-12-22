@@ -445,6 +445,12 @@ router.patch("/locations/:locationId/profile", requirePartnerAuth, requireProfil
 // Zaakvoorkeuren (client answer 10, migration 235): the 19 business-wide preferences.
 router.get("/locations/:locationId/preferences", requirePartnerAuth, requireProfile, businessProfileController.getBusinessPreferences);
 router.put("/locations/:locationId/preferences", requirePartnerAuth, requireProfile, businessProfileController.saveBusinessPreferences);
+// Gebruik & Contact V2.6 (migration 271): usage defaults ("Zaakvoorkeuren"), Home card "Later", new-Gift shortcut, new-Gift prefill.
+router.get("/locations/:locationId/usage-defaults", requirePartnerAuth, requireProfile, businessProfileController.getUsageDefaults);
+router.put("/locations/:locationId/usage-defaults", requirePartnerAuth, requireProfile, businessProfileController.saveUsageDefaults);
+router.post("/locations/:locationId/usage-defaults/defer", requirePartnerAuth, requireProfile, businessProfileController.deferUsageDefaults);
+router.post("/locations/:locationId/usage-defaults/dismiss-shortcut", requirePartnerAuth, requireProfile, businessProfileController.dismissUsageShortcut);
+router.get("/locations/:locationId/usage-prefill", requirePartnerAuth, requireProfile, businessProfileController.getGiftUsagePrefill);
 // Direct client request (2026-09-16) — the pending/changes_requested/
 // rejected/approved material-profile-change banner's own data source.
 router.get("/locations/:locationId/profile/change-request", requirePartnerAuth, requireProfile, businessProfileController.getChangeRequest);

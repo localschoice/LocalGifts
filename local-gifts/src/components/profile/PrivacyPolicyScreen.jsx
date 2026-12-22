@@ -109,6 +109,7 @@ const SECTIONS = [
       { key: 'legal.privacy.s4.p2', fallback: 'Mollie processes payments (iDEAL, card, etc.). We never see or store your full card or bank details — Mollie handles those directly.' },
       { key: 'legal.privacy.s4.p3', fallback: 'Resend delivers our transactional emails (account, order and delivery notifications).' },
       { key: 'legal.privacy.s4.p4', fallback: 'OpenStreetMap (via our own backend, never directly from your browser) helps turn coordinates into a readable address when you use location features.' },
+      { key: 'legal.privacy.s4.p6', fallback: 'Businesses where you redeem a Gift: when you redeem a Gift with your LocalGifts account, that business sees your name, when you redeemed Gifts there, how many and the redeemed value in its customer overview. The business only sees your email address if you sign up for email from that business yourself; that is a separate choice you can withdraw at any time.' },
       { key: 'legal.privacy.s4.p5', fallback: 'We do not sell your data, and we do not share it with advertisers or data brokers.' },
     ],
   },

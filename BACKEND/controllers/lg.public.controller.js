@@ -27,6 +27,7 @@ import {
   getHaarlemCoastCities,
 } from '../services/lg.public.service.js';
 import { getRevealByToken, isRevealable, markGiftRevealed } from '../services/lg.reveal.service.js';
+import { usageGuideForInstance } from '../services/usageContact.service.js';
 import { accessTokenFrom, giftLinkAccess, RECEIPT_ACCESS } from '../services/lg.giftReceiptCode.service.js';
 import { getFrozenCardLook } from '../services/lg.cardTemplates.service.js';
 import { buildVoucherPayload, exposableGiftIdPublic, getPurchasedTerms, getVoucherSource, isVoucherUsable, qrCredential, sendVoucherDownloadBlock, voucherDownloadBlock } from '../services/lg.voucher.service.js';
@@ -482,7 +483,10 @@ export async function getReveal(req, res) {
     // Gift Flow V4.4 (migration 228): the card as bought; a skipped card carries no message / video.
     const card = await cardForInstance(reveal.id).catch(() => null);
     const cardOff = card?.card_enabled === false;
+    // Gebruik & Contact V2.6: "Zo gebruik je jouw Gift" (null when unreadable)
+    const usageGuide = await usageGuideForInstance(reveal.id);
     return res.status(200).json({
+      usage_guide: usageGuide,
       gift_id_public:  viewerIsSender ? null : exposableGiftIdPublic(reveal, isVoucherUsable(voucherSource)),
       gift_code:       voucher.gift_code,
       voucher,

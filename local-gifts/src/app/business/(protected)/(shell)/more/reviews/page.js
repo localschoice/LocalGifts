@@ -41,7 +41,8 @@ export default function ReviewsPage() {
   const { locationId } = useCurrentLocation();
   const { data, isLoading, error } = useReviews(locationId, { limit: 30 });
 
-  function giftTitle(review) {
+  // Not named giftTitle: that shadowed the imported helper and called itself (endless recursion, page crash once there was a row).
+  function rowGiftTitle(review) {
     return giftTitle(review.gift_instance?.gift, locale) || t('settings.reviews.giftFallback', 'Localgift');
   }
 
@@ -86,10 +87,10 @@ export default function ReviewsPage() {
             {data.reviews.map((r) => (
               <motion.li key={r.id} variants={fadeUp} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-navy">{giftTitle(r)}</p>
+                  <p className="text-sm font-medium text-navy">{rowGiftTitle(r)}</p>
                   <StarRow rating={r.overall_rating} />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{new Date(r.submitted_at).toLocaleDateString()}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{r.submitted_at ? new Date(r.submitted_at).toLocaleDateString(locale === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</p>
                 <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
                   <div>
                     <dt className="text-muted-foreground">{t('settings.reviews.priceQuality', 'Price/quality')}</dt>

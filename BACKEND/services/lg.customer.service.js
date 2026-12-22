@@ -43,7 +43,7 @@ const OWNED_GIFT_CARD_FIELDS = `
   buyer_name, delivery_mode, scheduled_at, revealed_at,
   expires_at, delivered_at, refunded_at, refunded_amount_cents, refund_lock, created_at, updated_at,
   gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
-  location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
+  location:locations(id, slug, name, address, coordinates, images, city:cities(name), availability_state, availability_changed_at)
 `;
 
 /**
@@ -62,7 +62,7 @@ const HISTORY_CARD_FIELDS = `
   delivery_mode, scheduled_at, schedule_cancelled_at, recipient_name, revealed_at, recipient_email_message_id,
   expires_at, delivered_at, refunded_at, refunded_amount_cents, refund_lock, created_at, updated_at,
   gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
-  location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
+  location:locations(id, slug, name, address, coordinates, images, city:cities(name), availability_state, availability_changed_at)
 `;
 
 /**
@@ -475,7 +475,7 @@ export async function getOwnedGivenInstance(instanceId, customerId) {
       revealed_at, expires_at, value_cents, balance_cents, refunded_at, refunded_amount_cents, refund_lock,
       recipient_name, recipient_email, personal_message, price_paid_cents, card_style, secure_token, recipient_email_message_id, recipient_profile_id,
       gift:gifts(title_nl, title_en, image_url, offer_conditions_nl, offer_conditions_en, availability_state, availability_changed_at),
-      location:locations(id, slug, name, images, city:cities(name), availability_state, availability_changed_at)
+      location:locations(id, slug, name, address, coordinates, images, city:cities(name), availability_state, availability_changed_at)
     `)
     .eq('id', instanceId)
     .eq('buyer_profile_id', customerId)

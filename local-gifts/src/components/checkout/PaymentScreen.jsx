@@ -43,6 +43,7 @@ import { FlowHeader } from '@/components/customer/FlowHeader';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { CheckoutGiftSummary } from './CheckoutGiftSummary';
+import { UsageConditionsSummary } from '@/components/usage/UsageConditionsSummary';
 import { CheckoutPriceBreakdown } from './CheckoutPriceBreakdown';
 import { paymentSurchargeCents } from '@/lib/paymentSurcharge';
 import { CheckoutStepper } from './CheckoutStepper';
@@ -657,6 +658,9 @@ export function PaymentScreen() {
                 <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
               </button>
             )}
+
+            {/* Gebruik & Contact V2.6: the Gift's usage conditions repeated before payment (read-only, no selection); below the Reveal preview, which stays directly under the gift (Checkout V7) */}
+            <UsageConditionsSummary gift={gift} locale={locale} />
 
             <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="divide-y divide-border rounded-2xl border border-border bg-card px-4" data-testid="pay-review">
               {/* Ontvanger & bezorging (a purchase for yourself: "Voor jezelf"); Zelf ontvangen shows its own block above instead */}

@@ -39,6 +39,9 @@ import { adminUpsertPayoutDetails } from './admin.payouts.service.js';
 import { createGift, updateGift } from './business.lg.service.js';
 import { MIN_GIFT_VALIDITY_DAYS } from '../constants/localgifts.js';
 import { assertGiftClassified, setGiftClassification } from './giftClassification.service.js';
+import { getCurrentOffer, presentOffer } from './selectedPartnerOffer.service.js';
+import { CONTACT_METHODS, CONTACT_RULES, normalizeContact, normalizeMethods } from './usageContact.service.js';
+import { USAGE_OPTIONS } from './business.preferences.service.js';
 import { startPlanSelection } from './lg.subscription.service.js';
 import { handleLgSubscriptionWebhook } from '../controllers/lg.subscription.webhook.controller.js';
 import { acquireIdempotencyLock } from './webhook.service.js';
@@ -51,7 +54,7 @@ import { isValidIban } from '../lib/iban.js';
 import {
   GIFT_CATEGORIES, GIFT_TYPE, VALUE_GIFT_DENOMINATIONS_CENTS, GIFT_STATUS,
 } from '../constants/localgifts.js';
-import { LG_SUBSCRIPTION_PLANS, getPlanGrossCents } from '../constants/lgSubscriptions.js';
+import { LG_SUBSCRIPTION_PLAN, LG_SUBSCRIPTION_PLANS, getPlanGrossCents } from '../constants/lgSubscriptions.js';
 import { KVK_NUMBER_PATTERN } from '../constants/localgifts.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -80,7 +83,9 @@ export async function getAssistedOptions() {
     giftCategories: GIFT_CATEGORIES,
     giftTypes: Object.values(GIFT_TYPE),
     valueDenominationsCents: VALUE_GIFT_DENOMINATIONS_CENTS,
-    plans: Object.entries(LG_SUBSCRIPTION_PLANS).map(([key, p]) => ({ key, label: p.label, price_cents: p.price_cents, total_cents: getPlanGrossCents(key) })),
+    // Selected Partners (client, 22 Dec 2026): guided onboarding offers the Standard annual subscription only (EUR 99 excl. VAT); a
+    // personalised price exists only as the Selected Partner offer Admin assigns in Step 4. The old Regular rate is not offered here.
+    plans: [{ key: LG_SUBSCRIPTION_PLAN.DAY_ONE, label: 'Standard', price_cents: LG_SUBSCRIPTION_PLANS[LG_SUBSCRIPTION_PLAN.DAY_ONE].price_cents, total_cents: getPlanGrossCents(LG_SUBSCRIPTION_PLAN.DAY_ONE) }],
   };
 }
 
@@ -148,12 +153,13 @@ export async function getDraftDetails(partnerId) {
   if (error) throw error;
   if (!partner) throw fail('not_found', 'Partner not found', 404);
 
-  const [readiness, { data: payout }, { data: subscription }, { data: attempts }, { data: reviews }] = await Promise.all([
+  const [readiness, { data: payout }, { data: subscription }, { data: attempts }, { data: reviews }, offer] = await Promise.all([
     getOnboardingReadiness(partnerId),
     supabaseAdmin.from('partner_payout_details').select('account_holder_name, iban, bank_name, verification_status').eq('partner_id', partnerId).maybeSingle(),
     supabaseAdmin.from('lg_subscriptions').select('status, plan_type, price_cents, current_period_end').eq('partner_id', partnerId).maybeSingle(),
     supabaseAdmin.from('lg_subscription_attempts').select('status, plan_type, created_at').eq('partner_id', partnerId).order('created_at', { ascending: false }).limit(1),
     supabaseAdmin.from('partner_onboarding_reviews').select('revision, status, created_at').eq('partner_id', partnerId).order('revision', { ascending: false }),
+    getCurrentOffer(partnerId).then(presentOffer),
   ]);
 
   return {
@@ -163,6 +169,7 @@ export async function getDraftDetails(partnerId) {
     payout: payout ?? null,
     subscription: subscription ?? null,
     latestPaymentAttempt: attempts?.[0] ?? null,
+    offer, // the offer Step 5 charges (assigned at approval); null = Standard
     reviews: reviews ?? [],
     readiness: {
       locationComplete: readiness.locationComplete, locationIssue: readiness.locationIssue,
@@ -278,6 +285,27 @@ function diff(before, patch) {
   return { before: b, after: a, changed: Object.keys(a).length > 0 };
 }
 
+/** Step 3 usage methods: known values only, canonical order; empty = not set (null). */
+function assistedUsageOptions(raw) {
+  if (raw === null || (Array.isArray(raw) && raw.length === 0)) return null;
+  if (!Array.isArray(raw) || raw.some((v) => !USAGE_OPTIONS.includes(v))) {
+    throw fail('usage_options_invalid', `usage_options must be a list of: ${USAGE_OPTIONS.join(', ')}`, 400);
+  }
+  return normalizeMethods(raw);
+}
+
+/**
+ * Gebruik & Contact V2.6: the first Gift needs at least one usage method and, for each selected In de zaak / Afhalen, an answer to
+ * "Is vooraf contact nodig?". Checked when the Admin submits the application (Step 4), same answers the merchant's Gift Maker requires.
+ */
+export function assertFirstGiftUsage(gift) {
+  const methods = normalizeMethods(gift?.usage_options);
+  if (!methods.length) throw fail('usage_options_required', 'Select at least one option for this Gift ("How can this Gift be used?").', 400);
+  const rules = gift?.usage_contact && typeof gift.usage_contact === 'object' ? gift.usage_contact : {};
+  const missing = CONTACT_METHODS.filter((m) => methods.includes(m) && !CONTACT_RULES.includes(rules[m]));
+  if (missing.length) throw fail('usage_contact_required', 'Answer "Do customers need to get in touch first?" for On site and Pickup.', 400, { methods: missing });
+}
+
 /**
  * Creates (Quick Add) or updates (autosave / correction) a draft. Idempotent
  * and partial-friendly: blank fields are "not provided" — nothing is wiped
@@ -366,7 +394,22 @@ export async function saveDraft({ adminId, partnerId, partner = {}, location = {
     const v = provided(gift[k]);
     if (v !== undefined) giftFields[k] = Number(v);
   }
-  if (Object.keys(giftFields).length) {
+  // Gebruik & Contact V2.6 (Step 3): how the first Gift can be used + "Is vooraf contact nodig?" for In de zaak / Afhalen, saved on this
+  // Gift only (never copied to the business defaults here). Boxes start unchecked: nothing is prefilled. Admin may pick any known method
+  // (the Uitvoering restriction applies to the business itself, applyUsageOptions isAdmin). Autosave may hold a half-answered step;
+  // submitAndApprove requires the complete answer.
+  const usageFields = {};
+  if (gift.usage_options !== undefined) usageFields.usage_options = assistedUsageOptions(gift.usage_options);
+  if (gift.usage_contact !== undefined) {
+    if (gift.usage_contact !== null && (typeof gift.usage_contact !== 'object' || Array.isArray(gift.usage_contact))) throw fail('usage_contact_invalid', 'usage_contact must be an object.', 400);
+    usageFields.usage_contact = gift.usage_contact;
+  }
+  for (const k of ['usage_instructions_nl', 'usage_instructions_en']) {
+    if (gift[k] !== undefined) usageFields[k] = typeof gift[k] === 'string' ? (gift[k].trim() || null) : null;
+  }
+  const hasUsage = Object.keys(usageFields).length > 0;
+
+  if (Object.keys(giftFields).length || hasUsage) {
     const { data: candidates } = await supabaseAdmin.from('gifts').select('*').eq('location_id', loc.id).in('status', [GIFT_STATUS.DRAFT, GIFT_STATUS.PUBLISHED, GIFT_STATUS.PAUSED]);
     if ((candidates?.length ?? 0) > 1) throw fail('multiple_gifts', 'This business has more than one Gift — only one can be submitted with the application.', 409);
     const existing = candidates?.[0] ?? null;
@@ -376,7 +419,15 @@ export async function saveDraft({ adminId, partnerId, partner = {}, location = {
     const currentValidity = giftFields.validity_days ?? existing?.validity_days ?? null;
     if (currentValidity == null || currentValidity < MIN_GIFT_VALIDITY_DAYS) giftFields.validity_days = MIN_GIFT_VALIDITY_DAYS;
 
+    if (hasUsage) {
+      // Only the selected methods keep a rule (same normalisation updateGift applies), so an unchanged answer is not logged as a change.
+      const methods = normalizeMethods(usageFields.usage_options !== undefined ? usageFields.usage_options : existing?.usage_options);
+      if (usageFields.usage_contact !== undefined) usageFields.usage_contact = normalizeContact(methods, usageFields.usage_contact, { strict: false });
+      else if (usageFields.usage_options !== undefined && existing?.usage_contact) usageFields.usage_contact = normalizeContact(methods, existing.usage_contact, { strict: false });
+    }
+
     if (existing) {
+      Object.assign(giftFields, usageFields);
       try { assertFieldsNotLocked(current.onboarding_status, giftFields, MATERIAL_GIFT_FIELDS); }
       catch (err) { throw fail('locked_after_approval', 'The first Gift is locked after approval. Use "Request changes" to reopen the review first.', 409); }
       const d = diff(existing, giftFields);
@@ -390,6 +441,9 @@ export async function saveDraft({ adminId, partnerId, partner = {}, location = {
       // Only created once the minimum a Gift row needs is really present —
       // never with an invented price/title just to have a row.
       savedGift = await createGift(loc.id, giftFields);
+      // The usage answers go through updateGift as Admin: createGift checks them against the business's own Uitvoering preferences,
+      // which bind the business, not Admin.
+      if (hasUsage) savedGift = await updateGift(savedGift.id, loc.id, usageFields, { isAdmin: true });
       // Race guard: two concurrent saves (autosave + a step button) can both see
       // "no Gift yet" and both create one. Converge on the earliest row: a later
       // duplicate is removed and its (equal-or-newer) fields are applied to the keeper.
@@ -398,7 +452,7 @@ export async function saveDraft({ adminId, partnerId, partner = {}, location = {
         .order('created_at', { ascending: true }).order('id', { ascending: true });
       if ((afterCreate?.length ?? 0) > 1 && afterCreate[0].id !== savedGift.id) {
         await supabaseAdmin.from('gifts').delete().eq('id', savedGift.id).eq('status', GIFT_STATUS.DRAFT);
-        savedGift = await updateGift(afterCreate[0].id, loc.id, giftFields, { isAdmin: true });
+        savedGift = await updateGift(afterCreate[0].id, loc.id, { ...giftFields, ...usageFields }, { isAdmin: true });
       }
       await logAuditEvent({ partnerId: pId, entityType: ENTITY_TYPE.GIFT, entityId: savedGift.id, action: AUDIT_ACTION.GIFT_BASE_FIELDS_UPDATED, actorId: adminId, actorType: ACTOR_TYPE.ADMIN, metadata: { created: true, viaAssistedOnboarding: true } });
     }
@@ -447,16 +501,29 @@ async function classifyFirstGiftFromWizard(partnerId, adminId) {
   if (!res.ok) throw fail(res.error, `Could not classify the first Gift: ${res.error}`, 400);
 }
 
-export async function submitAndApprove({ adminId, partnerId, verification = {}, corrections = null, translationsConfirmed = false }) {
+export async function submitAndApprove({ adminId, partnerId, verification = {}, corrections = null, translationsConfirmed = false, offer = null }) {
   if (corrections) await saveDraft({ adminId, partnerId, ...corrections });
 
   if (verification.phone_verified !== true && verification.in_person_verified !== true) {
     throw fail('not_verified', 'Confirm at least one verification (phone or in person) before approving.', 400);
   }
 
-  const { data: partner, error } = await supabaseAdmin.from('partners').select('onboarding_status').eq('id', partnerId).maybeSingle();
+  const { data: partner, error } = await supabaseAdmin.from('partners').select('onboarding_status, onboarding_gift_id').eq('id', partnerId).maybeSingle();
   if (error) throw error;
   if (!partner) throw fail('not_found', 'Partner not found', 404);
+
+  // Gebruik & Contact V2.6: the first Gift's usage methods + contact answers must be complete before it is submitted (an application
+  // already in review keeps its submitted answers). No first Gift yet: submitForReview reports that as before.
+  if (['draft', 'changes_required'].includes(partner.onboarding_status) && partner.onboarding_gift_id) {
+    let { data: firstGift, error: giftErr } = await supabaseAdmin.from('gifts').select('id, usage_options, usage_contact').eq('id', partner.onboarding_gift_id).maybeSingle();
+    if (giftErr && (giftErr.code === '42703' || /column .* does not exist/i.test(giftErr.message ?? ''))) {
+      // migration 271 not applied yet: only the methods can be checked
+      ({ data: firstGift, error: giftErr } = await supabaseAdmin.from('gifts').select('id, usage_options').eq('id', partner.onboarding_gift_id).maybeSingle());
+      if (firstGift) firstGift = { ...firstGift, usage_contact: Object.fromEntries(CONTACT_METHODS.map((m) => [m, 'none'])) };
+    }
+    if (giftErr) throw giftErr;
+    if (firstGift) assertFirstGiftUsage(firstGift);
+  }
 
   await supabaseAdmin.from('partners').update({
     phone_verified: verification.phone_verified === true,
@@ -472,9 +539,10 @@ export async function submitAndApprove({ adminId, partnerId, verification = {}, 
 
   await classifyFirstGiftFromWizard(partnerId, adminId);
 
-  // A5: the Admin confirms the NL / EN Gift text in Step 4, same rule as the review page. No offer chosen here = Standard.
-  const result = await approveOnboarding(partnerId, adminId, { translationsConfirmed });
-  if (result.error) throw fail(result.error, `Could not approve: ${result.error}`, 400);
+  // A5: the Admin confirms the NL / EN Gift text in Step 4, same rule as the review page. The Partner offer is chosen in Step 4 like on
+  // the review page; nothing chosen = Standard (never an automatic discount).
+  const result = await approveOnboarding(partnerId, adminId, { translationsConfirmed, offer });
+  if (result.error) throw fail(result.error, result.error === 'invalid_offer' ? 'Choose Standard or 3, 6 or 9 free months.' : `Could not approve: ${result.error}`, 400);
 
   const { data: updated } = await supabaseAdmin.from('partners').select('onboarding_status').eq('id', partnerId).single();
   return { onboarding_status: updated.onboarding_status };
@@ -483,13 +551,15 @@ export async function submitAndApprove({ adminId, partnerId, verification = {}, 
 // ─── Subscription payment ──────────────────────────────────────────────────
 
 /** A real Mollie checkout link at the real plan price. */
-export async function generatePaymentLink({ partnerId, planType, returnOrigin }) {
+export async function generatePaymentLink({ partnerId, planType, returnOrigin, termsAccepted = false }) {
+  // Only Standard (day_one, EUR 99) or the assigned Selected Partner offer can be charged here; startPlanSelection picks the offer.
+  if (planType && planType !== LG_SUBSCRIPTION_PLAN.DAY_ONE) throw fail('plan_not_offered', 'Guided onboarding offers the Standard subscription only.', 400);
   // After paying, Mollie sends the payer back to the Admin wizard (not the merchant app) so the
   // admin who is onboarding lands on the same screen they started from; `returned=1` makes the
   // wizard check the payment status straight away.
   const base = returnOrigin || process.env.ADMIN_APP_URL || 'http://localhost:3000';
   const redirectUrl = `${base.replace(/\/+$/, '')}/lg-admin/onboarding/assisted?partnerId=${partnerId}&step=5&returned=1`;
-  return startPlanSelection({ partnerId, planType, redirectUrl });
+  return startPlanSelection({ partnerId, planType: LG_SUBSCRIPTION_PLAN.DAY_ONE, redirectUrl, termsAccepted: termsAccepted === true });
 }
 
 /**

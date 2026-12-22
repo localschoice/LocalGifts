@@ -23,6 +23,7 @@
 
 import { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import TranslationConfirm from "@/components/admin/TranslationConfirm";
+import { PartnerOfferPicker, offerLabel } from "@/components/admin/PartnerOfferPicker";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -86,6 +87,7 @@ import {
   useHandoverAccount,
 } from "@/hooks/useAssistedOnboarding";
 import { ONBOARDING_STATUS_STYLE, ONBOARDING_STATUS_LABEL } from "@/lib/onboardingStatus";
+import { useAdminLocale } from "@/lib/adminI18n/AdminLocaleProvider";
 import { formatDate } from "@/utils";
 
 // Map & geocode picker
@@ -132,6 +134,174 @@ function hasFiniteCoordinates(coords) {
   return Number.isFinite(coords?.lat) && Number.isFinite(coords?.lng);
 }
 
+// Gebruik & Contact V2.6 (client brief 18 Dec 2026), Step 3: how the first Gift can be used, saved on this Gift only. The four boxes
+// start unchecked; "Is vooraf contact nodig?" is asked once for In de zaak / Afhalen; Bezorgen / Aan huis always use direct contact.
+const USAGE_METHODS = ["on_site", "pickup", "delivery", "at_home"];
+const CONTACT_METHODS = ["on_site", "pickup"];
+const DIRECT_METHODS = ["delivery", "at_home"];
+// Method names are rendered per admin language (not via the screen dictionary: its "Delivery" is "Bezorging" elsewhere).
+const USAGE_METHOD_LABEL = {
+  on_site: { en: "On site", nl: "In de zaak" },
+  pickup: { en: "Pickup", nl: "Afhalen" },
+  delivery: { en: "Delivery", nl: "Bezorgen" },
+  at_home: { en: "Service at home", nl: "Aan huis" },
+};
+const CONTACT_RULE_OPTIONS = [
+  { value: "none", label: "No, advance contact is not needed.", heading: "No advance contact needed" },
+  { value: "recommended", label: "I recommend getting in touch first.", heading: "Advance contact recommended" },
+  { value: "required", label: "Yes, book or order in advance.", heading: "Booking or ordering in advance required" },
+];
+const contactHeading = (v) => CONTACT_RULE_OPTIONS.find((o) => o.value === v)?.heading ?? null;
+
+/** The contact rules the server stores: one per selected In de zaak / Afhalen (the shared answer unless adjusted per method). */
+function effectiveUsageContact(methods, shared, byMethod, perMethod) {
+  const out = {};
+  for (const m of CONTACT_METHODS) {
+    if (!methods.includes(m)) continue;
+    const v = perMethod ? byMethod[m] : shared;
+    if (v) out[m] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function usageStepIssue(methods, contact) {
+  if (!methods.length) return "Select at least one option for this Gift.";
+  if (CONTACT_METHODS.some((m) => methods.includes(m) && !contact?.[m])) return "Answer “Do customers need to get in touch first?” for this Gift.";
+  return null;
+}
+
+function ContactRuleRadios({ name, value, onChange }) {
+  return (
+    <div role="radiogroup" className="space-y-1.5">
+      {CONTACT_RULE_OPTIONS.map((o) => (
+        <label key={o.value} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs cursor-pointer has-[:checked]:border-gold has-[:checked]:bg-gold/5">
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="accent-gold" data-testid={`${name}-${o.value}`} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function UsageContactSection({ methods, shared, byMethod, perMethod, instrNl, instrEn, phone, onChange }) {
+  const lang = useAdminLocale()?.locale === "nl" ? "nl" : "en";
+  const [showInstructions, setShowInstructions] = useState(!!(instrNl || instrEn));
+  const label = (m) => USAGE_METHOD_LABEL[m][lang];
+  const contactSel = CONTACT_METHODS.filter((m) => methods.includes(m));
+  const directSel = DIRECT_METHODS.filter((m) => methods.includes(m));
+  const both = contactSel.length === 2;
+  const contact = effectiveUsageContact(methods, shared, byMethod, perMethod && both);
+
+  const toggleMethod = (m, on) => {
+    const next = USAGE_METHODS.filter((x) => (x === m ? on : methods.includes(x)));
+    const patch = { methods: next };
+    // Leaving "per method" when one of the two goes: the remaining method's own answer becomes the shared one.
+    if (perMethod && !(next.includes("on_site") && next.includes("pickup"))) {
+      const rest = CONTACT_METHODS.find((x) => next.includes(x));
+      patch.perMethod = false;
+      if (rest && byMethod[rest]) patch.shared = byMethod[rest];
+    }
+    onChange(patch);
+  };
+
+  // Customer preview: method names, then the rule heading (one line per method when adjusted per method).
+  const previewLines = [];
+  if (contactSel.length) {
+    if (perMethod && both && byMethod.on_site !== byMethod.pickup) {
+      for (const m of contactSel) previewLines.push({ key: m, methods: [m], heading: contactHeading(byMethod[m]) });
+    } else {
+      previewLines.push({ key: "contact", methods: contactSel, heading: contactHeading(contact?.[contactSel[0]]) });
+    }
+  }
+  if (directSel.length) previewLines.push({ key: "direct", methods: directSel, heading: "Contact the business" });
+
+  return (
+    <div className="rounded-lg border border-border p-4 bg-background space-y-3" data-testid="usage-section">
+      <div>
+        <h3 className="text-sm font-semibold text-charcoal">How can this Gift be used?</h3>
+        <p className="text-xs text-muted-fg mt-0.5">Saved on this Gift only.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {USAGE_METHODS.map((m) => (
+          <label key={m} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs cursor-pointer" data-testid={`usage-${m}`}>
+            <Checkbox checked={methods.includes(m)} onCheckedChange={(v) => toggleMethod(m, v === true)} />
+            <span data-no-translate>{label(m)}</span>
+          </label>
+        ))}
+      </div>
+      {!methods.length && <p className="text-xs text-muted-fg">Select at least one option for this Gift.</p>}
+
+      {contactSel.length > 0 && (
+        <div className="space-y-2" data-testid="usage-contact">
+          <p className="text-xs font-semibold text-charcoal">Do customers need to get in touch first?</p>
+          {perMethod && both ? (
+            contactSel.map((m) => (
+              <div key={m} className="space-y-1">
+                <p className="text-xs text-muted-fg" data-no-translate>{label(m)}</p>
+                <ContactRuleRadios name={`usage-contact-${m}`} value={byMethod[m] ?? ""} onChange={(v) => onChange({ byMethod: { ...byMethod, [m]: v } })} />
+              </div>
+            ))
+          ) : (
+            <ContactRuleRadios name="usage-contact" value={shared} onChange={(v) => onChange({ shared: v })} />
+          )}
+          {both && (
+            <label className="flex items-center gap-2 text-xs cursor-pointer" data-testid="usage-per-method">
+              <Checkbox
+                checked={perMethod}
+                onCheckedChange={(v) => {
+                  if (v === true) onChange({ perMethod: true, byMethod: { on_site: byMethod.on_site || shared, pickup: byMethod.pickup || shared } });
+                  else onChange({ perMethod: false, shared: shared || byMethod.on_site || byMethod.pickup || "" });
+                }}
+              />
+              <span>Adjust per usage option</span>
+            </label>
+          )}
+        </div>
+      )}
+      {directSel.length > 0 && (
+        <p className="text-xs text-muted-fg" data-testid="usage-direct-note">Delivery and Service at home always use direct contact with the business.</p>
+      )}
+
+      {methods.length > 0 && (
+        <p className="text-xs text-muted-fg">
+          {phone ? (
+            <><span>Customers contact the business via its public phone number:</span> <span data-no-translate className="font-medium text-charcoal">{phone}</span></>
+          ) : (
+            <span>Add the business phone number in Step 1 so customers can get in touch.</span>
+          )}
+        </p>
+      )}
+
+      {showInstructions ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="usage-instr-nl" className="text-xs">Extra instructions (NL)</Label>
+            <Textarea id="usage-instr-nl" rows={2} maxLength={500} value={instrNl} onChange={(e) => onChange({ instrNl: e.target.value })} className="text-xs" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="usage-instr-en" className="text-xs">Extra instructions (EN)</Label>
+            <Textarea id="usage-instr-en" rows={2} maxLength={500} value={instrEn} onChange={(e) => onChange({ instrEn: e.target.value })} className="text-xs" />
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="text-xs text-gold underline cursor-pointer" onClick={() => setShowInstructions(true)}>Add extra instructions (optional)</button>
+      )}
+
+      {previewLines.length > 0 && (
+        <div className="rounded-md bg-surface-muted px-3 py-2 space-y-1" data-testid="usage-preview">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-fg">Customer preview</p>
+          {previewLines.map((line) => (
+            <p key={line.key} className="text-xs text-charcoal">
+              <span data-no-translate>{line.methods.map(label).join(" · ")}</span>
+              {line.heading && <> — <span>{line.heading}</span></>}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AssistedOnboardingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -145,6 +315,7 @@ function AssistedOnboardingWizard() {
   // Queries & Mutations
   const { data: draftsData, isLoading: draftsLoading, refetch: refetchDrafts } = useAssistedDrafts();
   const { data: draftData, isLoading: draftLoading, refetch: refetchDraft } = useAssistedDraft(urlPartnerId);
+  const selectedOffer = draftData?.offer?.selected_partner ? draftData.offer : null; // null = Standard
 
   const saveDraftMutation = useSaveAssistedDraft();
   const submitApproveMutation = useSubmitAndApproveAssisted(urlPartnerId);
@@ -194,6 +365,13 @@ function AssistedOnboardingWizard() {
   const [conditionsEn, setConditionsEn] = useState("");
   const [validityDays, setValidityDays] = useState(GIFT_VALIDITY_DEFAULT_DAYS);
   const [giftImageUrl, setGiftImageUrl] = useState("");
+  // Gebruik & Contact V2.6: unchecked until the Admin chooses (never prefilled for the first Gift)
+  const [usageMethods, setUsageMethods] = useState([]);
+  const [usageShared, setUsageShared] = useState("");
+  const [usageByMethod, setUsageByMethod] = useState({});
+  const [usagePerMethod, setUsagePerMethod] = useState(false);
+  const [usageInstrNl, setUsageInstrNl] = useState("");
+  const [usageInstrEn, setUsageInstrEn] = useState("");
   // Payout details
   const [accountHolder, setAccountHolder] = useState("");
   const [iban, setIban] = useState("");
@@ -204,6 +382,9 @@ function AssistedOnboardingWizard() {
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [inPersonVerified, setInPersonVerified] = useState(false);
   const [translationsOk, setTranslationsOk] = useState(false); // same NL/EN check as the review page
+  const [offerMonths, setOfferMonths] = useState(0); // Selected Partners: Standard unless Admin picks 3 / 6 / 9 free months
+  const [offerReason, setOfferReason] = useState("");
+  const [offerTermsOk, setOfferTermsOk] = useState(false); // Step 5, Selected offer only
   const [verificationNote, setVerificationNote] = useState("");
 
   // Step 5: Subscription payment
@@ -273,6 +454,17 @@ function AssistedOnboardingWizard() {
       setConditionsEn(g.offer_conditions_en || "");
       setValidityDays(Math.max(Number(g.validity_days) || 0, GIFT_VALIDITY_DEFAULT_DAYS));
       setGiftImageUrl(g.image_url || "");
+      {
+        const methods = USAGE_METHODS.filter((m) => (g.usage_options || []).includes(m));
+        const c = g.usage_contact && typeof g.usage_contact === "object" ? g.usage_contact : {};
+        const differs = methods.includes("on_site") && methods.includes("pickup") && c.on_site && c.pickup && c.on_site !== c.pickup;
+        setUsageMethods(methods);
+        setUsageShared(c.on_site || c.pickup || "");
+        setUsageByMethod({ on_site: c.on_site || "", pickup: c.pickup || "" });
+        setUsagePerMethod(!!differs);
+        setUsageInstrNl(g.usage_instructions_nl || "");
+        setUsageInstrEn(g.usage_instructions_en || "");
+      }
 
       setAccountHolder(po.account_holder_name || "");
       setIban(po.iban || "");
@@ -323,8 +515,10 @@ function AssistedOnboardingWizard() {
     setGiftTitleNl(""); setGiftTitleEn(""); setGiftDescNl(""); setGiftDescEn("");
     setGiftCategory(""); setGiftType("value"); setPriceCents(0); setValueCents(0);
     setConditionsNl(""); setConditionsEn(""); setValidityDays(GIFT_VALIDITY_DEFAULT_DAYS); setGiftImageUrl("");
+    setUsageMethods([]); setUsageShared(""); setUsageByMethod({}); setUsagePerMethod(false); setUsageInstrNl(""); setUsageInstrEn("");
     setAccountHolder(""); setIban(""); setBankName("");
     setPhoneVerified(false); setInPersonVerified(false); setVerificationNote("");
+    setTranslationsOk(false); setOfferMonths(0); setOfferReason(""); setOfferTermsOk(false);
     setPlanType("day_one"); setCheckoutUrl(""); setPaymentVerified(false); setHandoverData(null);
     setErrorMessage(""); setSuccessNotice(""); setExistingDraftId(null);
   };
@@ -342,6 +536,11 @@ function AssistedOnboardingWizard() {
       image_url: giftImageUrl || undefined,
       price_cents: priceCents > 0 ? priceCents : undefined,
       value_cents: giftType === "value" && valueCents > 0 ? valueCents : undefined,
+      // only the selected methods and their rules are sent (V2.6 page 3)
+      usage_options: usageMethods,
+      usage_contact: effectiveUsageContact(usageMethods, usageShared, usageByMethod, usagePerMethod && usageMethods.includes("on_site") && usageMethods.includes("pickup")),
+      usage_instructions_nl: usageInstrNl,
+      usage_instructions_en: usageInstrEn,
     };
     return {
       partner: { name: businessName, email, locale },
@@ -471,6 +670,11 @@ function AssistedOnboardingWizard() {
       setErrorMessage(giftType === "value" ? "Choose the voucher value and set a price above €0." : "Set a price above €0.");
       return;
     }
+    const usageIssue = usageStepIssue(usageMethods, effectiveUsageContact(usageMethods, usageShared, usageByMethod, usagePerMethod && usageMethods.includes("on_site") && usageMethods.includes("pickup")));
+    if (usageIssue) {
+      setErrorMessage(usageIssue);
+      return;
+    }
     if (!accountHolder.trim() || !iban.trim() || !bankName.trim()) {
       setErrorMessage("Payout details (account holder, IBAN and bank name) are needed before the review.");
       return;
@@ -508,6 +712,7 @@ function AssistedOnboardingWizard() {
           verification_note: verificationNote,
         },
         translations_confirmed: translationsOk,
+        offer: { freeMonths: offerMonths, reason: offerReason || null },
       });
       setSaveStatus("saved");
       setSuccessNotice("Business and first Gift approved. Next: subscription payment (the business is NOT live yet).");
@@ -522,7 +727,7 @@ function AssistedOnboardingWizard() {
   const handleGeneratePaymentLink = async () => {
     setErrorMessage("");
     try {
-      const res = await paymentLinkMutation.mutateAsync({ plan_type: planType });
+      const res = await paymentLinkMutation.mutateAsync({ plan_type: planType, terms_accepted: selectedOffer ? offerTermsOk : false });
       if (res?.checkoutUrl) {
         setCheckoutUrl(res.checkoutUrl);
       }
@@ -1225,6 +1430,25 @@ function AssistedOnboardingWizard() {
                   </div>
                 </div>
 
+                <UsageContactSection
+                  methods={usageMethods}
+                  shared={usageShared}
+                  byMethod={usageByMethod}
+                  perMethod={usagePerMethod}
+                  instrNl={usageInstrNl}
+                  instrEn={usageInstrEn}
+                  phone={phone}
+                  onChange={(patch) => {
+                    if (patch.methods !== undefined) setUsageMethods(patch.methods);
+                    if (patch.shared !== undefined) setUsageShared(patch.shared);
+                    if (patch.byMethod !== undefined) setUsageByMethod(patch.byMethod);
+                    if (patch.perMethod !== undefined) setUsagePerMethod(patch.perMethod);
+                    if (patch.instrNl !== undefined) setUsageInstrNl(patch.instrNl);
+                    if (patch.instrEn !== undefined) setUsageInstrEn(patch.instrEn);
+                    triggerAutosave();
+                  }}
+                />
+
                 {/* Bank / Payout Details Section */}
                 <div className="rounded-lg border border-border p-4 bg-background space-y-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
@@ -1438,6 +1662,10 @@ function AssistedOnboardingWizard() {
                 </div>
               </div>
 
+              <div className="rounded-lg border border-border p-4" data-testid="assisted-offer">
+                <PartnerOfferPicker value={offerMonths} onChange={setOfferMonths} reason={offerReason} onReasonChange={setOfferReason} disabled={submitApproveMutation.isPending} />
+              </div>
+
               <TranslationConfirm checked={translationsOk} onChange={setTranslationsOk} hint="Use Back to Step 3 to add or correct the NL / EN text." />
 
               <div className="flex justify-between items-center pt-4 border-t border-border">
@@ -1485,29 +1713,33 @@ function AssistedOnboardingWizard() {
                 </p>
               </div>
 
-              {/* Plan Selection (real plans + prices from the backend) */}
-              <div className="space-y-2">
+              {/* Annual subscription: Standard (EUR 99 excl. VAT), or the Selected Partner offer assigned at approval. Amounts from the backend. */}
+              <div className="space-y-2" data-testid="assisted-plan">
                 <Label className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-                  Select Subscription Plan
+                  Annual subscription
                 </Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {(options?.plans ?? []).map((plan) => (
-                    <div
-                      key={plan.key}
-                      onClick={() => setPlanType(plan.key)}
-                      className={`p-4 rounded-lg border cursor-pointer transition-all ${
-                        planType === plan.key
-                          ? "border-primary bg-primary/5 ring-1 ring-primary"
-                          : "border-border hover:bg-surface-muted"
-                      }`}
-                    >
-                      <div className="flex justify-between items-center">
+                {selectedOffer ? (
+                  <div className="p-4 rounded-lg border border-primary bg-primary/5 ring-1 ring-primary space-y-1">
+                    <div className="flex justify-between items-center gap-3">
+                      <span className="font-bold text-sm text-charcoal">{offerLabel(selectedOffer.free_months)}</span>
+                      <span className="text-right text-sm font-bold text-charcoal">{formatEuro(selectedOffer.annual_fee_cents)} / yr excl. VAT<span className="block text-xs font-normal text-muted-fg">{formatEuro(selectedOffer.total_cents)} incl. 21% VAT</span></span>
+                    </div>
+                    <p className="text-xs text-muted-fg">Personal Selected Partner offer assigned at approval ({selectedOffer.benefit_percent}% benefit, Standard {formatEuro(selectedOffer.standard_fee_cents)}). Renewals keep this fee.</p>
+                    <label className="flex items-start gap-2 pt-2 text-xs font-medium text-charcoal cursor-pointer">
+                      <Checkbox checked={offerTermsOk} onCheckedChange={(v) => setOfferTermsOk(!!v)} data-testid="assisted-offer-terms" />
+                      The business owner has read and accepts the subscription terms of this offer.
+                    </label>
+                  </div>
+                ) : (
+                  (options?.plans ?? []).map((plan) => (
+                    <div key={plan.key} className="p-4 rounded-lg border border-primary bg-primary/5 ring-1 ring-primary">
+                      <div className="flex justify-between items-center gap-3">
                         <span className="font-bold text-sm text-charcoal">{plan.label}</span>
                         <span className="text-right text-sm font-bold text-charcoal">{formatEuro(plan.price_cents)} / yr excl. VAT{plan.total_cents ? <span className="block text-xs font-normal text-muted-fg">{formatEuro(plan.total_cents)} incl. 21% VAT</span> : null}</span>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  ))
+                )}
               </div>
 
               {/* Payment Link Generation */}
@@ -1523,7 +1755,7 @@ function AssistedOnboardingWizard() {
                   </div>
                   <Button
                     onClick={handleGeneratePaymentLink}
-                    disabled={paymentLinkMutation.isPending}
+                    disabled={paymentLinkMutation.isPending || (selectedOffer && !offerTermsOk)}
                     size="sm"
                     className="bg-charcoal text-white hover:bg-black cursor-pointer text-xs"
                   >

@@ -300,6 +300,12 @@ export const profileApi = {
   // Zaakvoorkeuren (client answer 10, migration 235)
   getPreferences: (locationId) => apiClient.get(`/api/business/locations/${locationId}/preferences`),
   savePreferences: (locationId, preferences) => apiClient.put(`/api/business/locations/${locationId}/preferences`, { preferences }),
+  // Gebruik & Contact V2.6 (migration 271): usage defaults, Home card "Later", new-Gift shortcut, new-Gift prefill
+  getUsageDefaults: (locationId) => apiClient.get(`/api/business/locations/${locationId}/usage-defaults`),
+  saveUsageDefaults: (locationId, payload) => apiClient.put(`/api/business/locations/${locationId}/usage-defaults`, payload),
+  deferUsageDefaults: (locationId) => apiClient.post(`/api/business/locations/${locationId}/usage-defaults/defer`),
+  dismissUsageShortcut: (locationId) => apiClient.post(`/api/business/locations/${locationId}/usage-defaults/dismiss-shortcut`),
+  getUsagePrefill: (locationId) => apiClient.get(`/api/business/locations/${locationId}/usage-prefill`),
   uploadImage: (locationId, file) => {
     const formData = new FormData();
     formData.append('image', file);

@@ -17,6 +17,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usageCopy } from '@/lib/i18n/usage';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { User, Gift as GiftIcon, CalendarHeart, Mail, ChevronRight, ImageOff, Check } from 'lucide-react';
@@ -43,7 +44,7 @@ const CARD = 'rounded-2xl bg-card p-4 shadow-sm ring-1 ring-black/5';
 const LINK = 'mt-2 inline-flex min-h-11 items-center gap-0.5 text-sm font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const DAY_MS = 86400000;
 
-function ActionCard({ icon: Icon, title, text, href, cta, onClick, testId }) {
+function ActionCard({ icon: Icon, title, text, href, cta, onClick, testId, extraHref = null, extraCta = null }) {
   return (
     <article className={CARD} data-testid={testId}>
       <div className="flex items-start gap-3">
@@ -54,6 +55,11 @@ function ActionCard({ icon: Icon, title, text, href, cta, onClick, testId }) {
           <Link href={href} onClick={onClick} className={LINK} data-testid={`${testId}-cta`}>
             {cta} <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
+          {extraHref && (
+            <Link href={extraHref} className={`${LINK} ml-4`} data-testid={`${testId}-extra`}>
+              {extraCta} <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     </article>
@@ -303,6 +309,9 @@ export function VoorJouScreen() {
               text={unused.total === 1 ? t('vj.gifts.one') : t('vj.gifts.many').replace('{n}', unused.total)}
               href={unused.total === 1 && firstGift ? `/my-gifts/${firstGift.id}` : '/my-gifts'}
               cta={unused.total === 1 ? t('vj.gifts.cta_one') : t('vj.gifts.cta_many')}
+              // Gebruik & Contact V2.6 page 4: link from Voor jou to the same "Zo gebruik je jouw Gift" details (one Gift: straight to its block)
+              extraHref={unused.total === 1 && firstGift ? `/my-gifts/${firstGift.id}#mygift-usage-guide` : null}
+              extraCta={usageCopy(locale)('us.vj.how')}
             />
           )}
           {moments.map((m) => {

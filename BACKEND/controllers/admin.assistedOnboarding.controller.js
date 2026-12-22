@@ -56,8 +56,8 @@ export async function saveDraft(req, res) {
 
 export async function submitAndApprove(req, res) {
   try {
-    const { verification, corrections, translations_confirmed: translationsConfirmed } = req.body || {};
-    const result = await assistedService.submitAndApprove({ adminId: req.admin?.sub, partnerId: req.params.partnerId, verification, corrections, translationsConfirmed: translationsConfirmed === true });
+    const { verification, corrections, translations_confirmed: translationsConfirmed, offer } = req.body || {};
+    const result = await assistedService.submitAndApprove({ adminId: req.admin?.sub, partnerId: req.params.partnerId, verification, corrections, translationsConfirmed: translationsConfirmed === true, offer: offer && typeof offer === 'object' ? { freeMonths: offer.freeMonths ?? offer.free_months ?? 0, reason: offer.reason ?? null } : null });
     return res.status(200).json(result);
   } catch (err) {
     // submitForReview's own validation errors carry .code + .status = 400
@@ -77,7 +77,7 @@ function trustedAdminOrigin(req) {
 
 export async function generatePaymentLink(req, res) {
   try {
-    const result = await assistedService.generatePaymentLink({ partnerId: req.params.partnerId, planType: req.body?.plan_type, returnOrigin: trustedAdminOrigin(req) });
+    const result = await assistedService.generatePaymentLink({ partnerId: req.params.partnerId, planType: req.body?.plan_type, returnOrigin: trustedAdminOrigin(req), termsAccepted: req.body?.terms_accepted === true });
     return res.status(200).json(result);
   } catch (err) {
     return sendError(res, err, 'generatePaymentLink');

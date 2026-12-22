@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, CalendarClock, CalendarCheck, Users, Hash, Tag, Clock, FileText, Settings2, Info, Check, ChevronDown, Minus, Plus, X, ArrowRight, ArrowLeft, Timer } from 'lucide-react';
+import { CalendarDays, CalendarClock, CalendarCheck, Users, Hash, Tag, Clock, FileText, Settings2, Info, Check, ChevronDown, Minus, Plus, X, ArrowRight, ArrowLeft, Timer, RotateCcw, AlertTriangle, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { GiftMakerLeaveGuard } from '@/components/business/GiftMakerLeaveGuard';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,12 @@ import { useCurrentLocation } from '@/hooks/useLocations';
 import { useBusinessPreferences } from '@/hooks/useBusinessPreferences';
 import { useBusinessSession } from '@/hooks/useBusinessSession';
 import { cn } from '@/lib/utils';
+import { profileApi } from '@/services/api';
+import { useUsageDefaults, useSaveUsageDefaults, useDismissUsageShortcut, usageSaveError } from '@/hooks/useUsageDefaults';
+import { usageCopy } from '@/lib/i18n/usage';
+import { normalizeMethods, contactComplete, contactFor, contactMethodsOf } from '@/lib/usage/rules';
+import { reservationFromUsage } from '@/lib/giftPayload';
+import { UsageMethodBoxes, ContactRuleQuestion, CustomerPreview, UitvoeringNote, shareRules, initialPerMethod } from '@/components/business/usage/UsageFields';
 
 // Review #18 - these live inside the collapsible "Additional settings"; an error in any of them re-opens it.
 const ADDITIONAL_ERROR_FIELDS = ['quantityLimit', 'endDate', 'conditions', 'validityDays'];
@@ -103,7 +110,8 @@ function NumberStepper({ field, min = 1, ariaLabel, placeholder }) {
 export default function GiftRulesStep() {
   const router = useRouter();
   const { t, locale } = useBusinessLocalization();
-  const { type, details, rules, setRules } = useGiftWizardStore();
+  const { type, details, rules, setRules, editingGiftId } = useGiftWizardStore();
+  const u = usageCopy(locale);
   const [extrasOpen, setExtrasOpen] = useState(false);
   // #33: during onboarding the onboarding header (logo + 6-step tracker) is the page header; the way back is the Back button below.
   const { data: businessSession } = useBusinessSession();
@@ -116,20 +124,109 @@ export default function GiftRulesStep() {
   const fulfilment = Array.isArray(prefs?.groups) ? prefs.groups.find((g) => g.key === 'fulfilment') : null;
   const offered = (fulfilment?.options ?? []).filter((o) => o.selected).map((o) => ({ key: o.key.replace(/^service\./, ''), label: locale === 'en' ? o.label_en : o.label_nl }));
   const usageChoices = offered.length ? offered : [{ key: 'on_site', label: t('gifts.create.rules.usageOnSite', 'At the business') }];
-  const defaultUsage = usageChoices.length === 1 ? [usageChoices[0].key] : usageChoices.some((o) => o.key === 'on_site') ? ['on_site'] : [];
   // Home Delivery switched on for this Gift (step 1) means it is delivered, so "Bezorgen" is ticked and locked: the Gift page and the
   // Maker then say the same. When Bezorgen is not in the Business Preferences the server refuses it, so continuing is blocked with a hint.
   const deliveryOn = type === GIFT_TYPE.OFFER && !!details.deliveryEnabled;
   const deliveryOffered = usageChoices.some((o) => o.key === 'delivery');
-  const picked = (rules.usageOptions ?? defaultUsage).filter((k) => usageChoices.some((o) => o.key === k));
+  // Gebruik & Contact V2.6: a new Gift starts with the four boxes unchecked (only the prefill below may fill them); at least one is required.
+  const picked = (rules.usageOptions ?? []).filter((k) => usageChoices.some((o) => o.key === k));
   const usage = deliveryOn && deliveryOffered && !picked.includes('delivery') ? usageChoices.map((o) => o.key).filter((k) => k === 'delivery' || picked.includes(k)) : picked;
   const deliveryMissing = deliveryOn && !prefsLoading && !deliveryOffered;
   const [usageError, setUsageError] = useState(false);
+  const [contactError, setContactError] = useState(false);
+  // "Is vooraf contact nodig?" for In de zaak / Afhalen (one shared answer unless "Aanpassen per gebruiksvorm"); Gift-owned copy.
+  const contactRules = rules.usageContact ?? {};
+  const perMethod = rules.usagePerMethod ?? initialPerMethod(usage, contactRules);
   const toggleUsage = (key) => {
-    const next = usage.includes(key) ? usage.filter((k) => k !== key) : [...usage, key];
-    setRules({ usageOptions: usageChoices.map((o) => o.key).filter((k) => next.includes(k)) });
+    const next = normalizeMethods(usage.includes(key) ? usage.filter((k) => k !== key) : [...usage, key]);
+    // Retained rules stay (a method switched off and on again keeps its answer); only selected methods are ever sent.
+    setRules({ usageOptions: usageChoices.map((o) => o.key).filter((k) => next.includes(k)), usageContact: shareRules(next, contactRules, perMethod) });
     setUsageError(false);
   };
+  const onContactRules = (r) => { setRules({ usageContact: r }); setContactError(false); };
+  const onPerMethod = (on) => setRules({ usagePerMethod: on, ...(on ? {} : { usageContact: shareRules(usage, contactRules, false) }) });
+  const [instrOpen, setInstrOpen] = useState(() => !!(rules.usageInstructionsNl || rules.usageInstructionsEn));
+
+  // Usage defaults (Zaakvoorkeuren): the "Herstel standaardinstellingen" source, the business's public contact, the one-time shortcut.
+  const { data: usageDefaults } = useUsageDefaults(locationId);
+  const saveDefaults = useSaveUsageDefaults(locationId);
+  const dismissShortcut = useDismissUsageShortcut(locationId);
+  const confirmedDefaults = usageDefaults?.status === 'confirmed' && (usageDefaults.defaults?.methods?.length ?? 0) > 0 ? usageDefaults.defaults : null;
+  const pub = usageDefaults?.contact ?? null;
+  const publicContact = pub && (pub.phone || pub.email) ? { phone: pub.phone, email: pub.email, preferred: pub.channel ?? pub.preferred } : null;
+  const needsContact = usage.some((m) => !contactMethodsOf([m]).length) || contactMethodsOf(usage).some((m) => ['recommended', 'required'].includes(contactRules[m]));
+  const contactMissing = !!usageDefaults && !publicContact && needsContact;
+  const isNewGift = !editingGiftId && rules.usagePrefill !== 'existing';
+  const showShortcut = !!usageDefaults?.shortcut && isNewGift;
+
+  // A NEW draft is prefilled once (V2.6 page 3): confirmed defaults are copied; otherwise the first Gift's explicit choices are copied
+  // as provisional (to be reviewed before publishing); nothing reliable leaves the boxes empty. An existing Gift or a draft reopened from
+  // the server never gets defaults reapplied (giftToWizardState marks it 'existing').
+  const prefillStarted = useRef(false);
+  const prefillPending = !!type && !editingGiftId && !rules.usagePrefill;
+  useEffect(() => {
+    if (!prefillPending || !locationId || prefillStarted.current) return;
+    prefillStarted.current = true;
+    profileApi.getUsagePrefill(locationId).then((r) => r.data).catch(() => null).then((p) => {
+      const st = useGiftWizardStore.getState();
+      if (st.editingGiftId || st.rules.usagePrefill) return;
+      const source = p?.source === 'defaults' || p?.source === 'first_gift' ? p.source : 'none';
+      const patch = { usagePrefill: source };
+      const methods = normalizeMethods(p?.methods);
+      // Never overwrite a choice the business already made on this draft.
+      if (source !== 'none' && methods.length && !(st.rules.usageOptions?.length)) {
+        Object.assign(patch, {
+          usageOptions: methods,
+          usageContact: { ...(p.contact ?? {}) },
+          usagePerMethod: initialPerMethod(methods, p.contact),
+          usageInstructionsNl: p.instructions_nl ?? '',
+          usageInstructionsEn: p.instructions_en ?? '',
+          usageProvisional: source === 'first_gift',
+        });
+      }
+      st.setRules(patch);
+    });
+  }, [prefillPending, locationId]);
+
+  function restoreDefaults() {
+    if (!confirmedDefaults) return;
+    // Changes the open draft only, after a deliberate tap.
+    setRules({
+      usageOptions: normalizeMethods(confirmedDefaults.methods),
+      usageContact: { ...(confirmedDefaults.contact ?? {}) },
+      usagePerMethod: initialPerMethod(confirmedDefaults.methods, confirmedDefaults.contact),
+      usageInstructionsNl: confirmedDefaults.instructions_nl ?? '',
+      usageInstructionsEn: confirmedDefaults.instructions_en ?? '',
+      usageProvisional: false,
+    });
+    setUsageError(false);
+    setContactError(false);
+  }
+
+  async function saveAsDefaults() {
+    if (!usage.length) { setUsageError(true); return; }
+    if (!contactComplete(usage, contactRules)) { setContactError(true); return; }
+    try {
+      await saveDefaults.mutateAsync({
+        methods: usage,
+        contact: contactFor(usage, contactRules),
+        instructions_nl: (rules.usageInstructionsNl ?? '').trim() || null,
+        instructions_en: (rules.usageInstructionsEn ?? '').trim() || null,
+        expected_updated_at: usageDefaults?.updated_at ?? null,
+      });
+      toast.success(u('us.saved'));
+    } catch (err) {
+      toast.error(usageSaveError(err, u)); // the draft stays as it is
+    }
+  }
+  async function dismiss() {
+    try { await dismissShortcut.mutateAsync(); } catch { toast.error(u('us.saveFailed')); }
+  }
+  const usageRules = () => ({
+    usageOptions: usage,
+    usageContact: shareRules(usage, contactRules, perMethod),
+    reservationRequired: reservationFromUsage({ usageOptions: usage, usageContact: contactRules, reservationRequired: rules.reservationRequired }),
+  });
 
   // Details is a hard prerequisite — arriving here directly (deep link,
   // refresh after clearing sessionStorage) with no type chosen yet sends
@@ -152,6 +249,8 @@ export default function GiftRulesStep() {
     // A new Gift starts on the 24-month minimum (W05); a stored Gift keeps its own value and must clear the same floor to continue.
     // Gift Page V2 defaults (25 Nov 2026): a new Surprise is for 1 person, no reservation, valid 24 months.
     values: { reservationRequired: false, validityDays: MIN_GIFT_VALIDITY_DAYS, ...(type === GIFT_TYPE.OFFER ? { peopleCount: 1 } : {}), ...rules, conditions: rules.conditions ?? splitConditions(rules.terms) },
+    // The usage choices below are written to the store as they change, which re-syncs `values`: keep what was typed in this form.
+    resetOptions: { keepDirtyValues: true },
   });
 
   const isValue = type === GIFT_TYPE.VALUE;
@@ -181,9 +280,16 @@ export default function GiftRulesStep() {
       document.getElementById('rules-usage-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    // V2.6: "Is vooraf contact nodig?" must be answered for each selected In de zaak / Afhalen.
+    if (!contactComplete(usage, contactRules)) {
+      setContactError(true);
+      document.getElementById('rules-usage-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     // Empty rows are ignored; the rest are stored one per line (the public Gift page renders each as a bullet).
     const conditions = (values.conditions ?? []).map((c) => c.trim()).filter(Boolean);
-    setRules({ ...values, conditions, terms: conditions.join('\n'), usageOptions: usage });
+    // Reviewing this step confirms its usage choices: a provisional prefill is no longer provisional.
+    setRules({ ...values, conditions, terms: conditions.join('\n'), ...usageRules(), usageProvisional: false });
     router.push('/business/gifts/create/preview');
   }
 
@@ -197,7 +303,7 @@ export default function GiftRulesStep() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <GiftMakerLeaveGuard collect={() => ({ rules: { ...getValues(), usageOptions: usage } })} />
+      <GiftMakerLeaveGuard collect={() => ({ rules: { ...getValues(), ...usageRules() } })} />
       <div className="shrink-0">
         {!onboarding && <PageHeader title={t('w05.maker.page_title', 'Create a Gift')} backHref="/business/gifts/create/details" />}
         <WizardProgress step={2} />
@@ -242,41 +348,8 @@ export default function GiftRulesStep() {
                 {errors.peopleCount && <p className="mt-2 text-xs text-destructive">{errors.peopleCount.message}</p>}
               </div>
 
-              <div className={CARD} data-testid="rules-reservation">
-                <div className="mb-2.5"><FieldLabel icon={CalendarCheck}>{t('maker.reservation_q', 'Is a reservation required?')} <span className="text-primary">*</span></FieldLabel></div>
-                {/* Controller, not register(..., { setValueAs }) — this form uses useForm({ values }) (synced from the
-                    Zustand wizard-draft store); RHF's `values` option bypasses register()'s setValueAs transform, so the
-                    raw radio string ("true"/"false") used to reach the Zod schema instead of a real boolean and silently
-                    blocked "Continue". Controller writes a real boolean straight into RHF's own value. */}
-                <Controller
-                  name="reservationRequired"
-                  control={control}
-                  render={({ field }) => (
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {[
-                        { value: true, label: t('gifts.create.rules.yes', 'Yes') },
-                        { value: false, label: t('gifts.create.rules.no', 'No') },
-                      ].map((opt) => {
-                        const selected = field.value === opt.value;
-                        return (
-                          <motion.label
-                            key={String(opt.value)}
-                            whileTap={{ scale: 0.96 }}
-                            className={`relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition-all ${
-                              selected ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-background text-navy ring-1 ring-border hover:bg-muted/70'
-                            }`}
-                          >
-                            <input type="radio" className="sr-only" checked={selected} onChange={() => field.onChange(opt.value)} />
-                            {selected && <Check className="size-3.5" aria-hidden="true" />}
-                            {opt.label}
-                          </motion.label>
-                        );
-                      })}
-                    </div>
-                  )}
-                />
-                {errors.reservationRequired && <p className="mt-1.5 text-xs text-destructive">{errors.reservationRequired.message}</p>}
-              </div>
+              {/* Gebruik & Contact V2.6: the reservation question became "Is vooraf contact nodig?" in the usage section below
+                  ("Ja, vooraf reserveren of bestellen" = reservation required, written into the conditions as before). */}
             </>
           )}
 
@@ -306,38 +379,95 @@ export default function GiftRulesStep() {
             </div>
           )}
 
-          {/* #34 / #40: where this Gift can be used, within the business's own Business Preferences. */}
-          <section id="rules-usage-section" className="rounded-2xl bg-card p-4 ring-1 ring-border" data-testid="rules-usage">
-            <h3 className="text-[15px] font-bold text-navy">{t('gifts.create.rules.usageTitle', 'Where can this Gift be used?')}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t('gifts.create.rules.usageHelp', 'Tick every option that applies to this Gift. Only these are shown on the Gift page.')}</p>
-            {prefsLoading ? (
-              <p className="mt-3 text-sm text-muted-foreground">…</p>
+          {/* #34 / #40 + Gebruik & Contact V2.6: how this Gift can be used (within Kenmerken → Uitvoering) and whether customers need to
+              get in touch first. Saved on this Gift only. */}
+          <section id="rules-usage-section" className="space-y-3 rounded-2xl bg-card p-4 ring-1 ring-border" data-testid="rules-usage">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-bold text-navy">{u('us.gift.methodsQ')} <span className="text-primary">*</span></h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t('gifts.create.rules.usageHelp', 'Tick every option that applies to this Gift. Only these are shown on the Gift page.')}</p>
+              </div>
+              {confirmedDefaults && (
+                <button type="button" onClick={restoreDefaults} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-primary ring-1 ring-primary/40 hover:bg-primary/5" data-testid="usage-restore-defaults">
+                  <RotateCcw className="size-3.5" aria-hidden="true" />{u('us.reset')}
+                </button>
+              )}
+            </div>
+            {rules.usageProvisional === true && (
+              <p className="flex gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs font-medium text-navy" data-testid="usage-provisional">
+                <Info className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />{u('us.provisional')}
+              </p>
+            )}
+            {prefsLoading || prefillPending ? (
+              <p className="text-sm text-muted-foreground" data-testid="usage-loading">…</p>
             ) : (
-              <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label={t('gifts.create.rules.usageTitle', 'Where can this Gift be used?')}>
-                {usageChoices.map((o) => {
-                  const on = usage.includes(o.key);
-                  const locked = deliveryOn && o.key === 'delivery';
-                  return (
-                    <label key={o.key} className={cn('flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors', on ? 'bg-primary/10 text-primary ring-2 ring-primary' : 'bg-background text-navy ring-1 ring-border hover:bg-muted/40')}>
-                      <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={on} disabled={locked} onChange={() => toggleUsage(o.key)} data-testid={`usage-${o.key}`} />
-                      <span>{o.label}</span>
-                    </label>
-                  );
-                })}
+              <UsageMethodBoxes u={u} value={usage} allowed={usageChoices.map((o) => o.key)} onToggle={toggleUsage} locked={deliveryOn ? ['delivery'] : []} label={u('us.gift.methodsQ')} testPrefix="usage" />
+            )}
+            {deliveryOn && deliveryOffered && <p className="text-xs text-muted-foreground" data-testid="usage-delivery-locked">{t('maker.usage_delivery_locked', 'On because home delivery is switched on for this Gift (step 1).')}</p>}
+            {deliveryMissing && (
+              <p className={cn('text-xs font-medium', usageError ? 'text-destructive' : 'text-amber-800')} role={usageError ? 'alert' : undefined} data-testid="usage-delivery-missing">
+                {t('maker.usage_delivery_missing', 'Home delivery is switched on for this Gift, but Delivery is not switched on under Features → Fulfilment. Switch it on there, or turn off home delivery in step 1.')}
+              </p>
+            )}
+            {usageError && !usage.length && <p role="alert" className="text-xs font-medium text-destructive" data-testid="usage-error">{u('us.pickOne')}</p>}
+            {!prefsLoading && !offered.length ? (
+              <p className="text-xs text-muted-foreground" data-testid="usage-prefs-hint">
+                {t('gifts.create.rules.usagePrefsHint', 'Offer pickup, delivery or service at the customer\'s location? Switch it on first in')}{' '}
+                <Link href="/business/more/business-preferences#fulfilment" className="font-semibold text-primary underline">{u('us.features.title')} → {locale === 'en' ? 'Fulfilment' : 'Uitvoering'}</Link>.
+              </p>
+            ) : (
+              <UitvoeringNote u={u} />
+            )}
+            {!prefillPending && (
+              <ContactRuleQuestion u={u} methods={usage} rules={contactRules} perMethod={perMethod} onRules={onContactRules} onPerMethod={onPerMethod} error={contactError} idPrefix="usage" />
+            )}
+            {contactMissing && (
+              <p className="flex gap-2 rounded-xl bg-warning/10 px-3 py-2.5 text-xs text-navy" data-testid="usage-missing-contact">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                <span>{u('us.missingContact')} <Link href="/business/more/profile" className="font-semibold text-primary underline">{u('us.missingContactLink')}</Link></span>
+              </p>
+            )}
+            {usage.length > 0 && (
+              <div className="rounded-xl bg-muted/50">
+                <button type="button" onClick={() => setInstrOpen((v) => !v)} aria-expanded={instrOpen} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold text-navy" data-testid="usage-instructions-toggle">
+                  <span className="flex-1">{u('us.instructions')}</span>
+                  <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', instrOpen && 'rotate-180')} aria-hidden="true" />
+                </button>
+                {instrOpen && (
+                  <div className="space-y-2 px-3 pb-3">
+                    {[['Nl', 'us.instructionsNl'], ['En', 'us.instructionsEn']].map(([l, key]) => (
+                      <div key={l} className="space-y-1">
+                        <label htmlFor={`usage-instr-${l}`} className="text-xs font-semibold text-navy">{u(key)}</label>
+                        <textarea
+                          id={`usage-instr-${l}`}
+                          rows={2}
+                          maxLength={500}
+                          value={rules[`usageInstructions${l}`] ?? ''}
+                          placeholder={u('us.instructionsPh')}
+                          onChange={(e) => setRules({ [`usageInstructions${l}`]: e.target.value })}
+                          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-navy outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                          data-testid={`usage-instr-${l.toLowerCase()}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-            {deliveryOn && deliveryOffered && <p className="mt-2 text-xs text-muted-foreground" data-testid="usage-delivery-locked">{t('maker.usage_delivery_locked', 'On because home delivery is switched on for this Gift (step 1).')}</p>}
-            {deliveryMissing && (
-              <p className={cn('mt-2 text-xs font-medium', usageError ? 'text-destructive' : 'text-amber-800')} role={usageError ? 'alert' : undefined} data-testid="usage-delivery-missing">
-                {t('maker.usage_delivery_missing', 'Home delivery is switched on for this Gift, but Delivery is not switched on in your Business preferences. Switch it on there, or turn off home delivery in step 1.')}
-              </p>
-            )}
-            {usageError && !usage.length && <p role="alert" className="mt-2 text-xs font-medium text-destructive" data-testid="usage-error">{t('gifts.create.rules.usageRequired', 'Choose at least one option.')}</p>}
-            {!prefsLoading && !offered.length && (
-              <p className="mt-2 text-xs text-muted-foreground" data-testid="usage-prefs-hint">
-                {t('gifts.create.rules.usagePrefsHint', 'Offer pickup, delivery or service at the customer\'s location? Switch it on first in')}{' '}
-                <Link href="/business/more/business-preferences" className="font-semibold text-primary underline">{t('v2.more.businessPreferences', 'Business preferences')}</Link>.
-              </p>
+            <CustomerPreview u={u} locale={locale} methods={usage} rules={contactRules} contact={publicContact} instructions_nl={rules.usageInstructionsNl || null} instructions_en={rules.usageInstructionsEn || null} compact testId="usage-preview" />
+            {showShortcut && (
+              <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="usage-shortcut">
+                <p className="text-sm font-bold text-navy">{u('us.shortcut.title')}</p>
+                <p className="text-xs text-muted-foreground">{u('us.shortcut.body')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={saveAsDefaults} disabled={saveDefaults.isPending || dismissShortcut.isPending} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50" data-testid="usage-shortcut-save">
+                    {saveDefaults.isPending && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}{u('us.shortcut.save')}
+                  </button>
+                  <button type="button" onClick={dismiss} disabled={saveDefaults.isPending || dismissShortcut.isPending} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-border bg-card px-3 text-xs font-bold text-navy disabled:opacity-50" data-testid="usage-shortcut-dismiss">
+                    {u('us.shortcut.dismiss')}
+                  </button>
+                </div>
+              </div>
             )}
           </section>
 
@@ -499,7 +629,7 @@ export default function GiftRulesStep() {
                 const values = getValues();
                 const conditions = (values.conditions ?? []).map((c) => (c ?? '').trim()).filter(Boolean);
                 // #34 / #40: what step 2 shows as ticked is what is saved (also when the business left the proposed default as is)
-                return { type, rules: { ...values, conditions, terms: conditions.join('\n'), usageOptions: usage } };
+                return { type, rules: { ...values, conditions, terms: conditions.join('\n'), ...usageRules() } };
               }}
             />
             <Button type="submit" size="lg" className="h-12 min-w-0 flex-1 gap-2 rounded-full font-bold" data-testid="rules-preview">
