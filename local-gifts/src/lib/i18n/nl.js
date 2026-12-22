@@ -569,6 +569,7 @@ const nl = {
   "gift_detail.use_one_visit_desc": "Dit Cadeau kan niet gedeeltelijk worden gebruikt.",
   "gift_detail.activity": "Activiteit",
   "gift_detail.directions": "Routebeschrijving",
+  "gift_detail.view_business": "Bekijk zaak",
   "gift_detail.terms": "Voorwaarden",
   "gift_detail.get_help": "Hulp nodig",
   "journey.title": "Verloop van het cadeau",

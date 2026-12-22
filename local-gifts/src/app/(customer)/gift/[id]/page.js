@@ -88,7 +88,6 @@ import { GiftMenuCarousel, useGiftMenuPhotos } from '@/components/gift/GiftMenuC
 import { parseOfferConditions, reservationStatus } from '@/lib/offerDetails';
 import { giftWorthCents } from '@/lib/worthValue';
 import { UsageGuide } from '@/components/usage/UsageGuide';
-import { resolveGuide, methodView } from '@/lib/usage/rules';
 import { usageCopy } from '@/lib/i18n/usage';
 
 // Gift Page V2: the four usage modes in their fixed order, each with its line icon.
@@ -559,15 +558,8 @@ export default function GiftDetailPage() {
   const usageGuide = gift.usage_guide ?? null;
   const hasRules = !!usageGuide?.contact_rules;
   const usageT = usageCopy(locale);
-  const ruleDetail = (k) => {
-    if (!hasRules || !['on_site', 'pickup'].includes(k)) return undefined;
-    return methodView(resolveGuide({ ...usageGuide, methods: modes }, gift), k, { t: usageT, locale }).heading;
-  };
-  const modeDetail = (k) => {
-    const v2 = ruleDetail(k);
-    if (v2 !== undefined) return v2;
-    return k === 'on_site' ? reservationLabel : k === 'delivery' && homeDelivery ? t('gp.delivery.area', 'Within the delivery area') : null;
-  };
+  // The contact / reservation rule of In de zaak and Afhalen is shown once, in the guide below the tiles (not repeated on the tile).
+  const modeDetail = (k) => (k === 'delivery' && homeDelivery ? t('gp.delivery.area', 'Within the delivery area') : null);
   const selectedMode = modes.includes(usageMethod) ? usageMethod : modes[0];
   const worthCents = giftWorthCents(gift);
   const quickFacts = [

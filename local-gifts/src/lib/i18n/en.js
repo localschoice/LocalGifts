@@ -568,6 +568,7 @@ const en = {
   "gift_detail.use_one_visit_desc": "This Gift cannot be used in parts.",
   "gift_detail.activity": "Activity",
   "gift_detail.directions": "Directions",
+  "gift_detail.view_business": "View business",
   "gift_detail.terms": "Terms & conditions",
   "gift_detail.get_help": "Get help",
   "journey.title": "Gift journey",

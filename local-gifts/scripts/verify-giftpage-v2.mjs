@@ -65,17 +65,21 @@ const GIFTS = {
 const T = {
   nl: { worth: 't.w.v. €135', persons: 'Voor 2 personen', typeS: 'Verrassing', typeC: 'Zelf kiezen', once: '1x gebruiken', parts: 'In delen te besteden', valid: '2 jaar geldig',
     deliveryTitle: 'Waar wil je laten bezorgen?', check: 'Controleer', inherit: 'In de zaak · Afhalen',
-    where: 'Waar te gebruiken', modes3: 'In de zaak · Afhalen · Bezorging', pickup: 'Afhalen', combo: 'In de zaak · Aan huis', resReq: 'Reserveren vereist', resNone: 'Geen reservering vereist',
+    where: 'Waar te gebruiken', modes3: 'In de zaak · Afhalen · Bezorging', pickup: 'Afhalen', combo: 'In de zaak · Aan huis', resReq: 'Reserveren verplicht', resNone: 'Geen reservering vereist',
     get: 'Dit krijg je', terms: 'Alle voorwaarden', termValid: 'Geldig: 2 jaar na aankoop.', termRes: 'Reserveren vereist.', termParts: 'in delen', menu: 'Menu & Prijzen', view: 'Bekijk Loci Gifts',
     strong: 'Jij beheert de Gift.', service: 'Gift service', total: 'Totaal te betalen' },
   en: { worth: 'Worth €135', persons: 'For 2 people', typeS: 'Surprise', typeC: 'Choice', once: 'Use once', parts: 'Spend in parts', valid: 'Valid 2 years',
     deliveryTitle: 'Where would you like it delivered?', check: 'Check', inherit: 'In store · Pickup',
-    where: 'Where to use', modes3: 'In store · Pickup · Delivery', pickup: 'Pickup', combo: 'In store · At home', resReq: 'Reservation required', resNone: 'No reservation required',
+    where: 'Where to use', modes3: 'In store · Pickup · Delivery', pickup: 'Pickup', combo: 'In store · At home', resReq: 'Booking required', resNone: 'No reservation required',
     get: 'What you get', terms: 'All terms', termValid: 'Valid for 2 years after purchase.', termRes: 'Reservation required.', termParts: 'in parts', menu: 'Menu & Prices', view: 'View Loci Gifts',
     strong: 'You manage the Gift.', service: 'Gift service', total: 'Total to pay' },
 };
 
 const browser = await engine.launch();
+// V2.6 (22 Dec 2026): the booking rule shows once, as the heading of "Zo gebruik je jouw Gift" under the tiles, never on a tile
+const guideHeading = async (page) => ((await page.locator('[data-testid=gift-panel-where] [data-testid=usage-heading]').count()) ? (await page.locator('[data-testid=gift-panel-where] [data-testid=usage-heading]').first().innerText()).trim() : null);
+const tileRule = async (page) => page.locator('[data-testid=gift-mode] [data-testid=gift-reservation]').count();
+
 async function open({ width, locale }) {
   const ctx = await browser.newContext(ctxOptions(width, width > 900 ? 900 : 844));
   await ctx.addInitScript((l) => { localStorage.setItem('lg_locale', l); sessionStorage.setItem('lg-intro-seen', '1'); localStorage.setItem('lg-onboarding-seen', '1'); }, locale);
@@ -163,7 +167,7 @@ for (const width of WIDTHS) {
     // Where to use: tiles, reservation, delivery check
     const modes = await page.locator('[data-testid=gift-mode]').evaluateAll((els) => els.map((e) => e.dataset.mode));
     ok(JSON.stringify(modes) === JSON.stringify(['on_site', 'pickup', 'delivery']), `${tag} exactly the saved modes (${modes})`);
-    ok(await txt(page, '[data-testid=gift-reservation]') === L.resReq, `${tag} reservation status "${L.resReq}"`);
+    ok(await guideHeading(page) === L.resReq && await tileRule(page) === 0, `${tag} reservation status "${L.resReq}" once, in the guide`);
     ok(await page.getByTestId('gift-delivery').count() === 1, `${tag} postcode check with delivery`);
     const dlv = await txt(page, '[data-testid=gift-delivery]');
     ok(dlv.includes(L.deliveryTitle) && await page.getByTestId('gift-delivery-pc4').getAttribute('placeholder') === 'Postcode' && (await txt(page, '[data-testid=gift-delivery-submit]')) === L.check, `${tag} delivery block copy "${L.deliveryTitle}" / Postcode / "${L.check}" (${dlv})`);
@@ -248,7 +252,7 @@ for (const width of WIDTHS) {
     await page.getByTestId('gift-panel-menu').waitFor({ timeout: 10000 }).catch(() => {});
     ok(await page.locator('[data-testid=gift-panel-where] [data-panel-sub]').innerText().then((s) => s.trim()) === L.combo, `${tag} combination "${L.combo}"`);
     await panelBtn(page, 'where').click();
-    ok(await page.getByTestId('gift-delivery').count() === 0 && (await txt(page, '[data-testid=gift-reservation]')) === L.resNone, `${tag} no delivery check; "${L.resNone}"`);
+    ok(await page.getByTestId('gift-delivery').count() === 0 && await guideHeading(page) === null && await tileRule(page) === 0, `${tag} no delivery check; no booking needed, no rule repeated`);
     await panelBtn(page, 'menu').click();
     const comboIds = await page.locator('[data-testid=gift-menu-photo]').evaluateAll((els) => els.map((e) => e.dataset.photoId));
     ok(JSON.stringify(comboIds) === JSON.stringify(ORIGINAL), `${tag} no reference: original order`);
@@ -284,7 +288,7 @@ for (const width of WIDTHS) {
     await go(page, 'termsres');
     ok(await page.locator('[data-testid=gift-panel-where] [data-panel-sub]').innerText().then((s) => s.trim()) === L.inherit, `${tag} no own modes: business preferences "${L.inherit}"`);
     await panelBtn(page, 'where').click();
-    ok((await txt(page, '[data-testid=gift-reservation]')) === L.resReq, `${tag} terms say reserve: "${L.resReq}"`);
+    ok(await guideHeading(page) === L.resReq && await tileRule(page) === 0, `${tag} terms say reserve: "${L.resReq}" (guide)`);
     await panelBtn(page, 'terms').click();
     const rterms = await txt(page, '[data-testid=gift-terms-body]');
     ok((rterms.match(/reserv/gi) ?? []).length === 1, `${tag} terms: the saved reservation sentence once, no extra line (${rterms})`);

@@ -225,7 +225,8 @@ function ActiveDetailView({ data, onBack, t }) {
           {data.location?.id && (
             <Link href={`/place/${data.location.id}`} className="flex items-center justify-between rounded-2xl bg-muted px-5 py-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               <span className="flex min-w-0 items-center gap-2"><MapPin className="size-4 shrink-0" aria-hidden="true" /> <span className="truncate">{data.location.name}</span></span>
-              <span className="shrink-0 font-bold text-primary">{t('gift_detail.directions', 'Directions')}</span>
+              {/* V2.6: directions now live in "Zo gebruik je jouw Gift" above, so this link names what it opens: the business page */}
+              <span className="shrink-0 font-bold text-primary">{usable ? t('gift_detail.view_business', 'View business') : t('gift_detail.directions', 'Directions')}</span>
             </Link>
           )}
 

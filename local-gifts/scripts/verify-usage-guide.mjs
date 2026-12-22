@@ -120,7 +120,8 @@ for (const width of WIDTHS) {
       ok(reqLines.includes(t('us.notReservation')) && !reqLines.includes(t('us.availability')), `${tag} required: confirmation line instead of availability`);
       ok((await page.locator(`${G} [data-testid=usage-secondary][data-kind=directions]`).count()) === 1, `${tag} required on_site: directions as secondary`);
       ok(flat(await page.locator(`${G} [data-testid=usage-instructions]`).innerText()) === (locale === 'en' ? 'Mention your Gift when you book.' : 'Vermeld bij het reserveren je Gift.'), `${tag} merchant instructions in ${locale}`);
-      ok((await page.locator('[data-testid=gift-mode][data-mode=on_site]').innerText()).includes(t('us.head.required.on_site')), `${tag} tile shows the V2.6 rule`);
+      // the rule shows once (guide heading), not repeated on the tile
+      ok(!(await page.locator('[data-testid=gift-mode][data-mode=on_site]').innerText()).includes(t('us.head.required.on_site')), `${tag} tile does not repeat the rule`);
       await page.screenshot({ path: `${SHOTS}/gift-four-${width}-${locale}.png`, fullPage: true });
       await page.locator('[data-testid=gift-mode][data-mode=pickup] button').click();
       ok(await page.locator(G).getAttribute('data-method') === 'pickup' && await page.locator('[data-testid=gift-mode][data-mode=pickup] button').getAttribute('aria-pressed') === 'true', `${tag} tile switches to pickup`);
@@ -168,6 +169,8 @@ for (const width of WIDTHS) {
       await page.locator(MG).waitFor({ timeout: 30000 }).catch(() => {});
       ok(flat(await page.locator(`${MG} h2`).innerText().catch(() => '')) === t('us.title'), `${tag} my gift: title "${t('us.title')}"`);
       ok(await page.locator(`${MG} [data-testid=usage-method]`).count() === 4, `${tag} my gift: 4 method chips`);
+      { const shop = page.locator('a[href^="/place/"]').last(); const st = (await shop.count()) ? flat(await shop.innerText()) : '';
+        ok(st.endsWith(locale === 'en' ? 'View business' : 'Bekijk zaak') && !/Routebeschrijving|Directions/.test(st), `${tag} my gift: shop link says "${locale === 'en' ? 'View business' : 'Bekijk zaak'}", directions only in the guide`); }
       ok(flat(await page.locator(`${MG} [data-testid=usage-choice-note]`).innerText().catch(() => '')) === t('us.choiceNote'), `${tag} my gift: choice note`);
       await page.waitForTimeout(500);
       const before = apiLog.length;
@@ -211,6 +214,7 @@ for (const width of WIDTHS) {
     await page.goto(`${APP}/gifts/reveal/${token}?view=voucher`, { waitUntil: 'domcontentloaded' });
     await page.locator(RG).waitFor({ timeout: 30000 }).catch(() => {});
     ok(await page.locator(RG).count() === 1, `${tag} voucher view: guide shown`);
+    ok(!/Reservering vereist|Reservation required/.test(await page.locator('body').innerText()), `${tag} voucher view: old reservation line not repeated`);
     ok(errs.length === 0, `${tag} no page errors ${errs.join(' | ')}`);
     await ctx.close();
   }

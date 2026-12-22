@@ -90,6 +90,7 @@ import { VideoPlayerModal } from './VideoPlayerModal';
 import { CardLanding, CardOpenedView } from './CardReveal';
 import { GiftRevealV10 } from './v10/GiftRevealV10';
 import { UsageGuide } from '@/components/usage/UsageGuide';
+import { resolveGuide } from '@/lib/usage/rules';
 import { RevealShareLinkCard } from '@/components/shared/RevealShareLinkCard';
 import { ReceiptCodeScreen } from './ReceiptCodeScreen';
 import { readGiftAccess } from '@/lib/giftAccess';
@@ -1447,7 +1448,11 @@ function OfferReveal({ data, t, locale, claimOutcome, showAccountPrompt, onCreat
   // Reuses the SAME parser the business wizard's own Rules step writes with (lib/offerDetails.js): "For N people" / "Reservation
   // required" are real structured data inside the free-text conditions; anything else stays as plain text in the Conditions row.
   // There is no "Dine-in only" field anywhere in the schema, so it is not invented.
-  const { peopleCount, reservationRequired, restText } = parseOfferConditions(rawConditions);
+  const { peopleCount, reservationRequired: termsReservation, restText } = parseOfferConditions(rawConditions);
+  // V2.6: "Zo gebruik je jouw Gift" below already says whether booking is needed for In de zaak / Afhalen; show the old line only when
+  // the guide does not cover it (no In de zaak / Afhalen among the Gift's methods).
+  const guideCoversBooking = resolveGuide(data.usage_guide, data.gift).methods.some((m) => m === 'on_site' || m === 'pickup');
+  const reservationRequired = termsReservation && !guideCoversBooking;
 
   return (
     <div className="animate-in fade-in zoom-in-95 pb-10 duration-500 lg:mx-auto lg:max-w-5xl lg:px-8 lg:py-10">
