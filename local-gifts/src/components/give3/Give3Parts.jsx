@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { FlowHeader } from '@/components/customer/FlowHeader';
@@ -37,7 +37,7 @@ export function Give3Stepper({ current }) {
 
 /** Sticky header: phone = FlowHeader (back, logo, NL|EN) ; desktop = slim back row. Stepper below both. */
 export function Give3Header({ current, backHref }) {
-  const router = useRouter();
+  const router = useWorldRouter();
   const { t } = useLocalization();
   return (
     <header className="sticky top-0 z-30 bg-background">

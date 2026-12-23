@@ -16,6 +16,7 @@ import { budgetLabel } from '@/lib/give3Budget';
 import { cn } from '@/lib/utils';
 import { ITEM_SMALL, SPRING, SPRING_POP, TAP, TAP_SMALL, useGive3Enter, useGive3Stagger } from '@/lib/give3Motion';
 import { selectionDisplayLabel } from '@/lib/headerLocation';
+import { useWorld } from '@/hooks/useWorld';
 
 const MotionLink = motion.create(Link);
 const CHIP_ITEM = { ...ITEM_SMALL, exit: { opacity: 0, scale: 0.8, transition: { duration: 0.15 } } };
@@ -54,6 +55,7 @@ export function useGive3ResultChoices(s, tax, referencePoint) {
 
 function Chip({ item, removable }) {
   const { t } = useLocalization();
+  const { href } = useWorld();
   const Icon = ICONS[item.kind];
   const base = 'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm lg:min-h-8 lg:px-3 lg:py-1 lg:text-[13px] font-medium';
   const tone = item.kind === 'budget' ? 'bg-accent text-primary ring-1 ring-primary/20' : 'bg-muted text-navy';
@@ -65,7 +67,7 @@ function Chip({ item, removable }) {
   );
   if (item.href) {
     return (
-      <MotionLink href={item.href} whileTap={TAP} data-testid={`give3-chip-${item.kind}`} aria-label={t('give3.res2.choice_location', 'Location: {place}. Change').replace('{place}', item.label)} className={cn(base, tone, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}>
+      <MotionLink href={href(item.href)} whileTap={TAP} data-testid={`give3-chip-${item.kind}`} aria-label={t('give3.res2.choice_location', 'Location: {place}. Change').replace('{place}', item.label)} className={cn(base, tone, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}>
         {inner}
       </MotionLink>
     );
@@ -91,6 +93,7 @@ function Chip({ item, removable }) {
 
 export function Give3ResultChoicesPanel({ items }) {
   const { t } = useLocalization();
+  const { href } = useWorld();
   const enter = useGive3Enter();
   const stagger = useGive3Stagger(items.length, { delay: 0.1 });
   return (
@@ -102,7 +105,7 @@ export function Give3ResultChoicesPanel({ items }) {
       <motion.ul {...stagger} className="flex min-w-0 flex-1 flex-wrap gap-2">
         {items.map((it) => <motion.li key={it.id} variants={ITEM_SMALL} className="max-w-full"><Chip item={it} /></motion.li>)}
       </motion.ul>
-      <MotionLink href="/give/edit" whileTap={TAP} data-testid="give3-edit" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <MotionLink href={href('/give/edit')} whileTap={TAP} data-testid="give3-edit" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <Pencil className="size-4" aria-hidden="true" />
         {t('give3.res.edit', 'Edit choices')}
       </MotionLink>

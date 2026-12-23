@@ -37,7 +37,8 @@
  */
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import Link from 'next/link';
 import { Copy, HelpCircle, Info } from 'lucide-react';
 import { useMyGiftDetailQuery } from '@/hooks/useMyGifts';
@@ -143,7 +144,7 @@ function copyFor(locale) {
 
 export function UseGiftScreen() {
   const { instanceId } = useParams();
-  const router = useRouter();
+  const router = useWorldRouter();
   const { locale } = useLocalization();
   const t = copyFor(locale);
   const { data, isLoading, isError } = useMyGiftDetailQuery(instanceId, { live: true, watched: true });

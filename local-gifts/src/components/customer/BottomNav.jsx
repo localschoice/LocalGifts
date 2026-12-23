@@ -38,7 +38,7 @@ import { usePathname } from 'next/navigation';
 import { Home, Compass, Gift, Wallet, User, LogIn } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { isKidsPath, KIDS_HOME } from '@/lib/kids/world';
+import { isKidsPath, KIDS_HOME, toKidsHref, toRegularPath } from '@/lib/kids/world';
 
 // TASK 10 audit finding: this whole file previously hardcoded every tab
 // label as a raw English string — a real gap, not caught by TASK 9's own
@@ -69,10 +69,17 @@ export const LOGGED_IN_TABS = [
   { key: 'voorjou', labelKey: 'vj.tab', fallback: 'For you', href: '/voor-jou', icon: User, activeMatch: isVoorJouActive },
 ];
 
-/** LocalGifts for Kids: in the Kids world the Home tab opens Kids Home (logo and Home always open the current world's Home). */
+/**
+ * LocalGifts for Kids: in the Kids world every tab opens the Kids version of its section (/kids, /kids/discover, ...), same icons,
+ * order and active state; signing in comes back to the Kids page. Logo and Home always open the current world's Home.
+ */
 export function worldTab(tab, pathname) {
-  if (tab.key !== 'home' || !isKidsPath(pathname)) return tab;
-  return { ...tab, href: KIDS_HOME, activeMatch: (p) => p === KIDS_HOME };
+  if (!isKidsPath(pathname)) return tab;
+  if (tab.key === 'home') return { ...tab, href: KIDS_HOME, activeMatch: (p) => p === KIDS_HOME };
+  if (tab.key === 'signin') return { ...tab, href: `/sign-in?next=${encodeURIComponent(pathname)}` };
+  const href = toKidsHref(tab.href);
+  const base = tab.activeMatch;
+  return { ...tab, href, activeMatch: (p) => (base ? base(toRegularPath(p)) : toRegularPath(p).startsWith(tab.href)) };
 }
 
 export const LOGGED_OUT_TABS = [
@@ -98,7 +105,7 @@ export function BottomNav() {
   // The Give wizard's four input steps are full-screen (mocks 2-5 show no
   // tab bar, just back/progress + a sticky CTA); Give start and Results
   // keep it.
-  if (/^\/give\/(goal|recipient|occasion|what-you-know|refine|budget|wish|personalise)(\/|$)/.test(pathname)) return null;
+  if (/^(\/kids)?\/give\/(goal|recipient|occasion|what-you-know|refine|budget|wish|personalise)(\/|$)/.test(pathname)) return null;
 
   // UXUI pack (Consumer UX Handoff, 6 Oct 2026) — "Global bottom navigation
   // - fixed": a full-width white bar pinned to the bottom edge with a thin

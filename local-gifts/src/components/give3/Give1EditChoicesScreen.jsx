@@ -9,7 +9,7 @@
  * The normal Step 1 / Step 2 journey is unchanged; the same tiles, chips and Specific preferences components are reused.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { X } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -23,19 +23,23 @@ import { Give3Header, Give3Wide, Give3Pill, Give3Cta } from './Give3Parts';
 import { MomentTile } from './Give1MomentScreen';
 import { PreferenceTile } from './Give1PreferencesScreen';
 import { Give1SpecificPreferences } from './Give1SpecificPreferences';
+import { useWorld } from '@/hooks/useWorld';
+import { kidsMoments } from '@/lib/kids/give';
 
 const DATA_KEYS = Object.keys(INITIAL_GIVE3_STATE);
 const snapshotOf = (s) => JSON.parse(JSON.stringify(Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]]))));
 
 export function Give1EditChoicesScreen() {
   const { t, locale } = useLocalization();
-  const router = useRouter();
+  const router = useWorldRouter();
   const answers = useGive3Store();
   const { momentKey, occasionKey, budget, preferenceKeys, selectMoment, setRefinement, setBudgetBand, togglePreference } = answers;
   const everything = isEverythingSelected({ preferenceKeys });
   const { data: taxonomy } = useGiveTaxonomy3();
   const hydrated = useGive3Bootstrap(taxonomy);
-  const moments = useMemo(() => taxonomy?.moments ?? [], [taxonomy]);
+  // LocalGifts for Kids: only the Kids occasions' Moments, no refinement chips and no adult-oriented specific preferences.
+  const { kids } = useWorld();
+  const moments = useMemo(() => (kids ? kidsMoments(taxonomy?.moments) : taxonomy?.moments ?? []), [taxonomy, kids]);
   const occasionByKey = new Map((taxonomy?.occasions ?? []).map((o) => [o.key, o]));
 
   // The answers as they were when the editor opened (taken once the store has its saved state), so X can restore them exactly.
@@ -86,7 +90,7 @@ export function Give1EditChoicesScreen() {
                 <MomentTile key={m.key} moment={m} selected={momentKey === m.key} onClick={() => pickMoment(m.key)} label={give3Label(m, locale)} />
               ))}
             </div>
-            {refinements.length > 0 && (
+            {!kids && refinements.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1" data-testid="give-edit-refine">
                 {refinements.map((k) => {
                   const o = occasionByKey.get(k); if (!o) return null;
@@ -121,7 +125,7 @@ export function Give1EditChoicesScreen() {
             </div>
           </section>
 
-          {taxonomy && ready && <Give1SpecificPreferences taxonomy={taxonomy} />}
+          {taxonomy && ready && !kids && <Give1SpecificPreferences taxonomy={taxonomy} />}
 
           <Give3Cta inline label={t('give1.edit.apply', 'Show gifts')} onClick={apply} disabled={!budget || confirmedZero} testId="give-edit-apply" />
         </Give3Wide>

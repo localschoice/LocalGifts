@@ -18,6 +18,7 @@ import { useDiscoverStore } from '@/stores/discoverStore';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { getServerSnapshot, getSnapshot, isGrey, sortStories, storyStatus, subscribe } from '@/lib/storyViews';
 import { ThemeViewer, ringColor, ringGradient, VIEWED_RING } from './ThemeViewer';
+import { useWorld } from '@/hooks/useWorld';
 
 /** Region query for the themes endpoint. The region selection may live under a few shapes; unknown ones fall back to the location. */
 export function themeRegionParams(s) {
@@ -91,6 +92,9 @@ function StoryRing({ story, status, shine, reduceMotion }) {
 
 export function ThemeCircles() {
   const { t, locale } = useLocalization();
+  // Kids world: collection links open the Kids collection page (the server already limits Kids stories to 9 rings of 5 Gifts).
+  const { href: worldHref } = useWorld();
+  const storyHref = (story) => { const h = collectionHref(story); return h ? worldHref(h) : null; };
   const { data } = useDiscoverThemes();
   const reduceMotion = useReducedMotion();
   const live = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -118,7 +122,7 @@ export function ThemeCircles() {
         {ordered.map((story) => {
           const name = pick(story.name);
           const status = storyStatus(live, story, now);
-          const href = collectionHref(story);
+          const href = storyHref(story);
           return (
             <li key={story.id} className={`flex w-[74px] shrink-0 flex-col items-center gap-1.5 transition-opacity${status === 'faded' ? ' opacity-50' : ''}`} data-testid="discover-theme-item" data-story-id={story.id} data-status={status}>
               <button
@@ -151,7 +155,7 @@ export function ThemeCircles() {
         <ThemeViewer
           key={openStory.id}
           story={openStory}
-          collectionHref={collectionHref(openStory)}
+          collectionHref={storyHref(openStory)}
           onClose={() => {
             setOpenId(null);
             setFrozen(null);

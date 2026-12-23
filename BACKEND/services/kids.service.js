@@ -304,6 +304,13 @@ export async function saveKidsReview(giftId, input, admin) {
   return { data };
 }
 
+/** The Admin-verified Kids facts a public Kids Gift page may show (age range, supervision); null when not approved. */
+export async function getPublicKidsFacts(giftId) {
+  const r = await getKidsReview(giftId);
+  if (!r || r.review_status !== 'approved') return null;
+  return { min_age: r.min_age ?? null, max_age: r.max_age ?? null, supervision: r.supervision ?? null };
+}
+
 export async function getKidsReview(giftId) {
   const { data, error } = await supabaseAdmin.from('gift_kids_reviews').select('*').eq('gift_id', giftId).maybeSingle();
   if (error && !missingSchema(error)) throw error;

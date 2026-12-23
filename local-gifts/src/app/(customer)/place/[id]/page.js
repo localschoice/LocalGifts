@@ -42,6 +42,16 @@ import { PlaceReviewsTab } from '@/components/place/PlaceReviewsTab';
 import { directionsHref } from '@/components/place/GooglePlaceMap';
 import { PlaceGiftCarousel } from '@/components/place/PlaceGiftCarousel';
 import { withGoogleHours } from '@/lib/googleHours';
+import { useWorld } from '@/hooks/useWorld';
+import { KidsNotFound } from '@/components/kids/KidsNotFound';
+
+// LocalGifts for Kids (brief P07): the server sends a Kids projection of the store (its Kids-approved Gifts and factual basics, no menu,
+// reviews, contact or links; 404 when it has no Kids Gift). The Kids page opens on its Gifts, shows Gifts / Over only, no share, and
+// no external route link (map stays, address shown without the copy / directions buttons).
+const KIDS_TABS = [
+  { value: 'gifts', labelKey: 'kids.store.gifts', label: 'Gifts', icon: 'Gift' },
+  { value: 'overview', labelKey: 'kids.store.about', label: 'About', icon: 'Home' },
+];
 
 function usePlaceDetail(id) {
   const referencePoint = useDiscoverStore((s) => s.referencePoint);
@@ -61,15 +71,18 @@ export default function PlaceDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const { t, locale } = useLocalization();
-  const { data: place, isLoading, isError } = usePlaceDetail(id);
+  const { kids, href } = useWorld();
+  const { data: place, isLoading, isError, error } = usePlaceDetail(id);
   const { isFavorited, toggle } = useFavoriteToggle('location', id);
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const tabParam = searchParams.get('tab');
-  const activeTab = PLACE_TAB_VALUES.includes(tabParam) ? tabParam : 'overview';
+  const defaultTab = kids ? 'gifts' : 'overview';
+  const tabValues = kids ? KIDS_TABS.map((x) => x.value) : PLACE_TAB_VALUES;
+  const activeTab = tabValues.includes(tabParam) ? tabParam : defaultTab;
   function setActiveTab(tab) {
     const params = new URLSearchParams(searchParams.toString());
-    if (tab === 'overview') params.delete('tab'); else params.set('tab', tab);
+    if (tab === defaultTab) params.delete('tab'); else params.set('tab', tab);
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
@@ -111,16 +124,18 @@ export default function PlaceDetailPage() {
     );
   }
 
+  if (kids && (error?.response?.status === 404 || (!isError && !place))) return <KidsNotFound discoverPath="/discover/places" testId="kids-place-not-found" />;
   if (isError || !place) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center">
         <ErrorState title={t('place.not_found.title', 'Place not found')} message={t('place.not_found.message', 'It may no longer be active.')} />
-        <Link href="/discover/places" className="mt-4 text-sm text-primary underline">{t('place.not_found.back', 'Back to Discover')}</Link>
+        <Link href={href('/discover/places')} className="mt-4 text-sm text-primary underline">{t('place.not_found.back', 'Back to Discover')}</Link>
       </div>
     );
   }
 
-  const rating = place.rating_average != null ? place.rating_average.toFixed(1) : null;
+  // Kids: no review data at all (the projection has none; also never shown from cache)
+  const rating = !kids && place.rating_average != null ? place.rating_average.toFixed(1) : null;
   // Highest overall_rating first, most recent submitted_at as the tiebreak
   // — a stable, meaningful default order for the Reviews tab's list.
   const sortedReviews = [...(place.reviews ?? [])].sort((a, b) =>
@@ -145,31 +160,35 @@ export default function PlaceDetailPage() {
   // Google Maps directions to the business (its linked Google listing when Admin linked one).
   const mapsHref = directionsHref({ lat: mapLat, lng: mapLng, address: place.address, placeId: place.google_place_id });
 
-  const googleRating = place.google_rating?.rating != null && place.google_rating?.count > 0 ? place.google_rating : null;
+  const googleRating = !kids && place.google_rating?.rating != null && place.google_rating?.count > 0 ? place.google_rating : null;
   const googleRatingText = googleRating ? googleRating.rating.toLocaleString(locale === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const description = (locale === 'nl' ? place.description_nl || place.description_en : place.description_en || place.description_nl) || null;
 
   const actionBtn = 'flex size-9 items-center justify-center rounded-full text-navy transition-colors hover:bg-muted active:scale-95';
   const share = () => navigator.share?.({ title: place.name, url: window.location.href }).catch(() => {});
-  const favoriteLabel = isFavorited ? t('place.header.remove_favorite', 'Remove from favorites') : t('place.header.save_favorite', 'Save to favorites');
+  const favoriteLabel = kids
+    ? (isFavorited ? t('kids.store.saved', 'One of my favourite places') : t('kids.store.favorite', 'Save this place'))
+    : isFavorited ? t('place.header.remove_favorite', 'Remove from favorites') : t('place.header.save_favorite', 'Save to favorites');
 
   return (
-    <div className="bg-background pb-12">
+    <div className="bg-background pb-12" data-testid="place-page">
       <div className="lg:mx-auto lg:max-w-6xl lg:px-8 lg:py-6">
         {/* Header bar: back / logo / save + share - identical on every tab. */}
         <div className="flex items-center justify-between px-3 py-2 lg:px-0">
           <button type="button" onClick={() => router.back()} aria-label={t('place.header.back', 'Back')} className={actionBtn}>
             <ChevronLeft className="size-6" aria-hidden="true" />
           </button>
-          <Link href="/home" aria-label="LocalGifts, Home" className="inline-flex shrink-0"><Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={104} height={32} priority className="h-9 w-auto mix-blend-multiply" /></Link>
+          <Link href={href('/home')} aria-label="LocalGifts, Home" className="inline-flex shrink-0"><Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={104} height={32} priority className="h-9 w-auto mix-blend-multiply" /></Link>
           <div className="flex items-center gap-1">
             <CustomerLanguageToggle className="mr-1" />
-            <button type="button" onClick={() => toggle().catch(() => {})} aria-pressed={isFavorited} aria-label={favoriteLabel} className={`${actionBtn} ${isFavorited ? 'text-primary' : ''}`}>
+            <button type="button" onClick={() => toggle().catch(() => {})} aria-pressed={isFavorited} aria-label={favoriteLabel} data-testid="place-favorite" className={`${actionBtn} ${isFavorited ? 'text-primary' : ''}`}>
               <Heart className={`size-5 ${isFavorited ? 'fill-primary' : ''}`} aria-hidden="true" />
             </button>
-            <button type="button" onClick={share} aria-label={t('place.header.share', 'Share')} className={actionBtn}>
-              <Share2 className="size-5" aria-hidden="true" />
-            </button>
+            {!kids && (
+              <button type="button" onClick={share} aria-label={t('place.header.share', 'Share')} className={actionBtn}>
+                <Share2 className="size-5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -240,7 +259,7 @@ export default function PlaceDetailPage() {
             </motion.div>
 
             <div className="mt-3">
-              <PlaceTabs active={activeTab} onChange={setActiveTab} />
+              <PlaceTabs active={activeTab} onChange={setActiveTab} tabs={kids ? KIDS_TABS : undefined} />
             </div>
 
             {/* Gift carousel + banner, always below the tabs when the business has live Gifts (not repeated on the Cadeaus tab). */}
@@ -257,12 +276,12 @@ export default function PlaceDetailPage() {
                   transition={{ duration: 0.22, ease: 'easeOut' }}
                 >
                   {activeTab === 'overview' && (
-                    <PlaceOverviewTab place={hoursPlace} mapLat={mapLat} mapLng={mapLng} mapsHref={mapsHref} openPanels={openPanels} onTogglePanel={togglePanel} />
+                    <PlaceOverviewTab place={hoursPlace} mapLat={mapLat} mapLng={mapLng} mapsHref={mapsHref} openPanels={openPanels} onTogglePanel={togglePanel} readOnly={kids} />
                   )}
                   {activeTab === 'gifts' && (
                     <PlaceGiftsTab place={place} giftFilter={giftFilter} setGiftFilter={setGiftFilter} filteredGifts={filteredGifts} />
                   )}
-                  {activeTab === 'reviews' && (
+                  {activeTab === 'reviews' && !kids && (
                     <PlaceReviewsTab
                       place={place}
                       rating={rating}
@@ -273,7 +292,7 @@ export default function PlaceDetailPage() {
                       filteredReviews={filteredReviews}
                     />
                   )}
-                  {activeTab === 'menu' && <PlaceMenuTab placeId={id} placeName={place.name} />}
+                  {activeTab === 'menu' && !kids && <PlaceMenuTab placeId={id} placeName={place.name} />}
                 </motion.div>
               </AnimatePresence>
             </div>

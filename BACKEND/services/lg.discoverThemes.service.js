@@ -2,11 +2,11 @@
  * Ontdek story circles (#6), shoppable collections (#10) and Gift video slides (#9). Client brief 1 Dec 2026; migrations 251 + 259.
  * (Stored as "themes": one theme = one story circle + one collection page.)
  *
- *   Public:  getDiscoverThemes({ areaId, cityId, city, lat, lng }) -> { area, themes }. The region is resolved from the selected area,
+ *   Public:  getDiscoverThemes({ areaId, cityId, city, lat, lng, kidsGiftIds }) -> { area, themes }. The region is resolved from the selected area,
  *            else the city, else the nearest city to the reference point, else Haarlem. Only published (active) stories of that region,
  *            each with its slides in Admin order, and only slides whose Gift is LIVE + discoverable, whose photo / video is still on the
  *            Gift and whose business lies in the region. A story without such a slide is left out (no empty circle).
- *            getCollection(slug) -> the collection page header (title, description, cover) + its ordered Gift ids, or null when the
+ *            getCollection(slug, { kidsGiftIds }) -> the collection page header (title, description, cover) + its ordered Gift ids, or null when the
  *            story is not active. The Gift cards themselves come from the Discover listing (listPublishedGifts with `giftIds`), so
  *            location, distance and sorting work exactly as on Ontdek.
  *   Admin:   list / get (slides + collection Gifts with the reason one is hidden) / create / update (activate, deactivate, order, cover,
@@ -365,7 +365,26 @@ async function selectThemes(build) {
 
 // ─── Public ─────────────────────────────────────────────────────────────────
 
+// LocalGifts for Kids: at most 9 story rings, each with the slides of at most 5 Gifts (client handoff V2.0).
+export const KIDS_LIMITS = Object.freeze({ themes: 9, giftsPerTheme: 5 });
+
+/** Kids: keep the slides of the first `max` distinct Gifts in slide order (several slides of one Gift count once). */
+export function capSlidesToGifts(posts, max) {
+  const gifts = new Set();
+  return posts.filter((p) => {
+    if (gifts.has(p.gift_id)) return true;
+    if (gifts.size >= max) return false;
+    gifts.add(p.gift_id);
+    return true;
+  });
+}
+
+/**
+ * `params.kidsGiftIds` (a Set, LocalGifts for Kids): only slides of those Gifts, at most KIDS_LIMITS.giftsPerTheme Gifts per ring and
+ * KIDS_LIMITS.themes rings; a ring left without a slide is dropped (as in the regular world).
+ */
 export async function getDiscoverThemes(params = {}) {
+  const kidsGiftIds = params.kidsGiftIds ?? null;
   const geo = await loadGeo();
   const area = pickArea(params, geo.areas, geo.cities);
   const region = area ? { id: area.id, name: areaLabel(area) } : null;
@@ -374,13 +393,17 @@ export async function getDiscoverThemes(params = {}) {
   if (missing(error)) return { area: region, themes: [] };
   if (error) throw error;
   if (!(themes ?? []).length) return { area: region, themes: [] };
-  const posts = await loadPosts(themes.map((t) => t.id), v259);
+  const allPosts = await loadPosts(themes.map((t) => t.id), v259);
+  const posts = kidsGiftIds ? allPosts.filter((p) => kidsGiftIds.has(p.gift_id)) : allPosts;
+  if (kidsGiftIds && !posts.length) return { area: region, themes: [] };
   const giftIds = posts.map((p) => p.gift_id);
   const [info, eligible] = await Promise.all([loadGiftInfo(giftIds, geo.cities), eligibleSet(giftIds)]);
 
   const out = [];
   for (const t of [...themes].sort(bySort)) {
-    const visible = posts.filter((p) => p.theme_id === t.id && postHiddenReason(p, info.get(p.gift_id), eligible, t.area_id) === null);
+    if (kidsGiftIds && out.length >= KIDS_LIMITS.themes) break;
+    let visible = posts.filter((p) => p.theme_id === t.id && postHiddenReason(p, info.get(p.gift_id), eligible, t.area_id) === null);
+    if (kidsGiftIds) visible = capSlidesToGifts(visible, KIDS_LIMITS.giftsPerTheme);
     if (!visible.length) continue;
     const slides = [];
     for (const p of visible) {
@@ -419,7 +442,7 @@ export async function getDiscoverThemes(params = {}) {
  * One active story's collection page: header data + its Gift ids in Admin order, restricted to Gifts that are LIVE and in the story's
  * region (the visitor's location / distance is applied by the listing). null = unknown slug or not active (not public).
  */
-export async function getCollection(slug) {
+export async function getCollection(slug, { kidsGiftIds = null } = {}) {
   const s = String(slug ?? '').toLowerCase();
   if (!SLUG_RE.test(s) || s.length > 80) return null;
   if (!(await has259())) return null;
@@ -428,8 +451,10 @@ export async function getCollection(slug) {
   if (error) throw error;
   if (!theme || theme.published !== true) return null;
   const geo = await loadGeo();
-  const posts = await loadPosts([theme.id], true);
-  const ids = (await loadCollectionGiftIds([theme.id], posts, true)).get(theme.id) ?? [];
+  let posts = await loadPosts([theme.id], true);
+  let ids = (await loadCollectionGiftIds([theme.id], posts, true)).get(theme.id) ?? [];
+  // Kids: only Kids-approved Gifts, for the Gift list and for the slides the cover / ring colour are taken from.
+  if (kidsGiftIds) { ids = ids.filter((id) => kidsGiftIds.has(id)); posts = posts.filter((p) => kidsGiftIds.has(p.gift_id)); }
   const all = [...new Set([...ids, ...posts.map((p) => p.gift_id)])];
   const [info, eligible] = await Promise.all([loadGiftInfo(all, geo.cities), eligibleSet(all)]);
   const visiblePosts = posts.filter((p) => postHiddenReason(p, info.get(p.gift_id), eligible, theme.area_id) === null);

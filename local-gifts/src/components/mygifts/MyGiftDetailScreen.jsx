@@ -26,7 +26,8 @@ import { IssuedVoucherCard } from '@/components/voucher/IssuedVoucherCard';
 import { closedKindOfCard, closedKindOfInstance } from '@/lib/voucher/closedStatus';
 import { fromIssuedVoucher } from '@/lib/voucher/model';
 import { VoucherBalancePanel } from '@/components/mygifts/VoucherBalancePanel';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
@@ -55,7 +56,7 @@ const USABLE_STATUSES = ['active', 'delivered', 'partially_redeemed'];
 
 export function MyGiftDetailScreen() {
   const { instanceId } = useParams();
-  const router = useRouter();
+  const router = useWorldRouter();
   const { t, locale } = useLocalization();
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useMyGiftDetailQuery(instanceId, { watched: true });

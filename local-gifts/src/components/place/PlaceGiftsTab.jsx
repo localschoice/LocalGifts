@@ -26,6 +26,7 @@ import { giftDetailHref, cardPriceLabel } from '@/lib/giftAmounts';
 import { formatEuro } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { GIFT_FILTERS } from './placeConstants';
+import { useWorld } from '@/hooks/useWorld';
 
 // motion.dev — same shared fadeUp/staggerContainer shape GiveResultsScreen.jsx
 // already established for result grids, reused here rather than invented.
@@ -40,12 +41,13 @@ const staggerContainer = {
 
 function GiftListRow({ gift, t }) {
   const { locale } = useLocalization();
+  const { href } = useWorld(); // Kids world: the Kids Gift page
   const title = giftTitle(gift, locale);
   const imageUrl = resolveGiftImageUrl(gift);
   // Same flexible-Value convention GiftCard.jsx uses (price_cents is the bare
   // lowest-tier face value; the markup is added live for display).
   return (
-    <Link href={giftDetailHref(gift)} className="flex items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <Link href={href(giftDetailHref(gift))} className="flex items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted">
         {isVoucherGift(gift) ? (
           <VoucherFill gift={gift} businessName={gift.location?.name} />

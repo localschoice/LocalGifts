@@ -17,7 +17,7 @@ import { ChevronDown, Sparkles, Gift } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -39,6 +39,7 @@ import { OccasionBanner } from '@/components/give/OccasionPageScreen';
 import { useOccasionPageQuery } from '@/hooks/useOccasionPages';
 import { giveOccasionForPage, pageForGiveOccasion } from '@/lib/occasionPages';
 import { selectionDisplayLabel } from '@/lib/headerLocation';
+import { useWorld } from '@/hooks/useWorld';
 
 const MotionLink = motion.create(Link);
 const byKey = (list, key) => (list ?? []).find((x) => x.key === key);
@@ -100,7 +101,9 @@ function CardGrid({ gifts, bestId, categoryOf, prefix, subtleWhy = false }) {
 
 export function Give3ResultsScreen() {
   const { t, locale } = useLocalization();
-  const router = useRouter();
+  const router = useWorldRouter();
+  // LocalGifts for Kids: links stay under /kids, the Kids heading / empty title (the server already returns display-safe Kids Gifts only).
+  const { kids, href } = useWorld();
   const hydrated = useGive3StoreHydrated();
   const s = useGive3Store();
   const referencePoint = useGiveStore((st) => st.referencePoint);
@@ -145,6 +148,7 @@ export function Give3ResultsScreen() {
   if (level === 0 || mode === 'local_discovery') heading = t('give3.res.local_title', 'Gifts near you');
   else if (!bestId) heading = t('give3.res.good_title', 'Good local options');
   if (occasionMode) heading = t('give3.res.available', 'Available for you');
+  if (kids) heading = t('kids.give.step3', 'Look at these ideas!');
 
   const choiceItems = useGive3ResultChoices(s, tax, referencePoint);
   const place = selectionDisplayLabel(referencePoint, t) ?? '';
@@ -243,7 +247,7 @@ export function Give3ResultsScreen() {
                     ? <p className="text-sm text-muted-foreground" data-testid="give3-local-note">{subtitle}</p>
                     : <p className="hidden text-sm text-muted-foreground lg:block" data-testid="give3-subtitle">{subtitle}</p>}
                 </div>
-                <MotionLink href="/give/edit" whileTap={TAP} data-testid="give3-edit-m" className={cn('flex min-h-11 shrink-0 items-center text-sm font-bold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', !occasionMode && 'lg:hidden')}>
+                <MotionLink href={href('/give/edit')} whileTap={TAP} data-testid="give3-edit-m" className={cn('flex min-h-11 shrink-0 items-center text-sm font-bold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', !occasionMode && 'lg:hidden')}>
                   {t('give3.res.edit', 'Edit choices')}
                 </MotionLink>
               </motion.div>
@@ -318,14 +322,14 @@ export function Give3ResultsScreen() {
               {data.broadened && (
                 <p role="status" className="text-sm font-semibold text-muted-foreground">{t('give3.res.broadened', 'Broader suggestions - not everything matches all your choices')}</p>
               )}
-              <h1 id="give3-empty-h" className="text-2xl font-extrabold text-navy">{t('give3.res.empty_title', 'No suitable gifts found')}</h1>
+              <h1 id="give3-empty-h" className="text-2xl font-extrabold text-navy">{kids ? t('kids.give.no_results', "We haven't found the right surprise yet.") : t('give3.res.empty_title', 'No suitable gifts found')}</h1>
               <p className="text-base text-muted-foreground">{t('give3.res.empty_text', 'We currently have no gifts that match all your choices.')}</p>
               <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap">
                 {emptyActions.includes('adjust_budget') && (
-                  <Link href="/give/edit" data-testid="give3-act-budget" className={cn(ACTION_BTN, 'bg-primary text-primary-foreground')}>{t('give3.res.act_budget', 'Adjust your budget')}</Link>
+                  <Link href={href('/give/edit')} data-testid="give3-act-budget" className={cn(ACTION_BTN, 'bg-primary text-primary-foreground')}>{t('give3.res.act_budget', 'Adjust your budget')}</Link>
                 )}
                 {emptyActions.includes('change_preferences') && (
-                  <Link href="/give/edit" data-testid="give3-act-prefs" className={cn(ACTION_BTN, 'border border-border bg-background text-navy')}>{t('give3.res.act_prefs', 'Change your preferences')}</Link>
+                  <Link href={href('/give/edit')} data-testid="give3-act-prefs" className={cn(ACTION_BTN, 'border border-border bg-background text-navy')}>{t('give3.res.act_prefs', 'Change your preferences')}</Link>
                 )}
                 {emptyActions.includes('broaden') && !broaden && (
                   <button type="button" onClick={() => setBroaden(true)} data-testid="give3-act-broaden" className={cn(ACTION_BTN, 'border border-border bg-background text-navy')}>{t('give3.res.act_broaden', 'See broader suggestions')}</button>
@@ -334,7 +338,7 @@ export function Give3ResultsScreen() {
                   <button type="button" onClick={() => setBroaden(false)} data-testid="give3-strict" className={cn(ACTION_BTN, 'border border-border bg-background text-navy')}>{t('give3.res.back_strict', 'Back to strict search')}</button>
                 )}
                 {emptyActions.includes('discover') && (
-                  <Link href="/discover" data-testid="give3-act-discover" className={cn(ACTION_BTN, 'border border-border bg-background text-navy')}>{t('give3.res.act_discover', 'Discover LocalGifts')}</Link>
+                  <Link href={href('/discover')} data-testid="give3-act-discover" className={cn(ACTION_BTN, 'border border-border bg-background text-navy')}>{t('give3.res.act_discover', 'Discover LocalGifts')}</Link>
                 )}
               </div>
             </motion.section>

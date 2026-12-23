@@ -46,6 +46,7 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { selectionDisplayLabel } from '@/lib/headerLocation';
 import { isAreaSelection } from '@/lib/regionSelection';
 import { LG_CARD_ENABLED } from '@/lib/featureFlags';
+import { useWorld } from '@/hooks/useWorld';
 
 // 'newest' only ever appears for the Gifts tab (useDiscover.js's own
 // buildDiscoverParams falls it back to 'recommended' on Places) — the
@@ -159,7 +160,22 @@ function GridSkeleton() {
 // (direct user report: choosing Lahore showed a blank page with no explanation).
 const WIDE_AREA_KM = 50;
 function NoGiftsNearby({ city, km, t, noun = 'Gifts', onClear }) {
+  const { kids, href } = useWorld();
   const located = Boolean(city) && km != null;
+  if (kids) {
+    // Kids (brief P02): the client's copy; "Probeer een andere keuze" clears only the visitor's own filters, the server keeps the
+    // Kids safety rules whatever is chosen. Or choose another region.
+    return (
+      <div role="status" data-testid="discover-empty" className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+        <div className="flex size-20 items-center justify-center rounded-full bg-accent">
+          <PackageSearch className="size-9 text-primary" aria-hidden="true" />
+        </div>
+        <p className="text-lg font-bold">{t('kids.discover.empty', "We haven't found any matching ideas yet.")}</p>
+        {onClear && <Button onClick={onClear} className="mt-1 rounded-full px-6" data-testid="discover-empty-reset">{t('kids.discover.reset', 'Try another choice')}</Button>}
+        <Link href={href('/discover/location')} className="text-sm font-medium text-[var(--primary-text)] underline underline-offset-2">{t('kids.common.other_region', 'Choose another region')}</Link>
+      </div>
+    );
+  }
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -299,6 +315,9 @@ export function DiscoverShell(props) {
 function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
   const router = useRouter();
   const { t } = useLocalization();
+  // Kids world (brief P02): same screen, links kept in /kids, the client's copy, no LG Card tile, no personal choice-help questions
+  // (Haarlem pilot) and no "based on your preferences" explanation; results come from the server's Kids catalogue (world=kids).
+  const { kids, href } = useWorld();
   const store = useDiscoverStore();
   const setTab = useDiscoverStore((s) => s.setTab);
   const setSearch = useDiscoverStore((s) => s.setSearch);
@@ -457,7 +476,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
   // duplicate itself or throw off pagination math (`hasMore`/`total` above
   // are both computed from the real `accumulated` first).
   const PROMO_POSITION = 4;
-  const displayItems = LG_CARD_ENABLED && isGifts && accumulated.length > 0
+  const displayItems = LG_CARD_ENABLED && !kids && isGifts && accumulated.length > 0
     ? [...accumulated.slice(0, PROMO_POSITION), LG_CARD_PROMO_SENTINEL, ...accumulated.slice(PROMO_POSITION)]
     : accumulated;
   const isInitialLoading = activeQuery.isLoading && page === 1;
@@ -486,9 +505,9 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
         autoFocus
         value={searchInput}
         onChange={(e) => handleSearchInputChange(e.target.value)}
-        placeholder={t('discover.search_placeholder', 'Search gifts or places')}
+        placeholder={kids ? t('kids.discover.search', 'Search for gifts or places') : t('discover.search_placeholder', 'Search gifts or places')}
         className="h-12 w-full rounded-xl bg-muted pl-11 pr-11 text-sm outline-none ring-1 ring-black/5 focus-visible:ring-2 focus-visible:ring-primary"
-        aria-label={t('discover.search_placeholder', 'Search gifts or places')}
+        aria-label={kids ? t('kids.discover.search', 'Search for gifts or places') : t('discover.search_placeholder', 'Search gifts or places')}
       />
       {searchInput && (
         <button type="button" onClick={clearSearchInput} aria-label={t('discover.clear_search', 'Clear search')} className="absolute right-8 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full bg-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -502,11 +521,11 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
     // /discover/search, it's the real input above.
     <div className="px-4">
       <Link
-        href="/discover/search"
+        href={href('/discover/search')}
         className="flex h-12 items-center gap-2.5 rounded-xl bg-muted px-4 text-sm text-neutral-600 ring-1 ring-black/5 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="flex-1">{t('discover.search_placeholder', 'Search gifts or places')}</span>
+        <span className="flex-1">{kids ? t('kids.discover.search', 'Search for gifts or places') : t('discover.search_placeholder', 'Search gifts or places')}</span>
       </Link>
     </div>
   );
@@ -588,12 +607,12 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
       {/* "Binnen 10 km" / Filters / Sorteren in one compact row (so Sort's dropdown can open below it). Distance opens the shared location
           selector. */}
       <div className={`flex items-center gap-2 px-4 lg:w-[34rem] ${searchLed ? 'lg:col-span-2 lg:w-auto' : 'lg:col-start-2 lg:row-start-1'}`} data-testid="discover-controls">
-        <Link href="/discover/location" className={pillBase} data-testid="discover-distance">
+        <Link href={href('/discover/location')} className={pillBase} data-testid="discover-distance">
           <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="truncate">{distanceLabel}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
-        <Link href="/discover/filters" className={pillBase} data-testid="discover-filters">
+        <Link href={href('/discover/filters')} className={pillBase} data-testid="discover-filters">
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">{t('od.filters', 'Filters')}</span>
           {refinementCount > 0 && (
@@ -695,7 +714,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
         <>
           {/* "Alles bekijken (N)": N = the main list's total, the same params as the filter panel's "Toon N cadeaus", so both match. */}
           <CuratedGiftRow
-            title={t('discover.recommended_for_you', 'Recommended for you')}
+            title={kids ? t('kids.discover.heading', 'Fun things to discover') : t('discover.recommended_for_you', 'Recommended for you')}
             gifts={recommendedPreview.data?.gifts}
             isLoading={recommendedPreview.isLoading}
             onSeeAll={() => { setSort('recommended'); setBrowseAllGifts(true); }}
@@ -704,7 +723,7 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
             total={activeQuery.data ? total : null}
             infoLabel={t('discover.recommended_info_label', 'Why these are recommended')}
             infoText={
-              activePreferredCategory
+              kids ? null : activePreferredCategory
                 ? t(
                     'discover.recommended_info_text_with_preference',
                     'Includes your saved interest ({category}, from Preferences), then ranked by rating, number of reviews, how often it’s been bought, and distance from you.',
@@ -716,9 +735,9 @@ function DiscoverShellInner({ initialTab, autoFocusSearch = false }) {
             }
           />
           {/* Haarlem pilot: customer-initiated choice help (Q01 -> Give), closed until opened, outside the question caps. */}
-          <div className="px-4"><ChoiceHelpEntry placement="discover" /></div>
+          {!kids && <div className="px-4"><ChoiceHelpEntry placement="discover" /></div>}
           <CuratedGiftRow
-            title={cityLabel ? t('discover.new_gifts_in', 'New Gifts in {city}').replace('{city}', cityLabel) : t('discover.new_gifts', 'New Gifts')}
+            title={kids ? t('kids.filter.new', 'New') : cityLabel ? t('discover.new_gifts_in', 'New Gifts in {city}').replace('{city}', cityLabel) : t('discover.new_gifts', 'New Gifts')}
             gifts={newestPreview.data?.gifts}
             isLoading={newestPreview.isLoading}
             onSeeAll={() => { setSort('newest'); setBrowseAllGifts(true); }}

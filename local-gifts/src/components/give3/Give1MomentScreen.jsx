@@ -5,8 +5,9 @@
  * beyond that. A specific occasion in the URL (?occasion=christmas) preselects its Moment; the occasion itself stays separate context.
  * Replaces the goal / subgoal / Wish screen; that taxonomy is untouched in the database, it is just no longer shown here.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { MotionConfig, motion } from 'motion/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -22,6 +23,8 @@ import { useGive3Stagger } from '@/lib/give3Motion';
 import { Give3Header, Give3Title, Give3Wide, Give3PhotoTile } from './Give3Parts';
 import { track, useTrackOnce } from '@/lib/tracking';
 import { giveOccasionForPage } from '@/lib/occasionPages';
+import { useWorld } from '@/hooks/useWorld';
+import { KIDS_OCCASIONS, KIDS_RECIPIENTS, KIDS_UNKNOWN_PATCH, kidsOccasionOf, kidsOccasionPatch, getKidsRecipient, subscribeKidsRecipient } from '@/lib/kids/give';
 
 export function MomentTile({ moment, selected, onClick, label }) {
   const tone = give3MomentTone(moment);
@@ -39,7 +42,7 @@ export function MomentTile({ moment, selected, onClick, label }) {
 
 export function Give1MomentScreen() {
   const { t, locale } = useLocalization();
-  const router = useRouter();
+  const router = useWorldRouter();
   const sp = useSearchParams();
   const momentKey = useGive3Store((s) => s.momentKey);
   const selectMoment = useGive3Store((s) => s.selectMoment);
@@ -49,6 +52,12 @@ export function Give1MomentScreen() {
   const [other, setOther] = useState(false);
   const [otherText, setOtherText] = useState('');
   useTrackOnce('give_opened'); // tracking option B
+  // LocalGifts for Kids: the Kids occasions (lib/kids/give.js) instead of the nine Moments, and the recipient tile chosen on Kids Give.
+  const { kids } = useWorld();
+  const kidsRecipient = useSyncExternalStore(subscribeKidsRecipient, getKidsRecipient, () => null);
+  const preferenceKeys = useGive3Store((s) => s.preferenceKeys);
+  const momentNeutral = useGive3Store((s) => s.momentNeutral);
+  const applyShortcut = useGive3Store((s) => s.applyShortcut);
 
   // Opened from a Gift Calendar occasion or reminder: the person (and how they are known) and the calendar entry arrive in the link, so checkout can
   // prefill the recipient and tag the purchase to that occasion. Applied once; they are ordinary editable answers afterwards.
@@ -121,7 +130,16 @@ export function Give1MomentScreen() {
         <Give3Header current="wish" backHref="/give" />
         <Give3Wide className="flex min-h-0 flex-1 flex-col lg:flex-none pb-4 pt-2 lg:pb-10">
           <div className="flex min-h-0 flex-1 flex-col lg:flex-none gap-3 lg:gap-5">
-            <Give3Title center compact title={t('give1.moment.title', 'What is the occasion?')} subtitle={t('give1.moment.subtitle', 'Pick the moment you are giving for.')} />
+            {kids ? (
+              <Give3Title
+                center
+                compact
+                title={t('kids.give.step2', 'Why would you like to surprise them?')}
+                subtitle={kidsRecipient ? t('kidsp.give.for', 'For {name}').replace('{name}', t(KIDS_RECIPIENTS.find((r) => r.key === kidsRecipient).labelKey, '')) : null}
+              />
+            ) : (
+              <Give3Title center compact title={t('give1.moment.title', 'What is the occasion?')} subtitle={t('give1.moment.subtitle', 'Pick the moment you are giving for.')} />
+            )}
 
             {isLoading && (
               <div className="grid flex-1 grid-cols-3 grid-rows-3 gap-2" data-testid="give1-loading" aria-busy="true">
@@ -140,7 +158,32 @@ export function Give1MomentScreen() {
               <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground" data-testid="give1-empty">{t('give3.empty', 'No options available right now.')}</p>
             )}
 
-            {moments.length > 0 && (
+            {kids && moments.length > 0 && (
+              <section aria-label={t('give1.moment.aria', 'Occasions')} className="flex min-h-0 flex-1 flex-col lg:flex-none" data-testid="kids-give-occasions">
+                <motion.div {...stagger} className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 sm:grid-cols-3 lg:mx-auto lg:w-full lg:max-w-3xl lg:flex-none lg:gap-4 [&>*]:aspect-[4/3]">
+                  {KIDS_OCCASIONS.filter((o) => moments.some((m) => m.key === o.moment)).map((o) => {
+                    const moment = moments.find((m) => m.key === o.moment);
+                    const tone = give3MomentTone(moment);
+                    return (
+                      <Give3PhotoTile
+                        key={o.key}
+                        src={`/give-tiles/${o.img}.jpg`}
+                        icon={<Give3Icon icon={give3MomentIcon(moment)} className={cn('size-[52%]', tone.text)} strokeWidth={2} aria-hidden="true" />}
+                        label={t(o.labelKey, o.key)}
+                        selected={kidsOccasionOf({ momentKey, momentNeutral, preferenceKeys }) === o.key}
+                        onClick={() => {
+                          applyShortcut(kidsOccasionPatch(o, { preferenceKeys }, (taxonomy?.preferences ?? []).some((p) => p.key === o.preference)));
+                          advance(o.moment);
+                        }}
+                        testId={`kids-give-occasion-${o.key}`}
+                      />
+                    );
+                  })}
+                </motion.div>
+              </section>
+            )}
+
+            {!kids && moments.length > 0 && (
               <section aria-label={t('give1.moment.aria', 'Occasions')} className="flex min-h-0 flex-1 flex-col lg:flex-none">
                 <motion.div {...stagger} className="grid min-h-0 flex-1 grid-cols-3 grid-rows-[repeat(3,minmax(0,168px))] content-start gap-2 lg:mx-auto lg:w-full lg:max-w-3xl lg:flex-none lg:grid-rows-none lg:auto-rows-auto lg:gap-4">
                   {moments.map((m, i) => (
@@ -150,7 +193,7 @@ export function Give1MomentScreen() {
               </section>
             )}
 
-            {openMoment && (
+            {!kids && openMoment && (
               <section aria-label={t('give1.moment.refine_q', 'Which occasion?')} className="space-y-2.5 rounded-2xl bg-card p-3.5 shadow-sm ring-1 ring-black/5 lg:mx-auto lg:w-full lg:max-w-3xl" data-testid="give1-refine">
                 <p className="text-sm font-extrabold text-navy">{give3Label(openMoment, locale)} · <span className="font-semibold text-muted-foreground">{t('give1.moment.refine_q', 'Which occasion?')}</span></p>
                 <div className="flex flex-wrap gap-2">
@@ -177,9 +220,15 @@ export function Give1MomentScreen() {
               </section>
             )}
 
+            {kids ? (
+              <button type="button" onClick={() => { applyShortcut(KIDS_UNKNOWN_PATCH); track('give_step_completed', { step: 'moment', moment: null }); router.push('/give/personalise'); }} className="mx-auto min-h-11 px-3 text-sm font-semibold text-muted-foreground underline underline-offset-2 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="kids-give-unknown">
+                {t('kids.give.unknown', "I'm not sure yet")}
+              </button>
+            ) : (
             <button type="button" onClick={() => { skipMoment(); track('give_step_completed', { step: 'moment', moment: null }); router.push('/give/personalise'); }} className="mx-auto min-h-10 px-3 text-sm font-semibold text-muted-foreground underline underline-offset-2 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="give1-skip">
               {t('give1.moment.skip', 'Skip')}
             </button>
+            )}
           </div>
         </Give3Wide>
       </div>

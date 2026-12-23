@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { ChevronLeft, ChevronRight, Gift as GiftIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -16,7 +16,7 @@ import { countdownText, occasionHref, pick, safeImage } from '@/lib/occasionPage
 
 export function AllMomentsScreen() {
   const { t, locale } = useLocalization();
-  const router = useRouter();
+  const router = useWorldRouter();
   const { data: occasions = [], isLoading, isError, refetch } = useOccasionPagesQuery();
   const back = () => (typeof window !== 'undefined' && window.history.length > 1 ? router.back() : router.push('/give'));
 

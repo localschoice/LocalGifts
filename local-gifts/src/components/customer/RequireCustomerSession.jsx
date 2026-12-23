@@ -27,6 +27,8 @@ import { LogIn } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { usePathname } from 'next/navigation';
+import { isKidsPath } from '@/lib/kids/world';
 
 // Dutch versions of the titles/bodies the pages pass in (written in English at the call sites).
 const NL_TITLES = {
@@ -45,8 +47,11 @@ const COPY = {
 };
 
 // `next`: where sign-in should return to afterwards; `body`: replaces the default sentence under the title.
-export function RequireCustomerSession({ children, title, next, body }) {
+export function RequireCustomerSession({ children, title, next: nextProp, body }) {
   const { session, loading } = useCustomerAuth();
+  // LocalGifts for Kids: signing in from a Kids page returns to that Kids page (the regular pages keep their own `next`).
+  const pathname = usePathname();
+  const next = nextProp ?? (isKidsPath(pathname) ? pathname : undefined);
   const { locale } = useLocalization();
   const nl = locale === 'nl';
   const c = nl ? COPY.nl : COPY.en;

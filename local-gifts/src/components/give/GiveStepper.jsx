@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { Check } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -20,7 +20,7 @@ const lastShownByFamily = {};
  * Completed steps are links back to that step; the label sits under its circle so the row stays slim.
  */
 export function GiveStepper({ current, steps: stepsProp, family = 'give', completeLast = false }) {
-  const router = useRouter();
+  const router = useWorldRouter();
   const { t } = useLocalization();
   const reduceMotion = useReducedMotion();
 

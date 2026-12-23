@@ -17,6 +17,7 @@ import { formatEuro, formatDistance, formatRating } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { giftDetailHref, cardPriceLabel } from '@/lib/giftAmounts';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { useWorld } from '@/hooks/useWorld';
 
 /**
  * `showGiveButton` — review-doc item 1 ("Store / Own Business Page")
@@ -28,6 +29,7 @@ import { useLocalization } from '@/providers/LocalizationProvider';
  */
 export function GiftCard({ gift, showGiveButton = false }) {
   const { t, locale } = useLocalization();
+  const { href } = useWorld(); // Kids world: the Kids Gift page
   const rating = formatRating(gift.rating_average, gift.rating_count);
   const distance = formatDistance(gift.distance_m);
   const title = giftTitle(gift, locale);
@@ -65,7 +67,7 @@ export function GiftCard({ gift, showGiveButton = false }) {
     // Review #38/#49 - one card height per breakpoint: every row below has a reserved height, so optional content (rating,
     // distance, discount, badge, city) never makes a card taller or shorter than its neighbours.
     <Link
-      href={giftDetailHref(gift)}
+      href={href(giftDetailHref(gift))}
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-background shadow-sm ring-1 ring-black/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">

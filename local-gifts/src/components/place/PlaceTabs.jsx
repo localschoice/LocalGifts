@@ -3,15 +3,17 @@
 import { motion } from 'motion/react';
 import { Home, Gift, Star, ClipboardList } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
-import { PLACE_TABS } from './placeConstants';
+import { PLACE_TABS as ALL_TABS } from './placeConstants';
 
 const ICONS = { Home, Gift, Star, ClipboardList };
 
 // Four equal-width tabs (icon above label, as in the Store Page mockups).
 // The active indicator slides between tabs via a shared `layoutId`.
 // `preview` (A3 Store Page preview only): its own tab labels and arrow-key/Home/End tab navigation. Without it nothing here changes.
-export function PlaceTabs({ active, onChange, preview }) {
+// `tabs` (Kids world): the tabs to show, default the four regular ones.
+export function PlaceTabs({ active, onChange, preview, tabs: tabsProp }) {
   const { t } = useLocalization();
+  const PLACE_TABS = tabsProp ?? ALL_TABS;
 
   function moveWithKeys(event) {
     const index = PLACE_TABS.findIndex((tab) => tab.value === active);
@@ -24,7 +26,7 @@ export function PlaceTabs({ active, onChange, preview }) {
   }
 
   return (
-    <div role="tablist" aria-label={preview?.ariaLabel} onKeyDown={preview ? moveWithKeys : undefined} className="sticky top-0 z-10 grid grid-cols-4 border-b border-border bg-background lg:top-14">
+    <div role="tablist" aria-label={preview?.ariaLabel} onKeyDown={preview ? moveWithKeys : undefined} className={`sticky top-0 z-10 grid ${PLACE_TABS.length === 2 ? 'grid-cols-2' : 'grid-cols-4'} border-b border-border bg-background lg:top-14`}>
       {PLACE_TABS.map((tab) => {
         const Icon = ICONS[tab.icon];
         const isActive = active === tab.value;

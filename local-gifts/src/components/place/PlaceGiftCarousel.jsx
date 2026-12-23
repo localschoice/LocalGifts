@@ -14,9 +14,11 @@ import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisu
 import { giftDetailHref, cardPriceLabel } from '@/lib/giftAmounts';
 import { formatEuro } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
+import { useWorld } from '@/hooks/useWorld';
 
 export function PlaceGiftCarousel({ place, onSeeAll }) {
   const { t, locale } = useLocalization();
+  const { href } = useWorld(); // Kids world: the Kids Gift page
   const gifts = place.gifts ?? [];
   if (!gifts.length) return null;
   const title = (g) => (locale === 'nl' ? (g.title_nl || g.title_en) : (g.title_en || g.title_nl));
@@ -37,7 +39,7 @@ export function PlaceGiftCarousel({ place, onSeeAll }) {
             <Link
               key={gift.id}
               role="listitem"
-              href={giftDetailHref(g)}
+              href={href(giftDetailHref(g))}
               className="block w-[31%] min-w-[108px] max-w-[200px] shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               data-testid="place-carousel-card"
             >

@@ -2,7 +2,8 @@
 
 /**
  * #37 Homepage carousels (migration 238). Same screen language as Occasion pages (list + dialog): the customer Home shows exactly
- * two horizontal Gift rows, the seasonal one whose MM-DD window holds today's date (Amsterdam) and the single evergreen one. Per
+ * two horizontal Gift rows, the seasonal one running today (a fixed MM-DD window, or since migration 272 a window around a Gift Calendar
+ * holiday whose date moves every year) and the single evergreen one. Per
  * carousel: NL/EN title + subtitle, "See all" link, schedule (seasonal only), background image (behind the live heading text, no
  * text in the image), active flag, and the linked Gifts (search + link, unlink, manual order, the reason a Gift is hidden).
  * A row without an eligible LIVE Gift is hidden on Home. Success only after the server confirms.
@@ -37,6 +38,10 @@ const FIELD_ERRORS = {
   not_for_evergreen: "The evergreen carousel has no schedule.",
   invalid_href: "Use a path on the site starting with /, e.g. /discover.",
   invalid_order: "Use a whole number.",
+  invalid_holiday: "Choose a holiday from the list.",
+  unknown_holiday: "This holiday is not in the Gift Calendar.",
+  migration_272: "Holiday-based carousels need database migration 272.",
+  invalid_days: "Use a whole number in range.",
 };
 const HIDDEN_REASON = {
   draft: "Draft — not published",
@@ -50,7 +55,22 @@ const HIDDEN_REASON = {
   not_classified: "Not classified (no category) — hidden from Discover",
   deleted: "Gift deleted",
 };
-const EMPTY = { kind: "seasonal", key: "", title_nl: "", title_en: "", subtitle_nl: "", subtitle_en: "", see_all_href: "/discover", background_image_url: "", starts_md: "", ends_md: "", active: false };
+const EMPTY = { kind: "seasonal", key: "", title_nl: "", title_en: "", subtitle_nl: "", subtitle_en: "", see_all_href: "/discover", background_image_url: "", starts_md: "", ends_md: "", holiday_key: "", lead_days: 21, trail_days: 0, active: false };
+const READ_ONLY = ["id", "created_at", "updated_at", "gifts", "linked_gift_count", "is_current", "is_running", "schedule", "display_order", "mode"];
+
+/** "9 May 2027" for an ISO day. */
+const fmtDay = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
+
+/** One line saying when a seasonal row runs (fixed window, or the holiday's next window computed by the server). */
+function scheduleText(c) {
+  const sch = c.schedule;
+  if (!sch || sch.type === "fixed") return `${c.starts_md} to ${c.ends_md} every year`;
+  const name = sch.holiday_name?.en ?? sch.holiday_key;
+  if (sch.holiday_missing) return `${name} (holiday no longer in the Gift Calendar)`;
+  if (!sch.window) return `${name} (next date not known yet: add it in the Gift Calendar)`;
+  return `${name} ${fmtDay(sch.window.holiday_date)} · shown ${fmtDay(sch.window.start)} to ${fmtDay(sch.window.end)}`;
+}
+const isNewRow = (initial) => !initial?.id;
 const KIND_LABEL = { seasonal: "Seasonal", evergreen: "Evergreen" };
 
 function ImageField({ label, value, onChange, testId }) {
@@ -95,10 +115,15 @@ function ImageField({ label, value, onChange, testId }) {
   );
 }
 
-function CarouselForm({ initial, hasEvergreen, onSaved, onCancel }) {
+function CarouselForm({ initial, hasEvergreen, holidayOptions = [], holidaysSupported = false, onSaved, onCancel }) {
   const isNew = !initial?.id;
   const qc = useQueryClient();
-  const [v, setV] = useState(() => ({ ...EMPTY, ...Object.fromEntries(Object.entries(initial ?? {}).map(([k, x]) => [k, x ?? (typeof EMPTY[k] === "boolean" ? false : "")])) }));
+  const [v, setV] = useState(() => {
+    const start = { ...EMPTY, ...Object.fromEntries(Object.entries(initial ?? {}).map(([k, x]) => [k, x ?? (typeof EMPTY[k] === "boolean" ? false : EMPTY[k] ?? "")])) };
+    // Schedule mode: a moving holiday (Gift Calendar date rules) or fixed dates. New rows start on holiday when the database supports it.
+    start.mode = start.holiday_key ? "holiday" : isNewRow(initial) && holidaysSupported ? "holiday" : "fixed";
+    return start;
+  });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const set = (k) => (e) => setV((x) => ({ ...x, [k]: e?.target ? e.target.value : e }));
@@ -107,8 +132,17 @@ function CarouselForm({ initial, hasEvergreen, onSaved, onCancel }) {
     mutationFn: () => {
       const body = { ...v };
       for (const k of ["subtitle_nl", "subtitle_en", "background_image_url"]) body[k] = body[k]?.trim() ? body[k].trim() : null;
-      if (seasonal) { body.starts_md = body.starts_md.trim(); body.ends_md = body.ends_md.trim(); } else { delete body.starts_md; delete body.ends_md; }
-      delete body.id; delete body.created_at; delete body.updated_at; delete body.gifts; delete body.linked_gift_count; delete body.is_current; delete body.display_order;
+      if (seasonal && v.mode === "holiday") {
+        body.lead_days = Number(body.lead_days); body.trail_days = Number(body.trail_days);
+        delete body.starts_md; delete body.ends_md;
+      } else if (seasonal) {
+        body.starts_md = body.starts_md.trim(); body.ends_md = body.ends_md.trim();
+        if (holidaysSupported) body.holiday_key = null; else delete body.holiday_key;
+        delete body.lead_days; delete body.trail_days;
+      } else {
+        for (const k of ["starts_md", "ends_md", "holiday_key", "lead_days", "trail_days"]) delete body[k];
+      }
+      for (const k of READ_ONLY) delete body[k];
       if (!isNew) { delete body.key; delete body.kind; }
       return isNew ? homeCarouselsService.create(body) : homeCarouselsService.update(initial.id, body);
     },
@@ -122,7 +156,10 @@ function CarouselForm({ initial, hasEvergreen, onSaved, onCancel }) {
     if (isNew && v.kind === "evergreen" && hasEvergreen) local.kind = "evergreen_exists";
     for (const f of ["title_nl", "title_en"]) if (!String(v[f] ?? "").trim()) local[f] = "required";
     if (!/^\/(?!\/)\S*$/.test(String(v.see_all_href ?? "").trim())) local.see_all_href = "invalid_href";
-    if (seasonal) for (const f of ["starts_md", "ends_md"]) { const x = String(v[f] ?? "").trim(); if (!x) local[f] = "required"; else if (!validMd(x)) local[f] = "invalid_date"; }
+    if (seasonal && v.mode === "holiday") {
+      if (!v.holiday_key) local.holiday_key = "invalid_holiday";
+      for (const [f, max] of [["lead_days", 120], ["trail_days", 30]]) { const n = Number(v[f]); if (String(v[f]).trim() === "" || !Number.isInteger(n) || n < 0 || n > max) local[f] = "invalid_days"; }
+    } else if (seasonal) for (const f of ["starts_md", "ends_md"]) { const x = String(v[f] ?? "").trim(); if (!x) local[f] = "required"; else if (!validMd(x)) local[f] = "invalid_date"; }
     setErrors(local); setFormError("");
     if (Object.keys(local).length) { setFormError("Fix the highlighted fields."); return; }
     save.mutate();
@@ -167,11 +204,42 @@ function CarouselForm({ initial, hasEvergreen, onSaved, onCancel }) {
       <p className="-mt-2 text-xs text-muted-fg">A page on the site, e.g. /discover or /give/occasions/kerst.</p>
       {seasonal && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {field("starts_md", "Shown from (MM-DD) *", { placeholder: "11-15" })}
-            {field("ends_md", "Shown until (MM-DD, inclusive) *", { placeholder: "12-26" })}
-          </div>
-          <p className="-mt-2 text-xs text-muted-fg">Every year, Amsterdam time. A window may run over New Year (e.g. 12-27 to 01-02). If windows overlap, the one higher in the list wins.</p>
+          {holidaysSupported && (
+            <div className="space-y-1.5">
+              <Label htmlFor="car-mode">When is it shown? *</Label>
+              <select id="car-mode" value={v.mode} onChange={set("mode")} className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm" data-testid="carousel-field-mode">
+                <option value="holiday">Around a holiday (date moves with the calendar, e.g. Easter, Mother&apos;s Day)</option>
+                <option value="fixed">Fixed dates every year</option>
+              </select>
+            </div>
+          )}
+          {v.mode === "holiday" && holidaysSupported ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label htmlFor="car-holiday_key">Holiday *</Label>
+                  <select id="car-holiday_key" value={v.holiday_key ?? ""} onChange={set("holiday_key")} aria-invalid={!!errors.holiday_key} className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm" data-testid="carousel-field-holiday_key">
+                    <option value="">Choose a holiday…</option>
+                    {holidayOptions.map((h) => (
+                      <option key={h.key} value={h.key}>{h.name.en} / {h.name.nl}{h.next_date ? ` (next: ${fmtDay(h.next_date)})` : " (next date not known yet)"}</option>
+                    ))}
+                  </select>
+                  {err("holiday_key")}
+                </div>
+                {field("lead_days", "Days before (0-120) *", { inputMode: "numeric" })}
+                {field("trail_days", "Days after (0-30) *", { inputMode: "numeric" })}
+              </div>
+              <p className="-mt-2 text-xs text-muted-fg">Shown from this many days before the holiday until this many days after it, every year, Amsterdam time. The holiday&apos;s date comes from the Gift Calendar, so Easter, Mother&apos;s Day or Eid never need a manual update. If windows overlap, the one higher in the list with linked Gifts wins.</p>
+            </>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {field("starts_md", "Shown from (MM-DD) *", { placeholder: "11-15" })}
+                {field("ends_md", "Shown until (MM-DD, inclusive) *", { placeholder: "12-26" })}
+              </div>
+              <p className="-mt-2 text-xs text-muted-fg">Every year, Amsterdam time. A window may run over New Year (e.g. 12-27 to 01-02). If windows overlap, the one higher in the list with linked Gifts wins.</p>
+            </>
+          )}
           <ImageField label="Background image (optional, image only — the heading stays live text)" value={v.background_image_url} onChange={(u) => setV((x) => ({ ...x, background_image_url: u }))} testId="carousel-background" />
           {err("background_image_url")}
         </>
@@ -308,8 +376,11 @@ export default function HomeCarouselsAdminPage() {
           <p className="font-semibold text-charcoal">{c.title_nl} <span className="font-normal text-muted-fg">/ {c.title_en}</span></p>
           <p className="text-xs text-muted-fg">
             <code className="rounded bg-surface-muted px-1">{c.key}</code> · {KIND_LABEL[c.kind]}
-            {c.kind === "seasonal" ? ` · ${c.starts_md} to ${c.ends_md}` : ""} · {c.linked_gift_count} linked Gifts · See all → {c.see_all_href}
+            {c.kind === "seasonal" ? ` · ${scheduleText(c)}` : ""} · {c.linked_gift_count} linked Gifts · See all → {c.see_all_href}
           </p>
+          {c.kind === "seasonal" && c.is_running && !c.is_current && c.active && (
+            <p className="text-xs text-muted-fg" data-testid="carousel-running-note">{c.linked_gift_count === 0 ? "Running now, but hidden on Home until Gifts are linked." : "Running now; another row higher in the list is shown."}</p>
+          )}
         </div>
         {c.is_current && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-xs font-medium text-charcoal" data-testid="carousel-current">On Home today</span>}
         <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", c.active ? "bg-success/10 text-success" : "bg-muted text-muted-fg")} data-testid="carousel-status">{c.active ? "Active" : "Inactive"}</span>
@@ -331,7 +402,7 @@ export default function HomeCarouselsAdminPage() {
     <>
       <PageHeader
         title="Home carousels"
-        description="The two Gift rows on Home: the seasonal row whose dates include today, and the evergreen row. A row without an eligible LIVE Gift is hidden."
+        description="The two Gift rows on Home: the seasonal row running today (fixed dates or around a holiday), and the evergreen row. A row without an eligible LIVE Gift is hidden; the next running seasonal row then takes its place."
         actions={<Button size="sm" onClick={() => setEditing({})} className="cursor-pointer bg-gold text-black hover:bg-gold-hover" data-testid="carousel-new"><Plus className="size-4" aria-hidden="true" />New seasonal carousel</Button>}
       />
       <div className="space-y-5 p-4 sm:p-6">
@@ -361,7 +432,7 @@ export default function HomeCarouselsAdminPage() {
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>{editing?.id ? "Edit carousel" : "New carousel"}</DialogTitle></DialogHeader>
-          {editing !== null && <CarouselForm initial={editing} hasEvergreen={hasEvergreen} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />}
+          {editing !== null && <CarouselForm initial={editing} hasEvergreen={hasEvergreen} holidayOptions={data?.holiday_options ?? []} holidaysSupported={!!data?.holidays_supported} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
     </>

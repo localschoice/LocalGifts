@@ -11,7 +11,7 @@
 import * as svc from '../services/lg.discoverThemes.service.js';
 import { listPublishedGifts } from '../services/lg.public.service.js';
 import { handle } from './lg.occasionPages.controller.js';
-import { parseDiscoverQuery } from './lg.public.controller.js';
+import { parseDiscoverQuery, kidsGiftIdsFromQuery } from './lg.public.controller.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notFound = (res) => res.status(404).json({ error: 'not_found' });
@@ -20,8 +20,10 @@ const str = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) :
 export async function getPublic(req, res, next) {
   try {
     const q = req.query ?? {};
-    res.set('Cache-Control', 'public, max-age=60');
-    return res.json(await svc.getDiscoverThemes({ areaId: str(q.area_id), cityId: str(q.city_id), city: str(q.city), lat: q.lat, lng: q.lng }));
+    const kids = await kidsGiftIdsFromQuery(q);
+    if (kids.error) return res.status(400).json({ error: kids.error });
+    res.set('Cache-Control', kids.ids ? 'no-store' : 'public, max-age=60');
+    return res.json(await svc.getDiscoverThemes({ areaId: str(q.area_id), cityId: str(q.city_id), city: str(q.city), lat: q.lat, lng: q.lng, kidsGiftIds: kids.ids }));
   } catch (error) {
     return handle(res, next, error);
   }
@@ -114,14 +116,21 @@ const COLLECTION_SORTS = ['recommended', 'nearest', 'highest_rated', 'name_asc',
 
 export async function getCollectionPublic(req, res, next) {
   try {
-    const collection = await svc.getCollection(req.params.slug);
+    const kids = await kidsGiftIdsFromQuery(req.query ?? {});
+    if (kids.error) return res.status(400).json({ error: kids.error });
+    const collection = await svc.getCollection(req.params.slug, { kidsGiftIds: kids.ids });
     if (!collection) return res.status(404).json({ error: 'collection_not_found' });
+    // Kids: a collection without a Kids-approved Gift does not exist in the Kids world.
+    if (kids.ids && !collection.gift_ids.length) return res.status(404).json({ error: 'collection_not_found' });
     const query = Object.fromEntries(Object.entries(req.query ?? {}).filter(([k]) => COLLECTION_QUERY_KEYS.includes(k)));
     const parsed = parseDiscoverQuery(query, COLLECTION_SORTS);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
-    const list = await listPublishedGifts({ ...parsed, limit: Math.min(Math.max(1, parseInt(req.query?.limit, 10) || 100), 100), onlyGiftIds: collection.gift_ids });
+    const list = await listPublishedGifts({
+      ...parsed, limit: Math.min(Math.max(1, parseInt(req.query?.limit, 10) || 100), 100), onlyGiftIds: collection.gift_ids,
+      ...(kids.ids ? { kidsGiftIds: kids.ids } : {}),
+    });
     const { gift_ids: _ids, ...header } = collection;
-    res.set('Cache-Control', 'public, max-age=60');
+    res.set('Cache-Control', kids.ids ? 'no-store' : 'public, max-age=60');
     return res.json({ collection: header, ...list });
   } catch (error) {
     return handle(res, next, error);

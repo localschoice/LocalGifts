@@ -89,6 +89,11 @@ import { parseOfferConditions, reservationStatus } from '@/lib/offerDetails';
 import { giftWorthCents } from '@/lib/worthValue';
 import { UsageGuide } from '@/components/usage/UsageGuide';
 import { usageCopy } from '@/lib/i18n/usage';
+import { useWorld } from '@/hooks/useWorld';
+import { KidsGiftActions } from '@/components/kids/KidsGiftActions';
+import { KidsGiftFacts } from '@/components/kids/KidsGiftFacts';
+import { KidsRelatedGifts } from '@/components/kids/KidsRelatedGifts';
+import { KidsNotFound } from '@/components/kids/KidsNotFound';
 
 // Gift Page V2: the four usage modes in their fixed order, each with its line icon.
 const USAGE_ORDER = ['on_site', 'pickup', 'delivery', 'at_home'];
@@ -341,6 +346,11 @@ export default function GiftDetailPage() {
   const giveMatch = useGive3Store((s) => (s.selectedGiftId === id ? s.selectedMatch : null));
   const router = useRouter();
   const { t, locale } = useLocalization();
+  // LocalGifts for Kids (brief P06): the same page in the Kids world. The server already limits it to Kids-approved Gifts (404
+  // otherwise); here the Kids actions replace the purchase pair, verified age / supervision and related Kids Gifts are added, and the
+  // menu, contact / booking links, share and the personal "saved for" banner are left out. Prices and terms stay visible (phase 1 is
+  // used with an adult).
+  const { kids, href } = useWorld();
   const searchParams = useSearchParams();
   const wantsPreview = searchParams.get('preview') === '1';
   const amountParam = searchParams.get('amount');
@@ -382,7 +392,7 @@ export default function GiftDetailPage() {
     Boolean(availability.isUnavailable && (!gift?.equivalent_alternatives || gift.equivalent_alternatives.length === 0))
   );
   // Gift Page V2 "Menu & Prijzen": the Store Page's public menu photos, the Gift's reference first (hidden when there are none).
-  const { photos: menuPhotos } = useGiftMenuPhotos(gift?.location?.id, gift?.menu_photo_id ?? null);
+  const { photos: menuPhotos } = useGiftMenuPhotos(kids ? null : gift?.location?.id, gift?.menu_photo_id ?? null);
   useTrackOnce('gift_detail_viewed', { gift_id: gift?.id, gift_type: gift?.type, value_cents: gift?.price_cents, location_id: gift?.location_id }, !!gift && !wantsPreview); // tracking option B (+ Meta ViewContent)
 
   if (isLoading) {
@@ -410,6 +420,7 @@ export default function GiftDetailPage() {
   }
 
   if (error) {
+    if (kids && (error?.status === 404 || error?.response?.status === 404)) return <KidsNotFound testId="kids-gift-not-found" />;
     if (error?.status === 404 || error?.response?.status === 404) {
       return (
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 p-6 text-center">
@@ -422,7 +433,7 @@ export default function GiftDetailPage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center">
         <ErrorState title={t('gift.detail.load_error', 'Could not load Gift details')} />
-        <Link href="/discover" className="mt-4 text-sm text-primary underline">{t('gift.detail.back_to_discover', 'Back to Discover')}</Link>
+        <Link href={href('/discover')} className="mt-4 text-sm text-primary underline">{t('gift.detail.back_to_discover', 'Back to Discover')}</Link>
       </div>
     );
   }
@@ -515,9 +526,9 @@ export default function GiftDetailPage() {
       ? amountOptions.map((cents) => ({ key: cents, cents, selected: selectedAmountCents === cents, onSelect: () => {
         setSelectedAmountCents(cents); setSelectedAmountTouched(false);
         // keep the choice in the URL so back navigation and a refresh return to the same amount
-        router.replace(`/gift/${gift.id}?amount=${cents}${wantsPreview ? '&preview=1' : ''}`, { scroll: false });
+        router.replace(href(`/gift/${gift.id}?amount=${cents}${wantsPreview ? '&preview=1' : ''}`), { scroll: false });
       } }))
-      : (voucherButtons ?? []).map((v) => ({ key: v.id, cents: v.value_cents, selected: v.id === gift.id, onSelect: () => { if (v.id !== gift.id) router.replace(`/gift/${v.id}`, { scroll: false }); } })))
+      : (voucherButtons ?? []).map((v) => ({ key: v.id, cents: v.value_cents, selected: v.id === gift.id, onSelect: () => { if (v.id !== gift.id) router.replace(href(`/gift/${v.id}`), { scroll: false }); } })))
     : [];
   // Validity: at least 24 calendar months (computeGiftExpiry). Shown as "2 jaar geldig", never as a day count.
   const validMonths = Math.round(validDays / 30.44);
@@ -598,7 +609,7 @@ export default function GiftDetailPage() {
     }, 60);
   }
   // Likes & Wishlist V3 (1 Dec 2026): heart + gift box, right-aligned on the first row below the photo (not in the business preview).
-  const saveIcons = gift.is_preview ? null : <GiftPageSaveIcons gift={gift} canWish={!isUnavailable} />;
+  const saveIcons = gift.is_preview || kids ? null : <GiftPageSaveIcons gift={gift} canWish={!isUnavailable} />;
   const typeLabel = isOffer ? t('gift.detail.badge_offer', 'Surprise') : t('gift.detail.badge_value', 'Choice');
   const viewerLabels = { open: t('gift.photo.open', 'View photo'), close: t('gift.photo.close', 'Close'), prev: t('gift.photo.prev', 'Previous photo'), next: t('gift.photo.next', 'Next photo') };
 
@@ -638,7 +649,10 @@ export default function GiftDetailPage() {
       }}
     />
   );
-  const serviceTotal = (where) => (!isUnavailable && priceCents != null ? <ServiceTotal t={t} priceCents={priceCents} idSuffix={where} /> : null);
+  const kidsActions = kids ? (
+    <KidsGiftActions gift={gift} amountCents={isFlexible ? selectedAmountCents : null} checkoutQuery={checkoutQuery} canCheckout={!ctaDisabled} unavailable={isUnavailable} />
+  ) : null;
+  const serviceTotal = (where) => (!kids && !isUnavailable && priceCents != null ? <ServiceTotal t={t} priceCents={priceCents} idSuffix={where} /> : null);
 
   return (
     <div className="bg-background pb-60 lg:!pb-12" style={barHeight ? { paddingBottom: Math.ceil(barHeight) + 16 } : undefined} data-testid="gift-page">
@@ -646,19 +660,19 @@ export default function GiftDetailPage() {
         onBack={() => router.back()}
         right={
           <div className="flex items-center gap-1">
-            {/* Gift Page V2: the only Like is in the price block; the header keeps Share. */}
-            <button
+            {/* Gift Page V2: the only Like is in the price block; the header keeps Share. Not in Kids (no sharing from the Kids world). */}
+            {!kids && <button
               type="button"
               onClick={() => navigator.share?.({ title: heading, url: window.location.href }).catch(() => {})}
               aria-label={t('place.header.share', 'Share')}
               className="flex size-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent active:scale-95"
             >
               <Share2 className="size-5" aria-hidden="true" />
-            </button>
+            </button>}
           </div>
         }
       >
-        <Link href="/home" aria-label="LocalGifts, Home" className="inline-flex">
+        <Link href={href('/home')} aria-label="LocalGifts, Home" className="inline-flex">
           <Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={217} height={66} className="h-8 w-auto object-contain mix-blend-multiply" />
         </Link>
       </PageHeader>
@@ -669,7 +683,7 @@ export default function GiftDetailPage() {
       )}
 
       <main className="mx-auto w-full max-w-6xl lg:px-8 lg:py-8">
-        <SavedForBanner giftId={gift.id} className="mx-4 mb-3 lg:mx-0" />
+        {!kids && <SavedForBanner giftId={gift.id} className="mx-4 mb-3 lg:mx-0" />}
         <div className="lg:grid lg:grid-cols-[1fr_480px] lg:gap-12">
         {isUnavailable && (
           <div className="mx-4 mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-xs lg:col-span-2 lg:mx-0">
@@ -716,7 +730,7 @@ export default function GiftDetailPage() {
               {placeName ? (
                 <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground" data-testid="gift-merchant">
                   <Store className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <Link href={`/place/${gift.location?.id}`} className="truncate font-bold text-navy transition-colors hover:text-primary">{placeName}</Link>
+                  <Link href={href(`/place/${gift.location?.id}`)} className="truncate font-bold text-navy transition-colors hover:text-primary">{placeName}</Link>
                   {cityName && <span className="shrink-0">· {cityName}</span>}
                 </p>
               ) : <span />}
@@ -727,6 +741,7 @@ export default function GiftDetailPage() {
             </div>
             {worthCents != null && <p className="mt-0.5 text-[14px] font-bold text-navy" data-testid="gift-worth">{t('gp.worth', 'Worth {amount}').replace('{amount}', formatEuro(worthCents))}</p>}
             {subline && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[14px] leading-snug text-navy/80" data-testid="gift-description">{subline}</p>}
+            {kids && <KidsGiftFacts gift={gift} className="mt-2" />}
             {giveMatch && <div className="mt-3" data-testid="gift-give-match"><GiveMatchWhy match={giveMatch} locale={locale} t={t} /></div>}
           </div>
 
@@ -858,7 +873,7 @@ export default function GiftDetailPage() {
               {!modes.includes('on_site') && reservationRequired && !hasRules && (
                 <p className="rounded-lg bg-muted/60 px-3 py-2 text-[13px] font-semibold text-navy" data-testid="gift-reservation">{reservationLabel}</p>
               )}
-              <UsageGuide
+              {!kids && <UsageGuide
                 guide={usageGuide}
                 gift={gift}
                 methods={modes}
@@ -870,7 +885,7 @@ export default function GiftDetailPage() {
                 hideSelector
                 hideTitle
                 className="pt-1"
-              />
+              />}
               {homeDelivery && !isUnavailable && (
                 <div className="pt-1">
                   <GiftDeliveryCheck variant="compact" giftId={gift.id} delivery={homeDelivery} onResult={setDeliveryPc4} initialPc4={deliveryPc4} />
@@ -901,9 +916,9 @@ export default function GiftDetailPage() {
             {gift.location?.id && (
               <InfoLinkCard
                 variant="flat"
-                href={`/place/${gift.location.id}`}
+                href={href(`/place/${gift.location.id}`)}
                 icon={Store}
-                title={t('gift.a2.view_place', 'View {name}').replace('{name}', placeName ?? '')}
+                title={kids ? t('kids.gift.store', 'Explore this place') : t('gift.a2.view_place', 'View {name}').replace('{name}', placeName ?? '')}
                 testId="gift-view-place"
               />
             )}
@@ -912,8 +927,8 @@ export default function GiftDetailPage() {
 
           {/* Desktop: the same two actions as the phone bar. */}
           <div className="hidden space-y-3 pt-1 lg:block" data-testid="gift-cta-desktop">
-            {ctaPair}
-            {ctaSub && <p className="text-center text-xs text-muted-foreground">{ctaSub}</p>}
+            {kidsActions ?? ctaPair}
+            {!kids && ctaSub && <p className="text-center text-xs text-muted-foreground">{ctaSub}</p>}
             {serviceTotal('desktop') && <div className="border-t border-border pt-3">{serviceTotal('desktop')}</div>}
           </div>
         </div>
@@ -925,7 +940,7 @@ export default function GiftDetailPage() {
           <section className="mt-8 border-t border-border px-4 pt-8 lg:px-0">
             <div className="mb-4 space-y-1">
               <h2 className="text-xl font-extrabold text-navy">
-                {t('gift.detail.alternatives_title', 'Equivalent Alternatives')}
+                {kids ? t('kids.gift.alternatives', 'See other ideas') : t('gift.detail.alternatives_title', 'Equivalent Alternatives')}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {t('gift.detail.alternatives_sub', 'Check out these active gifts you can buy right now')}
@@ -938,13 +953,14 @@ export default function GiftDetailPage() {
             </div>
           </section>
         )}
+        {kids && !isUnavailable && <KidsRelatedGifts gift={gift} />}
       </main>
 
       {/* 10. Sticky bar (23 Nov 2026 purchase flow): "Zelf ontvangen" + "Cadeau versturen" with their ownership line, then the Gift Service
           and the total to pay. */}
       <div ref={barRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] lg:hidden [@media(max-height:700px)]:px-3 [@media(max-height:700px)]:pb-[max(6px,env(safe-area-inset-bottom))] [@media(max-height:700px)]:pt-2" data-testid="gift-cta">
-        {ctaPair}
-        {ctaSub && <p className="mt-1 truncate text-center text-xs text-navy/80" data-testid="gift-cta-sub">{ctaSub}</p>}
+        {kidsActions ?? ctaPair}
+        {!kids && ctaSub && <p className="mt-1 truncate text-center text-xs text-navy/80" data-testid="gift-cta-sub">{ctaSub}</p>}
         {serviceTotal('bar') && <div className="mt-2 border-t border-border/70 pt-2 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:pt-1">{serviceTotal('bar')}</div>}
       </div>
     </div>

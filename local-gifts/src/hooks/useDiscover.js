@@ -14,6 +14,7 @@ import { useRegionsQuery } from './useRegions';
 import { defaultRegionSelection, selectionParams, validateSelection } from '@/lib/regionSelection';
 import { applyLocation, loadSavedLocation } from '@/lib/appliedLocation';
 import { useGiveStore } from '@/stores/giveStore';
+import { useWorld } from './useWorld';
 
 /**
  * Fetches the real Haarlem reference point once and seeds the store's
@@ -169,7 +170,10 @@ function useDiscoverGiftsPreview(sort, enabled, limit = 8) {
  */
 export function useDiscoverRecommendedPreview(enabled, limit = 8) {
   const store = useDiscoverStore();
-  const { data: preferences } = usePreferencesQuery();
+  const { data: savedPreferences } = usePreferencesQuery();
+  // LocalGifts for Kids: no personal ranking in the Kids world (brief section 4), so the adult's saved interests are not applied there.
+  const { kids } = useWorld();
+  const preferences = kids ? null : savedPreferences;
   // Review #19: the customer's saved interests (what they like to RECEIVE) —
   // every category they picked (not just the first), narrowed to the
   // subcategories they chose. Only used while no category chip is active.

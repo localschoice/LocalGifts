@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { ChevronLeft, ArrowUpDown, Gift as GiftIcon, CalendarDays } from 'lucide-react';
 import { GiftCard } from '@/components/discover/GiftCard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -79,7 +79,7 @@ export function OccasionBanner({ occasion, locale, t }) {
 
 export function OccasionPageScreen({ occasionKey }) {
   const { t, locale } = useLocalization();
-  const router = useRouter();
+  const router = useWorldRouter();
   const { data, isLoading, isError, refetch } = useOccasionPageQuery(occasionKey);
   const { data: categories = [] } = useBrowsableCategories();
   const [category, setCategory] = useState(null);

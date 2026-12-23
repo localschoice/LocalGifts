@@ -35,7 +35,8 @@ import { formatEuro, formatLongDate, formatShortDate } from '@/lib/formatCustome
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { closedKindOfInstance } from '@/lib/voucher/closedStatus';
-import { giftSenderLine } from '@/lib/giftSender';
+import { giftSenderLine, giftSenderName } from '@/lib/giftSender';
+import { useWorld } from '@/hooks/useWorld';
 import { useMyGiftsFilter, MyGiftsFilterChips } from '@/components/mygifts/MyGiftsFilter';
 import { useMyGiftsSort, MyGiftsSortSelect, sortMyGifts } from '@/components/mygifts/MyGiftsSort';
 
@@ -81,6 +82,11 @@ export function MyGiftsListScreen({ tab }) {
   // A real card-list failure shouldn't blank out an otherwise-working gift
   // list — only treat it as a hard error if BOTH sources failed.
   const combinedError = isError && cardsError;
+  // LocalGifts for Kids: the received tab leads with the first Gift still to unwrap (brief P04 "unopened gift hero" -> its Reveal).
+  const { kids } = useWorld();
+  const unopened = kids && tab === 'received' && filter === 'active'
+    ? giftItems.find((i) => i.role === 'received' && !i.revealed_at && i.reveal_path) ?? null
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-4 sm:px-6">
@@ -101,11 +107,13 @@ export function MyGiftsListScreen({ tab }) {
 
       {combinedLoading && <MyGiftsListSkeleton />}
 
+      {unopened && <KidsUnopenedHero item={unopened} t={t} />}
+
       {combinedError && (
         <ErrorState title="Could not load My Gifts" />
       )}
 
-      {!combinedLoading && !combinedError && items.length === 0 && <EmptyMyGifts tab={filter === 'used' ? 'history' : tab} t={t} />}
+      {!combinedLoading && !combinedError && items.length === 0 && <EmptyMyGifts tab={filter === 'used' ? 'history' : tab} t={t} kids={kids} />}
 
       {/* motion.dev, direct user request — same entrance treatment
           DiscoverShell.jsx's own result grid uses: cards stagger in, and
@@ -155,6 +163,7 @@ function historyStatusLabel(item, t) {
 const CARD_SHELL = 'group block overflow-hidden rounded-2xl bg-muted transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 
 function MyGiftListCard({ item, tab, t, locale }) {
+  const { href: worldHref } = useWorld();
   const isHistory = tab === 'history' || isPastItem(item);
   const statusLabel = isHistory ? historyStatusLabel(item, t) : null;
 
@@ -166,7 +175,7 @@ function MyGiftListCard({ item, tab, t, locale }) {
     const usedPct = item.value_cents ? Math.round(((item.value_cents - item.balance_cents) / item.value_cents) * 100) : null;
     return (
       <motion.div whileTap={{ scale: 0.98 }}>
-        <Link href={`/my-gifts/cards/${item.id}`} className={CARD_SHELL}>
+        <Link href={worldHref(`/my-gifts/cards/${item.id}`)} className={CARD_SHELL}>
           <div className={`relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-primary to-primary/70 ${isHistory ? 'grayscale' : ''}`}>
             <CreditCard className="size-10 text-primary-foreground" aria-hidden="true" />
             <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-sm">
@@ -227,7 +236,7 @@ function MyGiftListCard({ item, tab, t, locale }) {
         // Review #6 — a Gift this customer SENT (History/Given) opens the
         // sender's own detail screen; /my-gifts/:id is recipient/self only
         // and would 404 for it.
-        href={item.role === 'given' ? `/given/${item.id}` : `/my-gifts/${item.id}`}
+        href={item.role === 'given' ? `/given/${item.id}` : worldHref(`/my-gifts/${item.id}`)}
         className={CARD_SHELL}
         data-testid="mygift-card"
         data-voucher-closed={closedKindOfInstance(item) ?? undefined}
@@ -294,8 +303,36 @@ const EMPTY_COPY = {
   history: { title: 'mygifts.empty.history.title', titleFallback: 'Nothing here yet', subtitle: 'mygifts.empty.history.subtitle', subtitleFallback: 'Used, expired or cancelled Gifts will appear here.' },
 };
 
-function EmptyMyGifts({ tab, t }) {
-  const copy = EMPTY_COPY[tab] ?? EMPTY_COPY.received;
+// LocalGifts for Kids: the received tab's empty state in the client's Kids copy, its CTA to Kids Discover.
+const KIDS_EMPTY_COPY = { title: 'kids.wallet.empty', titleFallback: 'This is where your gifts will appear.', subtitle: 'kids.wallet.empty_body', subtitleFallback: 'When you receive a gift, you can unwrap it here.' };
+
+function KidsUnopenedHero({ item, t }) {
+  const name = giftSenderName(item);
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-accent to-background p-5 text-center shadow-sm ring-1 ring-primary/15"
+      data-testid="kids-wallet-unopened"
+    >
+      <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
+        <GiftIcon className="size-8" aria-hidden="true" />
+      </span>
+      <h2 className="mt-3 text-xl font-extrabold leading-tight text-navy">{t('kids.wallet.new', 'A surprise is waiting for you!')}</h2>
+      {name && <p className="mt-1 text-sm text-muted-foreground">{t('kids.wallet.from', 'From {sender}').replace('{sender}', name)}</p>}
+      <Link
+        href={item.reveal_path}
+        className="mt-4 inline-flex h-12 items-center justify-center gap-1.5 rounded-full bg-primary px-6 text-base font-bold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        data-testid="kids-wallet-unwrap"
+      >
+        {t('kids.wallet.unwrap', 'Unwrap your gift')} <ChevronRight className="size-4" aria-hidden="true" />
+      </Link>
+    </motion.section>
+  );
+}
+
+function EmptyMyGifts({ tab, t, kids = false }) {
+  const copy = kids && tab === 'received' ? KIDS_EMPTY_COPY : EMPTY_COPY[tab] ?? EMPTY_COPY.received;
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -311,8 +348,8 @@ function EmptyMyGifts({ tab, t }) {
         <p className="mt-1 text-sm text-muted-foreground">{t(copy.subtitle, copy.subtitleFallback)}</p>
       </div>
       {tab !== 'history' && (
-        <Button className="w-full max-w-xs rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" render={<Link href="/discover" />} nativeButton={false}>
-          {t('mygifts.empty.cta', 'Discover Gifts')}
+        <Button className="w-full max-w-xs rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" render={<Link href={kids ? '/kids/discover' : '/discover'} />} nativeButton={false} data-testid="mygifts-empty-cta">
+          {kids && tab === 'received' ? t('kids.wallet.empty_cta', 'Start exploring') : t('mygifts.empty.cta', 'Discover Gifts')}
         </Button>
       )}
     </motion.div>

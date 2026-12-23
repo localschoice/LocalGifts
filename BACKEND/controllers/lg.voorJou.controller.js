@@ -60,7 +60,8 @@ export async function getVoorJouSuggestionsHandler(req, res) {
     const parsed = parseDiscoverQuery({ ...req.query, sort: 'recommended' });
     if (parsed.error) return res.status(400).json({ error: parsed.error });
     const limit = Math.min(12, Math.max(1, parseInt(req.query.limit, 10) || 6));
-    if (req.customer) res.set('Cache-Control', 'private, no-store');
+    // world=kids is parsed by parseDiscoverQuery and applied by listPublishedGifts (only Kids-approved Gifts).
+    if (req.customer || parsed.kids) res.set('Cache-Control', 'private, no-store');
     const result = await getVoorJouSuggestions(parsed, { customerId: req.customer?.customerId ?? null, context: req.query.context, limit });
     return res.status(200).json(result);
   } catch (err) {

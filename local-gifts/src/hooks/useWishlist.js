@@ -76,8 +76,13 @@ const tileOf = (gift, locale) => ({
   price_cents: wishKindOf(gift) === 'surprise' ? gift.price_cents : null,
 });
 
-/** The Gift page's gift-box toggle. */
-export function useGiftWish(gift) {
+/**
+ * The Gift page's gift-box toggle. `options` (all optional, the regular page passes none): `addedText` / `removedText` replace the toast
+ * copy, `undoLabel` adds an Undo action to those toasts, `signInPath` = the page to come back to after signing in (the Kids Gift page).
+ */
+export function useGiftWish(gift, options = {}) {
+  const { addedText, removedText, undoLabel, signInPath } = options;
+  const undoRef = useRef(null);
   const { session } = useCustomerAuth();
   const { t, locale } = useLocalization();
   const router = useRouter();
@@ -95,7 +100,7 @@ export function useGiftWish(gift) {
     queryClient.setQueryData(['liked-ids'], (old) => withIdentity(old, gift, true));
     try {
       await lgCustomerApi.addWish(gift.id);
-      toast.success(t('wl.toast.wished', 'Added to your Wishlist'));
+      toast.success(addedText ?? t('wl.toast.wished', 'Added to your Wishlist'), undoLabel ? { action: { label: undoLabel, onClick: () => undoRef.current?.('remove') } } : undefined);
       await invalidateWishCaches(queryClient);
     } catch (err) {
       queryClient.setQueryData(['liked-ids'], previous);
@@ -109,7 +114,7 @@ export function useGiftWish(gift) {
       busy.current = false;
       setPending(false);
     }
-  }, [gift, queryClient, t, locale]);
+  }, [gift, queryClient, t, locale, addedText, undoLabel]);
 
   const remove = useCallback(async () => {
     if (!gift || busy.current) return;
@@ -119,7 +124,7 @@ export function useGiftWish(gift) {
     queryClient.setQueryData(['liked-ids'], (old) => withIdentity(old, gift, false));
     try {
       await lgCustomerApi.removeWishForGift(gift.id);
-      toast.success(t('wl.toast.unwished', 'Removed from your Wishlist'));
+      toast.success(removedText ?? t('wl.toast.unwished', 'Removed from your Wishlist'), undoLabel ? { action: { label: undoLabel, onClick: () => undoRef.current?.('add') } } : undefined);
       await invalidateWishCaches(queryClient);
     } catch {
       queryClient.setQueryData(['liked-ids'], previous);
@@ -128,17 +133,20 @@ export function useGiftWish(gift) {
       busy.current = false;
       setPending(false);
     }
-  }, [gift, queryClient, t]);
+  }, [gift, queryClient, t, removedText, undoLabel]);
+  useEffect(() => {
+    undoRef.current = (what) => (what === 'add' ? add() : remove());
+  }, [add, remove]);
 
   const toggle = useCallback(() => {
     if (!gift) return;
     if (!session) {
       try { window.sessionStorage.setItem(PENDING_WISH_KEY, gift.id); } catch { /* storage blocked: the add is simply not resumed */ }
-      router.push(`/sign-in?next=${encodeURIComponent(`/gift/${gift.id}`)}`);
+      router.push(`/sign-in?next=${encodeURIComponent(signInPath ?? `/gift/${gift.id}`)}`);
       return;
     }
     if (isWished) remove(); else add();
-  }, [gift, session, isWished, add, remove, router]);
+  }, [gift, session, isWished, add, remove, router, signInPath]);
 
   // Login resume: back on this Gift page with a session, finish the add the visitor asked for (once).
   useEffect(() => {

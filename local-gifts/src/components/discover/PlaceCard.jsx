@@ -23,9 +23,11 @@ import { Star, ImageOff, ChevronRight } from 'lucide-react';
 import { FavoriteHeart } from './FavoriteHeart';
 import { formatDistance, formatRating } from '@/lib/formatCustomer';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { useWorld } from '@/hooks/useWorld';
 
 export function PlaceCard({ place }) {
   const { t } = useLocalization();
+  const { href } = useWorld(); // Kids world: the Kids Store page
   const rating = formatRating(place.rating_average, place.rating_count);
   const distance = formatDistance(place.distance_m);
   const cityName = place.city?.name;
@@ -37,7 +39,7 @@ export function PlaceCard({ place }) {
   // already the link, so that row is visual affordance, not a second target.
   return (
     <Link
-      href={`/place/${place.id}`}
+      href={href(`/place/${place.id}`)}
       className="group block overflow-hidden rounded-2xl bg-background shadow-sm ring-1 ring-black/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">

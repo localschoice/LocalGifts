@@ -16,13 +16,16 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 const TAB_BASE = 'flex-1 lg:flex-none lg:px-12 border-b-[3px] pb-2.5 pt-1 text-center text-base font-extrabold uppercase tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 import { LG_CARD_ENABLED } from '@/lib/featureFlags';
+import { useWorld } from '@/hooks/useWorld';
 
 export function DiscoverTabs({ active }) {
   const { t } = useLocalization();
+  // Kids world: CADEAUS / PLEKKEN in the client's copy, links stay in /kids, and no LG Card tab (not part of the Kids catalogue).
+  const { kids, href } = useWorld();
   const tabs = [
-    { key: 'gifts', href: '/discover', label: t('discover.tabs.gifts', 'Gifts') },
-    { key: 'places', href: '/discover/places', label: t('discover.tabs.places', 'Places') },
-    ...(LG_CARD_ENABLED ? [{ key: 'cards', href: '/discover/cards', label: t('discover.tabs.cards', 'LG Card') }] : []),
+    { key: 'gifts', href: href('/discover'), label: kids ? t('kids.discover.gifts', 'GIFTS') : t('discover.tabs.gifts', 'Gifts') },
+    { key: 'places', href: href('/discover/places'), label: kids ? t('kids.discover.places', 'PLACES') : t('discover.tabs.places', 'Places') },
+    ...(LG_CARD_ENABLED && !kids ? [{ key: 'cards', href: '/discover/cards', label: t('discover.tabs.cards', 'LG Card') }] : []),
   ];
   return (
     <div className="flex border-b border-border px-4" role="navigation" aria-label="Discover">

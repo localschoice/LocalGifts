@@ -12,21 +12,25 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Gift, Wallet, Send } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { useWorld } from '@/hooks/useWorld';
 
 export function MyGiftsTabs({ active }) {
   const { t } = useLocalization();
+  // LocalGifts for Kids: same wallet (the signed-in adult's Gifts), titled "Mijn cadeautjes" / "My gifts", tabs stay under /kids.
+  const { kids, href: worldHref } = useWorld();
 
   const TABS = [
-    { key: 'received', icon: Gift, label: t('nav.gift.tabs.received', 'Received'), href: '/my-gifts' },
-    { key: 'bought', icon: Wallet, label: t('nav.gift.tabs.bought', 'Bought'), href: '/my-gifts/bought' },
-    { key: 'given', icon: Send, label: t('nav.gift.tabs.given', 'Given'), href: '/my-gifts/given' },
+    { key: 'received', icon: Gift, label: t('nav.gift.tabs.received', 'Received'), href: worldHref('/my-gifts') },
+    { key: 'bought', icon: Wallet, label: t('nav.gift.tabs.bought', 'Bought'), href: worldHref('/my-gifts/bought') },
+    { key: 'given', icon: Send, label: t('nav.gift.tabs.given', 'Given'), href: worldHref('/my-gifts/given') },
   ];
+  const title = kids ? t('kids.wallet.title', 'My gifts') : t('nav.gift.page_title', 'My Gifts');
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
       <div className="relative min-h-[96px] pr-28 sm:pr-40">
-        <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy sm:text-[32px]">{t('nav.gift.page_title', 'My Gifts')}</h1>
-        <p className="mt-1.5 text-[15px] text-muted-foreground">{t('nav.gift.subtitle', 'Your gifts, always at hand.')}</p>
+        <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-navy sm:text-[32px]" data-testid="mygifts-title">{title}</h1>
+        <p className="mt-1.5 text-[15px] text-muted-foreground">{kids ? t('kids.wallet.subtitle', 'Given especially to you.') : t('nav.gift.subtitle', 'Your gifts, always at hand.')}</p>
         <div
           className="pointer-events-none absolute -right-2 -top-3 size-[118px] sm:size-[150px]"
           style={{ WebkitMaskImage: 'radial-gradient(closest-side, #000 62%, transparent 100%)', maskImage: 'radial-gradient(closest-side, #000 62%, transparent 100%)' }}
@@ -37,7 +41,7 @@ export function MyGiftsTabs({ active }) {
         </div>
       </div>
 
-      <nav aria-label={t('nav.gift.page_title', 'My Gifts')} className="mt-3" data-testid="mygifts-tabs">
+      <nav aria-label={title} className="mt-3" data-testid="mygifts-tabs">
         <div className="grid grid-cols-3 gap-2 text-[13px] font-bold sm:flex sm:gap-2.5 sm:text-sm">
           {TABS.map(({ key, icon: Icon, label, href }) => (
             <Link

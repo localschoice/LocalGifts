@@ -13,6 +13,7 @@ import { motion } from 'motion/react';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { giftDetailHref } from '@/lib/giftAmounts';
+import { useWorld } from '@/hooks/useWorld';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGive3Store } from '@/stores/give3Store';
 import { giveResultPrice, giveResultTitle } from './Give3ResultCard';
@@ -30,12 +31,13 @@ function Thumb({ gift, sizes }) {
 
 function ExploreCard({ gift, categoryLabel }) {
   const { t, locale } = useLocalization();
+  const { href: worldHref } = useWorld();
   const title = giveResultTitle(gift, locale);
   const { label: price } = giveResultPrice(gift, t);
   const business = gift.business?.name;
   return (
     <MotionLink
-      href={giftDetailHref({ ...gift, id: gift.gift_id })}
+      href={worldHref(giftDetailHref({ ...gift, id: gift.gift_id }))}
       onClick={() => { useGive3Store.getState().setSelectedGift(gift.gift_id); track('give_result_clicked', { gift_id: gift.gift_id, list: 'explore' }); }}
       whileHover={HOVER_LIFT}
       whileTap={{ scale: 0.98 }}
@@ -61,11 +63,12 @@ function ExploreCard({ gift, categoryLabel }) {
 
 function SmallCard({ gift, categoryLabel }) {
   const { t, locale } = useLocalization();
+  const { href: worldHref } = useWorld();
   const title = giveResultTitle(gift, locale);
   const { label: price } = giveResultPrice(gift, t);
   return (
     <MotionLink
-      href={giftDetailHref({ ...gift, id: gift.gift_id })}
+      href={worldHref(giftDetailHref({ ...gift, id: gift.gift_id }))}
       onClick={() => { useGive3Store.getState().setSelectedGift(gift.gift_id); track('give_result_clicked', { gift_id: gift.gift_id, list: 'explore' }); }}
       whileTap={{ scale: 0.98 }}
       data-testid="give3-explore-card"

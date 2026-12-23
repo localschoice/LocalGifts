@@ -12,7 +12,8 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { PlaceInfoPanels, PLACE_PANELS } from './PlaceInfoPanels';
 
-export function PlaceOverviewTab({ place, mapLat, mapLng, mapsHref, openPanels, onTogglePanel, preview }) {
+// `readOnly` (Kids world): no external route / copy links and the plain map, panels still open on tap.
+export function PlaceOverviewTab({ place, mapLat, mapLng, mapsHref, openPanels, onTogglePanel, preview, readOnly = false }) {
   const [localOpen, setLocalOpen] = useState(() => new Set(preview ? PLACE_PANELS : []));
   const open = openPanels ?? localOpen;
   const toggle = onTogglePanel ?? ((id) => setLocalOpen((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }));
@@ -20,7 +21,7 @@ export function PlaceOverviewTab({ place, mapLat, mapLng, mapsHref, openPanels, 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }} className="space-y-5 lg:space-y-6">
       {preview?.gifts}
-      <PlaceInfoPanels place={place} mapLat={mapLat} mapLng={mapLng} mapsHref={mapsHref} open={open} onToggle={toggle} readOnly={!!preview} />
+      <PlaceInfoPanels place={place} mapLat={mapLat} mapLng={mapLng} mapsHref={mapsHref} open={open} onToggle={toggle} readOnly={!!preview || readOnly} />
       {preview?.missing}
     </motion.div>
   );

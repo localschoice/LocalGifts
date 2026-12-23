@@ -120,15 +120,32 @@ const publicPage = (p, now) => ({
 
 // ─── Public ─────────────────────────────────────────────────────────────────
 
-export async function listActiveOccasionPages(now = new Date()) {
+/**
+ * `kidsGiftIds` (a Set, LocalGifts for Kids): only pages with at least one linked Gift that is both in the Set and passes the
+ * Discover eligibility; the regular world lists every active page as before.
+ */
+export async function listActiveOccasionPages(now = new Date(), { kidsGiftIds = null } = {}) {
   const { data, error } = await supabaseAdmin.from('give_occasion_pages').select(PAGE_FIELDS).eq('active', true).order('display_order').order('created_at');
   if (missing(error)) return [];
   if (error) throw error;
-  return (data ?? []).map((p) => publicPage(p, now));
+  let pages = data ?? [];
+  if (kidsGiftIds) {
+    if (!pages.length || !kidsGiftIds.size) return [];
+    const { data: links, error: lErr } = await supabaseAdmin.from('give_occasion_page_gifts').select('occasion_page_id, gift_id').in('occasion_page_id', pages.map((p) => p.id));
+    if (lErr) throw lErr;
+    const kidsLinks = (links ?? []).filter((l) => kidsGiftIds.has(l.gift_id));
+    const shown = new Set((await listDiscoverableGiftsByIds([...new Set(kidsLinks.map((l) => l.gift_id))])).map((g) => g.id));
+    const withGift = new Set(kidsLinks.filter((l) => shown.has(l.gift_id)).map((l) => l.occasion_page_id));
+    pages = pages.filter((p) => withGift.has(p.id));
+  }
+  return pages.map((p) => publicPage(p, now));
 }
 
-/** @returns {Promise<null | { occasion, gifts }>} null = unknown or inactive key (the page shows its unavailable state). */
-export async function getOccasionPage(key, { lat, lng, now = new Date() } = {}) {
+/**
+ * @returns {Promise<null | { occasion, gifts }>} null = unknown or inactive key (the page shows its unavailable state).
+ * `kidsGiftIds` (a Set, LocalGifts for Kids) keeps only those linked Gifts (the page itself still opens, possibly empty).
+ */
+export async function getOccasionPage(key, { lat, lng, now = new Date(), kidsGiftIds = null } = {}) {
   if (!KEY_RE.test(String(key ?? ''))) return null;
   const { data: page, error } = await supabaseAdmin.from('give_occasion_pages').select(PAGE_FIELDS).eq('key', key).eq('active', true).maybeSingle();
   if (missing(error)) return null;
@@ -136,7 +153,7 @@ export async function getOccasionPage(key, { lat, lng, now = new Date() } = {}) 
   if (!page) return null;
   const { data: links, error: lErr } = await supabaseAdmin.from('give_occasion_page_gifts').select('gift_id, sort_order').eq('occasion_page_id', page.id).order('sort_order');
   if (lErr) throw lErr;
-  const order = new Map((links ?? []).map((l, i) => [l.gift_id, i]));
+  const order = new Map((links ?? []).filter((l) => !kidsGiftIds || kidsGiftIds.has(l.gift_id)).map((l, i) => [l.gift_id, i]));
   const gifts = await listDiscoverableGiftsByIds([...order.keys()], { lat, lng });
   gifts.sort((a, b) => order.get(a.id) - order.get(b.id));
   return { occasion: publicPage(page, now), gifts: gifts.map((g, i) => ({ ...g, occasion_order: i })) };

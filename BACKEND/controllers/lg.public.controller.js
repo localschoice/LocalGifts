@@ -39,7 +39,7 @@ import supabaseAdmin from '../config/supabaseAdmin.js';
 import { generateLgGiftQRBuffer, generateMarketingQRDataUrl } from '../lib/qr.js';
 import { sendLgGiftRevealedEmail } from '../lib/email.js';
 import { GIFT_CATEGORIES, GIFT_TYPES, GIFT_INSTANCE_STATUS } from '../constants/localgifts.js';
-import { KIDS_USE, getKidsEligibleGiftIds } from '../services/kids.service.js';
+import { KIDS_USE, getKidsEligibleGiftIds, getPublicKidsFacts } from '../services/kids.service.js';
 
 // Store fields the Kids world may show: facts of the business, no free text from reviews, menu, external links or contact.
 const KIDS_STORE_FIELDS = ['id', 'slug', 'name', 'category', 'main_category', 'availability_state', 'description_nl', 'description_en', 'address', 'images', 'city', 'coordinates', 'opening_hours', 'weekly_hours', 'timezone', 'location_special_dates', 'indoor_outdoor', 'logo_url', 'store_facts'];
@@ -149,6 +149,17 @@ export function parseKidsWorld(query = {}) {
   const use = query.kids_use ?? KIDS_USE.CHILD;
   if (!Object.values(KIDS_USE).includes(use)) return { error: 'kids_use must be child or display' };
   return { use };
+}
+
+/**
+ * parseKidsWorld + the one eligibility read a Kids request needs: `{ kids, ids }` (ids = Set of Kids Gift ids, null in the regular
+ * world) or `{ error }` for a bad world / kids_use value. Used by the catalogue endpoints outside this file (themes, collections,
+ * occasion pages, home carousels).
+ */
+export async function kidsGiftIdsFromQuery(query = {}) {
+  const kids = parseKidsWorld(query);
+  if (kids?.error) return { error: kids.error };
+  return { kids, ids: kids ? await getKidsEligibleGiftIds({ use: kids.use }) : null };
 }
 
 // ─── GET /api/lg/gifts ────────────────────────────────────────────────────────
@@ -267,7 +278,8 @@ export async function getGiftDetail(req, res) {
     // Kids: a Gift outside the approved Kids catalogue does not exist in the Kids world (deep links included).
     const kids = parseKidsWorld(req.query);
     if (kids?.error) return res.status(400).json({ error: kids.error });
-    if (kids && !(await getKidsEligibleGiftIds({ use: kids.use })).has(req.params.id)) return res.status(404).json({ error: 'Gift not found' });
+    const kidsIds = kids ? await getKidsEligibleGiftIds({ use: kids.use }) : null;
+    if (kidsIds && !kidsIds.has(req.params.id)) return res.status(404).json({ error: 'Gift not found' });
 
     const gift = await getPublishedGiftById(req.params.id, {
       lat: req.query.lat,
@@ -283,6 +295,14 @@ export async function getGiftDetail(req, res) {
     // #9 (migration 259): the Gift's optional video, played through a signed link (null when none / before the migration).
     const video = await publicGiftVideo(gift.id).catch(() => null);
     const payload = { ...gift, home_delivery: homeDelivery, video };
+    if (kidsIds) {
+      // Kids: the other Gifts this page links to (amount buttons, alternatives) are limited to Kids-approved Gifts too.
+      if (Array.isArray(payload.sibling_vouchers)) payload.sibling_vouchers = payload.sibling_vouchers.filter((v) => kidsIds.has(v.id));
+      if (Array.isArray(payload.equivalent_alternatives)) payload.equivalent_alternatives = payload.equivalent_alternatives.filter((g) => kidsIds.has(g.id));
+      // Verified age range / supervision from the Admin Kids review (shown on the Kids Gift page only when set).
+      payload.kids = await getPublicKidsFacts(gift.id).catch(() => null);
+      res.set('Cache-Control', 'no-store');
+    }
     return res.status(200).json(allowDraft ? { ...payload, is_preview: true } : payload);
   } catch (err) {
     console.error('[lg.public] getGiftDetail error:', err);

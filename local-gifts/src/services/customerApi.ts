@@ -23,8 +23,28 @@ import axios from 'axios';
 import { supabase as customerSupabase } from '@/lib/supabase/client';
 import { withTracking } from '@/lib/tracking';
 import { giftAccessHeaderFor, GIFT_ACCESS_HEADER } from '@/lib/giftAccess';
+import { isKidsPath, KIDS_API_PARAMS } from '@/lib/kids/world';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+const KIDS_CATALOGUE_PATHS = [
+  /^\/api\/lg\/gifts(\/[^/]+)?$/,
+  /^\/api\/lg\/places$/,
+  /^\/api\/lg\/locations\/[^/]+$/,
+  /^\/api\/lg\/collections\/[^/]+$/,
+  /^\/api\/lg\/discover\/themes$/,
+  /^\/api\/lg\/occasion-pages(\/[^/]+)?$/,
+  /^\/api\/lg\/home\/carousels$/,
+  /^\/api\/lg\/voor-jou\/suggestions$/,
+  /^\/api\/lg\/give\/(results|results-by-category|match|match3|counts3|places)$/,
+];
+
+function isKidsCatalogueRequest(url?: string) {
+  if (typeof window === 'undefined' || !url) return false;
+  if (!isKidsPath(window.location.pathname)) return false;
+  const path = url.split('?')[0].replace(/^https?:\/\/[^/]+/, '');
+  return KIDS_CATALOGUE_PATHS.some((re) => re.test(path));
+}
 
 export const customerApiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -43,6 +63,12 @@ customerApiClient.interceptors.request.use(async (config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
   // Gift security (7 Dec 2026): a shared Gift's device session (after the correct Receipt code) goes with every request for that Gift link
+  // Kids world (phase 1): every catalogue request made from a /kids page carries world=kids, so the server only returns Kids-eligible Gifts and places
+  if (isKidsCatalogueRequest(config.url)) {
+    // Give in Kids = a child picks a present for an adult: Gifts Admin marked display-safe (kids_use=display), not child-use
+    const give = /^\/api\/lg\/give\//.test(String(config.url));
+    config.params = { ...(config.params || {}), ...KIDS_API_PARAMS, ...(give ? { kids_use: 'display' } : {}) };
+  }
   const giftAccess = giftAccessHeaderFor(config.url);
   if (giftAccess) {
     config.headers[GIFT_ACCESS_HEADER] = giftAccess;

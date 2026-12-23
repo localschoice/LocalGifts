@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useWorld } from '@/hooks/useWorld';
 import Link from 'next/link';
 import { ChevronRight, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -72,6 +73,8 @@ const initialsOf = (name) => String(name ?? '').split(/\s+/).filter(Boolean).sli
 
 export function ThemeViewer({ story, collectionHref, onClose }) {
   const { t, locale } = useLocalization();
+  // Kids world: the viewer renders in a portal (outside the Kids shell), so its Gift link is built for the Kids world here; Kids copy.
+  const { kids, href } = useWorld();
   const pick = useCallback((v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '', [locale]);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false); // the Pause button: stays until Play
@@ -277,16 +280,16 @@ export function ThemeViewer({ story, collectionHref, onClose }) {
 
         <div className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] left-5 z-20 flex flex-col items-start gap-2">
           <Link
-            href={`/gift/${slide.gift_id}`}
+            href={href(`/gift/${slide.gift_id}`)}
             data-testid="theme-post-cta"
             className="inline-flex h-12 items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-bold text-[#101622] shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
           >
-            {t('stories.cta', 'View gift')}
+            {kids ? t('kids.story.view', 'Take a look') : t('stories.cta', 'View gift')}
             <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
           {collectionHref && (
             <Link href={collectionHref} className="px-1 text-[13px] font-semibold text-white/90 underline underline-offset-2 [text-shadow:0_1px_2px_rgba(0,0,0,.5)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" data-testid="theme-post-all">
-              {t('stories.view_all', 'View all gifts')}
+              {kids ? t('kids.story.all', 'See all ideas') : t('stories.view_all', 'View all gifts')}
             </Link>
           )}
         </div>

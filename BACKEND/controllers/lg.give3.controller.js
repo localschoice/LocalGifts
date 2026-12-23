@@ -7,7 +7,8 @@
  *
  * Query params: moment (key); preferences (csv of Interest keys, OR logic; empty or 'all' = Everything); relationship, occasion,
  * participant_count (keys); budget_min_cents (mandatory, integer >= 1), budget_max_cents (omit/empty = no upper limit); lat, lng, radius_km,
- * active_location_id; business_id (restrict to one Business); broaden=1 (customer explicitly asked for broader suggestions).
+ * active_location_id; business_id (restrict to one Business); broaden=1 (customer explicitly asked for broader suggestions);
+ * world=kids (+ kids_use=child|display) = LocalGifts for Kids, only Admin-approved Kids Gifts (same for counts3).
  * Old Give 2.0 params (goal, subgoal, wishes, vibe, interest, where, planning, gift_kind, cuisine) are accepted and ignored: Gifts are
  * classified only by Admin, so there is no second mapping to match them against.
  */
@@ -22,6 +23,19 @@ import {
 import { resolveActiveLocation, fetchDisplayFieldsForGifts } from '../services/lg.give.results.service.js';
 import { getInventoryVersion } from '../services/lg.give.service.js';
 import { DIMENSIONS, DIMENSION_KEYS, GIFT_TYPES, emptyStep2, computeStep2Counts } from '../services/lg.give3.step2.service.js';
+import { getKidsEligibleGiftIds } from '../services/kids.service.js';
+import { parseKidsWorld } from './lg.public.controller.js';
+
+/**
+ * LocalGifts for Kids: world=kids (+ kids_use, the app sends display = a child picks a present for an adult) limits the candidate pool
+ * to Admin-approved Kids Gifts before any matching, so results, counts, totals and the above-budget suggestion only ever draw from it.
+ * Returns the candidates unchanged in the regular world.
+ */
+async function kidsCandidates(candidates, kids) {
+  if (!kids) return candidates;
+  const eligible = await getKidsEligibleGiftIds({ use: kids.use });
+  return candidates.filter((c) => eligible.has(c.gift_id));
+}
 
 // Step 2 query params: one csv per dimension (stable option keys) + gift_type. Validated against the ACTIVE taxonomy.
 // A `who` param (old app tab / old link, "Met wie?" removed 26 Nov 2026) is not a dimension and is ignored.
@@ -133,11 +147,13 @@ export const getGive3Match = async (req, res, next) => {
     const s2 = parseStep2(req.query, taxonomy);
     if (s2.error) return res.status(400).json({ error: s2.error.code, message: s2.error.message });
     query.step2 = s2.step2;
+    const kids = parseKidsWorld(req.query);
+    if (kids?.error) return res.status(400).json({ error: kids.error });
 
     query.centres = await resolveSelectionCentres(query.region); // brief 1 Dec #2: radius around every selected place
     const { refPoint, activeLocation, activeLocationId } = await resolveActiveLocation({ lat: query.lat, lng: query.lng, activeLocationId: query.activeLocationId });
     const [candidates, categories, ctx, inventory] = await Promise.all([
-      fetchGive3Candidates({ lat: refPoint?.lat, lng: refPoint?.lng }),
+      fetchGive3Candidates({ lat: refPoint?.lat, lng: refPoint?.lng }).then((c) => kidsCandidates(c, kids)),
       getMainBusinessCategories(),
       buildMatchContext(query),
       getInventoryVersion(),
@@ -150,6 +166,7 @@ export const getGive3Match = async (req, res, next) => {
     const display = await fetchDisplayFieldsForGifts([...new Set(shown.map((r) => r.gift.gift_id))]);
     const card = (row) => shapeCard(row, display, query, taxonomy, result.level);
 
+    if (kids) res.set('Cache-Control', 'no-store'); // Kids eligibility applies to the next request (services/kids.service.js)
     res.status(200).json({
       relevance_level: result.level,
       strongest_level: result.strongestLevel,
@@ -194,10 +211,15 @@ export const getGive3Counts = async (req, res, next) => {
     const s2 = parseStep2(req.query, taxonomy);
     if (s2.error) return res.status(400).json({ error: s2.error.code, message: s2.error.message });
     const { query, broaden } = parsed;
+    const kids = parseKidsWorld(req.query);
+    if (kids?.error) return res.status(400).json({ error: kids.error });
 
     query.centres = await resolveSelectionCentres(query.region);
     const { refPoint } = await resolveActiveLocation({ lat: query.lat, lng: query.lng, activeLocationId: query.activeLocationId });
-    const [candidates, ctx] = await Promise.all([fetchGive3Candidates({ lat: refPoint?.lat, lng: refPoint?.lng }), buildMatchContext(query)]);
+    const [candidates, ctx] = await Promise.all([
+      fetchGive3Candidates({ lat: refPoint?.lat, lng: refPoint?.lng }).then((c) => kidsCandidates(c, kids)), // Kids: only eligible Gifts are counted
+      buildMatchContext(query),
+    ]);
     const poolIds = (step2) => matchGive3(candidates, { ...query, step2 }, ctx, [], { broaden }).pool.map((r) => r.gift.gift_id);
     const counts = computeStep2Counts(s2.step2, step2OptionKeys(taxonomy), poolIds);
 

@@ -6,7 +6,7 @@
  * chip removed brings it back, and several chips combine with OR. No further interests / mood / Value-Offer screens.
  */
 import { useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useWorldRouter } from '@/hooks/useWorldRouter';
 import { Wallet, Sparkles } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +23,7 @@ import { useGive3Enter } from '@/lib/give3Motion';
 import { Give3Header, Give3Wide, Give3Pill, Give3Cta, Give3PhotoTile } from './Give3Parts';
 import { Give1SpecificPreferences } from './Give1SpecificPreferences';
 import { track } from '@/lib/tracking';
+import { useWorld } from '@/hooks/useWorld';
 
 /** One preference as a photo tile (same look as the occasion tiles on Step 1). */
 export function PreferenceTile({ pref, selected, onClick, label }) {
@@ -42,7 +43,10 @@ export function PreferenceTile({ pref, selected, onClick, label }) {
 
 export function Give1PreferencesScreen() {
   const { t, locale } = useLocalization();
-  const router = useRouter();
+  const router = useWorldRouter();
+  // LocalGifts for Kids: the budget is chosen together with the adult ("Choose a budget together"); the adult-oriented specific
+  // preferences (dinner, diet, accessibility, ...) are not offered in Kids.
+  const { kids } = useWorld();
   const enter = useGive3Enter();
   const momentKey = useGive3Store((s) => s.momentKey);
   const budget = useGive3Store((s) => s.budget);
@@ -75,8 +79,8 @@ export function Give1PreferencesScreen() {
           <div className="flex min-h-0 flex-1 flex-col lg:flex-none gap-2.5 lg:gap-5 [&>div:last-child]:mt-auto">
             <motion.div {...enter(0.02)} className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-navy lg:text-4xl">{t('give1.c02.title', 'Make it personal')}</h1>
-                <p className="text-sm leading-snug text-muted-foreground">{t('give1.c02.subtitle', 'Choose what you know. You can also choose No preference.')}</p>
+                <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-navy lg:text-4xl">{kids ? t('kidsp.give.refine_title', 'Choose together') : t('give1.c02.title', 'Make it personal')}</h1>
+                <p className="text-sm leading-snug text-muted-foreground">{kids ? t('kidsp.give.refine_sub', 'Pick a budget with a grown-up, then what they enjoy.') : t('give1.c02.subtitle', 'Choose what you know. You can also choose No preference.')}</p>
               </div>
               <span className="mt-1 shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-primary">{t('give1.refine.step', 'Step 2 of 3')}</span>
             </motion.div>
@@ -85,7 +89,7 @@ export function Give1PreferencesScreen() {
               <h2 id="give1-budget-h" className="flex items-center justify-between gap-2 text-base font-extrabold text-navy">
                 <span className="flex items-center gap-2">
                   <Wallet className="size-5 text-navy" strokeWidth={2} aria-hidden="true" />
-                  {t('give1.c02.budget_q', 'What can it cost?')}
+                  {kids ? t('kids.give.budget', 'Choose a budget together') : t('give1.c02.budget_q', 'What can it cost?')}
                 </span>
               </h2>
               {/* UI-C02: five chips, 3 + 2 on a phone; nothing preselected for a new visitor; "Alles" reads "Geen voorkeur" here. */}
@@ -105,7 +109,7 @@ export function Give1PreferencesScreen() {
                 <div className="min-w-0">
                   <h2 id="give1-pref-h" className="flex items-center gap-2 text-base font-extrabold text-navy">
                     <Sparkles className="size-5" strokeWidth={2} aria-hidden="true" />
-                    {t('give1.c02.pref_q', 'What would make them happy?')}
+                    {kids ? t('kids.give.interest', 'What do they enjoy?') : t('give1.c02.pref_q', 'What would make them happy?')}
                   </h2>
                   <p className="text-xs leading-snug text-muted-foreground">{t('give1.c02.pref_hint', 'Choose one or more interests.')}</p>
                 </div>
@@ -133,7 +137,7 @@ export function Give1PreferencesScreen() {
               )}
             </motion.section>
 
-            {taxonomy && <motion.div {...enter(0.05)}><Give1SpecificPreferences taxonomy={taxonomy} /></motion.div>}
+            {taxonomy && !kids && <motion.div {...enter(0.05)}><Give1SpecificPreferences taxonomy={taxonomy} /></motion.div>}
             </>)}
 
             {confirmedZero && (

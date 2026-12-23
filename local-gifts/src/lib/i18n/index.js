@@ -47,6 +47,8 @@ import giftinvite from './giftinvite';
 import receiptcode from './receiptcode';
 import voorjou from './voorjou';
 import kids from './kids';
+import kidsScreensA from './kidsscreens/a';
+import kidsScreensB from './kidsscreens/b';
 import consent from './consent';
 
 export const SUPPORTED_LOCALES = ['en', 'nl'];
@@ -54,4 +56,4 @@ export const SUPPORTED_LOCALES = ['en', 'nl'];
 // Review #24 - Dutch is the first-visit default. (A signed-in account's saved language still wins.)
 export const DEFAULT_LOCALE = 'nl';
 
-export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...storepage.en, ...brand.en, ...giftpage.en, ...account.en, ...howitworks.en, ...calendar.en, ...header.en, ...suggest.en, ...answers30nov.en, ...themes.en, ...selfreveal.en, ...regions.en, ...ontdek.en, ...wishlist.en, ...invite.en, ...navprofile.en, ...giftinvite.en, ...receiptcode.en, ...voorjou.en, ...consent.en, ...kids.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...storepage.nl, ...brand.nl, ...giftpage.nl, ...account.nl, ...howitworks.nl, ...calendar.nl, ...header.nl, ...suggest.nl, ...answers30nov.nl, ...themes.nl, ...selfreveal.nl, ...regions.nl, ...ontdek.nl, ...wishlist.nl, ...invite.nl, ...navprofile.nl, ...giftinvite.nl, ...receiptcode.nl, ...voorjou.nl, ...consent.nl, ...kids.nl } };
+export const dictionaries = { en: { ...en, ...w05.en, ...a4.en, ...occasions.en, ...giftflow.en, ...purchase.en, ...storepage.en, ...brand.en, ...giftpage.en, ...account.en, ...howitworks.en, ...calendar.en, ...header.en, ...suggest.en, ...answers30nov.en, ...themes.en, ...selfreveal.en, ...regions.en, ...ontdek.en, ...wishlist.en, ...invite.en, ...navprofile.en, ...giftinvite.en, ...receiptcode.en, ...voorjou.en, ...consent.en, ...kids.en, ...kidsScreensA.en, ...kidsScreensB.en }, nl: { ...nl, ...w05.nl, ...a4.nl, ...occasions.nl, ...giftflow.nl, ...purchase.nl, ...storepage.nl, ...brand.nl, ...giftpage.nl, ...account.nl, ...howitworks.nl, ...calendar.nl, ...header.nl, ...suggest.nl, ...answers30nov.nl, ...themes.nl, ...selfreveal.nl, ...regions.nl, ...ontdek.nl, ...wishlist.nl, ...invite.nl, ...navprofile.nl, ...giftinvite.nl, ...receiptcode.nl, ...voorjou.nl, ...consent.nl, ...kids.nl, ...kidsScreensA.nl, ...kidsScreensB.nl } };

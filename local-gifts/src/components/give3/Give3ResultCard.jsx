@@ -16,6 +16,7 @@ import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisu
 import { formatEuro, formatDistance } from '@/lib/formatCustomer';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { giftDetailHref } from '@/lib/giftAmounts';
+import { useWorld } from '@/hooks/useWorld';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGive3Store } from '@/stores/give3Store';
 import { useFavoriteToggle } from '@/hooks/useFavorites';
@@ -134,6 +135,7 @@ function GiveMatchBadge({ match, t, reduce }) {
 
 export function Give3ResultCard({ gift, best = false, categoryLabel, testId = 'give3-card', reserveReasons = true, subtleWhy = false }) {
   const { t, locale } = useLocalization();
+  const { href: worldHref } = useWorld();
   const reduce = useReducedMotion();
   const title = giveResultTitle(gift, locale);
   const { priceCents, label: priceLabel } = giveResultPrice(gift, t);
@@ -212,7 +214,7 @@ export function Give3ResultCard({ gift, best = false, categoryLabel, testId = 'g
           </div>
         )}
         <Link
-          href={giftDetailHref({ ...gift, id: gift.gift_id })}
+          href={worldHref(giftDetailHref({ ...gift, id: gift.gift_id }))}
           aria-label={`${t('give3.res.view', 'View gift')}: ${title}`}
           data-testid="give3-card-link"
           onClick={() => { useGive3Store.getState().setSelectedGift(gift.gift_id, match); track('give_result_clicked', { gift_id: gift.gift_id, best, list: 'top' }); }}
