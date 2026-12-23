@@ -38,7 +38,7 @@ for (const width of [1280, 390]) {
   const tag = `[${width}]`;
   const st = { creates: [], updates: [] };
   const ctx = await browser.newContext({ viewport: { width, height: 900 } });
-  await ctx.addInitScript(() => localStorage.setItem('admin_token', 'stub'));
+  await ctx.addInitScript(() => { localStorage.setItem('admin_token', 'stub'); localStorage.setItem('lg_admin_locale', 'en'); });
   await ctx.route('**/*', async (route) => {
     const req = route.request(); const url = new URL(req.url());
     const headers = { 'access-control-allow-origin': ADMIN, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,authorization', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };

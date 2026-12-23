@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useAdminLocale } from "@/lib/adminI18n/AdminLocaleProvider";
 
 const LG_SITE = (process.env.NEXT_PUBLIC_LG_APP_URL || "https://local-gifts.vercel.app").replace(/\/$/, ""); // site images (/home/...) live on the customer app
 const imgSrc = (u) => (!u ? null : u.startsWith("/") ? `${LG_SITE}${u}` : u);
@@ -58,18 +59,22 @@ const HIDDEN_REASON = {
 const EMPTY = { kind: "seasonal", key: "", title_nl: "", title_en: "", subtitle_nl: "", subtitle_en: "", see_all_href: "/discover", background_image_url: "", starts_md: "", ends_md: "", holiday_key: "", lead_days: 21, trail_days: 0, active: false };
 const READ_ONLY = ["id", "created_at", "updated_at", "gifts", "linked_gift_count", "is_current", "is_running", "schedule", "display_order", "mode"];
 
-/** "9 May 2027" for an ISO day. */
-const fmtDay = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
+/** "9 May 2027" / "9 mei 2027" for an ISO day. */
+const fmtDay = (iso, nl = false) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString(nl ? "nl-NL" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
 
-/** One line saying when a seasonal row runs (fixed window, or the holiday's next window computed by the server). */
-function scheduleText(c) {
+/** One line saying when a seasonal row runs (fixed window, or the holiday's next window computed by the server). Dynamic, so built per language here. */
+function scheduleText(c, nl = false) {
   const sch = c.schedule;
-  if (!sch || sch.type === "fixed") return `${c.starts_md} to ${c.ends_md} every year`;
-  const name = sch.holiday_name?.en ?? sch.holiday_key;
-  if (sch.holiday_missing) return `${name} (holiday no longer in the Gift Calendar)`;
-  if (!sch.window) return `${name} (next date not known yet: add it in the Gift Calendar)`;
-  return `${name} ${fmtDay(sch.window.holiday_date)} · shown ${fmtDay(sch.window.start)} to ${fmtDay(sch.window.end)}`;
+  if (!sch || sch.type === "fixed") return nl ? `${c.starts_md} t/m ${c.ends_md} elk jaar` : `${c.starts_md} to ${c.ends_md} every year`;
+  const name = (nl ? sch.holiday_name?.nl : sch.holiday_name?.en) ?? sch.holiday_key;
+  if (sch.holiday_missing) return nl ? `${name} (feestdag staat niet meer in de Giftkalender)` : `${name} (holiday no longer in the Gift Calendar)`;
+  if (!sch.window) return nl ? `${name} (volgende datum nog niet bekend: voeg die toe in de Giftkalender)` : `${name} (next date not known yet: add it in the Gift Calendar)`;
+  const d = (x) => fmtDay(x, nl);
+  return nl ? `${name} ${d(sch.window.holiday_date)} · getoond ${d(sch.window.start)} t/m ${d(sch.window.end)}` : `${name} ${d(sch.window.holiday_date)} · shown ${d(sch.window.start)} to ${d(sch.window.end)}`;
 }
+
+/** Admin language in the LocalGifts portal (null outside it = English). */
+const useNl = () => useAdminLocale()?.locale === "nl";
 const isNewRow = (initial) => !initial?.id;
 const KIND_LABEL = { seasonal: "Seasonal", evergreen: "Evergreen" };
 
@@ -118,6 +123,7 @@ function ImageField({ label, value, onChange, testId }) {
 function CarouselForm({ initial, hasEvergreen, holidayOptions = [], holidaysSupported = false, onSaved, onCancel }) {
   const isNew = !initial?.id;
   const qc = useQueryClient();
+  const nl = useNl();
   const [v, setV] = useState(() => {
     const start = { ...EMPTY, ...Object.fromEntries(Object.entries(initial ?? {}).map(([k, x]) => [k, x ?? (typeof EMPTY[k] === "boolean" ? false : EMPTY[k] ?? "")])) };
     // Schedule mode: a moving holiday (Gift Calendar date rules) or fixed dates. New rows start on holiday when the database supports it.
@@ -185,8 +191,8 @@ function CarouselForm({ initial, hasEvergreen, holidayOptions = [], holidaysSupp
             className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm disabled:opacity-60"
             data-testid="carousel-field-kind"
           >
-            <option value="seasonal">Seasonal (shown during its dates)</option>
-            <option value="evergreen" disabled={isNew && hasEvergreen}>Evergreen (always shown){isNew && hasEvergreen ? " — already exists" : ""}</option>
+            <option value="seasonal">{nl ? "Seizoen (getoond in de ingestelde periode)" : "Seasonal (shown during its dates)"}</option>
+            <option value="evergreen" disabled={isNew && hasEvergreen}>{nl ? "Vast (altijd getoond)" : "Evergreen (always shown)"}{isNew && hasEvergreen ? (nl ? " — bestaat al" : " — already exists") : ""}</option>
           </select>
           {err("kind")}
         </div>
@@ -208,8 +214,8 @@ function CarouselForm({ initial, hasEvergreen, holidayOptions = [], holidaysSupp
             <div className="space-y-1.5">
               <Label htmlFor="car-mode">When is it shown? *</Label>
               <select id="car-mode" value={v.mode} onChange={set("mode")} className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm" data-testid="carousel-field-mode">
-                <option value="holiday">Around a holiday (date moves with the calendar, e.g. Easter, Mother&apos;s Day)</option>
-                <option value="fixed">Fixed dates every year</option>
+                <option value="holiday">{nl ? "Rond een feestdag (datum beweegt mee met de kalender, bijv. Pasen, Moederdag)" : "Around a holiday (date moves with the calendar, e.g. Easter, Mother's Day)"}</option>
+                <option value="fixed">{nl ? "Elk jaar vaste data" : "Fixed dates every year"}</option>
               </select>
             </div>
           )}
@@ -219,9 +225,9 @@ function CarouselForm({ initial, hasEvergreen, holidayOptions = [], holidaysSupp
                 <div className="space-y-1.5 sm:col-span-3">
                   <Label htmlFor="car-holiday_key">Holiday *</Label>
                   <select id="car-holiday_key" value={v.holiday_key ?? ""} onChange={set("holiday_key")} aria-invalid={!!errors.holiday_key} className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm" data-testid="carousel-field-holiday_key">
-                    <option value="">Choose a holiday…</option>
+                    <option value="">{nl ? "Kies een feestdag…" : "Choose a holiday…"}</option>
                     {holidayOptions.map((h) => (
-                      <option key={h.key} value={h.key}>{h.name.en} / {h.name.nl}{h.next_date ? ` (next: ${fmtDay(h.next_date)})` : " (next date not known yet)"}</option>
+                      <option key={h.key} value={h.key}>{nl ? `${h.name.nl} / ${h.name.en}` : `${h.name.en} / ${h.name.nl}`}{h.next_date ? (nl ? ` (volgende: ${fmtDay(h.next_date, true)})` : ` (next: ${fmtDay(h.next_date)})`) : nl ? " (volgende datum nog niet bekend)" : " (next date not known yet)"}</option>
                     ))}
                   </select>
                   {err("holiday_key")}
@@ -338,6 +344,7 @@ function GiftLinks({ carousel }) {
 
 export default function HomeCarouselsAdminPage() {
   const qc = useQueryClient();
+  const nl = useNl();
   const { data, isLoading, isError, error } = useQuery({ queryKey: ["home-carousels"], queryFn: () => homeCarouselsService.list() });
   const [editing, setEditing] = useState(null); // {} = new
   const [openId, setOpenId] = useState(null);
@@ -376,7 +383,7 @@ export default function HomeCarouselsAdminPage() {
           <p className="font-semibold text-charcoal">{c.title_nl} <span className="font-normal text-muted-fg">/ {c.title_en}</span></p>
           <p className="text-xs text-muted-fg">
             <code className="rounded bg-surface-muted px-1">{c.key}</code> · {KIND_LABEL[c.kind]}
-            {c.kind === "seasonal" ? ` · ${scheduleText(c)}` : ""} · {c.linked_gift_count} linked Gifts · See all → {c.see_all_href}
+            {c.kind === "seasonal" ? ` · ${scheduleText(c, nl)}` : ""} · {c.linked_gift_count} linked Gifts · See all → {c.see_all_href}
           </p>
           {c.kind === "seasonal" && c.is_running && !c.is_current && c.active && (
             <p className="text-xs text-muted-fg" data-testid="carousel-running-note">{c.linked_gift_count === 0 ? "Running now, but hidden on Home until Gifts are linked." : "Running now; another row higher in the list is shown."}</p>
