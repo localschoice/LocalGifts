@@ -7,18 +7,33 @@
  *   2. "Binnenkort iets te vieren?" below the hero: the occasion cards in a horizontal scrollable row (GiveHeroWidgets).
  *   3. "Jouw cadeaukalender" below that, opening the existing calendar.
  *   4. The supplied red ribbon (`/give-home/ribbon.jpg`) at the bottom of the content, directly above the bottom navigation.
+ * Dec 2026 (brief "Geven | UI & Stories Update V2"): a lower hero (more content above the fold) whose photo follows the annual hero
+ * calendar (lib/giveHero.js; only the image changes), the Stories row "Maak er een moment van" directly under it (GiveStoriesRow), then
+ * "Iets te vieren?", the calendar and the invitation card.
  * Copy, CTA and navigation are unchanged. The three short reasons and the "I know what I want" card are not part of the approved mockup
  * and are no longer shown (Discover stays one tap away in the bottom navigation).
  */
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'motion/react';
 import { WandSparkles, ChevronRight } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { GiveHeroWidgets } from './GiveHeroWidgets';
+import { GiveStoriesRow } from './GiveStoriesRow';
+import { HERO_IMAGES, resolveGiveHero } from '@/lib/giveHero';
+
+const noopSubscribe = () => () => {};
+// The moment depends on today's date, so it is chosen in the browser (the page may have been prerendered on another day); until then the
+// hero shows its plain background. `weather` is the hook for an exceptional-weather feed (none connected yet).
+function useHeroMoment(weather = null) {
+  return useSyncExternalStore(noopSubscribe, () => resolveGiveHero(new Date(), { weather }), () => null);
+}
 
 export function GiveEntryScreen() {
   const { t } = useLocalization();
+  const moment = useHeroMoment();
+  const heroImage = moment ? HERO_IMAGES[moment] : null;
 
   return (
     <div className="flex min-h-full w-full flex-col bg-[#FCF8F3]">
@@ -27,30 +42,34 @@ export function GiveEntryScreen() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           data-testid="give-hero"
-          className="theme-light relative -mx-4 min-h-[280px] overflow-hidden bg-[#FCEEE3] sm:min-h-[340px] lg:mx-0 lg:min-h-[420px] lg:rounded-3xl lg:ring-1 lg:ring-black/5"
+          data-hero-moment={moment ?? ''}
+          className="theme-light relative -mx-4 min-h-[224px] overflow-hidden bg-[#FCEEE3] sm:min-h-[272px] lg:mx-0 lg:min-h-[320px] lg:rounded-3xl lg:ring-1 lg:ring-black/5"
         >
-          <Image
-            src="/give-home/hero-box.jpg"
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 1024px) 1024px, 100vw"
-            className="object-cover object-[88%_50%] sm:object-right"
-            data-testid="give-hero-photo"
-          />
+          {heroImage && (
+            <Image
+              key={heroImage.src}
+              src={heroImage.src}
+              alt=""
+              fill
+              priority
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              className={`object-cover ${heroImage.position}`}
+              data-testid="give-hero-photo"
+            />
+          )}
           {/* keeps the copy readable on the photo's light left side at every width */}
           <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[70%] bg-gradient-to-r from-[#FCEEE3]/85 via-[#FCEEE3]/45 to-transparent sm:w-[60%]" />
 
-          <div className="relative z-10 flex max-w-[56%] flex-col px-4 py-6 sm:max-w-[56%] sm:px-8 sm:py-10 lg:max-w-[48%] lg:px-12 lg:py-14">
+          <div className="relative z-10 flex max-w-[58%] flex-col px-4 py-4 sm:max-w-[56%] sm:px-8 sm:py-7 lg:max-w-[48%] lg:px-12 lg:py-9">
             <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-primary">{t('give.home.eyebrow', 'GIVE LOCAL')}</p>
-            <h1 className="mt-2 text-[25px] font-[800] leading-[1.08] tracking-[-0.03em] text-navy [overflow-wrap:anywhere] sm:text-[38px] lg:text-[46px] lg:leading-[1.05]">
+            <h1 className="mt-1.5 text-[22px] font-[800] min-[360px]:text-[24px] leading-[1.08] tracking-[-0.03em] text-navy [overflow-wrap:anywhere] sm:text-[34px] lg:text-[42px] lg:leading-[1.05]">
               {t('give.home.title', 'Give something to look forward to.')}
             </h1>
-            <p className="mt-2 text-[14px] leading-snug text-neutral-700 sm:text-base lg:mt-4 lg:text-[19px]">{t('give.home.sub', 'Find a local gift that feels just right.')}</p>
+            <p className="mt-1.5 text-[14px] leading-snug text-neutral-700 sm:text-base lg:mt-3 lg:text-[18px]">{t('give.home.sub', 'Find a local gift that feels just right.')}</p>
             <Link
               href="/give/wish"
               data-testid="give-help-me-choose"
-              className="group mt-4 inline-flex h-12 w-fit max-w-full items-center justify-center gap-1.5 rounded-2xl bg-primary px-5 text-[16px] font-bold text-primary-foreground shadow-md transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-14 sm:text-lg lg:mt-6"
+              className="group mt-3 inline-flex h-11 w-fit max-w-full items-center justify-center gap-1.5 rounded-2xl bg-primary px-5 text-[16px] font-bold text-primary-foreground shadow-md transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-12 sm:text-lg lg:mt-5"
             >
               <WandSparkles className="hidden size-6 lg:block" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('give.home.cta', 'Help me choose')}</span>
@@ -58,6 +77,10 @@ export function GiveEntryScreen() {
             </Link>
           </div>
         </motion.section>
+
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 }} className="[&:not(:has(section))]:hidden">
+          <GiveStoriesRow />
+        </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
           <GiveHeroWidgets className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start" />

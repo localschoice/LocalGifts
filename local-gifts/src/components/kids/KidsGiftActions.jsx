@@ -10,6 +10,11 @@
  *                                     world, so it opens in the regular LocalGifts design, and it needs a signed-in adult account to pay.
  *   "Cadeau geven" (for parents)  the regular Gift page with its full purchase choices (Zelf ontvangen / Cadeau versturen, fees).
  * The checkout and the regular Gift page are opened with the plain router on purpose: they belong to the regular world.
+ *
+ * Phase 2: in child mode the child version renders instead (child/ChildGiftActions.jsx: the child's own wish list and server drafts,
+ * checkout only through the parent gate), and none of the adult hooks below ever mount. A guest tapping "Dit wil ik graag!" first sees
+ * the small "Wil je dit bewaren?" panel (brief 1.2), then the existing sign-in; back on this page the wish is saved once to the adult's
+ * Wishlist (the existing one-time replay marker in hooks/useWishlist.js).
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -20,6 +25,9 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { useGiftWish } from '@/hooks/useWishlist';
 import { saveSurpriseDraft } from '@/lib/kids/surpriseDrafts';
 import { toKidsHref } from '@/lib/kids/world';
+import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
+import { ChildModeSwap } from './child/ChildModeSwap';
+import { ChildGiftActions } from './child/ChildGiftActions';
 
 const btn = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[15px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
 
@@ -30,8 +38,18 @@ const btn = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-full
  * @param canCheckout     false while a Value Gift has no amount or a delivery postcode is missing: the adult then finishes on the regular page
  * @param unavailable     the Gift cannot be bought right now (wish can still be removed)
  */
-export function KidsGiftActions({ gift, amountCents = null, checkoutQuery = '', canCheckout = true, unavailable = false }) {
+export function KidsGiftActions(props) {
+  return (
+    <ChildModeSwap child={<ChildGiftActions {...props} />} fallback={<div className="min-h-[104px]" aria-hidden="true" />}>
+      <AdultGiftActions {...props} />
+    </ChildModeSwap>
+  );
+}
+
+function AdultGiftActions({ gift, amountCents = null, checkoutQuery = '', canCheckout = true, unavailable = false }) {
   const { t } = useLocalization();
+  const { session } = useCustomerAuth();
+  const [savePromptOpen, setSavePromptOpen] = useState(false);
   const router = useRouter();
   const [surpriseOpen, setSurpriseOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -62,7 +80,7 @@ export function KidsGiftActions({ gift, amountCents = null, checkoutQuery = '', 
       {unavailable && <p role="status" className="text-center text-sm font-semibold text-foreground" data-testid="kids-gift-unavailable">{t('kids.gift.unavailable', "This gift isn't available right now.")}</p>}
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => (session ? toggle() : setSavePromptOpen(true))}
         disabled={pending || (!isWished && unavailable)}
         aria-pressed={isWished}
         data-testid="kids-gift-wish"
@@ -89,6 +107,27 @@ export function KidsGiftActions({ gift, amountCents = null, checkoutQuery = '', 
           </button>
         </p>
       )}
+
+      <Sheet open={savePromptOpen} onOpenChange={setSavePromptOpen}>
+        <SheetContent className="theme-kids" data-testid="kids-save-prompt">
+          <SheetHeader>
+            <SheetTitle className="text-lg font-extrabold text-foreground">{t('kids.profile.save_prompt', 'Would you like to save this?')}</SheetTitle>
+            <button type="button" onClick={() => setSavePromptOpen(false)} aria-label={t('kids.common.close', 'Close')} className="flex size-11 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </SheetHeader>
+          <SheetBody className="space-y-3 px-5 pb-6">
+            <p className="text-sm leading-snug text-foreground">{t('kids.profile.ask_adult', 'Ask your parent or carer to help you.')}</p>
+            <p className="text-sm leading-snug text-muted-foreground">{t('kidsc.save.hint', "A parent or carer signs in. Then we'll save it straight away.")}</p>
+            <button type="button" onClick={() => { setSavePromptOpen(false); toggle(); }} data-testid="kids-save-sign-in" className={`${btn} bg-primary text-primary-foreground hover:bg-primary/90`}>
+              {t('kidsc.save.sign_in', 'Sign in as a grown-up')} <ArrowRight className="size-4" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => setSavePromptOpen(false)} data-testid="kids-save-not-now" className={`${btn} border-2 border-primary bg-background text-foreground hover:bg-accent`}>
+              {t('kidsc.save.not_now', 'Not now')}
+            </button>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
 
       <Sheet open={surpriseOpen} onOpenChange={setSurpriseOpen}>
         <SheetContent className="theme-kids" data-testid="kids-surprise-sheet">

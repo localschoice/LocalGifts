@@ -64,6 +64,8 @@ import * as wishlist from '../controllers/lg.wishlist.controller.js';
 import * as invites from '../controllers/lg.invites.controller.js';
 import multer from 'multer';
 import { postRenewReceiptCode } from '../controllers/lg.giftReceiptCode.controller.js';
+import * as kidsFamily from '../controllers/kids.family.controller.js';
+import { requireChildProfilesOn } from '../middleware/requireChildSession.js';
 import { getVoorJouQuestion, postQuestionEvent, postReturnFeedback } from '../controllers/lg.voorJou.controller.js';
 const router = Router();
 
@@ -76,6 +78,22 @@ const invitePhotoUpload = (req, res, next) => invitePhoto.single('image')(req, r
 });
 
 router.use(requireCustomerAuth);
+
+// LocalGifts for Kids, phase 2 (migration 273): My family. 404 child_profiles_off while child profiles are switched off.
+const family = Router();
+family.use(requireChildProfilesOn);
+family.get('/children', kidsFamily.listChildren);
+family.post('/children', kidsFamily.createChild);
+family.get('/children/:id', kidsFamily.getChild);
+family.patch('/children/:id', kidsFamily.updateChild);
+family.delete('/children/:id', kidsFamily.deleteChild);
+family.post('/children/:id/child-session', kidsFamily.createChildSession);
+family.post('/children/:id/assignments', kidsFamily.assignGift);
+family.delete('/children/:id/assignments/:instanceId', kidsFamily.unassignGift);
+family.delete('/children/:id/wishes/:giftId', kidsFamily.removeChildWish);
+family.delete('/children/:id/drafts/:draftId', kidsFamily.removeChildDraft);
+family.post('/intents/:id/resolve', kidsFamily.resolveIntent);
+router.use('/me/family', family);
 
 router.get('/me/gifts', getMyGifts);
 router.get('/me/gifts/:instanceId', getMyGiftDetail); // TASK 27, Part A

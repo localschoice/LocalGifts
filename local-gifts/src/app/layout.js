@@ -2,6 +2,7 @@ import "./globals.css";
 import { QueryProvider } from "@/lib/query/QueryProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { ChildModeGuard } from "@/components/kids/ChildModeGuard";
 
 // Review #13: no web fonts - the app uses the native system font stack defined in globals.css.
 
@@ -27,7 +28,10 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          {/* LocalGifts for Kids phase 2: while the device is in child mode only /kids/** renders (every other route goes to /kids). */}
+          <ChildModeGuard>{children}</ChildModeGuard>
+        </QueryProvider>
         {/* Shadcn's Sonner-based Toaster (direct user request, 2026-09-07:
             "show the error in a toaster") — mounted once, globally, here
             in the root layout (shared by both the customer app and the

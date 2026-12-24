@@ -11,8 +11,9 @@
  *   Seasonal  the Admin seasonal Home carousel, when the server has Kids Gifts for it.
  *   Evergreen "Leuke dingen dichtbij": the Admin evergreen Home carousel's Kids Gifts, else the approved Kids Gifts near the selected
  *             region; "Bekijk alles" -> Kids Discover.
- * Every section comes from the server (world=kids) and is hidden when it has nothing; no invented content. The personal module (unopened
- * Gift / birthday / draft) needs child profiles and waits for phase 2. When Kids is off or the region is not live the server returns
+ * Every section comes from the server (world=kids) and is hidden when it has nothing; no invented content. Phase 2: in child mode the
+ * one personal module (a Gift to unwrap > an unfinished surprise; birthday arrives with phase 3) sits in the banner slot under the hero,
+ * hidden when there is nothing (child/ChildPersonalModule.jsx). When Kids is off or the region is not live the server returns
  * nothing and this screen shows the "not available" state with a way back.
  * The hero photo is a placeholder until the client supplies the Kids visuals (lib/kids/world.js KIDS_HERO_IMAGE).
  */
@@ -34,6 +35,8 @@ import { KIDS_HERO_IMAGE } from '@/lib/kids/world';
 import { countdownText, occasionHref, pick, safeImage } from '@/lib/occasionPages';
 import { IntentTiles, KidsIntentSheet, useOpenIntent } from './KidsIntentSheet';
 import { cn } from '@/lib/utils';
+import { ChildModeSwap } from './child/ChildModeSwap';
+import { ChildPersonalModule } from './child/ChildPersonalModule';
 
 function ExitLink({ className = '' }) {
   const { t } = useLocalization();
@@ -191,6 +194,8 @@ export function KidsHomeScreen() {
           </div>
         </div>
       </section>
+
+      <ChildModeSwap child={<ChildPersonalModule />}>{null}</ChildModeSwap>
 
       <section className="space-y-3" aria-labelledby="kids-intents-title">
         <h2 id="kids-intents-title" className="text-xl font-extrabold text-foreground lg:text-2xl">{t('kids.home.intent.title', 'What sounds fun to you?')}</h2>

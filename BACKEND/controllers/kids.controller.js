@@ -6,6 +6,7 @@ import {
   getKidsStatus, getKidsSettings, saveKidsSettings, getKidsRegions, setRegionKidsMode,
   listKidsReviewQueue, saveKidsReview, getKidsReview,
 } from '../services/kids.service.js';
+import { childProfilesAvailable } from '../services/kids.childSession.service.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (res, where, err) => {
@@ -21,7 +22,9 @@ export async function getStatus(req, res) {
   try {
     const areaId = UUID_RE.test(req.query.area_id ?? '') ? req.query.area_id : null;
     res.set('Cache-Control', 'no-store');
-    return res.status(200).json(await getKidsStatus({ areaId }));
+    const status = await getKidsStatus({ areaId });
+    // Phase 2: child profiles / child mode only when Kids is on AND env KIDS_CHILD_PROFILES_ENABLED=1 AND migration 273 exists.
+    return res.status(200).json({ ...status, child_profiles: status.enabled ? await childProfilesAvailable() : false });
   } catch (err) { return fail(res, 'getStatus', err); }
 }
 

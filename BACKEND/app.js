@@ -64,6 +64,7 @@ import lgRouter from "./routes/lg.js";
 import lgCustomerRouter from "./routes/lg.customer.js";
 import lgScanRouter from "./routes/lg.scan.js";
 import lgCmsRouter from "./routes/lg.cms.routes.js";
+import lgKidsChildRouter from "./routes/lg.kidsChild.js";
 import cronRouter from "./routes/cron.js";
 import geocodeRouter from "./routes/geocode.js";
 
@@ -285,6 +286,10 @@ app.use("/api/lg/cms", lgCmsRouter);
 // redemption flow in production. Moved ahead of `lgCustomerRouter`, same
 // fix shape as the cms router comment above already documents.
 app.use("/api/lg/scan", lgScanRouter);
+
+// LocalGifts for Kids, phase 2: child-mode endpoints (X-LG-Child-Session token, no adult credential). Same ordering reason as the two
+// routers above: it must come before lgCustomerRouter's blanket requireCustomerAuth.
+app.use("/api/lg/kids/child", lgKidsChildRouter);
 
 // Localgifts customer-authenticated routes — My Gifts, Given, received-gift
 // claim (Phase 5, TASK 20). Mounted AFTER lgRouter so the existing public

@@ -1,2 +1,6 @@
-// LocalGifts for Kids (Phase 1): the regular screen in the Kids world (same component; the world comes from the /kids path).
-export { default } from '@/app/(customer)/(shell)/my-gifts/history/page';
+import { redirect } from 'next/navigation';
+
+// LocalGifts for Kids: like the regular route (no separate tab any more), but staying in the Kids world.
+export default function Page() {
+  redirect('/kids/my-gifts');
+}

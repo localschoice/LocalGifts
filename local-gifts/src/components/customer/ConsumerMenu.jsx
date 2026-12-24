@@ -24,6 +24,8 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { HOW_IT_WORKS_HREF, BRAND_PAGE_HREFS } from '@/lib/brandPages';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { useChildSessionToken } from '@/hooks/useChildMode';
+import { useParentGate } from '@/components/kids/ParentGate';
 
 const [STORY_HREF, GIVE_EXPERIENCE_HREF, YOUR_WAY_HREF] = BRAND_PAGE_HREFS;
 
@@ -65,6 +67,9 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
   const titleId = useId();
+  // Kids phase 2: in child mode the menu keeps only theme + language; family, profile switch, help and leaving go through the parent gate.
+  const childMode = !!useChildSessionToken();
+  const { request: requestGate } = useParentGate();
 
   // The parent mounts this component (with a fresh key) for each opening and keeps it mounted ~260 ms after `open` turns false, so the
   // slide-out can play. `shown` flips one frame after mounting so the slide-in plays too.
@@ -204,6 +209,27 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
         </div>
 
         <nav aria-label={t('hdr.menu.title', 'Menu')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(20px,env(safe-area-inset-bottom))] pt-2" data-testid="menu-body">
+          {childMode ? (
+            <>
+              {[
+                { key: 'parent', action: 'exit', label: t('kids.common.parent', 'For parents and carers') },
+                { key: 'family', action: 'exit', label: t('kids.menu.family', 'My family') },
+                { key: 'switch', action: 'switch_profile', label: t('kids.menu.switch', 'Switch profile') },
+                { key: 'help', action: 'external_link', label: t('kids.menu.help', 'Help & contact') },
+              ].map((r) => (
+                <button
+                  key={r.key}
+                  type="button"
+                  className={row}
+                  data-testid={`menu-child-${r.key}`}
+                  onClick={() => { dismiss(); window.setTimeout(() => requestGate({ action: r.action }), 50); }}
+                >
+                  <span className="min-w-0">{r.label}</span>
+                  <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
+              ))}
+            </>
+          ) : (<>
           {navRow({ href: MENU_HREFS.how, label: t('hdr.menu.how', 'How does LocalGifts work?'), testId: 'menu-how' })}
           {group('about', t('hdr.menu.about', 'About LocalGifts'), <>
             {navRow({ sub: true, href: MENU_HREFS.story, label: t('hdr.menu.story', 'The concept'), testId: 'menu-story' })}
@@ -229,6 +255,7 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
           </Link>
           {navRow({ href: MENU_HREFS.faq, label: t('hdr.menu.faq', 'Frequently asked questions'), testId: 'menu-faq' })}
           {navRow({ href: MENU_HREFS.help, label: t('hdr.menu.help', 'Help & contact'), testId: 'menu-help' })}
+          </>)}
 
           <ThemeToggle className="mt-1" />
           <div className="flex min-h-11 items-center justify-between gap-3 px-2" data-testid="menu-language">
@@ -239,6 +266,7 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
             </div>
           </div>
 
+          {!childMode && (
           <nav aria-label={t('hdr.menu.legal', 'Legal')} className="mt-1 flex flex-wrap items-center gap-x-1 px-2 text-xs text-muted-foreground" data-testid="menu-legal">
             <Link href={MENU_HREFS.terms} onClick={go(MENU_HREFS.terms)} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="menu-terms">{t('hdr.menu.terms', 'Terms & Conditions')}</Link>
             <span aria-hidden="true">·</span>
@@ -246,6 +274,7 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
             <span aria-hidden="true">·</span>
             <Link href={MENU_HREFS.cookies} onClick={go(MENU_HREFS.cookies)} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="menu-cookies">{t('hdr.menu.cookies', 'Cookies')}</Link>
           </nav>
+          )}
         </nav>
       </div>
     </div>,

@@ -94,6 +94,7 @@ import { KidsGiftActions } from '@/components/kids/KidsGiftActions';
 import { KidsGiftFacts } from '@/components/kids/KidsGiftFacts';
 import { KidsRelatedGifts } from '@/components/kids/KidsRelatedGifts';
 import { KidsNotFound } from '@/components/kids/KidsNotFound';
+import { useChildMode } from '@/hooks/useChildMode';
 
 // Gift Page V2: the four usage modes in their fixed order, each with its line icon.
 const USAGE_ORDER = ['on_site', 'pickup', 'delivery', 'at_home'];
@@ -351,6 +352,10 @@ export default function GiftDetailPage() {
   // menu, contact / booking links, share and the personal "saved for" banner are left out. Prices and terms stay visible (phase 1 is
   // used with an adult).
   const { kids, href } = useWorld();
+  // Kids phase 2 (brief P06 proposal): in child mode the price and amounts are not shown, to keep purchase pressure low; the adult sees
+  // them in full after the parent gate on the regular Gift page.
+  const { active: childMode } = useChildMode();
+  const hidePrice = kids && childMode;
   const searchParams = useSearchParams();
   const wantsPreview = searchParams.get('preview') === '1';
   const amountParam = searchParams.get('amount');
@@ -739,7 +744,7 @@ export default function GiftDetailPage() {
             <div className="flex items-start justify-between gap-3" data-testid="gift-title-row">
               <h1 className="min-w-0 text-2xl font-extrabold leading-tight tracking-tight text-navy lg:text-3xl" data-testid="gift-title">{heading}</h1>
             </div>
-            {worthCents != null && <p className="mt-0.5 text-[14px] font-bold text-navy" data-testid="gift-worth">{t('gp.worth', 'Worth {amount}').replace('{amount}', formatEuro(worthCents))}</p>}
+            {worthCents != null && !hidePrice && <p className="mt-0.5 text-[14px] font-bold text-navy" data-testid="gift-worth">{t('gp.worth', 'Worth {amount}').replace('{amount}', formatEuro(worthCents))}</p>}
             {subline && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[14px] leading-snug text-navy/80" data-testid="gift-description">{subline}</p>}
             {kids && <KidsGiftFacts gift={gift} className="mt-2" />}
             {giveMatch && <div className="mt-3" data-testid="gift-give-match"><GiveMatchWhy match={giveMatch} locale={locale} t={t} /></div>}
@@ -747,7 +752,7 @@ export default function GiftDetailPage() {
 
           {/* 5. Price (Offer / one amount) or the amount buttons (several amounts). 30 Nov 2026: no pink panel, no repeated type label
               (the badge on the photo carries it), the Like moved beside the title. */}
-          {isOffer && (
+          {isOffer && !hidePrice && (
             <section className="flex items-baseline gap-2.5" data-testid="gift-price-box">
               <p className="text-[28px] font-extrabold leading-none text-navy" data-testid="gift-price">{formatEuro(priceCents)}</p>
               {peopleCount != null && (
@@ -765,12 +770,12 @@ export default function GiftDetailPage() {
               </p>
             </>
           )}
-          {!isOffer && amountChips.length === 1 && (
+          {!isOffer && !hidePrice && amountChips.length === 1 && (
             <section data-testid="voucher-amount-fixed">
               <p className="text-[28px] font-extrabold leading-none text-navy" data-testid={`amount-${amountChips[0].cents}`}>{formatEuro(amountChips[0].cents)}</p>
             </section>
           )}
-          {!isOffer && amountChips.length > 1 && (
+          {!isOffer && !hidePrice && amountChips.length > 1 && (
             <section className="pt-1" data-testid="voucher-amounts">
               {/* 30 Nov 2026: plain heading (the amounts below say the range), compact buttons: light pink + red outline + check when selected */}
               <h2 className="text-lg font-extrabold leading-tight text-navy">{t('gift.a2.choose_amount', 'Choose an amount')}</h2>

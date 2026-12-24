@@ -24,13 +24,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { User, ClipboardList, Heart, Gift, Mail, CalendarHeart, SlidersHorizontal, HelpCircle, MessageCircleMore, ShieldCheck, ChevronRight, LogOut, MailCheck } from 'lucide-react';
+import { User, ClipboardList, Heart, Gift, Mail, CalendarHeart, SlidersHorizontal, HelpCircle, MessageCircleMore, ShieldCheck, ChevronRight, LogOut, MailCheck, Users } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useMeQuery } from '@/hooks/useCustomerProfile';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ListRowsSkeleton } from '@/components/shared/Skeletons';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { useLocalization } from '@/providers/LocalizationProvider';
+import { useChildProfilesEnabled } from '@/components/family/useFamily';
 
 const APP_VERSION = '1.0.0';
 
@@ -67,6 +68,8 @@ export function ProfileScreen() {
   const { signOut } = useCustomerAuth();
   const { t } = useLocalization();
   const { data, isLoading, isError } = useMeQuery();
+  // Kids phase 2 (P16): "Mijn gezin" only while Kids and child profiles are both switched on (GET /api/lg/kids/status child_profiles).
+  const { enabled: familyOn } = useChildProfilesEnabled();
 
   async function handleSignOut() {
     await signOut();
@@ -88,6 +91,7 @@ export function ProfileScreen() {
       key: 'personal',
       title: t('np.section.personal', 'Personal'),
       rows: [
+        ...(familyOn ? [{ key: 'family', href: '/profile/family', icon: Users, label: t('kids.family.title', 'My family') }] : []),
         { key: 'favorites', href: '/favorites', icon: Heart, label: t('np.profile.favorites', 'Favourites') },
         { key: 'wishlist', href: '/favorites/wishlist', icon: Gift, label: t('np.profile.wishlist', 'Wishlist') },
         { key: 'invites', href: '/invites', icon: Mail, label: t('np.profile.invites', 'My invitations') },

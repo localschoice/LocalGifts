@@ -8,6 +8,8 @@
  * both); the order updates when the viewer closes or the page is opened again, a ring turns grey as soon as the last slide is seen
  * (lib/storyViews.js, device only).
  * Stories come from GET /api/lg/discover/themes for the selected region; an empty response renders nothing.
+ * Also used on the Give page (brief "Geven | UI & Stories Update V2", Dec 2026): `header` adds a title row (shown only when there are
+ * stories), `layout="grid"` lists every available story (its "Bekijk alles" page, incl. ones the row leaves out after 24 h).
  */
 import { useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -44,8 +46,10 @@ export function useDiscoverThemes() {
   // Wait for the region / location to resolve (useEnsureDefaultReferenceLocation), so the first request already carries it
   // instead of an unscoped one that is then replaced (and re-mounts the row).
   const ready = useDiscoverStore((s) => Boolean(s.referencePoint));
+  // The world is part of the key: Kids pages get Kids-only stories (world=kids is added to the request), never a cached regular list.
+  const { world } = useWorld();
   return useQuery({
-    queryKey: ['discover-themes', areaId, cityId, city, lat, lng],
+    queryKey: ['discover-themes', world, areaId, cityId, city, lat, lng],
     queryFn: () => {
       const params = {};
       if (areaId) params.area_id = areaId;
@@ -90,7 +94,8 @@ function StoryRing({ story, status, shine, reduceMotion }) {
   );
 }
 
-export function ThemeCircles() {
+export function ThemeCircles({ header = null, layout = 'row', testId = 'discover-themes', label = null }) {
+  const grid = layout === 'grid';
   const { t, locale } = useLocalization();
   // Kids world: collection links open the Kids collection page (the server already limits Kids stories to 9 rings of 5 Gifts).
   const { href: worldHref } = useWorld();
@@ -108,23 +113,30 @@ export function ThemeCircles() {
   const themes = data?.themes ?? [];
   if (!themes.length) return null;
   const snapshot = frozen ?? live;
-  const ordered = sortStories(themes, snapshot, now);
+  const ordered = grid
+    ? [...sortStories(themes, snapshot, now), ...themes.filter((s) => storyStatus(snapshot, s, now) === 'removed')]
+    : sortStories(themes, snapshot, now);
   if (!ordered.length) return null;
   const pick = (v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '';
   const openStory = themes.find((s) => s.id === openId) ?? null;
 
   return (
-    <section aria-label={t('stories.row_label', 'Inspiration')} data-testid="discover-themes">
+    <section aria-label={label ?? t('stories.row_label', 'Inspiration')} data-testid={testId}>
+      {header}
       <ul
-        className="flex gap-2 overflow-x-auto px-4 py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        data-testid="discover-themes-row"
+        className={grid
+          ? 'grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-x-2 gap-y-4 px-4 py-1'
+          : 'flex gap-2 overflow-x-auto px-4 py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
+        data-testid={`${testId}-row`}
       >
         {ordered.map((story) => {
           const name = pick(story.name);
-          const status = storyStatus(live, story, now);
+          const raw = storyStatus(live, story, now);
+          // the full list shows a story the row left out (24-36 h after it was seen) as seen
+          const status = raw === 'removed' ? 'viewed' : raw;
           const href = storyHref(story);
           return (
-            <li key={story.id} className={`flex w-[74px] shrink-0 flex-col items-center gap-1.5 transition-opacity${status === 'faded' ? ' opacity-50' : ''}`} data-testid="discover-theme-item" data-story-id={story.id} data-status={status}>
+            <li key={story.id} className={`flex ${grid ? 'w-full' : 'w-[74px] shrink-0'} flex-col items-center gap-1.5 transition-opacity${status === 'faded' ? ' opacity-50' : ''}`} data-testid="discover-theme-item" data-story-id={story.id} data-status={status}>
               <button
                 type="button"
                 onClick={(e) => { openerRef.current = e.currentTarget; setFrozen(live); setOpenId(story.id); }}

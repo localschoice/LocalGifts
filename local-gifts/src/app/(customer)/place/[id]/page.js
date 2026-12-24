@@ -44,6 +44,8 @@ import { PlaceGiftCarousel } from '@/components/place/PlaceGiftCarousel';
 import { withGoogleHours } from '@/lib/googleHours';
 import { useWorld } from '@/hooks/useWorld';
 import { KidsNotFound } from '@/components/kids/KidsNotFound';
+import { useChildMode } from '@/hooks/useChildMode';
+import { ChildPlaceSave } from '@/components/kids/child/ChildPlaceSave';
 
 // LocalGifts for Kids (brief P07): the server sends a Kids projection of the store (its Kids-approved Gifts and factual basics, no menu,
 // reviews, contact or links; 404 when it has no Kids Gift). The Kids page opens on its Gifts, shows Gifts / Over only, no share, and
@@ -72,6 +74,8 @@ export default function PlaceDetailPage() {
   const router = useRouter();
   const { t, locale } = useLocalization();
   const { kids, href } = useWorld();
+  // Kids phase 2 (P07): in child mode the heart saves the place for the child (child/ChildPlaceSave.jsx)
+  const { active: childMode } = useChildMode();
   const { data: place, isLoading, isError, error } = usePlaceDetail(id);
   const { isFavorited, toggle } = useFavoriteToggle('location', id);
   const searchParams = useSearchParams();
@@ -181,9 +185,11 @@ export default function PlaceDetailPage() {
           <Link href={href('/home')} aria-label="LocalGifts, Home" className="inline-flex shrink-0"><Image src="/brand/localgifts-logo.svg" alt="LocalGifts" width={104} height={32} priority className="h-9 w-auto mix-blend-multiply" /></Link>
           <div className="flex items-center gap-1">
             <CustomerLanguageToggle className="mr-1" />
-            <button type="button" onClick={() => toggle().catch(() => {})} aria-pressed={isFavorited} aria-label={favoriteLabel} data-testid="place-favorite" className={`${actionBtn} ${isFavorited ? 'text-primary' : ''}`}>
-              <Heart className={`size-5 ${isFavorited ? 'fill-primary' : ''}`} aria-hidden="true" />
-            </button>
+            {kids && childMode ? <ChildPlaceSave place={place} className={actionBtn} /> : (
+              <button type="button" onClick={() => toggle().catch(() => {})} aria-pressed={isFavorited} aria-label={favoriteLabel} data-testid="place-favorite" className={`${actionBtn} ${isFavorited ? 'text-primary' : ''}`}>
+                <Heart className={`size-5 ${isFavorited ? 'fill-primary' : ''}`} aria-hidden="true" />
+              </button>
+            )}
             {!kids && (
               <button type="button" onClick={share} aria-label={t('place.header.share', 'Share')} className={actionBtn}>
                 <Share2 className="size-5" aria-hidden="true" />

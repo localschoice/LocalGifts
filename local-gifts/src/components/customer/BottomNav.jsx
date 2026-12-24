@@ -39,6 +39,7 @@ import { Home, Compass, Gift, Wallet, User, LogIn } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { isKidsPath, KIDS_HOME, toKidsHref, toRegularPath } from '@/lib/kids/world';
+import { useChildSessionToken } from '@/hooks/useChildMode';
 
 // TASK 10 audit finding: this whole file previously hardcoded every tab
 // label as a raw English string — a real gap, not caught by TASK 9's own
@@ -100,7 +101,9 @@ export function BottomNav() {
   // guarded screen). No separate loading state here: a nav bar that
   // silently swaps tab counts mid-skeleton would be worse than a brief,
   // safe "guest" default that then corrects itself.
-  const tabs = session ? LOGGED_IN_TABS : LOGGED_OUT_TABS;
+  // Kids phase 2: a child in child mode has no Supabase session but gets the signed-in tabs (Voor jou, Mijn cadeautjes) of the Kids world.
+  const childMode = !!useChildSessionToken();
+  const tabs = session || childMode ? LOGGED_IN_TABS : LOGGED_OUT_TABS;
 
   // The Give wizard's four input steps are full-screen (mocks 2-5 show no
   // tab bar, just back/progress + a sticky CTA); Give start and Results

@@ -18,6 +18,7 @@ import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
 import { giftDetailHref, cardPriceLabel } from '@/lib/giftAmounts';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { useWorld } from '@/hooks/useWorld';
+import { useChildSessionToken } from '@/hooks/useChildMode';
 
 /**
  * `showGiveButton` — review-doc item 1 ("Store / Own Business Page")
@@ -29,7 +30,10 @@ import { useWorld } from '@/hooks/useWorld';
  */
 export function GiftCard({ gift, showGiveButton = false }) {
   const { t, locale } = useLocalization();
-  const { href } = useWorld(); // Kids world: the Kids Gift page
+  const { href, kids } = useWorld(); // Kids world: the Kids Gift page
+  // Kids phase 2: prices stay hidden in child mode (brief P06, low purchase pressure); the row keeps its height so cards line up
+  const childToken = useChildSessionToken();
+  const hidePrice = kids && !!childToken;
   const rating = formatRating(gift.rating_average, gift.rating_count);
   const distance = formatDistance(gift.distance_m);
   const title = giftTitle(gift, locale);
@@ -110,10 +114,12 @@ export function GiftCard({ gift, showGiveButton = false }) {
           {!rating && !distance && ' '}
         </p>
         <p className="mt-1.5 flex h-6 items-center gap-x-1.5 overflow-hidden whitespace-nowrap">
-          <span className="text-base font-bold text-foreground">
-            {cardPriceLabel(gift, formatEuro)}
-          </span>
-          {hasDiscount && (
+          {!hidePrice && (
+            <span className="text-base font-bold text-foreground">
+              {cardPriceLabel(gift, formatEuro)}
+            </span>
+          )}
+          {!hidePrice && hasDiscount && (
             <>
               <span className="text-xs text-muted-foreground line-through">{formatEuro(gift.value_cents)}</span>
               <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-[10px] font-bold text-success">

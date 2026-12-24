@@ -18,6 +18,8 @@ import { useCustomerAuth } from '@/lib/auth/CustomerAuthProvider';
 import { lgCustomerApi } from '@/services/customerApi';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { ChildModeSwap } from './child/ChildModeSwap';
+import { ChildVoorJou } from './child/ChildVoorJou';
 
 const TILES = [
   { key: 'wishes', href: '/favorites/wishlist', icon: Heart, tone: 'text-rose-500', title: 'kids.for_you.wishes', titleFb: 'My wishes', desc: 'kids.for_you.wishes_desc', descFb: "Things I'd love" },
@@ -74,7 +76,12 @@ function UnopenedModule() {
   );
 }
 
+/** Phase 2: in child mode the personal version (child/ChildVoorJou.jsx); guests and adults keep the phase-1 screen below. */
 export function KidsVoorJouScreen() {
+  return <ChildModeSwap child={<ChildVoorJou />}><PhaseOneVoorJou /></ChildModeSwap>;
+}
+
+function PhaseOneVoorJou() {
   const { t } = useLocalization();
   const { session, loading } = useCustomerAuth();
 

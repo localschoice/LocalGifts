@@ -45,6 +45,9 @@ import { LOGGED_IN_TABS, LOGGED_OUT_TABS, worldTab } from './BottomNav';
 import { isKidsPath, KIDS_HOME } from '@/lib/kids/world';
 import { useKidsStatus } from '@/hooks/useKids';
 import { ConsumerMenu, MENU_CLOSE_MS } from './ConsumerMenu';
+import { useChildSessionToken } from '@/hooks/useChildMode';
+import { useParentGate } from '@/components/kids/ParentGate';
+import { Lock } from 'lucide-react';
 
 /**
  * #36: keeps the place name whole. When it does not fit at its own font size (a long name on a narrow phone) the font steps down 1px at a
@@ -86,7 +89,11 @@ export function TopNav() {
   const pathname = usePathname();
   const { t } = useLocalization();
   const { session } = useCustomerAuth();
-  const tabs = session ? LOGGED_IN_TABS : LOGGED_OUT_TABS;
+  // Kids phase 2: in child mode the child gets the signed-in tab set (Voor jou, Mijn cadeautjes); the calendar is replaced by a visible
+  // "Ouder" button that opens the parent gate (leaving child mode always needs an adult sign-in).
+  const childMode = !!useChildSessionToken();
+  const { request: requestGate } = useParentGate();
+  const tabs = session || childMode ? LOGGED_IN_TABS : LOGGED_OUT_TABS;
   // Menu panel: 'closed' (not mounted) | 'open' | 'closing' (mounted for the slide-out). A new key per opening resets the panel.
   const [menu, setMenu] = useState({ state: 'closed', key: 0 });
   const closeTimer = useRef(null);
@@ -179,6 +186,18 @@ export function TopNav() {
       </nav>
 
       <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-1" data-testid="nav-controls">
+        {childMode ? (
+          <button
+            type="button"
+            onClick={() => requestGate({ action: 'exit' })}
+            aria-label={t('kf.parent_aria', 'For parents: leave the kids world')}
+            data-testid="nav-parent"
+            className="flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Lock className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>{t('kf.parent_button', 'Parent')}</span>
+          </button>
+        ) : (
         <Link
           href={session ? '/calendar' : '/sign-in?next=/calendar&from=calendar'}
           aria-label={t('profile.nav.calendar', 'Gift Calendar')}
@@ -188,6 +207,7 @@ export function TopNav() {
         >
           <CalendarHeart className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
         </Link>
+        )}
         <button
           ref={menuBtnRef}
           type="button"

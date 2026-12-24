@@ -24,6 +24,7 @@ import { supabase as customerSupabase } from '@/lib/supabase/client';
 import { withTracking } from '@/lib/tracking';
 import { giftAccessHeaderFor, GIFT_ACCESS_HEADER } from '@/lib/giftAccess';
 import { isKidsPath, KIDS_API_PARAMS } from '@/lib/kids/world';
+import { getChildSessionToken, CHILD_SESSION_HEADER } from '@/lib/kids/childSession';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -59,7 +60,12 @@ export const customerApiClient = axios.create({
 customerApiClient.interceptors.request.use(async (config) => {
   const { data } = await customerSupabase.auth.getSession();
   const token = data.session?.access_token;
-  if (token) {
+  // Kids phase 2: while a child-session token is stored, requests never carry an adult bearer (the parent gate signs an adult in just
+  // before resolving its intent; nothing else may go out with both). The intent resolve call is the one adult call in that window and
+  // goes with the adult bearer only.
+  const childToken = getChildSessionToken();
+  const resolvingIntent = /^\/api\/lg\/me\/family\/intents\/[^/]+\/resolve$/.test(String(config.url).split('?')[0]);
+  if (token && (!childToken || resolvingIntent)) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   // Gift security (7 Dec 2026): a shared Gift's device session (after the correct Receipt code) goes with every request for that Gift link
@@ -68,6 +74,10 @@ customerApiClient.interceptors.request.use(async (config) => {
     // Give in Kids = a child picks a present for an adult: Gifts Admin marked display-safe (kids_use=display), not child-use
     const give = /^\/api\/lg\/give\//.test(String(config.url));
     config.params = { ...(config.params || {}), ...KIDS_API_PARAMS, ...(give ? { kids_use: 'display' } : {}) };
+  }
+  // Kids phase 2: in child mode the device holds no adult session; the child-session token goes with every request instead
+  if (childToken && !resolvingIntent) {
+    config.headers[CHILD_SESSION_HEADER] = childToken;
   }
   const giftAccess = giftAccessHeaderFor(config.url);
   if (giftAccess) {

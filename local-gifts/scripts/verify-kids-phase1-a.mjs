@@ -229,6 +229,9 @@ for (const locale of ['nl', 'en']) {
       await go(page, `/kids/gift/${G1.id}`);
       await wait(bar.getByTestId('kids-gift-wish'));
       await bar.getByTestId('kids-gift-wish').click();
+      // phase 2 (brief 1.2): a guest first sees "Wil je dit bewaren?", then signs in
+      await wait(page.getByTestId('kids-save-sign-in'));
+      await page.getByTestId('kids-save-sign-in').click();
       await page.waitForURL('**/sign-in**', { timeout: 20000 }).catch(() => {});
       ok(new URL(page.url()).searchParams.get('next') === `/kids/gift/${G1.id}`, `${tag} gift: wish as guest -> sign-in back to Kids (${page.url()})`);
       // not in the Kids catalogue -> friendly not-found
