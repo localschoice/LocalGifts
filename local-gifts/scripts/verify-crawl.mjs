@@ -18,7 +18,7 @@ const BIZ = { role: 'owner', permissions: 'all', partnerId: 'p1', locale: 'nl', 
 const LOC = { id: 'loc-1', name: 'Bistro Noor', city: 'Haarlem', active: true };
 
 const GUEST = ['/', '/about', '/how-it-works', '/contact', '/coming-soon', '/support', '/suggest-a-local-favourite', '/sign-in', '/sign-up', '/forgot-password',
-  '/home', '/discover', '/discover/places', '/discover/search', '/give', '/give/wish', '/give/occasions', '/give/stories', '/give/personalise', '/calendar',
+  '/home', '/discover', '/discover/places', '/discover/search', '/give', '/give/wish', '/give/occasions', ...(process.env.GEVEN_V2 === '1' ? ['/give/stories'] : []), '/give/personalise', '/calendar',
   '/profile/terms', '/profile/privacy-policy', '/profile/cookies', '/profile/legal', '/onboarding', '/business', '/business/sign-in',
   '/wishlist/unknownunknownunknownunknownunknown12', '/state/error', '/state/invalid-link', '/state/payment-failed', '/state/delivery-failed', '/state/empty-results', '/checkout/thank-you'];
 const CUSTOMER = ['/home', '/my-gifts', '/my-gifts/bought', '/my-gifts/used', '/my-gifts/history', '/given', '/given/scheduled', '/favorites', '/favorites/places', '/favorites/wishlist',

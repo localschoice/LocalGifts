@@ -4,6 +4,7 @@
 // countdown only with a real date, arrow -> all occasions), calendar + "Uitnodiging maken" unchanged directly below.
 // NL + EN, 320 / 390 / 1280 px, light + dark. Production build; every API call is mocked in the browser (nothing leaves localhost).
 //   APP=http://localhost:3203 node scripts/verify-geven-ui-stories.mjs     (WIDTHS=320,390,1280 LOCALES=nl,en THEMES=light,dark)
+//   Geven V2 is a preview: build the app with NEXT_PUBLIC_GEVEN_V2=1 for this suite (without it the previous Give page is shown).
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 

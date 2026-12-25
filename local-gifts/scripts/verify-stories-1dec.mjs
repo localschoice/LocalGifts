@@ -4,8 +4,9 @@
 //        photo opens the story, title links to the collection; no "Thema/Theme" label;
 //   viewer: logo (or initials) + business name, the story title linking to the collection, "Bekijk cadeau" / "View gift" + "Bekijk alle
 //        cadeaus" / "View all gifts", text bottom left (above the button) / top right (below the controls), 6 s per photo with the
-//        progress segment, tap left / right, hold = pause and release = resume without navigating, Pause / Play button, controls never
-//        navigate, video slide muted with a Sound toggle, auto-close after the last slide, always reopens on the first slide;
+//        progress segment, tap left / right, hold = pause and release = resume without navigating, no Pause / Play button (client 25 Dec),
+//        controls never navigate, video slide muted with a Sound toggle, plays on into the next story circle after the last slide and
+//        back into the previous one from the first slide (Instagram-style), closes after the last story, always reopens on the first slide;
 //   viewing status: fully viewed = grey ring and sorted last (after the viewer closes), skipped slides do not count, partial stays
 //        coloured, reset 36 h after completion (client decision 10 Dec; full 18 / 24 / 36 h steps in verify-stories-timing.mjs) and on a new view_version.
 // Time is driven with Playwright's clock (pauseAt + runFor), so the 6-second rule is checked exactly.
@@ -31,7 +32,7 @@ const state = (page) => page.evaluate(() => {
   const fill = v.querySelector('[data-done="active"]');
   const m = /scaleX\(([\d.]+)\)/.exec(fill?.style.transform ?? '');
   return {
-    id: v.dataset.postId, index: Number(v.dataset.index), paused: v.dataset.paused === '1', label: v.getAttribute('aria-label'),
+    id: v.dataset.postId, theme: v.dataset.themeId, index: Number(v.dataset.index), paused: v.dataset.paused === '1', label: v.getAttribute('aria-label'),
     done: [...v.querySelectorAll('[data-testid="theme-progress"] [data-done]')].map((s) => s.dataset.done).join(','),
     fill: m ? Number(m[1]) : 0,
     business: txt('[data-testid="theme-post-business"]'), title: txt('[data-testid="theme-viewer-name"]'),
@@ -122,14 +123,8 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
         ok(!s.logoImg && s.initials === 'BZ' && s.business === 'Bakkerij Zand' && s.href === `/gift/${G(2)}`, `${tag}: initials when no logo; business + Gift follow the slide`);
         if (width === 390) await page.screenshot({ path: `${SHOTS}/viewer-${locale}-${theme}-2.png` });
 
-        // Pause button: stays paused until Play; controls never navigate
-        await page.getByTestId('theme-viewer-pause').click();
-        await page.clock.runFor(8000);
-        s = await state(page);
-        ok(s.index === 1 && s.paused, `${tag}: Pause holds the slide`);
-        ok((await page.getByTestId('theme-viewer-pause').getAttribute('aria-label')) === L.play, `${tag}: button now says ${L.play}`);
-        await page.getByTestId('theme-viewer-pause').click();
-        ok(!(await state(page)).paused, `${tag}: Play resumes`);
+        // no Pause / Play button (client 25 Dec): pausing is press-and-hold only
+        ok(await page.getByTestId('theme-viewer-pause').count() === 0, `${tag}: no Pause / Play button`);
 
         // tap left / right
         const b = s.box;
@@ -164,11 +159,19 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
         ok((await state(page)).video.muted === false, `${tag}: sound on`);
         await page.getByTestId('theme-viewer-sound').click();
 
-        // last slide: the 2 s video plays to its end, then the viewer closes by itself; reopen = first slide
+        // last slide: the 2 s video plays to its end, then the next story circle plays on (Instagram-style)
         await page.waitForFunction(() => document.querySelector('[data-testid="theme-post-video"]')?.ended === true, null, { timeout: 15000 }).catch(() => {});
         await page.clock.runFor(200);
-        await page.getByTestId('theme-viewer').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
-        ok(await page.getByTestId('theme-viewer').count() === 0, `${tag}: closes after the last slide`);
+        await page.waitForFunction(() => document.querySelector('[data-testid="theme-viewer"]')?.dataset.themeId === 's-workshops', null, { timeout: 10000 }).catch(() => {});
+        s = await state(page);
+        ok(s?.theme === 's-workshops' && s.index === 0 && s.id === 'p4', `${tag}: plays on into the next story circle (${s?.theme} ${s?.id})`);
+        // back from the first slide of a story = the previous story, from its first slide
+        await page.mouse.click(b.left + b.width * 0.12, b.top + b.height * 0.5);
+        await page.waitForFunction(() => document.querySelector('[data-testid="theme-viewer"]')?.dataset.themeId === 's-ontbijt', null, { timeout: 10000 }).catch(() => {});
+        s = await state(page);
+        ok(s?.theme === 's-ontbijt' && s.index === 0, `${tag}: tap left on a first slide -> previous story (${s?.theme} ${s?.index})`);
+        await page.getByTestId('theme-viewer-close').click();
+        ok(await page.getByTestId('theme-viewer').count() === 0, `${tag}: closes with ×`);
         ok(await page.evaluate(() => document.activeElement?.dataset?.testid) === 'discover-theme-circle', `${tag}: focus back on the circle`);
         // story 1 was seen for >= half of every slide -> grey, sorted last
         let order = await rowOrder(page);
@@ -212,6 +215,19 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
   ok(order.at(-1) === 's-winkels:viewed', 'completed 2 h ago: still viewed, last');
   ok(order.includes('s-lunch:unviewed'), 'older view_version: status dropped');
   ok(!errs.length, `reset: no page errors (${errs.join(' | ')})`);
+  await ctx.close();
+}
+// After the last slide of the last story the viewer closes by itself.
+{
+  const { ctx, page, errs } = await openApp(browser, { width: 390, locale: 'nl', stories: { ...STORIES, themes: [STORIES.themes[3]] } });
+  await page.clock.install();
+  await page.goto(`${APP}/discover`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.getByTestId('discover-themes-row').waitFor({ timeout: 120000 });
+  await openStory(page, 0);
+  await page.clock.runFor(6300);
+  await page.getByTestId('theme-viewer').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  ok(await page.getByTestId('theme-viewer').count() === 0, 'closes after the last slide of the last story');
+  ok(!errs.length, `last story: no page errors (${errs.join(' | ')})`);
   await ctx.close();
 }
 // Title tap opens the collection page; circle photo still opens the story (acceptance #10).

@@ -3,12 +3,14 @@
 /**
  * Full-screen story viewer (brief 1 Dec 2026, #6 viewer / playback, #9 video slides, #10 collection links). Per slide: progress
  * segments, the business logo (Admin-approved Store Page logo, else initials) and name at the top left with the story title under it
- * (a link to the collection page, separate from the business), Pause / Play (and Sound for a video) beside ×, the photo or video as
+ * (a link to the collection page, separate from the business), Sound (video only) beside ×, the photo or video as
  * background, the slide's text at its position (bottom left above the Gift button, or top right below the controls), the primary
  * "Bekijk cadeau" / "View gift" button to the slide's Gift and the secondary "Bekijk alle cadeaus" / "View all gifts" link.
  * Playback: a photo shows for 6 s, a video for its own duration (starts muted); timer and progress start once the media is visible.
- * Tap the left third / the rest to go back / forward, hold to pause and release to resume; the Pause button pauses until Play.
- * Controls and buttons never move the slides. After the last slide the viewer closes; it always opens on the first slide.
+ * Tap the left third / the rest to go back / forward; press and hold anywhere to pause, release to resume (client 25 Dec: no Pause
+ * button). Controls and buttons never move the slides. Stories play on in sequence like Instagram: after the last slide `onEnd` runs
+ * (the row opens the next story, or closes after the last one) and going back from the first slide runs `onStart` (previous story).
+ * A story always opens on its first slide.
  * A slide counts as seen (lib/storyViews.js) once it played for at least half its time.
  * Photo-based, so it keeps its light-on-dark look in both themes (`theme-light`).
  */
@@ -16,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorld } from '@/hooks/useWorld';
 import Link from 'next/link';
-import { ChevronRight, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronRight, Volume2, VolumeX, X } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { markSeen } from '@/lib/storyViews';
 
@@ -71,13 +73,12 @@ function TapZone({ dir, label, testId, className, onTap, onHold }) {
 
 const initialsOf = (name) => String(name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '·';
 
-export function ThemeViewer({ story, collectionHref, onClose }) {
+export function ThemeViewer({ story, collectionHref, onClose, onEnd, onStart }) {
   const { t, locale } = useLocalization();
   // Kids world: the viewer renders in a portal (outside the Kids shell), so its Gift link is built for the Kids world here; Kids copy.
   const { kids, href } = useWorld();
   const pick = useCallback((v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '', [locale]);
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false); // the Pause button: stays until Play
   const [holding, setHolding] = useState(false); // press and hold
   const [readyFor, setReadyFor] = useState(null); // id of the slide whose media is visible
   const [muted, setMuted] = useState(true);
@@ -87,19 +88,23 @@ export function ThemeViewer({ story, collectionHref, onClose }) {
   const elapsedRef = useRef(0);
   const seenRef = useRef(false);
   const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  const endRef = useRef(onEnd);
+  const startRef = useRef(onStart);
+  useEffect(() => { closeRef.current = onClose; endRef.current = onEnd; startRef.current = onStart; }, [onClose, onEnd, onStart]);
 
   const slides = useMemo(() => story.posts ?? [], [story.posts]);
   const slide = slides[index];
   const isVideo = slide?.media_type === 'video';
   const ready = !!slide && readyFor === slide.id;
-  const running = ready && !paused && !holding;
+  const running = ready && !holding;
 
   const go = useCallback((d) => {
     setIndex((i) => {
       const n = i + d;
-      if (n >= slides.length) { queueMicrotask(() => closeRef.current?.()); return i; }
-      return Math.max(0, n);
+      // past the last slide: the next story (or close); before the first: the previous story (else stay on slide 1)
+      if (n >= slides.length) { queueMicrotask(() => (endRef.current ?? closeRef.current)?.()); return i; }
+      if (n < 0) { if (startRef.current) queueMicrotask(() => startRef.current?.()); return 0; }
+      return n;
     });
   }, [slides.length]);
 
@@ -188,8 +193,8 @@ export function ThemeViewer({ story, collectionHref, onClose }) {
         data-theme-id={story.id}
         data-post-id={slide.id}
         data-index={index}
-        data-paused={paused || holding ? '1' : '0'}
-        className="relative h-dvh w-full select-none overflow-hidden bg-black sm:h-[min(calc(100dvh-2rem),860px)] sm:max-w-[430px] sm:rounded-3xl sm:shadow-2xl"
+        data-paused={holding ? '1' : '0'}
+        className="relative h-dvh w-full select-none overflow-hidden bg-black [-webkit-touch-callout:none] sm:h-[min(calc(100dvh-2rem),860px)] sm:max-w-[430px] sm:rounded-3xl sm:shadow-2xl"
       >
         {isVideo ? (
           <video
@@ -260,9 +265,6 @@ export function ThemeViewer({ story, collectionHref, onClose }) {
                 {muted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
               </button>
             )}
-            <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? t('stories.play', 'Play') : t('stories.pause', 'Pause')} aria-pressed={paused} className={iconBtn} data-testid="theme-viewer-pause">
-              {paused ? <Play className="size-5 fill-current" aria-hidden="true" /> : <Pause className="size-5 fill-current" aria-hidden="true" />}
-            </button>
             <button type="button" onClick={() => closeRef.current?.()} aria-label={t('themes.close', 'Close')} className={iconBtn} data-testid="theme-viewer-close">
               <X className="size-6" aria-hidden="true" />
             </button>

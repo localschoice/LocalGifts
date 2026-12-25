@@ -119,6 +119,18 @@ export function ThemeCircles({ header = null, layout = 'row', testId = 'discover
   if (!ordered.length) return null;
   const pick = (v) => (locale === 'nl' ? v?.nl || v?.en : v?.en || v?.nl) || '';
   const openStory = themes.find((s) => s.id === openId) ?? null;
+  // Instagram-style sequence (client 25 Dec): the viewer plays on into the next circle of the row (order frozen while it is open).
+  const openPos = openStory ? ordered.findIndex((s) => s.id === openStory.id) : -1;
+  const nextStory = openPos >= 0 ? ordered[openPos + 1] ?? null : null;
+  const prevStory = openPos > 0 ? ordered[openPos - 1] : null;
+  const closeViewer = () => {
+    setOpenId(null);
+    setFrozen(null);
+    setNow(Date.now());
+    // Back to the same place on Ontdek: the page never navigated, so only focus returns to the circle (at once: the circle stays
+    // mounted, a deferred focus could land after the visitor already moved on).
+    openerRef.current?.focus?.({ preventScroll: true });
+  };
 
   return (
     <section aria-label={label ?? t('stories.row_label', 'Inspiration')} data-testid={testId}>
@@ -168,14 +180,9 @@ export function ThemeCircles({ header = null, layout = 'row', testId = 'discover
           key={openStory.id}
           story={openStory}
           collectionHref={storyHref(openStory)}
-          onClose={() => {
-            setOpenId(null);
-            setFrozen(null);
-            setNow(Date.now());
-            // Back to the same place on Ontdek: the page never navigated, so only focus returns to the circle (at once: the circle stays
-            // mounted, a deferred focus could land after the visitor already moved on).
-            openerRef.current?.focus?.({ preventScroll: true });
-          }}
+          onClose={closeViewer}
+          onEnd={nextStory ? () => setOpenId(nextStory.id) : closeViewer}
+          onStart={prevStory ? () => setOpenId(prevStory.id) : undefined}
         />
       )}
     </section>
