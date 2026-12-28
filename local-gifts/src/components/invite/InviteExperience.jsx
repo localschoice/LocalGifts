@@ -107,6 +107,12 @@ function RsvpBlock({ view, token, t, locale, preview }) {
       <h2 id="invite-rsvp-title" className="text-center text-xl font-extrabold">{t('inv.rsvp.question', 'Will you be joining us?')}</h2>
       <p className="mt-1 text-center text-sm text-muted-foreground">{host ? t('inv.rsvp.subtitle', 'Let {name} know if you’re coming.').replace('{name}', host) : t('inv.rsvp.subtitle_anon', 'Let the host know if you’re coming.')}</p>
       {rsvp.deadline && <p className="mt-1 text-center text-xs text-muted-foreground" data-testid="invite-rsvp-deadline">{t('inv.rsvp.by', 'Please respond by {date}.').replace('{date}', formatShortDate(rsvp.deadline, locale))}</p>}
+      {/* RSVP retention (client 28 Dec 2026): guests see how long their answer is kept. */}
+      <p className="mt-1 text-center text-xs text-muted-foreground" data-testid="invite-rsvp-retention">
+        {(rsvp.retention?.kind ?? (view.event_date ? 'after_event' : 'undated')) === 'after_event'
+          ? t('inv.rsvp.retention_event', 'Your response is kept until 30 days after the event and then deleted.')
+          : t('inv.rsvp.retention_undated', 'This invitation has no date: your response is kept for at most 12 months and then deleted.')}
+      </p>
 
       {own && !editing ? (
         <div className="mt-4 space-y-3" data-testid="invite-rsvp-done">

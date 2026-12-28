@@ -15,9 +15,13 @@
 import supabaseAdmin from '../config/supabaseAdmin.js';
 import { logGiveAdminAuditEvent } from './adminGive.audit.service.js';
 import { PLATFORM_AUDIT_ACTION, PLATFORM_ENTITY_TYPE } from '../constants/platformAuditEvents.js';
+import { currentKidsViewer } from '../lib/kidsViewer.js';
 
 export const KIDS_SETTING_KEY = 'kids';
-export const DEFAULT_KIDS_SETTINGS = Object.freeze({ enabled: false, min_gifts: 15, min_businesses: 5 });
+// enabled = Kids is switched on; public = open to everyone (client 28 Dec 2026: Kids stays publicly off, preview_emails can see it).
+export const DEFAULT_KIDS_SETTINGS = Object.freeze({ enabled: false, public: false, preview_emails: [], min_gifts: 15, min_businesses: 5 });
+export const KIDS_PREVIEW_MAX = 50;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const KIDS_REGION_MODES = ['auto', 'on', 'off'];
 export const KIDS_REVIEW_STATUSES = ['approved', 'rejected', 'uncertain'];
 export const KIDS_AGE_BANDS = ['0-3', '4-6', '7-9', '10-12', '13-17'];
@@ -41,8 +45,11 @@ const missingSchema = (error) => error && (['42P01', '42703', 'PGRST205', 'PGRST
 export function normaliseKidsSettings(value) {
   const v = value && typeof value === 'object' ? value : {};
   const int = (x, d, min, max) => (Number.isInteger(Number(x)) && Number(x) >= min && Number(x) <= max ? Number(x) : d);
+  const emails = Array.isArray(v.preview_emails) ? v.preview_emails : [];
   return {
     enabled: v.enabled === true,
+    public: v.public === true,
+    preview_emails: [...new Set(emails.map((e) => String(e ?? '').trim().toLowerCase()).filter((e) => EMAIL_RE.test(e)))].slice(0, KIDS_PREVIEW_MAX),
     min_gifts: int(v.min_gifts, DEFAULT_KIDS_SETTINGS.min_gifts, 0, 1000),
     min_businesses: int(v.min_businesses, DEFAULT_KIDS_SETTINGS.min_businesses, 0, 1000),
   };
@@ -54,16 +61,28 @@ export async function getKidsSettings() {
   return { ...normaliseKidsSettings(data?.value), updated_at: data?.updated_at ?? null, updated_by: data?.updated_by ?? null };
 }
 
-/** Turning Kids ON globally needs `confirm: true`: Kids must never go public by a retried or half-built request. */
+/**
+ * May the current viewer (lib/kidsViewer.js) see Kids? Kids on AND (public, or the viewer is on the Admin preview list, or a child-mode
+ * request). Outside a Kids request the viewer is anonymous, so only a public Kids counts there.
+ */
+export function kidsOpenFor(settings, viewer = currentKidsViewer()) {
+  if (!settings?.enabled) return false;
+  if (settings.public || viewer?.child) return true;
+  return !!viewer?.email && (settings.preview_emails ?? []).includes(String(viewer.email).toLowerCase());
+}
+
+/** Turning Kids ON (or public) needs `confirm: true`: Kids must never go public by a retried or half-built request. */
 export async function saveKidsSettings(input, admin) {
   const before = await getKidsSettings();
   const next = normaliseKidsSettings({ ...before, ...input });
   for (const k of ['min_gifts', 'min_businesses']) {
     if (input?.[k] !== undefined && next[k] !== Number(input[k])) return { error: 'invalid_threshold', status: 400 };
   }
-  if (next.enabled && !before.enabled && input?.confirm !== true) return { error: 'confirmation_required', status: 400 };
+  if (input?.preview_emails !== undefined && (!Array.isArray(input.preview_emails) || input.preview_emails.length > KIDS_PREVIEW_MAX
+    || input.preview_emails.some((e) => !EMAIL_RE.test(String(e ?? '').trim())))) return { error: 'invalid_preview_emails', status: 400 };
+  if (((next.enabled && !before.enabled) || (next.public && !before.public)) && input?.confirm !== true) return { error: 'confirmation_required', status: 400 };
   const { error } = await supabaseAdmin.from('site_settings')
-    .upsert({ key: KIDS_SETTING_KEY, value: { enabled: next.enabled, min_gifts: next.min_gifts, min_businesses: next.min_businesses }, updated_by: admin?.email ?? null }, { onConflict: 'key' });
+    .upsert({ key: KIDS_SETTING_KEY, value: { enabled: next.enabled, public: next.public, preview_emails: next.preview_emails, min_gifts: next.min_gifts, min_businesses: next.min_businesses }, updated_by: admin?.email ?? null }, { onConflict: 'key' });
   if (error) throw error;
   await logGiveAdminAuditEvent({
     entityType: PLATFORM_ENTITY_TYPE.KIDS_SETTINGS, entityId: SETTINGS_AUDIT_ENTITY_ID, action: PLATFORM_AUDIT_ACTION.KIDS_SETTINGS_CHANGED,
@@ -181,7 +200,7 @@ export async function setRegionKidsMode(areaId, mode, admin) {
  */
 export async function getKidsEligibleGiftIds({ use = KIDS_USE.CHILD, areaIds = null } = {}) {
   const settings = await getKidsSettings();
-  if (!settings.enabled) return new Set();
+  if (!kidsOpenFor(settings)) return new Set();
   const { regions } = await getKidsRegions(settings);
   const live = new Set(regions.filter((r) => r.live && (!areaIds?.length || areaIds.includes(r.id))).map((r) => r.id));
   if (!live.size) return new Set();
@@ -194,10 +213,11 @@ export async function getKidsEligibleGiftIds({ use = KIDS_USE.CHILD, areaIds = n
 /** Public: may the Kids world open for this region? Used for the "for kids." entry link and the Kids Home fallback. */
 export async function getKidsStatus({ areaId = null } = {}) {
   const settings = await getKidsSettings();
-  if (!settings.enabled) return { enabled: false, region_live: false, live_area_ids: [] };
+  if (!kidsOpenFor(settings)) return { enabled: false, region_live: false, live_area_ids: [] };
   const { regions } = await getKidsRegions(settings);
   const liveIds = regions.filter((r) => r.live).map((r) => r.id);
-  return { enabled: true, region_live: areaId ? liveIds.includes(areaId) : liveIds.length > 0, live_area_ids: liveIds };
+  // preview: true = only the Admin preview list sees this (Kids not public yet)
+  return { enabled: true, preview: !settings.public, region_live: areaId ? liveIds.includes(areaId) : liveIds.length > 0, live_area_ids: liveIds };
 }
 
 // ── Admin review ─────────────────────────────────────────────────────────────

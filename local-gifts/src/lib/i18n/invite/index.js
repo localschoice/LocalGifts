@@ -115,6 +115,9 @@ const invite = {
     'inv.rsvp.person_one': '1 person',
     'inv.rsvp.persons': '{n} people',
     'inv.rsvp.preview_note': 'Example: responses are not sent from the preview.', // own
+    'inv.rsvp.retention_event': 'Your response is kept until 30 days after the event and then deleted.', // RSVP retention, client 28 Dec 2026
+    'inv.rsvp.retention_undated': 'This invitation has no date: your response is kept for at most 12 months and then deleted.',
+    'inv.rsvp.retention_host': 'Responses are deleted 30 days after the event, or after at most 12 months when there is no date. If you cancel, they are deleted after 30 days.',
     // Wishlist - V2 #3 copy table
     'inv.wl.add': 'Add my Wishlist',
     'inv.wl.add_text': 'Let guests discover what you would love to receive.',
@@ -325,6 +328,9 @@ const invite = {
     'inv.rsvp.person_one': '1 persoon',
     'inv.rsvp.persons': '{n} personen',
     'inv.rsvp.preview_note': 'Voorbeeld: vanuit de preview worden geen reacties verstuurd.',
+    'inv.rsvp.retention_event': 'Je antwoord wordt bewaard tot 30 dagen na het evenement en daarna verwijderd.',
+    'inv.rsvp.retention_undated': 'Deze uitnodiging heeft geen datum: je antwoord wordt maximaal 12 maanden bewaard en daarna verwijderd.',
+    'inv.rsvp.retention_host': 'Reacties worden 30 dagen na het evenement verwijderd, of na maximaal 12 maanden als er geen datum is. Annuleer je de uitnodiging, dan worden ze na 30 dagen verwijderd.',
     'inv.wl.add': 'Mijn Wishlist toevoegen',
     'inv.wl.add_text': 'Laat gasten ontdekken waar jij blij van wordt.',
     'inv.wl.view': 'Bekijk Wishlist',

@@ -256,3 +256,36 @@ test('controller: public reads are no-store + noindex; guest edit token travels 
   await controller.getMine({ params: { id: inv.id }, customer: { customerId: OTHER } }, res);
   assert.equal(res.statusCode, 404);
 });
+
+test('RSVP retention (28 Dec 2026): undated max 12 months, 30 days after the event, 30 days after cancelling; shown to guests and organiser', async () => {
+  const dated = await I.createInvite(ME, body({ rsvp_enabled: true, event_date: '2026-12-19' }));
+  const undated = await I.createInvite(ME, body({ rsvp_enabled: true, event_date: null }));
+  const cancelled = await I.createInvite(ME, body({ rsvp_enabled: true, event_date: null }));
+  const pubDated = await I.getPublicInvite(dated.token, NOW);
+  assert.deepEqual(pubDated.rsvp.retention, { kind: 'after_event', days: 30, until: '2027-01-18' });
+  assert.deepEqual((await I.getPublicInvite(undated.token, NOW)).rsvp.retention, { kind: 'undated', months: 12 });
+  assert.deepEqual((await I.getMyInvite(ME, undated.id, NOW)).rsvp_retention, { kind: 'undated', months: 12 });
+  for (const inv of [dated, undated, cancelled]) await I.submitResponse(inv.token, { name: 'Sophie', status: 'yes' }, NOW);
+  await I.cancelInvite(ME, cancelled.id);
+  const resp = (inv) => db.rows('lg_invitation_responses').filter((r) => r.invitation_id === inv.id);
+  const cancelledRow = db.rows('lg_invitations').find((r) => r.id === cancelled.id);
+  const undatedResp = resp(undated)[0];
+  // Day after the event + 29 days: everything kept.
+  cancelledRow.cancelled_at = '2026-12-01T10:00:00.000Z';
+  undatedResp.created_at = '2026-01-10T10:00:00.000Z';
+  let r = await I.purgeExpiredRsvpResponses(new Date('2026-12-30T10:00:00Z'));
+  assert.equal(r.total, 0); assert.equal(resp(dated).length, 1); assert.equal(resp(cancelled).length, 1); assert.equal(resp(undated).length, 1);
+  // 31 days after the event / cancellation, and an undated response older than 12 months: all deleted.
+  r = await I.purgeExpiredRsvpResponses(new Date('2027-01-20T10:00:00Z'));
+  assert.deepEqual(r, { after_event: 1, after_cancel: 1, undated: 1, total: 3 });
+  assert.equal(db.rows('lg_invitation_responses').length, 0);
+  assert.equal(db.rows('lg_invitations').length, 3, 'invitations themselves stay');
+});
+
+test('RSVP retention: an undated response younger than 12 months stays', async () => {
+  const undated = await I.createInvite(ME, body({ rsvp_enabled: true, event_date: null }));
+  await I.submitResponse(undated.token, { name: 'Sophie', status: 'yes' }, NOW);
+  db.rows('lg_invitation_responses')[0].created_at = '2026-03-01T10:00:00.000Z';
+  assert.equal((await I.purgeExpiredRsvpResponses(new Date('2027-02-28T10:00:00Z'))).total, 0);
+  assert.equal((await I.purgeExpiredRsvpResponses(new Date('2027-03-02T10:00:00Z'))).undated, 1);
+});

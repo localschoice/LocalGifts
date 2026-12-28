@@ -88,12 +88,12 @@ function gift(i, { area = AREA, loc = `loc-${i % 5}`, status = 'published', endD
 function review(i, extra = {}) {
   return { gift_id: `g-${i}`, review_status: 'approved', child_use_suitable: true, display_safe: true, ...extra };
 }
-function seed({ enabled = true, gifts = 15, mode = 'auto', reviews = null } = {}) {
+function seed({ enabled = true, isPublic = true, preview = [], gifts = 15, mode = 'auto', reviews = null } = {}) {
   for (const k of Object.keys(db)) delete db[k];
   table('areas').push({ id: AREA, name: 'Regio Haarlem', is_active: true, kids_mode: mode }, { id: AREA2, name: 'Regio Utrecht', is_active: true, kids_mode: 'auto' });
   for (let i = 0; i < gifts; i++) table('gifts').push(gift(i));
   for (const r of reviews ?? Array.from({ length: gifts }, (_, i) => review(i))) table('gift_kids_reviews').push(r);
-  if (enabled !== null) table('site_settings').push({ key: 'kids', value: { enabled, min_gifts: 15, min_businesses: 5 } });
+  if (enabled !== null) table('site_settings').push({ key: 'kids', value: { enabled, public: isPublic, preview_emails: preview, min_gifts: 15, min_businesses: 5 } });
 }
 beforeEach(() => seed());
 
@@ -154,6 +154,30 @@ test('switching Kids on globally needs an explicit confirmation; thresholds are 
   assert.equal(ok.data.enabled, true); assert.equal(ok.data.min_gifts, 20);
   assert.equal((await kids.saveKidsSettings({ min_gifts: -1 }, ADMIN)).error, 'invalid_threshold');
   assert.ok(table('give_admin_audit_events').some((e) => e.action === 'kids_settings_changed'));
+});
+
+test('preview (28 Dec): Kids on but not public is closed for guests and other adults, open for the preview list and child mode', async () => {
+  const { runWithKidsViewer } = await import('../lib/kidsViewer.js');
+  seed({ isPublic: false, preview: ['Tester@Example.nl'] });
+  assert.deepEqual(await kids.getKidsStatus({ areaId: AREA }), { enabled: false, region_live: false, live_area_ids: [] });
+  assert.equal((await kids.getKidsEligibleGiftIds()).size, 0);
+  const other = await runWithKidsViewer({ email: 'someone@example.nl' }, () => kids.getKidsStatus({ areaId: AREA }));
+  assert.equal(other.enabled, false);
+  const tester = await runWithKidsViewer({ email: 'tester@example.nl' }, () => kids.getKidsStatus({ areaId: AREA }));
+  assert.equal(tester.enabled, true); assert.equal(tester.preview, true); assert.equal(tester.region_live, true);
+  assert.equal((await runWithKidsViewer({ email: 'TESTER@example.nl' }, () => kids.getKidsEligibleGiftIds())).size, 15);
+  assert.equal((await runWithKidsViewer({ child: true }, () => kids.getKidsEligibleGiftIds())).size, 15);
+  seed({ isPublic: true });
+  assert.equal((await kids.getKidsStatus({ areaId: AREA })).preview, false);
+});
+
+test('preview settings: making Kids public needs confirmation; preview emails validated, lower-cased, de-duplicated', async () => {
+  seed({ isPublic: false });
+  assert.equal((await kids.saveKidsSettings({ public: true }, ADMIN)).error, 'confirmation_required');
+  assert.equal((await kids.saveKidsSettings({ preview_emails: ['not-an-email'] }, ADMIN)).error, 'invalid_preview_emails');
+  const ok = await kids.saveKidsSettings({ preview_emails: ['A@x.nl', 'a@x.nl ', 'b@y.nl'] }, ADMIN);
+  assert.deepEqual(ok.data.preview_emails, ['a@x.nl', 'b@y.nl']); assert.equal(ok.data.public, false);
+  assert.equal((await kids.saveKidsSettings({ public: true, confirm: true }, ADMIN)).data.public, true);
 });
 
 test('region mode: only auto / on / off, audited', async () => {

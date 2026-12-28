@@ -65,6 +65,7 @@ import lgCustomerRouter from "./routes/lg.customer.js";
 import lgScanRouter from "./routes/lg.scan.js";
 import lgCmsRouter from "./routes/lg.cms.routes.js";
 import lgKidsChildRouter from "./routes/lg.kidsChild.js";
+import { kidsViewerContext } from "./middleware/kidsViewerContext.js";
 import cronRouter from "./routes/cron.js";
 import geocodeRouter from "./routes/geocode.js";
 
@@ -258,6 +259,8 @@ app.use("/api/categories", categoriesRouter);
 // Localgifts — standalone gift product, public discovery/checkout/reveal.
 // Reuses this same Express app + Mollie webhook rather than a separate
 // service (see BACKEND/LOCALGIFTS_PLAN.md).
+// Kids preview access (28 Dec 2026): records the viewer for Kids requests only; must run before every /api/lg router.
+app.use("/api/lg", kidsViewerContext);
 app.use("/api/lg", lgRouter);
 
 // Localgifts CMS — public, unauthenticated (UI copy any guest must be able

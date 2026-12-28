@@ -20,6 +20,7 @@ import { ensureMissingRenewals } from '../services/lg.subscriptionRenewal.servic
 import { sendCalendarReminders } from './lgCalendarReminders.js';
 import { sendReviewInvites } from './lgReviewInvites.js';
 import { sendCalendarDateGapsNotice } from './lgCalendarDateGapsNotice.js';
+import { purgeRsvpResponses } from './lgRsvpRetention.js';
 
 export function startJobs() {
   // Run every hour — expire claims pending for more than 60 minutes
@@ -122,6 +123,11 @@ export function startJobs() {
   });
 
   console.log('[jobs] Scheduled: Localgifts review invites daily at 11:00 UTC');
+
+  // Daily 03:30 UTC (same as the Vercel cron): RSVP responses past their retention are deleted (client 28 Dec 2026).
+  cron.schedule('30 3 * * *', () => {
+    purgeRsvpResponses().catch((err) => console.error('[jobs] purgeRsvpResponses error:', err));
+  });
 
   // Run every 5 minutes — review-doc item 5 E16 "Business Update". Runs
   // often because the real pacing control is the 10-minute debounce window

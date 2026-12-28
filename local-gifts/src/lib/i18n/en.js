@@ -1078,6 +1078,7 @@ const en = {
   "legal.privacy.s5.p1": "We do not use tracking or advertising cookies. Your sign-in session is kept in your browser’s local storage (not a cookie) so you stay signed in. A few in-progress screens (like an unfinished Gift or search filters) are kept temporarily in your browser to make the app feel responsive — this data never leaves your device.",
   "legal.privacy.s6.title": "6. How long we keep your information, and deleting your account",
   "legal.privacy.s6.p1": "You can request account deletion at any time from Settings → Privacy choices. This is reviewed rather than instant: once approved, your account and profile are permanently removed. Purchase and payment records are kept for accounting purposes as required by law, but are anonymised — no longer linked to your name or email.",
+  "legal.privacy.s6.p2": "Invitation responses (RSVP): a guest’s answer is deleted 30 days after the event. For an invitation without a date it is kept for at most 12 months. If the host cancels the invitation, the answers are deleted after 30 days; if the host deletes it, at once.",
   "legal.privacy.s7.title": "7. Your rights",
   "legal.privacy.s7.p1": "You can review and update your name and language at any time from Account details, manage your notification preferences from Settings, and request account deletion as described above.",
   "legal.privacy.s8.title": "8. Changes to this policy",

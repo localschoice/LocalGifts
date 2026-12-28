@@ -123,6 +123,7 @@ const SECTIONS = [
     titleKey: 'legal.privacy.s6.title', titleFallback: '6. How long we keep your information, and deleting your account',
     body: [
       { key: 'legal.privacy.s6.p1', fallback: 'You can request account deletion at any time from Settings → Privacy choices. This is reviewed rather than instant: once approved, your account and profile are permanently removed. Purchase and payment records are kept for accounting purposes as required by law, but are anonymised — no longer linked to your name or email.' },
+      { key: 'legal.privacy.s6.p2', fallback: 'Invitation responses (RSVP): a guest’s answer is deleted 30 days after the event. For an invitation without a date it is kept for at most 12 months. If the host cancels the invitation, the answers are deleted after 30 days; if the host deletes it, at once.' },
     ],
   },
   {

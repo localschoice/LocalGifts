@@ -29,6 +29,7 @@ import { sendBusinessUpdateDigests } from "../jobs/lgBusinessUpdateDigest.js";
 import { sendCalendarReminders } from "../jobs/lgCalendarReminders.js";
 import { runSelectedPartnerEmails } from "../services/selectedPartnerEmails.service.js";
 import { ensureMissingRenewals } from "../services/lg.subscriptionRenewal.service.js";
+import { purgeRsvpResponses } from '../jobs/lgRsvpRetention.js';
 
 const router = Router();
 
@@ -65,6 +66,8 @@ router.get("/lg-business-update-digests", requireCronSecret, runJob("lg-business
 router.get("/lg-calendar-reminders", requireCronSecret, runJob("lg-calendar-reminders", sendCalendarReminders));
 router.get("/lg-weekly-summary", requireCronSecret, runJob("lg-weekly-summary", sendLgWeeklySummaries));
 router.get("/lg-review-invites", requireCronSecret, runJob("lg-review-invites", sendReviewInvites));
+// RSVP retention (28 Dec 2026): invitation responses deleted after their retention period, daily.
+router.get("/lg-rsvp-retention", requireCronSecret, runJob("lg-rsvp-retention", purgeRsvpResponses));
 // LG.pdf point 4 (30 Nov 2026): Admin email when yearly Gift Calendar dates are missing (changed list, or weekly reminder).
 router.get("/lg-calendar-date-gaps", requireCronSecret, runJob("lg-calendar-date-gaps", () => sendCalendarDateGapsNotice()));
 

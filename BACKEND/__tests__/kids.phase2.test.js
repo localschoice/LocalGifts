@@ -45,7 +45,8 @@ mock.module(abs('../services/kids.service.js'), {
   namedExports: stubExports('../services/kids.service.js', {
     KIDS_USE: { CHILD: 'child', DISPLAY: 'display' },
     KIDS_AGE_BANDS: ['0-3', '4-6', '7-9', '10-12', '13-17'],
-    getKidsSettings: async () => ({ enabled: state.kidsOn, min_gifts: 15, min_businesses: 5 }),
+    getKidsSettings: async () => ({ enabled: state.kidsOn, public: true, min_gifts: 15, min_businesses: 5 }),
+    kidsOpenFor: (s) => s?.enabled === true,
     getKidsStatus: async () => (state.kidsOn ? { enabled: true, region_live: true, live_area_ids: [] } : { enabled: false, region_live: false, live_area_ids: [] }),
     getKidsEligibleGiftIds: async ({ use = 'child' } = {}) => new Set(state[use]),
   }),

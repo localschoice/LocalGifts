@@ -33,7 +33,7 @@ for (const width of [1280, 390]) {
     if (p === '/api/admin/kids/settings' && m === 'GET') return json(regions());
     if (p === '/api/admin/kids/settings' && m === 'PUT') {
       const b = req.postDataJSON(); st.puts.push(b);
-      if (b.enabled === true && b.confirm !== true) return json({ error: 'confirmation_required' }, 400);
+      if ((b.enabled === true || b.public === true) && b.confirm !== true) return json({ error: 'confirmation_required' }, 400);
       st.settings = { ...st.settings, ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'confirm')) };
       return json({ settings: st.settings });
     }
@@ -55,9 +55,24 @@ for (const width of [1280, 390]) {
   await page.getByTestId('kids-turn-on').click();
   check(`${tag}: no save before confirming`, st.puts.length === 0);
   await page.getByTestId('kids-confirm-on').click();
-  await page.waitForFunction(() => /on/i.test(document.querySelector('[data-testid="kids-state"]')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => /preview/i.test(document.querySelector('[data-testid="kids-state"]')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
   check(`${tag}: confirm sends enabled + confirm`, st.puts.at(-1)?.enabled === true && st.puts.at(-1)?.confirm === true, JSON.stringify(st.puts));
-  check(`${tag}: state shows On`, /\bon\b/i.test(await page.getByTestId('kids-state').textContent()));
+  check(`${tag}: on = "Preview only" (not public, 28 Dec)`, /preview only/i.test(await page.getByTestId('kids-state').textContent()));
+  // Preview accounts (28 Dec): saved as a list.
+  await page.getByTestId('kids-preview-emails').fill('tester@example.nl\nowner@example.nl');
+  await page.getByTestId('kids-save-preview').click();
+  await page.waitForTimeout(500);
+  check(`${tag}: preview accounts saved`, JSON.stringify(st.puts.at(-1)?.preview_emails) === JSON.stringify(['tester@example.nl', 'owner@example.nl']), JSON.stringify(st.puts.at(-1)));
+  // Making Kids public needs its own confirmation; hiding again is one click.
+  const before = st.puts.length;
+  await page.getByTestId('kids-make-public').click();
+  check(`${tag}: no public save before confirming`, st.puts.length === before);
+  await page.getByTestId('kids-confirm-public').click();
+  await page.waitForFunction(() => /public/i.test(document.querySelector('[data-testid="kids-state"]')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
+  check(`${tag}: public sends public + confirm`, st.puts.at(-1)?.public === true && st.puts.at(-1)?.confirm === true, JSON.stringify(st.puts.at(-1)));
+  await page.getByTestId('kids-make-private').click();
+  await page.waitForFunction(() => /preview only/i.test(document.querySelector('[data-testid="kids-state"]')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
+  check(`${tag}: hidden from the public again`, st.puts.at(-1)?.public === false);
   // Threshold.
   await page.getByTestId('kids-min-gifts').fill('10');
   await page.getByTestId('kids-min-businesses').fill('3');

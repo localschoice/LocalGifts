@@ -188,6 +188,9 @@ for (const locale of (process.env.LOCALES || 'nl,en').split(',')) {
         await page.getByTestId('theme-viewer').waitFor();
         await page.clock.runFor(500);
         await page.keyboard.press('ArrowRight'); // skipped after 0.5 s
+        // the story clock only runs once the photo is visible: wait for slide 2's photo (real-time load) before moving the paused clock
+        await page.waitForFunction(() => { const v = document.querySelector('[data-testid="theme-viewer"]'); const el = v?.querySelector('[data-testid="theme-post-photo"]'); return v?.dataset.postId === 'p6' && el?.complete && el.naturalWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
+        await page.clock.runFor(50);
         await page.clock.runFor(3500); // slide 2 watched past half
         await page.getByTestId('theme-viewer-close').click();
         order = await rowOrder(page);

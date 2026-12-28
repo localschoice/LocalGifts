@@ -14,6 +14,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import supabaseAdmin from '../config/supabaseAdmin.js';
+import { fetchAllRows } from '../lib/supabasePaging.js';
 import { INVITE_FORMATS } from '../constants/inviteFormats.js';
 import { getInviteWishlistState, revokeInviteWishlistLinks } from './lg.inviteWishlist.service.js';
 
@@ -59,6 +60,46 @@ const unavailable = () => serviceError(503, 'invites_unavailable', 'Invitations 
 
 export const newToken = () => randomBytes(32).toString('base64url'); // 256 bits
 export const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
+
+// ─── RSVP retention (client 28 Dec 2026) ─────────────────────────────────────────────────────────────────────────────────────────
+// Responses to an invitation WITHOUT an event date are kept at most 12 months (from when they were given). Earlier when no longer
+// needed: 30 days after the event date, and 30 days after the organiser cancels. Deleting the invitation removes them at once (cascade).
+// Shown to guests on the invitation page (rsvp.retention) and to the organiser next to the RSVP switch.
+export const RSVP_RETENTION = Object.freeze({ undated_months: 12, after_event_days: 30, after_cancel_days: 30 });
+
+const addDays = (ymd, days) => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+
+/** The retention rule shown with an invitation's RSVP: until 30 days after the event, or at most 12 months without a date. */
+export function rsvpRetention(inv) {
+  return inv.event_date
+    ? { kind: 'after_event', days: RSVP_RETENTION.after_event_days, until: addDays(inv.event_date, RSVP_RETENTION.after_event_days) }
+    : { kind: 'undated', months: RSVP_RETENTION.undated_months };
+}
+
+/**
+ * Daily cleanup: deletes the RSVP responses that passed their retention (see RSVP_RETENTION). Returns the counts per rule.
+ * `now` is injectable for tests.
+ */
+export async function purgeExpiredRsvpResponses(now = new Date()) {
+  const today = todayNL(now);
+  const eventCutoff = addDays(today, -RSVP_RETENTION.after_event_days); // event_date before this = more than 30 days ago
+  const cancelCutoff = new Date(now.getTime() - RSVP_RETENTION.after_cancel_days * 86400000).toISOString();
+  const undatedCutoff = new Date(now); undatedCutoff.setUTCMonth(undatedCutoff.getUTCMonth() - RSVP_RETENTION.undated_months);
+  const ids = async (build) => (await fetchAllRows(() => build(supabaseAdmin.from('lg_invitations').select('id')))).map((r) => r.id);
+  const removeFor = async (invitationIds, extra = (q) => q) => {
+    let removed = 0;
+    for (let i = 0; i < invitationIds.length; i += 200) {
+      const { data, error } = await extra(supabaseAdmin.from('lg_invitation_responses').delete().in('invitation_id', invitationIds.slice(i, i + 200))).select('id');
+      if (error) throw error;
+      removed += data?.length ?? 0;
+    }
+    return removed;
+  };
+  const afterEvent = await removeFor(await ids((q) => q.not('event_date', 'is', null).lt('event_date', eventCutoff)));
+  const afterCancel = await removeFor(await ids((q) => q.not('cancelled_at', 'is', null).lt('cancelled_at', cancelCutoff)));
+  const undated = await removeFor(await ids((q) => q.is('event_date', null)), (q) => q.lt('created_at', undatedCutoff.toISOString()));
+  return { after_event: afterEvent, after_cancel: afterCancel, undated, total: afterEvent + afterCancel + undated };
+}
 
 /** Today in the Netherlands as YYYY-MM-DD (deadline / event-day comparisons). `now` is injectable for tests. */
 export function todayNL(now = new Date()) {
@@ -197,6 +238,7 @@ const ownerShape = (inv, responses, wishlist, now) => ({
   customer_id: undefined,
   lifecycle: lifecycle(inv, now),
   rsvp_window: rsvpWindow(inv, now),
+  rsvp_retention: rsvpRetention(inv),
   totals: responseTotals(responses, inv.rsvp_allow_guests),
   wishlist,
 });
@@ -416,7 +458,7 @@ export async function publicView(inv, now = new Date()) {
     lifecycle: lifecycle(inv, now),
     updated_at: inv.updated_at,
     rsvp: inv.rsvp_enabled
-      ? { enabled: true, deadline: inv.rsvp_deadline, allow_guests: inv.rsvp_allow_guests, open_new: win.new, open_edit: win.edit, closed_reason: win.reason }
+      ? { enabled: true, deadline: inv.rsvp_deadline, allow_guests: inv.rsvp_allow_guests, open_new: win.new, open_edit: win.edit, closed_reason: win.reason, retention: rsvpRetention(inv) }
       : { enabled: false },
     wishlist: wishlist?.active ? { token: wishlist.token } : null,
     kind: giftLinked ? 'gift' : 'standalone',

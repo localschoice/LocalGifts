@@ -151,7 +151,7 @@ export function createDb() {
       if (this.op === 'delete') {
         const found = this.matches();
         tables[this.table] = rows(this.table).filter((r) => !found.includes(r));
-        return { data: null, error: null };
+        return { data: this.returning ? found : null, error: null };
       }
       const found = this.matches();
       if (this.head) return { data: null, count: found.length, error: null };

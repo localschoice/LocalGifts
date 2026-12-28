@@ -2,7 +2,8 @@
 
 /**
  * LocalGifts for Kids, phase 0 (client handoff V2.0; client answers 10 Dec 2026). Three blocks:
- *  1. the global switch + region threshold (default 15 approved Gifts from 5 businesses);
+ *  1. the global switch + region threshold (default 15 approved Gifts from 5 businesses), plus who may see Kids while it is not public
+ *     (client 28 Dec 2026: Kids stays publicly off; the preview list = signed-in customer emails that can open it);
  *  2. regions: live state with counts and the Admin override (auto / always on / off);
  *  3. the Kids Gift review: Gifts the shared tags suggest, and every reviewed Gift. A Gift is in Kids only when approved here.
  * Everything is enforced by the backend (services/kids.service.js); this page only edits.
@@ -42,11 +43,13 @@ function SwitchForm({ saved, migrationMissing }) {
         <div>
           <h2 className="text-base font-semibold text-charcoal">Kids world</h2>
           <p className="text-sm text-muted-fg">
-            {saved.enabled ? "On: live regions show the Kids world and the “for kids.” link." : "Off: no Kids link, no Kids catalogue anywhere. The regular app is unchanged."}
+            {!saved.enabled ? "Off: no Kids link, no Kids catalogue anywhere. The regular app is unchanged."
+              : saved.public ? "Public: live regions show the Kids world and the “for kids.” link to everyone."
+                : "Preview only: hidden from the public; only the preview accounts below see Kids (signed in)."}
           </p>
         </div>
-        <span data-testid="kids-state" className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${saved.enabled ? "border-success/30 bg-success/10 text-success" : "border-border bg-surface-muted text-muted-fg"}`}>
-          {saved.enabled ? "On" : "Off"}
+        <span data-testid="kids-state" className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${saved.enabled && saved.public ? "border-success/30 bg-success/10 text-success" : saved.enabled ? "border-warning/30 bg-warning/10 text-warning" : "border-border bg-surface-muted text-muted-fg"}`}>
+          {!saved.enabled ? "Off" : saved.public ? "Public" : "Preview only"}
         </span>
       </div>
       {migrationMissing && <p className="text-sm text-destructive">Database update 270 is not applied yet.</p>}
@@ -54,7 +57,7 @@ function SwitchForm({ saved, migrationMissing }) {
         <button type="button" data-testid="kids-turn-off" onClick={() => run({ enabled: false })} disabled={save.isPending} className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-charcoal hover:bg-surface-muted disabled:opacity-50 cursor-pointer">Turn Kids off</button>
       ) : confirmOn ? (
         <div className="space-y-2 rounded-lg border border-border bg-surface-muted p-3 text-sm">
-          <p className="text-charcoal">Turn the Kids world on? It opens in every region that meets the threshold or is set to “Always on”. Child profiles and the parent gate are not built yet, so Kids is for use under adult supervision.</p>
+          <p className="text-charcoal">Turn the Kids world on? It stays hidden from the public: only the preview accounts below can open it, in regions that meet the threshold or are set to “Always on”.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setConfirmOn(false)} className="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm cursor-pointer">Cancel</button>
             <button type="button" data-testid="kids-confirm-on" onClick={() => run({ enabled: true, confirm: true })} disabled={save.isPending} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer">Yes, turn Kids on</button>
@@ -63,6 +66,7 @@ function SwitchForm({ saved, migrationMissing }) {
       ) : (
         <button type="button" data-testid="kids-turn-on" onClick={() => setConfirmOn(true)} disabled={migrationMissing} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer">Turn Kids on…</button>
       )}
+      {saved.enabled && <PublicAndPreview saved={saved} run={run} pending={save.isPending} />}
       <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3 text-sm">
         <p className="w-full text-muted-fg">A region in “Automatic” opens when it has at least this many approved Kids Gifts from this many different businesses.</p>
         <label className="flex items-center gap-2">Approved Gifts
@@ -75,6 +79,39 @@ function SwitchForm({ saved, migrationMissing }) {
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </section>
+  );
+}
+
+/** Public switch (with confirmation) and the preview list: signed-in customer emails that see Kids while it is not public. */
+function PublicAndPreview({ saved, run, pending }) {
+  const [emails, setEmails] = useState((saved.preview_emails ?? []).join("\n"));
+  const [confirmPublic, setConfirmPublic] = useState(false);
+  const list = emails.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
+  const dirty = list.join("\n").toLowerCase() !== (saved.preview_emails ?? []).join("\n");
+  return (
+    <div className="space-y-3 border-t border-border pt-3 text-sm" data-testid="kids-preview">
+      <div className="flex flex-wrap items-center gap-2">
+        {saved.public ? (
+          <button type="button" data-testid="kids-make-private" onClick={() => run({ public: false })} disabled={pending} className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-charcoal hover:bg-surface-muted disabled:opacity-50 cursor-pointer">Hide from the public (preview only)</button>
+        ) : confirmPublic ? (
+          <div className="w-full space-y-2 rounded-lg border border-border bg-surface-muted p-3">
+            <p className="text-charcoal">Make Kids public? Everyone in a live region then sees the Kids world and the “for kids.” link.</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setConfirmPublic(false)} className="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm cursor-pointer">Cancel</button>
+              <button type="button" data-testid="kids-confirm-public" onClick={async () => { await run({ public: true, confirm: true }); setConfirmPublic(false); }} disabled={pending} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer">Yes, make Kids public</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" data-testid="kids-make-public" onClick={() => setConfirmPublic(true)} className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-charcoal hover:bg-surface-muted cursor-pointer">Make Kids public…</button>
+        )}
+      </div>
+      <label className="block space-y-1">
+        <span className="font-medium text-charcoal">Preview accounts</span>
+        <span className="block text-muted-fg">Customer account emails (one per line, max 50) that see Kids while it is not public. They must be signed in.</span>
+        <textarea rows={3} value={emails} onChange={(e) => setEmails(e.target.value)} data-testid="kids-preview-emails" className="w-full max-w-md rounded-md border border-border bg-surface px-2 py-1 font-mono text-xs" placeholder="name@example.nl" />
+      </label>
+      <button type="button" data-testid="kids-save-preview" onClick={() => run({ preview_emails: list })} disabled={!dirty || pending} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 cursor-pointer">Save preview accounts</button>
+    </div>
   );
 }
 

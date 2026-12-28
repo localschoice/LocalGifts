@@ -19,7 +19,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import supabaseAdmin from '../config/supabaseAdmin.js';
-import { getKidsSettings } from './kids.service.js';
+import { getKidsSettings, kidsOpenFor } from './kids.service.js';
 
 export const CHILD_SESSION_HEADER = 'x-lg-child-session';
 export const CHILD_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -53,7 +53,7 @@ export function childProfilesEnvOn() {
 export async function childProfilesEnabled() {
   if (!childProfilesEnvOn()) return false;
   const settings = await getKidsSettings();
-  return settings.enabled === true;
+  return kidsOpenFor(settings);
 }
 
 /** For GET /api/lg/kids/status: also false while migration 273 is missing, so the frontend never shows a dead My family. */

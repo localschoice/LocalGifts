@@ -317,6 +317,7 @@ export function InviteEditor({ draft, setDraft, step, setStep, t, locale, onPrev
                   <Checkbox checked={draft.rsvp_allow_guests} onCheckedChange={(v) => set({ rsvp_allow_guests: !!v })} className="mt-0.5" data-testid="invite-rsvp-guests-toggle" />
                   <span><span className="block font-semibold">{t('inv.rsvp.allow_guests', 'Allow additional guests')}</span><span className="text-xs text-muted-foreground">{t('inv.rsvp.allow_guests_text', 'Guests can say how many people are coming, including themselves.')}</span></span>
                 </label>
+                <p className="text-xs text-muted-foreground" data-testid="invite-rsvp-retention-host">{t('inv.rsvp.retention_host', 'Responses are deleted 30 days after the event, or after at most 12 months when there is no date. If you cancel, they are deleted after 30 days.')}</p>
               </div>
             )}
             {!hideWishlist && <ToggleRow icon={Gift} title={t('inv.wl.add', 'Add my Wishlist')} text={t('inv.wl.add_text', 'Let guests discover what you would love to receive.')} checked={draft.wishlist_on} onChange={(v) => set({ wishlist_on: v, wishlist_consent: v ? draft.wishlist_consent : false })} testId="invite-wishlist-toggle" />}
