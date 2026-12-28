@@ -9,15 +9,17 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Globe, Rocket, Undo2 } from "lucide-react";
+import { Globe, Rocket, Store, Undo2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { websitePhaseService } from "@/services/websitePhaseService";
+import { comingSoonBusinessButtonService, websitePhaseService } from "@/services/websitePhaseService";
 
 const QUERY_KEY = ["website-phase"];
+const BUTTON_KEY = ["coming-soon-business-button"];
 
 const PHASES = {
   PRE_LAUNCH: {
@@ -96,6 +98,8 @@ export default function WebsitePhasePage() {
 
         {justChanged && <p role="status" data-testid="website-phase-changed" className="text-sm text-charcoal">Phase changed. Visitors see it within a minute.</p>}
 
+        <ComingSoonBusinessButtonCard />
+
         <p className="text-sm text-muted-fg">
           Switching only changes what the public website shows. It does not publish any business or Gift: those still go through their
           own review, and Gift links, accounts, purchases, redemptions and onboarding keep working in both phases.
@@ -129,5 +133,51 @@ export default function WebsitePhasePage() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * Client, 28 Dec 2026: "Show the business button" on the Coming Soon page. One switch for the Dutch "Voor ondernemers" and the English
+ * "For businesses" button, off by default. Off hides the button and closes its gap; the Business page itself stays reachable at /business.
+ */
+function ComingSoonBusinessButtonCard() {
+  const qc = useQueryClient();
+  const { data, isLoading, isError } = useQuery({ queryKey: BUTTON_KEY, queryFn: comingSoonBusinessButtonService.get });
+  const [saved, setSaved] = useState(false);
+  const change = useMutation({
+    mutationFn: (show) => comingSoonBusinessButtonService.set(show),
+    onSuccess: (result) => { qc.setQueryData(BUTTON_KEY, result); setSaved(true); },
+  });
+  const show = data?.show === true;
+
+  return (
+    <section className="rounded-lg border border-border bg-surface p-5" data-testid="cs-business-button-card">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+          <Store className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="cs-business-button" className="text-base font-semibold text-charcoal">Show the business button</Label>
+            <Switch
+              id="cs-business-button"
+              checked={show}
+              disabled={isLoading || isError || change.isPending}
+              onCheckedChange={(v) => { setSaved(false); change.mutate(v === true); }}
+              data-testid="cs-business-button-switch"
+            />
+          </div>
+          <p className="mt-1 text-sm text-muted-fg">
+            Coming Soon page, Dutch and English: the &ldquo;Voor ondernemers&rdquo; / &ldquo;For businesses&rdquo; button below the sign-up
+            button. Off by default. The Business page stays reachable at business.localgifts.nl/business either way.
+          </p>
+          <p className="mt-2 text-sm text-charcoal" data-testid="cs-business-button-state">{show ? "Shown on the Coming Soon page." : "Hidden on the Coming Soon page."}</p>
+          {data?.updated_at && <p className="mt-1 text-xs text-muted-fg">Last changed {fmt(data.updated_at)}{data.updated_by ? ` by ${data.updated_by}` : ""}</p>}
+          {isError && <p role="alert" className="mt-2 text-sm text-red-600">The setting could not be loaded, so the switch is unavailable.</p>}
+          {change.isError && <p role="alert" className="mt-2 text-sm text-red-600">The setting could not be saved. Nothing was changed.</p>}
+          {saved && !change.isPending && <p role="status" className="mt-2 text-sm text-charcoal" data-testid="cs-business-button-saved">Saved. Visitors see it within a minute.</p>}
+        </div>
+      </div>
+    </section>
   );
 }

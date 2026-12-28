@@ -1,0 +1,47 @@
+/**
+ * scripts/selected-e2e-harness.test.mjs - local test server for the Selected · Haarlem 30 browser check (local-gifts/scripts/verify-selected-haarlem.mjs).
+ * The real Selected routes and controllers on Express, with migrations 277 + 278 replaced by an in-memory stand-in: nothing reaches a real
+ * database or mail service. Admin helper endpoints have no auth: local use only, never deploy.
+ *   PORT=3998 SELECTED_ORIGIN=http://localhost:3191 node --test --experimental-test-module-mocks scripts/selected-e2e-harness.test.mjs
+ */
+import test, { mock } from 'node:test';
+process.env.SUPABASE_URL ??= 'http://127.0.0.1:9';
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= 'stub';
+process.env.SUPABASE_PUBLISHABLE_KEY ??= 'stub';
+process.env.SELECTED_ORIGIN = process.env.SELECTED_ORIGIN || 'http://localhost:3191';
+process.env.JWT_SECRET ??= 'harness-secret';
+// ── in-memory migrations 277 + 278 (shared with the backend tests) ─────────────
+const fake = await import('../__tests__/helpers/selectedFakeDb.js');
+const { db } = fake;
+const { inv, resp, outbox, offers, mails } = db;
+mock.module('../config/supabaseAdmin.js', { defaultExport: { from: fake.from, rpc: fake.rpc } });
+mock.module('../services/rateLimit.service.js', { namedExports: { checkRateLimit: async () => ({ locked: false }), recordFailure: async () => {}, recordSuccess: async () => {} } });
+mock.module('../lib/email.js', { namedExports: { sendLgSelectedReplyEmail: fake.sendMail } });
+
+const { default: express } = await import('express');
+const ctrl = await import('../controllers/lg.selected.controller.js');
+const svc = await import('../services/lg.selected.service.js');
+const selectedRouter = (await import('../routes/selected.js')).default;
+const app = express();
+app.set('trust proxy', true);
+app.use(express.json());
+app.use((req, _res, next) => { req.admin = { email: 'staff@example.com' }; next(); });
+app.use('/selected', selectedRouter);
+app.get('/admin/selected', ctrl.adminList);
+app.post('/admin/selected/:slug/link', ctrl.adminIssue);
+app.post('/admin/selected/links/:id/revoke', ctrl.adminRevoke);
+app.get('/admin/selected/:slug/preview', ctrl.adminPreview);
+app.post('/admin/selected/:slug/offer', ctrl.adminChangeOffer);
+app.get('/admin/selected/:slug/offer-history', ctrl.adminOfferHistory);
+app.get('/admin/replies', ctrl.adminReplies);
+app.patch('/admin/replies/:id', ctrl.adminUpdateReply);
+app.delete('/admin/test-data', ctrl.adminDeleteTestData);
+app.get('/admin/state', (_req, res) => res.json({ responses: resp.length, outbox: outbox.length, inv: inv.map((l) => ({ id: l.id, slug: l.slug, revoked: !!l.revoked_at })), payloads: resp.map((r) => r.payload), offers: offers.filter((o) => o.talked_at || o.version > 1) }));
+app.post('/admin/expire/:slug', (req, res) => { for (const l of inv) if (l.slug === req.params.slug) l.expires_at = new Date(Date.now() - 1000).toISOString(); res.json({ ok: true }); });
+app.post('/admin/fail/:on', (req, res) => { db.failRpc = req.params.on === '1'; res.json({ failRpc: db.failRpc }); });
+app.post('/admin/deliver', async (_req, res) => res.json(await svc.deliverSelectedNotifications()));
+app.get('/admin/mails', (_req, res) => res.json(mails));
+test('harness', () => new Promise((resolve) => {
+  const srv = app.listen(Number(process.env.PORT || 3998), '127.0.0.1', () => console.log('HARNESS_READY'));
+  process.on('SIGTERM', () => { srv.close(); resolve(); });
+}));

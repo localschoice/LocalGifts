@@ -21,6 +21,8 @@ import { sendCalendarReminders } from './lgCalendarReminders.js';
 import { sendReviewInvites } from './lgReviewInvites.js';
 import { sendCalendarDateGapsNotice } from './lgCalendarDateGapsNotice.js';
 import { purgeRsvpResponses } from './lgRsvpRetention.js';
+import { sendSelectedNotifications } from './lgSelectedNotifications.js';
+import { expireInactiveContactConsents } from './lgContactConsentExpiry.js';
 
 export function startJobs() {
   // Run every hour — expire claims pending for more than 60 minutes
@@ -127,6 +129,16 @@ export function startJobs() {
   // Daily 03:30 UTC (same as the Vercel cron): RSVP responses past their retention are deleted (client 28 Dec 2026).
   cron.schedule('30 3 * * *', () => {
     purgeRsvpResponses().catch((err) => console.error('[jobs] purgeRsvpResponses error:', err));
+  });
+
+  // Every 5 minutes (same as the Vercel cron): Partnerteam notices for new Selected · Haarlem 30 replies.
+  cron.schedule('*/5 * * * *', () => {
+    sendSelectedNotifications().catch((err) => console.error('[jobs] sendSelectedNotifications error:', err));
+  });
+
+  // Daily 03:45 UTC (same as the Vercel cron): Voor jou email permissions that lapsed expire.
+  cron.schedule('45 3 * * *', () => {
+    expireInactiveContactConsents().catch((err) => console.error('[jobs] expireInactiveContactConsents error:', err));
   });
 
   // Run every 5 minutes — review-doc item 5 E16 "Business Update". Runs

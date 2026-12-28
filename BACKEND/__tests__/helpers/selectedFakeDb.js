@@ -1,0 +1,131 @@
+/**
+ * In-memory stand-in for migrations 277 + 278 (Selected · Haarlem 30 links, replies, outbox and personal offers), shared by
+ * __tests__/selected.service.test.js and the local browser-test server scripts/selected-e2e-harness.test.mjs. Mirrors the SQL
+ * functions' outcomes; the SQL itself is checked on PGlite by scripts/verify-selected-*-migration.mjs.
+ */
+import { readFileSync } from 'node:fs';
+
+export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], failRpc: false, mailFails: 0, seq: 0 };
+const { inv, resp, outbox, offers, history, mails } = db;
+const DEFAULTS = [...readFileSync(new URL('../../db/migrations/278_selected_offers.sql', import.meta.url), 'utf8')
+  .matchAll(/\('([0-9]{2}-[a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
+export const reset = () => {
+  for (const list of [inv, resp, outbox, offers, history, mails]) list.length = 0;
+  Object.assign(db, { failRpc: false, mailFails: 0, seq: 0 });
+  offers.push(...DEFAULTS.map(([slug, months]) => ({ slug, months, version: 1, talked_at: null, talked_by: null, published_for: null, published_at: null, requested_at: null, updated_at: nowIso() })));
+};
+const terms = (m, v) => ({ months: m, firstYearCents: (12 - m) * 825, annualCents: 9900, version: v });
+// 278's trigger: a revoked / replaced / deleted link takes its released offer with it.
+const unlink = (id) => {
+  for (const o of offers) if (o.published_for === id) {
+    Object.assign(o, { published_for: null, published_at: null, requested_at: null, version: o.version + 1 });
+    history.push({ slug: o.slug, version: o.version, operation: 'revoke', months: o.months, actor: 'system', at: nowIso() });
+  }
+};
+const nowIso = () => new Date().toISOString();
+const active = (l) => l && !l.revoked_at && Date.parse(l.expires_at) > Date.now();
+
+export const rpc = async (name, a) => {
+  if (db.failRpc) return { data: null, error: new Error('db down') };
+  if (name === 'lg_selected_issue') {
+    for (const l of inv) if (l.slug === a.p_slug && !l.revoked_at) { l.revoked_at = nowIso(); l.revoked_by = a.p_issued_by; unlink(l.id); }
+    const row = { id: `inv-${++db.seq}`, token_hash: a.p_token_hash, slug: a.p_slug, revision: a.p_revision, expires_at: a.p_expires_at, revoked_at: null, is_test: a.p_is_test, issued_by: a.p_issued_by, created_at: nowIso() };
+    inv.push(row);
+    return { data: row.id, error: null };
+  }
+  if (name === 'lg_selected_resolve') {
+    const l = inv.find((x) => x.token_hash === a.p_token_hash);
+    return { data: active(l) ? { id: l.id, slug: l.slug, revision: l.revision, expiresAt: l.expires_at } : null, error: null };
+  }
+  if (name === 'lg_selected_submit') {
+    const l = inv.find((x) => x.token_hash === a.p_token_hash);
+    if (!active(l) || l.revision !== a.p_revision) return { data: { status: 'inactive' }, error: null };
+    const prev = resp.find((r) => r.invitation_id === l.id && r.request_id === a.p_request_id);
+    if (prev) return { data: JSON.stringify(prev.payload) === JSON.stringify(a.p_payload) ? { status: 'duplicate', id: prev.id } : { status: 'conflict' }, error: null };
+    const r = { id: `resp-${++db.seq}`, invitation_id: l.id, revision: l.revision, request_id: a.p_request_id, payload: a.p_payload, status: 'new', created_at: nowIso() };
+    resp.push(r);
+    outbox.push({ response_id: r.id, attempts: 0, available_at: nowIso(), lease_until: null, sent_at: null });
+    return { data: { status: 'saved', id: r.id }, error: null };
+  }
+  if (name === 'lg_selected_offer_view') {
+    const l = inv.find((x) => x.token_hash === a.p_token_hash && x.revision === a.p_revision);
+    const o = active(l) && offers.find((x) => x.slug === l.slug && x.published_for === l.id && x.talked_at);
+    return { data: o ? { ...terms(o.months, o.version), requested: !!o.requested_at } : null, error: null };
+  }
+  if (name === 'lg_selected_offer_change') {
+    const o = offers.find((x) => x.slug === a.p_slug);
+    const st = (status) => ({ data: { status }, error: null });
+    if (!o) return st('unknown');
+    if (o.version !== a.p_version) return st('stale');
+    const l = inv.find((x) => x.id === a.p_link_id);
+    if (a.p_op === 'edit') Object.assign(o, { months: a.p_months, published_for: null, published_at: null });
+    else if (a.p_op === 'talk') { if (o.talked_at) return st('already_talked'); Object.assign(o, { talked_at: nowIso(), talked_by: a.p_actor }); }
+    else if (a.p_op === 'publish') {
+      if (!o.talked_at) return st('not_talked');
+      if (!active(l) || l.slug !== a.p_slug) return st('no_link');
+      if (o.published_for === l.id) return st('already_visible');
+      Object.assign(o, { published_for: l.id, published_at: nowIso() });
+    } else { if (!o.published_for) return st('not_visible'); Object.assign(o, { published_for: null, published_at: null }); }
+    o.requested_at = null; o.version += 1;
+    history.push({ slug: o.slug, version: o.version, operation: a.p_op, months: o.months, actor: a.p_actor, at: nowIso() });
+    return st('ok');
+  }
+  if (name === 'lg_selected_offer_interest') {
+    const l = inv.find((x) => x.token_hash === a.p_token_hash);
+    if (!active(l) || l.revision !== a.p_revision) return { data: { status: 'inactive' }, error: null };
+    const o = offers.find((x) => x.slug === l.slug);
+    if (!o || o.published_for !== l.id || !o.talked_at || o.version !== a.p_version) return { data: { status: 'conflict' }, error: null };
+    const prev = resp.find((r) => r.invitation_id === l.id && r.request_id === a.p_request_id);
+    if (prev) return { data: prev.payload.kind === 'interest' && prev.payload.offer.version === a.p_version ? { status: 'duplicate', id: prev.id } : { status: 'conflict' }, error: null };
+    if (o.requested_at) return { data: { status: 'duplicate' }, error: null };
+    const r = { id: `resp-${++db.seq}`, invitation_id: l.id, revision: l.revision, request_id: a.p_request_id, payload: { kind: 'interest', offer: terms(o.months, o.version) }, status: 'new', created_at: nowIso() };
+    resp.push(r);
+    outbox.push({ response_id: r.id, attempts: 0, available_at: nowIso(), lease_until: null, sent_at: null });
+    o.requested_at = nowIso();
+    return { data: { status: 'saved', id: r.id }, error: null };
+  }
+  if (name === 'lg_selected_claim_outbox') {
+    const due = outbox.filter((o) => !o.sent_at && Date.parse(o.available_at) <= Date.now() && (!o.lease_until || Date.parse(o.lease_until) < Date.now())).slice(0, a.p_limit);
+    for (const o of due) { o.attempts += 1; o.lease_until = new Date(Date.now() + a.p_lease_seconds * 1000).toISOString(); }
+    return { data: due.map((o) => ({ ...o })), error: null };
+  }
+  throw new Error(`unexpected rpc ${name}`);
+};
+
+const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history });
+export class Q {
+  constructor(t) { this.t = t; this.f = []; this.op = 'select'; }
+  select(cols, opts) { this.cols = cols; this.head = opts?.head; if (this.op === 'select') this.op = 'select'; this.ret = true; return this; }
+  eq(c, v) { if (c === 'invitation.slug') this.f.push((r) => inv.find((l) => l.id === r.invitation_id)?.slug === v); else this.f.push((r) => r[c] === v); return this; }
+  is(c, v) { this.f.push((r) => (r[c] ?? null) === v); return this; }
+  gte(c, v) { this.f.push((r) => r[c] >= v); return this; }
+  order(c, o) { this.sort = [c, o?.ascending !== false]; return this; }
+  limit() { return this; }
+  update(p) { this.op = 'update'; this.patch = p; return this; }
+  delete() { this.op = 'delete'; return this; }
+  maybeSingle() { this.one = true; return this; }
+  then(res, rej) {
+    const list = tables()[this.t];
+    let rows = list.filter((r) => this.f.every((fn) => fn(r)));
+    if (this.op === 'update') rows.forEach((r) => { const was = r.revoked_at; Object.assign(r, this.patch); if (this.t === 'lg_selected_invitations' && !was && r.revoked_at) unlink(r.id); });
+    if (this.op === 'delete') {
+      for (const r of rows) list.splice(list.indexOf(r), 1);
+      if (this.t === 'lg_selected_invitations') {
+        const ids = new Set(rows.map((r) => r.id));
+        ids.forEach(unlink);
+        for (const r of [...resp]) if (ids.has(r.invitation_id)) { resp.splice(resp.indexOf(r), 1); const o = outbox.findIndex((x) => x.response_id === r.id); if (o >= 0) outbox.splice(o, 1); }
+      }
+    }
+    if (this.sort) { const [c, asc] = this.sort; rows = [...rows].sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1)); }
+    if (this.cols && this.cols.includes('invitation:')) rows = rows.map((r) => ({ ...r, invitation: inv.find((l) => l.id === r.invitation_id) }));
+    const out = this.head ? { count: rows.length, data: null, error: null } : { data: this.one ? rows[0] ?? null : rows, error: null };
+    return Promise.resolve(out).then(res, rej);
+  }
+}
+export const from = (t) => new Q(t);
+export async function sendMail(m) {
+  if (db.mailFails > 0) { db.mailFails -= 1; throw new Error('mail down'); }
+  mails.push(m);
+  return { messageId: 'x' };
+}
+reset();

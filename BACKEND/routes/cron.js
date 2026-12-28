@@ -30,6 +30,8 @@ import { sendCalendarReminders } from "../jobs/lgCalendarReminders.js";
 import { runSelectedPartnerEmails } from "../services/selectedPartnerEmails.service.js";
 import { ensureMissingRenewals } from "../services/lg.subscriptionRenewal.service.js";
 import { purgeRsvpResponses } from '../jobs/lgRsvpRetention.js';
+import { sendSelectedNotifications } from "../jobs/lgSelectedNotifications.js";
+import { expireInactiveContactConsents } from '../jobs/lgContactConsentExpiry.js';
 
 const router = Router();
 
@@ -68,7 +70,11 @@ router.get("/lg-weekly-summary", requireCronSecret, runJob("lg-weekly-summary", 
 router.get("/lg-review-invites", requireCronSecret, runJob("lg-review-invites", sendReviewInvites));
 // RSVP retention (28 Dec 2026): invitation responses deleted after their retention period, daily.
 router.get("/lg-rsvp-retention", requireCronSecret, runJob("lg-rsvp-retention", purgeRsvpResponses));
+// Voor jou Q04: email permissions inactive 24 months / unverified past their link expire, daily.
+router.get("/lg-contact-consent-expiry", requireCronSecret, runJob("lg-contact-consent-expiry", () => expireInactiveContactConsents()));
 // LG.pdf point 4 (30 Nov 2026): Admin email when yearly Gift Calendar dates are missing (changed list, or weekly reminder).
+// Selected · Haarlem 30 (28 Dec 2026): Partnerteam notice for each new invitation reply, every 5 minutes, with retry.
+router.get("/lg-selected-notifications", requireCronSecret, runJob("lg-selected-notifications", sendSelectedNotifications));
 router.get("/lg-calendar-date-gaps", requireCronSecret, runJob("lg-calendar-date-gaps", () => sendCalendarDateGapsNotice()));
 
 export default router;

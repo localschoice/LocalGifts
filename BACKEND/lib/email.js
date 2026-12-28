@@ -2359,3 +2359,27 @@ export async function sendLgContactConsentVerifyEmail({ to, businessName, freque
   });
   return sendLgEmail({ to, subject: c.subject(businessName), html });
 }
+
+/**
+ * LocalGifts Selected · Haarlem 30 (client, 28 Dec 2026): Partnerteam notice that a prospect business replied to its personal
+ * invitation. Deliberately carries no contact details and no invitation link: staff open the reply in Admin.
+ */
+export async function sendLgSelectedReplyEmail({ to, businessName, kind, ideas = 0, offerMonths = null, isTest = false, adminUrl, idempotencyKey }) {
+  const what = kind === 'callback' ? 'vraagt om teruggebeld te worden'
+    : kind === 'interest' ? `heeft interesse in het persoonlijke aanbod${offerMonths ? ` (${offerMonths} maanden cadeau)` : ''}`
+      : `reageerde op de uitnodiging (${ideas} ${ideas === 1 ? 'idee' : 'ideeën'} om te bespreken)`;
+  const headline = kind === 'callback' ? 'wil teruggebeld worden' : kind === 'interest' ? 'heeft interesse in het aanbod' : 'heeft gereageerd';
+  const subject = `${isTest ? '[TEST] ' : ''}Selected: ${businessName} ${headline}`;
+  const html = lgEmailShell({
+    locale: 'nl',
+    tagline: subject,
+    bodyHtml: `
+      <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 12px;"><strong>${escHtml(businessName)}</strong> ${escHtml(what)}.</p>
+      ${isTest ? '<p style="font-size:15px;color:#b45309;line-height:1.6;margin:0 0 12px;">Dit is een testlink, geen echte reactie.</p>' : ''}
+      <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0;">Bekijk de reactie en de contactgegevens in Admin. Een reactie is nog geen aanmelding, abonnement of betaling.</p>
+    `,
+    ctaLabel: 'Reactie bekijken',
+    ctaUrl: adminUrl,
+  });
+  return sendLgEmail({ to, subject, html, idempotencyKey });
+}

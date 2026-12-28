@@ -73,6 +73,7 @@ export const PLATFORM_AUDIT_ACTION = {
 
   // Website launch phase PRE_LAUNCH <-> LIVE (services/websitePhase.service.js, client addendum to W04)
   WEBSITE_PHASE_CHANGED:         'website_phase_changed',
+  COMING_SOON_BUSINESS_BUTTON_CHANGED: 'coming_soon_business_button_changed',
 
   // Gift Reveal V10 page-1 copy per occasion (services/adminOccasionReveal.service.js)
   OCCASION_REVEAL_CREATED:       'occasion_reveal_created',

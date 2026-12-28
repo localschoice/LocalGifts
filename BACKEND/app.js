@@ -61,6 +61,7 @@ import placeTipRouter from "./routes/place-tip.js";
 import initiativeTipRouter from "./routes/initiative-tip.js";
 import activityRouter from "./routes/activity.js";
 import lgRouter from "./routes/lg.js";
+import selectedRouter from "./routes/selected.js";
 import lgCustomerRouter from "./routes/lg.customer.js";
 import lgScanRouter from "./routes/lg.scan.js";
 import lgCmsRouter from "./routes/lg.cms.routes.js";
@@ -130,6 +131,7 @@ const SENSITIVE_URL_PATTERNS = [
   /(\/api\/claim\/location\/)([^/?]+)/,
   /(\/api\/scan\/location\/)([^/?]+)/,
   /(\/api\/pass\/)([^/?]+)/,
+  /(\/selected\/)([^/?]+)/,
 ];
 logger.token("redacted-url", (req) => {
   let url = req.originalUrl || req.url;
@@ -260,6 +262,8 @@ app.use("/api/categories", categoriesRouter);
 // Reuses this same Express app + Mollie webhook rather than a separate
 // service (see BACKEND/LOCALGIFTS_PLAN.md).
 // Kids preview access (28 Dec 2026): records the viewer for Kids requests only; must run before every /api/lg router.
+// LocalGifts Selected · Haarlem 30: personal invitation page + reply (business.localgifts.nl/selected/{token}, proxied by the app).
+app.use("/selected", selectedRouter);
 app.use("/api/lg", kidsViewerContext);
 app.use("/api/lg", lgRouter);
 

@@ -39,7 +39,8 @@ function Field({ id, icon: Icon, label, ...input }) {
   );
 }
 
-export function ComingSoonOneScreen() {
+// showBusinessButton: Admin switch "Show the business button" (client, 28 Dec 2026), off by default. Off removes the button and its gap.
+export function ComingSoonOneScreen({ showBusinessButton = false }) {
   const { t, locale } = useLocalization();
   const uid = useId();
   const { email, setEmail, firstName, setFirstName, consent, setConsent, trap, setTrap, state, emailSent, error, submit } = useEarlyAccessSignup();
@@ -116,9 +117,11 @@ export function ComingSoonOneScreen() {
               </form>
             )}
 
-            <Link href={BUSINESS_HREF} data-testid="cs1-business" className={`${BUTTON} border-2 border-white/90 bg-black/20 text-white backdrop-blur-[2px] hover:bg-white/10`}>
-              <Store className="size-5" strokeWidth={1.8} aria-hidden="true" /> {c('business')} <ArrowRight className="size-5" aria-hidden="true" />
-            </Link>
+            {showBusinessButton && (
+              <Link href={BUSINESS_HREF} data-testid="cs1-business" className={`${BUTTON} border-2 border-white/90 bg-black/20 text-white backdrop-blur-[2px] hover:bg-white/10`}>
+                <Store className="size-5" strokeWidth={1.8} aria-hidden="true" /> {c('business')} <ArrowRight className="size-5" aria-hidden="true" />
+              </Link>
+            )}
             {/* After signing up the success message already says this. */}
             {!finished && <p className="pt-0.5 text-center text-[13px] leading-snug text-white/85" data-testid="cs1-supporting">{c('supporting')}</p>}
           </div>

@@ -1,0 +1,2762 @@
+[
+  {
+    "candidateId": 1,
+    "slug": "01-toujours",
+    "business": {
+      "name": "Toujours",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "01-toujours",
+      "name": "Toujours",
+      "single": false,
+      "area": "Centrum",
+      "hero": "toujours.webp",
+      "greeting": "Team Toujours",
+      "intro": "Jullie zijn een van de acht geselecteerde restaurants. Voor Valentijn denken we aan oesters en champagne aan jullie bar.",
+      "cta": "Ontdek ons idee voor Toujours",
+      "subtitle": "Van de straat naar jullie tafel",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Op welk moment kunnen jullie twee plekken aan de bar vrijhouden?",
+      "context": "Twee straatinterviews in Haarlem. De winnaar van de quiz kan iemand op een etentje bij jullie trakteren.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a1.webp",
+        "s1.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Nog een etentje tegoed",
+          "q": "Aan wie heb je ooit een etentje beloofd?",
+          "copy": "Aan wie heb je ooit een etentje beloofd?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster vraagt op straat wie er al veel te lang op dat etentje wacht. De winnaar belt diegene meteen. De quiz ‘Wat weet jij van luxe eten?’ filmen we aan de oesterbar.",
+          "ending": "In beeld laten we het cadeau zien van Toujours. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Sushi en cocktails voor twee",
+          "text": "Een selectie sushi voor twee met elk een alcoholvrije cocktail.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "De Romantiekcheck",
+          "q": "Wie krijgt van jou de uitnodiging ‘Vanavond samen?’",
+          "copy": "Wie krijgt van jou de uitnodiging ‘Vanavond samen?’",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Na de Romantiekcheck schrijft de winnaar een uitnodiging van maximaal twintig tekens. Wij leggen die bij twee glazen aan jullie oesterbar.",
+          "ending": "Wij vragen beide partners apart naar hun meest romantische gebaar. Daarna vergelijken ze hun antwoorden en krijgen ze twintig tekens voor een uitnodiging."
+        },
+        "gift": {
+          "name": "Oesters & champagne",
+          "text": "Een half dozijn oesters en een glas champagne per persoon voor twee volwassenen, met een alcoholvrij alternatief.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 2,
+    "slug": "02-hofje-zonder-zorgen",
+    "business": {
+      "name": "Hofje zonder Zorgen",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "02-hofje-zonder-zorgen",
+      "name": "Hofje zonder Zorgen",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Hofje zonder Zorgen",
+      "intro": "We willen een moeder laten bellen met de vraag of ze tijd heeft. In het hofje staan twee kopjes klaar voor een middag samen.",
+      "cta": "Ontdek jullie twee ideeën",
+      "subtitle": "Van de straat naar jullie tafel",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Wanneer kunnen jullie twee plaatsen voor een rustige middag vrijhouden?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Moederdag bereiden we vanaf 15 maart voor.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a2.webp",
+        "s2.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van high tea?",
+          "q": "Waarmee begint de high tea bij Hofje zonder Zorgen, met soep of met een scone?",
+          "copy": "Waarmee begint de high tea bij Hofje zonder Zorgen, met soep of met een scone?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We laten op straat raden waarmee de high tea begint. De eerste lepel in het hofje verklapt het antwoord.",
+          "ending": "In beeld laten we het cadeau zien van Hofje zonder Zorgen. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "High tea voor twee",
+          "text": "Een high tea voor twee met hartige en zoete hapjes.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Wanneer zaten jullie voor het laatst een hele middag samen aan tafel?",
+          "copy": "Wanneer zaten jullie voor het laatst een hele middag samen aan tafel?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "De deelnemer belt moeder met één vraag. In het hofje zetten we twee kopjes klaar en schuiven we de uitnodiging onder haar schoteltje.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "High tea met mama",
+          "text": "Een high tea voor moeder en haar gast met hartige en zoete hapjes.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 3,
+    "slug": "03-jopenkerk",
+    "business": {
+      "name": "Jopenkerk",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "03-jopenkerk",
+      "name": "Jopenkerk",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Jopenkerk",
+      "intro": "Wanneer had je voor het laatst een middag met je vader? Wij willen die vraag stellen op straat en de twee samenbrengen bij jullie brouwketels.",
+      "cta": "Ontdek ons idee voor Jopenkerk",
+      "subtitle": "Van de straat naar de brouwerij",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Welke twee smaken geven het mooiste verhaal over jullie brouwerij?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a3.webp",
+        "s3.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van bier?",
+          "q": "Welk ingrediënt geeft bier zijn kenmerkende bitterheid, hop of gist?",
+          "copy": "Welk ingrediënt geeft bier zijn kenmerkende bitterheid, hop of gist?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We beginnen zo dicht op een brouwketel dat je de kerk nog niet ziet. Pas na de laatste gok trekken we de camera terug en komt jullie hele brouwerij in beeld.",
+          "ending": "In beeld laten we het cadeau zien van Jopenkerk. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Lunch bij de ketels",
+          "text": "Een lunch voor twee bij de brouwketels met een alcoholvrij drankje.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Wanneer had je voor het laatst een hele middag met je vader?",
+          "copy": "Wanneer had je voor het laatst een hele middag met je vader?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Vader en volwassen kind draaien elk een onderzetter om. Samen vormen de twee helften een uitnodiging voor een proeverij bij de brouwketels.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Samen een Haarlemse bierproeverij",
+          "text": "Een begeleide Haarlemse bierproeverij voor twee volwassenen, met een alcoholvrij alternatief.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 4,
+    "slug": "04-novecento",
+    "business": {
+      "name": "Novecento",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "04-novecento",
+      "name": "Novecento",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Novecento",
+      "intro": "Twee mensen bestellen voor elkaar zonder te overleggen. In de Gierstraat zien we aan tafel hoe goed ze elkaars smaak kennen.",
+      "cta": "Ontdek ons idee voor Novecento",
+      "subtitle": "Van de straat naar jullie tafel",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Welk gerecht uit de Gierstraat verdient de hoofdrol op deze date?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a4.webp",
+        "s4.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van Italië?",
+          "q": "Welk getal betekent novecento in het Italiaans, 90 of 900?",
+          "copy": "Welk getal betekent novecento in het Italiaans, 90 of 900?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Wie weet welk getal er op jullie gevel staat? Na de onthulling in de Gierstraat volgen we het pizzadeeg van de werkbank tot aan tafel.",
+          "ending": "In beeld laten we het cadeau zien van Novecento. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Twee pizza’s uit de oven",
+          "text": "Samen aan tafel met voor ieder een pizza uit een afgesproken selectie.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "Haarlem, zeg het in 20 tekens",
+          "q": "Hoe nodig jij iemand in twintig tekens uit voor een avond Italië?",
+          "copy": "Hoe nodig jij iemand in twintig tekens uit voor een avond Italië?",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Na een korte Romantiekcheck bestelt ieder voor de ander. Op tafel ligt de uitnodiging naast één dessert met twee lepels.",
+          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+        },
+        "gift": {
+          "name": "Een avondje Italië voor twee",
+          "text": "Een Italiaans diner voor twee met ieder een hoofdgerecht en een dessert om te delen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 5,
+    "slug": "05-sukiya",
+    "business": {
+      "name": "Sukiya",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "05-sukiya",
+      "name": "Sukiya",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team Sukiya",
+      "intro": "Wie krijgt het laatste stukje sushi? Wij willen het antwoord in twintig tekens op tafel leggen tijdens een avond bij jullie in Schalkwijk.",
+      "cta": "Ontdek ons idee voor Sukiya",
+      "subtitle": "Van de straat naar jullie tafel",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Welke avond en welke drankjes zouden jullie voor deze date kiezen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a5.webp",
+        "s5.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van sushi?",
+          "q": "Hoe heet het donkere vel om een klassieke maki, nori of wasabi?",
+          "copy": "Hoe heet het donkere vel om een klassieke maki, nori of wasabi?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Bij jullie kunnen gasten rustig de tijd nemen. We willen iemand op straat een sushirol laten herkennen en meteen vragen met wie diegene al te lang niet heeft bijgepraat.",
+          "ending": "In beeld laten we het cadeau zien van Sukiya. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Samen sushi proeven",
+          "text": "Een samengestelde sushiselectie voor twee met ieder een drankje.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "Haarlem, zeg het in 20 tekens",
+          "q": "Wat schrijf je op een kaartje bij het laatste stukje sushi?",
+          "copy": "Wat schrijf je op een kaartje bij het laatste stukje sushi?",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Twee mensen raden elkaars favoriete sushi. Het laatste stukje komt op tafel met een briefje van maximaal twintig tekens.",
+          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+        },
+        "gift": {
+          "name": "Onbeperkte sushidate",
+          "text": "Een avond onbeperkt sushi eten voor twee met de afgesproken drankjes inbegrepen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 6,
+    "slug": "06-restaurant-de-molenplas",
+    "business": {
+      "name": "Restaurant de Molenplas",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "06-restaurant-de-molenplas",
+      "name": "Restaurant de Molenplas",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team De Molenplas",
+      "intro": "Hoe zou jullie liefde heten als het een film was? Wij openen met die titel en eindigen aan een tafel met uitzicht op de Molenplas.",
+      "cta": "Ontdek ons idee voor De Molenplas",
+      "subtitle": "Van de straat naar jullie tafel",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Welke combinatie van diner en filmavond zou voor jullie werken?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a6.webp",
+        "s6.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van films en series?",
+          "q": "In welke film staan Jack en Rose samen op de boeg van een schip?",
+          "copy": "In welke film staan Jack en Rose samen op de boeg van een schip?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster stelt aan de waterkant een filmvraag. De winnaar kiest met wie de volgende lunch aan de Molenplas is.",
+          "ending": "In beeld laten we het cadeau zien van Restaurant de Molenplas. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Lunch met uitzicht",
+          "text": "Een lunch voor twee aan de Molenplas, inclusief een drankje per persoon.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "Haarlem, zeg het in 20 tekens",
+          "q": "Welke filmtitel past bij jullie liefdesverhaal?",
+          "copy": "Welke filmtitel past bij jullie liefdesverhaal?",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Een stel bedenkt een eigen filmtitel van maximaal twintig tekens. We laten die als openingsbeeld zien en eindigen aan een tafel bij het water.",
+          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+        },
+        "gift": {
+          "name": "Dinner & Movie",
+          "text": "Een diner voor twee met een filmavond. Samen bepalen we of de film thuis of met bioscoopkaarten wordt bekeken.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 7,
+    "slug": "07-deplanu",
+    "business": {
+      "name": "Deplanu",
+      "city": "Haarlem",
+      "area": "Noord",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "07-deplanu",
+      "name": "Deplanu",
+      "single": false,
+      "area": "Noord",
+      "hero": "brief.webp",
+      "greeting": "Team Deplanu",
+      "intro": "Welk gerecht maakte je moeder speciaal voor jou? We willen die herinnering bij jullie aan tafel terugbrengen, terwijl de chef voor haar kookt.",
+      "cta": "Ontdek ons idee voor Deplanu",
+      "subtitle": "Van de straat naar jullie tafel",
+      "when": "Wanneer zijn gasten welkom?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Kan de chef een herinnering van de gever een plek geven bij het uitserveren?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Moederdag bereiden we vanaf 15 maart voor.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a7.webp",
+        "s7.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van haute cuisine?",
+          "q": "Wat krijg je als je met een girolle over een ronde kaas draait, krullen of blokjes?",
+          "copy": "Wat krijg je als je met een girolle over een ronde kaas draait, krullen of blokjes?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "De chef laat met een kaaskruller zien hoe een kaas verandert in flinterdunne krullen. Op straat raden we eerst wat het instrument doet.",
+          "ending": "In beeld laten we het cadeau zien van Deplanu. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Kaasproeverij voor twee",
+          "text": "Een proeverij voor twee met verschillende kazen en een korte toelichting bij de selectie.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Welk gerecht maakte je moeder vroeger speciaal voor jou?",
+          "copy": "Welk gerecht maakte je moeder vroeger speciaal voor jou?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "Na het telefoontje geven we de herinnering door aan de chef. Bij het uitserveren horen we waarom juist dit gerecht zo veel betekent.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Vanavond kookt de chef voor mama",
+          "text": "Een afgesproken chefsmenu voor twee met een persoonlijke boodschap aan moeder.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 8,
+    "slug": "08-haarlemsche-snackbar",
+    "business": {
+      "name": "Haarlemsche Snackbar",
+      "city": "Haarlem",
+      "area": "Oost",
+      "category": "Restaurants"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "08-haarlemsche-snackbar",
+      "name": "Haarlemsche Snackbar",
+      "single": false,
+      "area": "Oost",
+      "hero": "brief.webp",
+      "greeting": "Team Haarlemsche Snackbar",
+      "intro": "Weet je nog hoe je vader zijn patat bestelt? Bij jullie aan de toonbank ontdekken we het samen, zodra het zakje opengaat.",
+      "cta": "Ontdek jullie twee ideeën",
+      "subtitle": "Van de straat naar jullie toonbank",
+      "when": "Wanneer kan de winnaar de bestelling afhalen?",
+      "noteExample": "Bijv. vooraf reserveren",
+      "ask": "Welke combinatie zouden jullie klaarzetten voor een ouderwets patatje met pa?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a8.webp",
+        "s8.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van Nederlandse snacks?",
+          "q": "Welke snack bestaat uit plakken gehaktbal en ui aan een stokje?",
+          "copy": "Welke snack bestaat uit plakken gehaktbal en ui aan een stokje?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We laten twee vrienden bij jullie in de Kruistochtstraat voor elkaar bestellen. Of het klopt, zien we pas zodra beide zakjes op de toonbank staan.",
+          "ending": "In beeld laten we het cadeau zien van Haarlemsche Snackbar. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "De Haarlemse snacktest",
+          "text": "Een proefdoos met drie verschillende snacks en twee porties friet.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Weet jij nog hoe je vader zijn patat bestelt?",
+          "copy": "Weet jij nog hoe je vader zijn patat bestelt?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Het kind bestelt voor pa. Net voordat het zakje opengaat, vertelt vader hoe hij zijn patat het liefst eet.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Gewoon weer eens een patatje met pa",
+          "text": "Twee porties patat met een snack en ieders favoriete saus, samen op te halen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 9,
+    "slug": "09-olala-chocola",
+    "business": {
+      "name": "Olala Chocola",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": true
+    },
+    "invitation": {
+      "key": "09-olala-chocola",
+      "name": "Olala Chocola",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Olala Chocola",
+      "intro": "We willen onze Valentijnscampagne bij jullie laten beginnen. Eén zin van een Haarlemmer, maximaal twintig tekens, door jullie op chocolade gezet.",
+      "cta": "Ontdek ons idee voor Olala Chocola",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Kunnen we bij jullie één zin van straat tot chocoladereep volgen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a9.webp",
+        "s9.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van chocolade?",
+          "q": "Wat zit er in het midden van deze bonbon, karamel of hazelnoot?",
+          "copy": "Wat zit er in het midden van deze bonbon, karamel of hazelnoot?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster laat de vulling raden. Pas na de laatste gok snijdt de chocolatier de bonbon open.",
+          "ending": "In beeld laten we het cadeau zien van Olala Chocola. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "De bonbonproeverij",
+          "text": "Een doos met zes bonbons en een kaartje met de smaken.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "Haarlem, zeg het in 20 tekens",
+          "q": "Wat zou je in twintig tekens willen zeggen als je wist dat de ander het straks leest?",
+          "copy": "Wat zou je in twintig tekens willen zeggen als je wist dat de ander het straks leest?",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Onze verslaggeefster verzamelt korte liefdesboodschappen. In de Zijlstraat volgen we één zin tot die op een reep staat.",
+          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+        },
+        "gift": {
+          "name": "Chocoladereep met liefdesboodschap",
+          "text": "Een reep met een persoonlijke tekst van maximaal twintig tekens.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 10,
+    "slug": "10-mamaloves",
+    "business": {
+      "name": "MAMALOVES",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": true
+    },
+    "invitation": {
+      "key": "10-mamaloves",
+      "name": "MAMALOVES",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team MAMALOVES",
+      "intro": "We willen jullie de hoofdrol geven met Moederdag. Elke initiaal aan de armband vertelt het verhaal van iemand die haar wil bedanken.",
+      "cta": "Ontdek ons idee voor MAMALOVES",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Hoeveel initialen passen mooi op de armband en wanneer moeten ze binnen zijn?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Moederdag bereiden we vanaf 15 maart voor.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a10.webp",
+        "s10.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van sieraden?",
+          "q": "Welk getal staat bij zilver voor een gehalte van 92,5 procent, 750 of 925?",
+          "copy": "Welk getal staat bij zilver voor een gehalte van 92,5 procent, 750 of 925?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Deelnemers raden de betekenis van een zilverstempel. Op een hanger onthult de winkel het juiste getal en de winnaar kiest een initiaal.",
+          "ending": "In beeld laten we het cadeau zien van MAMALOVES. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een hanger met een initiaal",
+          "text": "Een hanger met één gekozen letter, inclusief de afgesproken personalisatie.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Wanneer heb je je moeder voor het laatst bedankt?",
+          "copy": "Wanneer heb je je moeder voor het laatst bedankt?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "Na het antwoord mag de deelnemer direct bellen. Bij jullie verschijnt elk initiaal op de armband terwijl we horen wie erachter schuilgaat.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Armband met initialen van de kinderen",
+          "text": "Een armband met de initialen van de kinderen, in een vooraf gekozen uitvoering.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 11,
+    "slug": "11-van-der-pigge",
+    "business": {
+      "name": "Van der Pigge",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "11-van-der-pigge",
+      "name": "Van der Pigge",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Van der Pigge",
+      "intro": "Welke geur brengt je meteen terug naar je moeder? We willen een Haarlemmer meenemen naar jullie winkel om die geur terug te vinden.",
+      "cta": "Ontdek ons idee voor Van der Pigge",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Welke geuren en theesoorten zouden jullie voor haar combineren?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Moederdag bereiden we vanaf 15 maart voor.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a11.webp",
+        "s11.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van kruiden en specerijen?",
+          "q": "Welke specerij is de gedroogde bast van een boom, kaneel of kruidnagel?",
+          "copy": "Welke specerij is de gedroogde bast van een boom, kaneel of kruidnagel?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Voor jullie winkel aan de Gierstraat laten we een geur raden met de ogen dicht. De onthulling filmen we tussen de kruiden bij Van der Pigge.",
+          "ending": "In beeld laten we het cadeau zien van Van der Pigge. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Drie geuren voor thuis",
+          "text": "Een selectie van drie keukenkruiden of specerijen met een gebruikstip per soort.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Welke geur brengt je meteen terug naar de keuken van je moeder?",
+          "copy": "Welke geur brengt je meteen terug naar de keuken van je moeder?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "Na het telefoontje kiest de deelnemer samen met jullie een geur die bij thuis hoort. De bijbehorende herinnering komt op een handgeschreven kaartje.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Ontspanningspakket voor thuis",
+          "text": "Een pakket met thee, een geurig verzorgingsproduct en een persoonlijke boodschap voor thuis.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 12,
+    "slug": "12-game-time",
+    "business": {
+      "name": "Game Time",
+      "city": "Haarlem",
+      "area": "Noord",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "12-game-time",
+      "name": "Game Time",
+      "single": false,
+      "area": "Noord",
+      "hero": "brief.webp",
+      "greeting": "Team Game Time",
+      "intro": "De laatste aanwijzing van een paasspeurtocht leidt naar jullie winkel. Onder een gouden ei ligt het begin van een gezellige middag voor het hele gezin.",
+      "cta": "Ontdek ons idee voor Game Time",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Welk familiespel kun je aan de paastafel binnen één minuut uitleggen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a12.webp",
+        "s12.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van speelgoed van vroeger?",
+          "q": "Bij welk spel haal je om de beurt een blokje uit een toren en leg je het bovenop?",
+          "copy": "Bij welk spel haal je om de beurt een blokje uit een toren en leg je het bovenop?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "In de Cronjéstraat willen we alleen het geluid van vallende houten blokjes laten horen. Bij jullie in de winkel bouwen we de toren weer op en mag de winnaar iemand uitdagen.",
+          "ending": "In beeld laten we het cadeau zien van Game Time. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Nog één potje",
+          "text": "Een klassiek spel waarmee de winnaar thuis meteen kan spelen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Wie in jullie gezin wil er na verlies meteen revanche?",
+          "copy": "Wie in jullie gezin wil er na verlies meteen revanche?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "Een aanwijzing uit de Haarlemse paasspeurtocht leidt naar een spel in de winkel. Onder het gouden ei ligt de eerste opdracht voor het hele gezin.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Paasspel voor het hele gezin",
+          "text": "Een familiespel om thuis rond de paastafel te spelen, passend bij de leeftijd van de kinderen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 13,
+    "slug": "13-bakkerij-vink",
+    "business": {
+      "name": "Bakkerij Vink",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "13-bakkerij-vink",
+      "name": "Bakkerij Vink",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team Bakkerij Vink",
+      "intro": "We willen de geur van paasmorgen vangen bij jullie in Schalkwijk. De winnaar verrast iemand thuis met een luxe ontbijt van de bakker.",
+      "cta": "Ontdek ons idee voor Bakkerij Vink",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Wat kunnen jullie voor het paasweekend vers klaarzetten in Schalkwijk?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a13.webp",
+        "s13.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van brood en gebak?",
+          "q": "Wat is de grondstof van een krent, een druif of een bes?",
+          "copy": "Wat is de grondstof van een krent, een druif of een bes?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster vraagt waar krenten vandaan komen. Bij het aansnijden van het brood geeft de bakker het antwoord.",
+          "ending": "In beeld laten we het cadeau zien van Bakkerij Vink. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Proeven bij Vink",
+          "text": "Een afhaalpakket met een brood naar keuze uit de selectie en twee soorten kleinbrood.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Wat mag er bij jou op paasmorgen nooit op tafel ontbreken?",
+          "copy": "Wat mag er bij jou op paasmorgen nooit op tafel ontbreken?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "Eén lint loopt van een broodje naar een afgedekte mand. De deelnemer trekt eraan en ziet het complete paasontbijt van de bakker.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Luxe paasontbijt",
+          "text": "Een afhaalontbijt voor twee met luxe broodjes, iets zoets en een paaslekkernij.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 14,
+    "slug": "14-toko-exotica",
+    "business": {
+      "name": "Toko Exotica",
+      "city": "Haarlem",
+      "area": "Oost",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "14-toko-exotica",
+      "name": "Toko Exotica",
+      "single": false,
+      "area": "Oost",
+      "hero": "brief.webp",
+      "greeting": "Team Toko Exotica",
+      "intro": "Drie aanwijzingen leiden de winnaar langs jullie schappen. Bij de kassa blijkt alles in de mand samen een tropische paasbrunch te vormen.",
+      "cta": "Ontdek ons idee voor Toko Exotica",
+      "subtitle": "Van de straat naar jullie toko",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Welke drie ingrediënten zouden jullie aan de Haarlemse paastafel toevoegen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a14.webp",
+        "s14.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van de Surinaamse keuken?",
+          "q": "Welke peul kan tientallen centimeters lang worden en zie je vaak bij Surinaamse roti?",
+          "copy": "Welke peul kan tientallen centimeters lang worden en zie je vaak bij Surinaamse roti?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Welk ingrediënt was thuis altijd op voorraad? Op het Prinses Beatrixplein vragen we naar de verhalen achter die boodschappen. Bij jullie stellen we de kookmand samen.",
+          "ending": "In beeld laten we het cadeau zien van Toko Exotica. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een Surinaamse kookmand",
+          "text": "De ingrediënten voor één gerecht, met een korte tip van de toko.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Welk ingrediënt geeft jouw paasbrunch een tropisch tintje?",
+          "copy": "Welk ingrediënt geeft jouw paasbrunch een tropisch tintje?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "Met drie aanwijzingen zoekt de winnaar ingrediënten in jullie schappen. Bij de kassa blijken ze samen de basis te vormen voor een paasbrunch.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Tropische paasbrunch",
+          "text": "Een boodschappenpakket voor een tropische paasbrunch voor twee, inclusief een bereidingstip van de toko.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 15,
+    "slug": "15-haarlemse-klei",
+    "business": {
+      "name": "Haarlemse Klei",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Ervaringen"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "15-haarlemse-klei",
+      "name": "Haarlemse Klei",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Haarlemse Klei",
+      "intro": "Wat zou je samen met je moeder maken en altijd bewaren? Wij willen die vraag op straat stellen en het antwoord bij jullie aan de draaischijf filmen.",
+      "cta": "Ontdek ons idee voor Haarlemse Klei",
+      "subtitle": "Van de straat naar de werkplaats",
+      "when": "Wanneer kunnen de deelnemers komen?",
+      "noteExample": "Bijv. vooraf een datum kiezen",
+      "ask": "Passen twee deelnemers in een van jullie geplande workshops?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Moederdag bereiden we vanaf 15 maart voor.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a15.webp",
+        "s15.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van pottenbakken?",
+          "q": "Hoe heet het ronde, draaiende werkvlak waarop een pottenbakker een kom vormt?",
+          "copy": "Hoe heet het ronde, draaiende werkvlak waarop een pottenbakker een kom vormt?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Op straat vragen we wie graag een eerste kopje zou draaien. In de werkplaats filmen we hoe de klei op de draaischijf voor het eerst vorm krijgt.",
+          "ending": "In beeld laten we het cadeau zien van Haarlemse Klei. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een eerste draailes",
+          "text": "Eén plek in een bestaande workshop draaien, met het afbakken van een werkstuk.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Wat zou je samen met je moeder willen maken en voor altijd bewaren?",
+          "copy": "Wat zou je samen met je moeder willen maken en voor altijd bewaren?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "Tijdens het telefoontje kiezen moeder en kind wat ze voor elkaar willen draaien. We filmen de eerste vormen en later het gebakken resultaat.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Samen iets blijvends maken",
+          "text": "Twee plekken in een geplande workshop met een eigen werkstuk voor ieder, inclusief afgesproken afwerking.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 16,
+    "slug": "16-smidtje-canal-cruises",
+    "business": {
+      "name": "Smidtje Canal Cruises",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Ervaringen"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "16-smidtje-canal-cruises",
+      "name": "Smidtje Canal Cruises",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Smidtje",
+      "intro": "De schipper laat een foto zakken. Ineens zie je hetzelfde Haarlem in het echt, vanaf het water. Dat moment willen we met jullie vastleggen.",
+      "cta": "Ontdek ons idee voor Smidtje",
+      "subtitle": "Van de kade naar het water",
+      "when": "Wanneer kunnen de deelnemers komen?",
+      "noteExample": "Bijv. vooraf een datum kiezen",
+      "ask": "Welke plek langs de route is vanaf het water het lastigst te herkennen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a16.webp",
+        "s16.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van Haarlem?",
+          "q": "Hoe heet het water waarlangs je het Teylers Museum ziet liggen?",
+          "copy": "Hoe heet het water waarlangs je het Teylers Museum ziet liggen?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We laten een foto van het Teylers Museum zien. Vanaf het Spaarne geeft de schipper het antwoord op onze quizvraag.",
+          "ending": "In beeld laten we het cadeau zien van Smidtje Canal Cruises. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Haarlem vanaf het water",
+          "text": "Twee plaatsen op een reguliere rondvaart door Haarlem.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Herken je deze plek in Haarlem vanaf het water?",
+          "copy": "Herken je deze plek in Haarlem vanaf het water?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "De schipper houdt een lentefoto voor het echte uitzicht. Zodra de deelnemers hebben geraden, zakt de foto en zien we de kade vanaf de boot.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Haarlem in bloei vanaf het water",
+          "text": "Twee plaatsen op een reguliere rondvaart door Haarlem in het voorjaar.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 17,
+    "slug": "17-ultimate-vr",
+    "business": {
+      "name": "Ultimate VR",
+      "city": "Haarlem",
+      "area": "Oost",
+      "category": "Ervaringen"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "17-ultimate-vr",
+      "name": "Ultimate VR",
+      "single": false,
+      "area": "Oost",
+      "hero": "brief.webp",
+      "greeting": "Team Ultimate VR",
+      "intro": "Wie wint als vader het spel mag kiezen? We filmen de voorspelling op straat en bij jullie de gezichten zodra de brillen afgaan.",
+      "cta": "Ontdek ons idee voor Ultimate VR",
+      "subtitle": "Van de straat naar de arena",
+      "when": "Wanneer kunnen de deelnemers komen?",
+      "noteExample": "Bijv. vooraf een datum kiezen",
+      "ask": "Welke game in Haarlem is het leukst als vader en kind tegen elkaar spelen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a17.webp",
+        "s17.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van gaming?",
+          "q": "Hoe noem je een spelstand waarin spelers samenwerken, co-op of versus?",
+          "copy": "Hoe noem je een spelstand waarin spelers samenwerken, co-op of versus?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We vragen twee vrienden wie de leiding neemt zodra de klok gaat lopen. In een VR-escaperoom zien we of ze goed kunnen samenwerken.",
+          "ending": "In beeld laten we het cadeau zien van Ultimate VR. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een VR-escape voor twee",
+          "text": "Een VR-escapesessie voor twee uit het actuele aanbod in Haarlem.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Wie wint als je vader het spel mag kiezen?",
+          "copy": "Wie wint als je vader het spel mag kiezen?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Eerst voorspellen de twee de uitslag. Daarna filmen we het scorebord en de gezichten zodra de brillen afgaan.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Vader tegen kind in virtual reality",
+          "text": "Een VR-duel voor vader en kind met een spel dat bij de leeftijd en ervaring van beiden past.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 18,
+    "slug": "18-barbier-rogier-haarlem",
+    "business": {
+      "name": "Barbier Rogier Haarlem",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Diensten"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "18-barbier-rogier-haarlem",
+      "name": "Barbier Rogier Haarlem",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Barbier Rogier",
+      "intro": "Vader en kind nemen na een knipbeurt dezelfde pose aan als op een oude foto. Wij willen het verschil voor jullie spiegel laten zien.",
+      "cta": "Ontdek ons idee voor Barbier Rogier",
+      "subtitle": "Een cadeau met een verhaal",
+      "when": "Wanneer is een afspraak mogelijk?",
+      "noteExample": "Bijv. alleen op afspraak",
+      "ask": "Is het mogelijk om twee afspraken op hetzelfde tijdstip of direct na elkaar te plannen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a18.webp",
+        "s18.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van kapsels door de jaren heen?",
+          "q": "Welke coupe is kort van voren en lang van achteren?",
+          "copy": "Welke coupe is kort van voren en lang van achteren?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster toont een kapsel van vroeger. De barbier laat zien hoe diezelfde coupe er nu uit kan zien.",
+          "ending": "In beeld laten we het cadeau zien van Barbier Rogier Haarlem. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Knippen en stylen",
+          "text": "Een knipbeurt met persoonlijk stijladvies en afwerking.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Op welke oude foto lijk jij het meest op je vader?",
+          "copy": "Op welke oude foto lijk jij het meest op je vader?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Na de knipbeurt nemen vader en kind voor de spiegel dezelfde houding aan als op een oude foto. We leggen de twee beelden naast elkaar.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Samen naar de barbier",
+          "text": "Twee knipbeurten tijdens één bezoek, met een gezamenlijke foto als beiden dat willen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 19,
+    "slug": "19-idealeye",
+    "business": {
+      "name": "IdealEye",
+      "city": "Haarlem",
+      "area": "Noord",
+      "category": "Diensten"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "19-idealeye",
+      "name": "IdealEye",
+      "single": false,
+      "area": "Noord",
+      "hero": "brief.webp",
+      "greeting": "Team IdealEye",
+      "intro": "Wat zeggen twee ogen in twintig tekens? Bij jullie zien twee mensen voor het eerst elkaars woorden naast een kunstwerk van hun irissen.",
+      "cta": "Ontdek ons idee voor IdealEye",
+      "subtitle": "Van de straat naar jullie studio",
+      "when": "Wanneer kan de fotosessie plaatsvinden?",
+      "noteExample": "Bijv. alleen op afspraak",
+      "ask": "Welke afdruk laat de twee irissen samen het mooist uitkomen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a19.webp",
+        "s19.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van het menselijk oog?",
+          "q": "Hoe heet het gekleurde deel van het oog rond de pupil?",
+          "copy": "Hoe heet het gekleurde deel van het oog rond de pupil?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster laat een detail van een iris zien. De fotograaf onthult de hele afdruk en laat zien wat de iris bijzonder maakt.",
+          "ending": "In beeld laten we het cadeau zien van IdealEye. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een irisportret",
+          "text": "Een irisportret voor één persoon met een kleine afdruk.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "Haarlem, zeg het in 20 tekens",
+          "q": "Wat zeggen de ogen van de ander in twintig tekens?",
+          "copy": "Wat zeggen de ogen van de ander in twintig tekens?",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Twee mensen schrijven ieder één zin. Bij het onthullen van hun gezamenlijke irisportret lezen ze voor het eerst elkaars woorden.",
+          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+        },
+        "gift": {
+          "name": "Twee irissen, één kunstwerk",
+          "text": "Een fotosessie voor twee en één afdruk met beide irissen, met de twee zinnen op een kaartje.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 20,
+    "slug": "20-skinproof-by-irene",
+    "business": {
+      "name": "Skinproof by Irene",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Diensten"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "20-skinproof-by-irene",
+      "name": "Skinproof by Irene",
+      "single": true,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Irene",
+      "intro": "We vragen op straat wie zijn moeder tijd voor zichzelf gunt. In de salon willen we laten zien hoe jij zo’n moment voor haar voorbereidt.",
+      "cta": "Ontdek je twee ideeën",
+      "subtitle": "Van de straat naar de salon",
+      "when": "Wanneer is een afspraak mogelijk?",
+      "noteExample": "Bijv. alleen op afspraak",
+      "ask": "Welke behandeling zou jij voor zo’n rustig moment kiezen?",
+      "context": "Twee ideeën voor jouw salon. De winnaar van de quiz krijgt een cadeau. De voorbereiding voor Moederdag start op 15 maart.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a20.webp",
+        "s20.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van huidverzorging?",
+          "q": "Op welk flesje staat “aanbrengen en afspoelen”, de gezichtsreiniger of de dagcrème?",
+          "copy": "Op welk flesje staat “aanbrengen en afspoelen”, de gezichtsreiniger of de dagcrème?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We laten twee productbeschrijvingen zien. In de salon leg jij uit hoe je de juiste reiniger herkent.",
+          "ending": "In beeld laten we het cadeau zien van Skinproof by Irene. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een gezichtsbehandeling",
+          "text": "Een gezichtsbehandeling voor één met persoonlijk verzorgingsadvies.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Wat doet je moeder iedere week voor anderen waar ze zelf nooit aan toekomt?",
+          "copy": "Wat doet je moeder iedere week voor anderen waar ze zelf nooit aan toekomt?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "De deelnemer bedankt haar telefonisch en geeft haar een moment voor zichzelf. In de salon filmen we hoe jij dat moment voorbereidt.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Een verwenmoment voor zichzelf",
+          "text": "Een gezichtsbehandeling voor één met een persoonlijke boodschap van de gever.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 21,
+    "slug": "21-grietjes-bloemen-en-planten",
+    "business": {
+      "name": "Grietje’s Bloemen en Planten",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": true
+    },
+    "invitation": {
+      "key": "21-grietjes-bloemen-en-planten",
+      "name": "Grietje’s Bloemen en Planten",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team Grietje’s",
+      "intro": "We willen de Haarlemse paasspeurtocht bij jullie laten beginnen. Uit een gouden ei komt een naamkaartje, uit jullie handen een lenteboeket.",
+      "cta": "Ontdek ons idee voor Grietje’s",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Met welke bloem zouden jullie onze paasspeurtocht laten beginnen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a21.webp",
+        "s21.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van bloemen?",
+          "q": "Welke van deze twee bloemen groeit uit een bol, een tulp of een roos?",
+          "copy": "Welke van deze twee bloemen groeit uit een bol, een tulp of een roos?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Op straat vragen we welke bloem uit een bol groeit. In de Floridastraat stelt de winnaar met de bloemist een boeket samen.",
+          "ending": "In beeld laten we het cadeau zien van Grietje’s Bloemen en Planten. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een bloem naar keuze",
+          "text": "Een klein boeket rond één favoriete bloem, met een tip om de bloemen mooi te houden.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Bij wie mag de lente vandaag beginnen?",
+          "copy": "Bij wie mag de lente vandaag beginnen?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "De Haarlemse paasspeurtocht begint met een gouden ei. Daarin zit een leeg naamkaartje. De winnaar vult het in en jullie binden het aan een lenteboeket.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Kleurrijk lenteboeket",
+          "text": "Een handgebonden lenteboeket met een persoonlijk kaartje voor de ontvanger.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 22,
+    "slug": "22-thaimassage-chailai",
+    "business": {
+      "name": "Thaimassage Chailai",
+      "city": "Haarlem",
+      "area": "Noord",
+      "category": "Diensten"
+    },
+    "campaign": {
+      "name": "Valentijn",
+      "key": "valentine",
+      "title": "Haarlem, zeg het in 20 tekens",
+      "preparationStarts": "2026-12-28",
+      "eventDateLabel": "14 februari 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "22-thaimassage-chailai",
+      "name": "Thaimassage Chailai",
+      "single": false,
+      "area": "Noord",
+      "hero": "brief.webp",
+      "greeting": "Team Chailai",
+      "intro": "Een stel schrijft elkaar in twintig tekens een uitnodiging om samen even niets te hoeven. Bij jullie liggen twee plekken klaar.",
+      "cta": "Ontdek ons idee voor Chailai",
+      "subtitle": "Een cadeau met een verhaal",
+      "when": "Wanneer is een afspraak mogelijk?",
+      "noteExample": "Bijv. alleen op afspraak",
+      "ask": "Op welke momenten hebben jullie twee behandelaars tegelijk beschikbaar?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "images": [
+        "straat.webp",
+        "valentine.webp",
+        "a22.webp",
+        "s22.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van Thailand?",
+          "q": "Welke stad is de hoofdstad van Thailand?",
+          "copy": "Welke stad is de hoofdstad van Thailand?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Na een vraag over Thailand nodigen we de winnaar uit om iemand die altijd voor anderen klaarstaat te verrassen met een uur rust.",
+          "ending": "In beeld laten we het cadeau zien van Thaimassage Chailai. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een oliemassage van een uur",
+          "text": "Een ontspannende oliemassage voor één van zestig minuten.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "valentine",
+        "story": {
+          "tag": "Valentijn",
+          "title": "Haarlem, zeg het in 20 tekens",
+          "q": "Hoe zeg je in twintig tekens dat je samen even niets wilt moeten?",
+          "copy": "Hoe zeg je in twintig tekens dat je samen even niets wilt moeten?",
+          "alt": "Sfeerbeeld voor Valentijn",
+          "detail": "Na de Romantiekcheck leest een stel elkaars bericht. We filmen de twee klaargelegde plekken in de rustige salon.",
+          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+        },
+        "gift": {
+          "name": "Romantische duomassage",
+          "text": "Een ontspannende duomassage naast elkaar, met de duur en datum in overleg.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 23,
+    "slug": "23-boulderhal-de-fabriek",
+    "business": {
+      "name": "Boulderhal de Fabriek",
+      "city": "Haarlem",
+      "area": "Noord",
+      "category": "Ervaringen"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "23-boulderhal-de-fabriek",
+      "name": "Boulderhal de Fabriek",
+      "single": false,
+      "area": "Noord",
+      "hero": "brief.webp",
+      "greeting": "Team De Fabriek",
+      "intro": "Tot welke greep komt je vader? We vragen het aan beiden op de grond en filmen vervolgens twee pogingen op dezelfde route bij jullie in de hal.",
+      "cta": "Ontdek ons idee voor De Fabriek",
+      "subtitle": "Van de straat naar de klimwand",
+      "when": "Wanneer kunnen de deelnemers komen?",
+      "noteExample": "Bijv. vooraf een datum kiezen",
+      "ask": "Welke beginnersroute geeft twee verschillende klimmers een leuke uitdaging?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a23.webp",
+        "s23.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van klimmen?",
+          "q": "Hoe heet klimmen op lage wanden boven dikke matten, zonder klimtouw?",
+          "copy": "Hoe heet klimmen op lage wanden boven dikke matten, zonder klimtouw?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Op de grond lijkt de oplossing vaak eenvoudig. We laten iemand bij jullie eerst de route aanwijzen en vragen na de eerste poging wat er van dat plan is overgebleven.",
+          "ending": "In beeld laten we het cadeau zien van Boulderhal de Fabriek. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Mijn eerste boulder",
+          "text": "Een kennismaking met entree, huurschoenen en uitleg voor één beginner.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Tot welke greep denk jij dat je vader komt?",
+          "copy": "Tot welke greep denk jij dat je vader komt?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Beiden wijzen vanaf de grond hun voorspelling aan. We vergelijken twee pogingen op dezelfde beginnersroute en filmen daarna de reacties.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Versla je vader",
+          "text": "Een klimuitdaging voor vader en kind met entree, huurschoenen en uitleg voor allebei.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 24,
+    "slug": "24-kleine-helden",
+    "business": {
+      "name": "Kleine heldeN",
+      "city": "Haarlem",
+      "area": "Centrum",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Moederdag",
+      "key": "mothers-day",
+      "title": "Wat verdient jouw moeder?",
+      "preparationStarts": "2027-03-15",
+      "eventDateLabel": "9 mei 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "24-kleine-helden",
+      "name": "Kleine heldeN",
+      "single": false,
+      "area": "Centrum",
+      "hero": "brief.webp",
+      "greeting": "Team Kleine heldeN",
+      "intro": "Wat wil je haar op haar allereerste Moederdag vertellen? We willen de woorden van een dierbare door jullie laten inpakken bij een klein aandenken.",
+      "cta": "Ontdek ons idee voor Kleine heldeN",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Welk aandenken zou een moeder later nog eens uit de doos willen halen?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Moederdag bereiden we vanaf 15 maart voor.",
+      "images": [
+        "straat.webp",
+        "mothers-day.webp",
+        "a24.webp",
+        "s24.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van baby’s?",
+          "q": "Waar verwijst maat 56 bij babykleding naar, de lengte in centimeters of de leeftijd in weken?",
+          "copy": "Waar verwijst maat 56 bij babykleding naar, de lengte in centimeters of de leeftijd in weken?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "In de Barrevoetestraat leggen we twee piepkleine kledingstukken naast elkaar. Pas na het antwoord draaien we de maatkaartjes om.",
+          "ending": "In beeld laten we het cadeau zien van Kleine heldeN. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een eerste pakje",
+          "text": "Een kraamset met een kledingstuk in een afgestemde maat en een klein accessoire.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "mothers-day",
+        "story": {
+          "tag": "Moederdag",
+          "title": "Wat verdient jouw moeder?",
+          "q": "Wat wil je haar op haar allereerste Moederdag graag vertellen?",
+          "copy": "Wat wil je haar op haar allereerste Moederdag graag vertellen?",
+          "alt": "Sfeerbeeld voor Moederdag",
+          "detail": "Een partner of familielid spreekt een bedankje uit. Jullie stoppen dat als briefje bij een klein aandenken voor haar eerste Moederdag.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Haar allereerste Moederdag",
+          "text": "Een klein aandenken voor de kersverse moeder, met een knuffel en een persoonlijke brief.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 25,
+    "slug": "25-alexanderhoeve-schalkwijk",
+    "business": {
+      "name": "Alexanderhoeve Schalkwijk",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "25-alexanderhoeve-schalkwijk",
+      "name": "Alexanderhoeve Schalkwijk",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team Alexanderhoeve",
+      "intro": "Wie raadt de prijs van de paasmand? Wij laten Haarlem schatten en jullie onthullen de inhoud van de borrelbox, product voor product.",
+      "cta": "Ontdek ons idee voor Alexanderhoeve",
+      "subtitle": "Van de straat naar jullie winkel",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Welke drie producten zouden jullie in de paasmand laten raden?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a25.webp",
+        "s25.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van Nederlandse kazen?",
+          "q": "Wat is de volgorde van kort naar lang gerijpt, oud, jong en belegen?",
+          "copy": "Wat is de volgorde van kort naar lang gerijpt, oud, jong en belegen?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We leggen drie stukjes kaas zonder etiket neer. Haarlem bepaalt de volgorde en jullie draaien de kaartjes om.",
+          "ending": "In beeld laten we het cadeau zien van Alexanderhoeve Schalkwijk. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Drie kazen van jong naar oud",
+          "text": "Drie Nederlandse kazen om thuis naast elkaar te proeven.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Hoeveel kost alles in deze paasmand samen?",
+          "copy": "Hoeveel kost alles in deze paasmand samen?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "Deelnemers schatten de totaalprijs van drie producten. Bij jullie toonbank draaien we de prijskaartjes om en maken we de borrelbox open.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Goed gevulde paasborrelbox",
+          "text": "Een paasbox met verschillende kazen, noten en iets zoets om te delen.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 26,
+    "slug": "26-midgetgolfparadijs",
+    "business": {
+      "name": "Midgetgolfparadijs",
+      "city": "Haarlem",
+      "area": "Oost",
+      "category": "Ervaringen"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "26-midgetgolfparadijs",
+      "name": "Midgetgolfparadijs",
+      "single": false,
+      "area": "Oost",
+      "hero": "brief.webp",
+      "greeting": "Team Midgetgolfparadijs",
+      "intro": "Bij jullie giraffe ligt een gouden ei. Een gezin voorspelt wie de bal het dichtst in de buurt krijgt. Dan volgt de eerste slag.",
+      "cta": "Ontdek jullie twee ideeën",
+      "subtitle": "Van de straat naar de baan",
+      "when": "Wanneer kunnen de deelnemers komen?",
+      "noteExample": "Bijv. vooraf een datum kiezen",
+      "ask": "Op welke baan kunnen we een gouden ei in het spel verwerken?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a26.webp",
+        "s26.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van jungledieren?",
+          "q": "Welk dier op jullie baan heeft een gevlekte vacht en de langste nek?",
+          "copy": "Welk dier op jullie baan heeft een gevlekte vacht en de langste nek?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Op straat tonen we een uitsnede van een dier. Op jullie baan gaat de winnaar op zoek naar de giraffe.",
+          "ending": "In beeld laten we het cadeau zien van Midgetgolfparadijs. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een ronde voor twee",
+          "text": "Een ronde midgetgolf voor twee, op zoek naar het dier van de quiz.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Wie van jullie krijgt de bal het dichtst bij het gouden ei?",
+          "copy": "Wie van jullie krijgt de bal het dichtst bij het gouden ei?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "Een gezin voorspelt de uitslag. Naast de giraffe wacht een gouden ei met de uitnodiging voor een middag samen buiten.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Gezinsuitje in de buitenlucht",
+          "text": "Een ronde midgetgolf voor vier personen op een afgesproken openingsdag.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 27,
+    "slug": "27-vinylfreaks",
+    "business": {
+      "name": "VinylFreaks",
+      "city": "Haarlem",
+      "area": "Oost",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": true
+    },
+    "invitation": {
+      "key": "27-vinylfreaks",
+      "name": "VinylFreaks",
+      "single": false,
+      "area": "Oost",
+      "hero": "brief.webp",
+      "greeting": "Team VinylFreaks",
+      "intro": "We willen Vaderdag bij jullie laten beginnen. Tussen de platen zoeken vader en kind samen naar de muziek uit zijn jeugd.",
+      "cta": "Ontdek ons idee voor VinylFreaks",
+      "subtitle": "Van de straat naar de platenbak",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Welke platen zouden jullie klaarzetten als we vaders favoriete jaar doorgeven?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a27.webp",
+        "s27.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van muziek uit je geboortejaar?",
+          "q": "Welke van deze drie albums verscheen voor het eerst in jouw geboortejaar?",
+          "copy": "Welke van deze drie albums verscheen voor het eerst in jouw geboortejaar?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Onze verslaggeefster vraagt naar het geboortejaar van een voorbijganger. In de platenbak staan drie albums klaar. Slechts één verscheen in dat jaar.",
+          "ending": "In beeld laten we het cadeau zien van VinylFreaks. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een lp uit je geboortejaar",
+          "text": "Een lp uit het geboortejaar, of in overleg uit dezelfde periode, binnen het afgesproken budget.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Welk nummer herinnert jou direct aan je vader?",
+          "copy": "Welk nummer herinnert jou direct aan je vader?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Vader en kind schrijven apart een titel op. Tussen de platen vinden ze elkaars kaartje en zoeken samen een lp uit zijn jeugd.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Samen de soundtrack van zijn jeugd uitzoeken",
+          "text": "Samen een plaat uitzoeken die bij vaders jeugd hoort, binnen een vooraf afgesproken bedrag.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 28,
+    "slug": "28-dierenspeciaalzaak-hoeben",
+    "business": {
+      "name": "Dierenspeciaalzaak Hoeben",
+      "city": "Haarlem",
+      "area": "Noord",
+      "category": "Winkels"
+    },
+    "campaign": {
+      "name": "Pasen",
+      "key": "easter",
+      "title": "Geef een stukje lente",
+      "preparationStarts": "2027-02-15",
+      "eventDateLabel": "28 en 29 maart 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "28-dierenspeciaalzaak-hoeben",
+      "name": "Dierenspeciaalzaak Hoeben",
+      "single": false,
+      "area": "Noord",
+      "hero": "brief.webp",
+      "greeting": "Team Hoeben",
+      "intro": "Wie vindt de verrassing het eerst, de hond of het baasje? Wij maken van een bezoek aan jullie winkel een kleine paasspeurtocht.",
+      "cta": "Ontdek ons idee voor Hoeben",
+      "subtitle": "De hond mag kiezen",
+      "when": "Wanneer kan het cadeau worden opgehaald?",
+      "noteExample": "Bijv. twee dagen vooraf bestellen",
+      "ask": "Hoe stellen jullie een verrassingspakket samen dat bij de hond past?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Pasen bereiden we vanaf 15 februari voor.",
+      "images": [
+        "straat.webp",
+        "easter.webp",
+        "a28.webp",
+        "s28.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van je eigen hond?",
+          "q": "Wat kiest jouw hond als eerste, het balletje of het trektouw?",
+          "copy": "Wat kiest jouw hond als eerste, het balletje of het trektouw?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Het baasje voorspelt welk speeltje de hond uit twee opties kiest. Dan krijgt de hond het laatste woord.",
+          "ending": "In beeld laten we het cadeau zien van Dierenspeciaalzaak Hoeben. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "De keuze van je hond",
+          "text": "Een speeltje dat de hond zelf kiest uit twee passende opties.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "easter",
+        "story": {
+          "tag": "Pasen",
+          "title": "Geef een stukje lente",
+          "q": "Welke van deze drie manden zou jouw hond als eerste onderzoeken?",
+          "copy": "Welke van deze drie manden zou jouw hond als eerste onderzoeken?",
+          "alt": "Sfeerbeeld voor Pasen",
+          "detail": "Het baasje voorspelt de keuze. Zodra de hond een mand kiest, haalt de medewerker de gouden winkaart uit een apart vak.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Verrassingspakket voor de hond",
+          "text": "Een verrassingspakket met een passend speeltje en een wandelaccessoire voor de hond.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 29,
+    "slug": "29-houtbewerkingscursus-nl",
+    "business": {
+      "name": "Houtbewerkingscursus.nl",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Ervaringen"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "29-houtbewerkingscursus-nl",
+      "name": "Houtbewerkingscursus.nl",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team Houtbewerkingscursus.nl",
+      "intro": "Wat hebben jullie elkaar al jaren beloofd om samen te maken? Aan jullie werkbank wordt die belofte een eigen borrelplank voor vader en kind.",
+      "cta": "Ontdek jullie twee ideeën",
+      "subtitle": "Van de straat naar de werkplaats",
+      "when": "Wanneer kunnen de deelnemers komen?",
+      "noteExample": "Bijv. vooraf een datum kiezen",
+      "ask": "Kunnen twee deelnemers in een bestaande groep samen aan één borrelplank werken?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a29.webp",
+        "s29.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van gereedschap en hout?",
+          "q": "Welk handgereedschap maakt zo’n lange, dunne houtkrul, een schaaf of een vijl?",
+          "copy": "Welk handgereedschap maakt zo’n lange, dunne houtkrul, een schaaf of een vijl?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "We laten een dunne houtkrul zien. In de werkplaats demonstreert de docent met welk gereedschap de krul is gemaakt.",
+          "ending": "In beeld laten we het cadeau zien van Houtbewerkingscursus.nl. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Zelf een snijplank maken",
+          "text": "Eén plek bij een geplande workshop houten snijplank maken, inclusief afgesproken materiaal.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Wat willen jullie al jaren eens samen maken?",
+          "copy": "Wat willen jullie al jaren eens samen maken?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Vader en kind leggen een ruwe plank op de werkbank. Bij de onthulling draaien ze samen hun eigen afgewerkte borrelplank om.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Samen een eigen borrelplank maken",
+          "text": "Twee plekken in een workshop om samen een borrelplank te maken, inclusief afgesproken materiaal.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  },
+  {
+    "candidateId": 30,
+    "slug": "30-dc-wash",
+    "business": {
+      "name": "DC Wash",
+      "city": "Haarlem",
+      "area": "Schalkwijk",
+      "category": "Diensten"
+    },
+    "campaign": {
+      "name": "Vaderdag",
+      "key": "fathers-day",
+      "title": "Geef je vader tijd samen",
+      "preparationStarts": "2027-05-10",
+      "eventDateLabel": "20 juni 2027",
+      "proposedLead": false
+    },
+    "invitation": {
+      "key": "30-dc-wash",
+      "name": "DC Wash",
+      "single": false,
+      "area": "Schalkwijk",
+      "hero": "brief.webp",
+      "greeting": "Team DC Wash",
+      "intro": "Wie altijd voor iedereen rijdt, mag nu de sleutels even uit handen geven. Wij willen vader en kind laten bijpraten terwijl jullie de auto wassen.",
+      "cta": "Ontdek ons idee voor DC Wash",
+      "subtitle": "Een cadeau met een verhaal",
+      "when": "Wanneer is een afspraak mogelijk?",
+      "noteExample": "Bijv. alleen op afspraak",
+      "ask": "Welke wasbeurt geeft genoeg tijd om samen even bij te praten?",
+      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Vaderdag bereiden we vanaf 10 mei voor.",
+      "images": [
+        "straat.webp",
+        "fathers-day.webp",
+        "a30.webp",
+        "s30.webp"
+      ]
+    },
+    "proposals": [
+      {
+        "key": "year-round",
+        "story": {
+          "tag": "Het hele jaar",
+          "title": "Wat weet jij van automerken en logo’s?",
+          "q": "Welk automerk herken je aan vier in elkaar grijpende ringen?",
+          "copy": "Welk automerk herken je aan vier in elkaar grijpende ringen?",
+          "alt": "Straatinterview in Haarlem",
+          "detail": "Na de logoquiz vragen we wie altijd klaarstaat om iemand op te halen. We eindigen met een schone auto voor die vaste chauffeur.",
+          "ending": "In beeld laten we het cadeau zien van DC Wash. De winnaar kiest in overleg een geschikt moment."
+        },
+        "gift": {
+          "name": "Een wasbeurt voor de auto",
+          "text": "Een wasbeurt voor de buitenkant met handmatige afwerking op afspraak.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      },
+      {
+        "key": "fathers-day",
+        "story": {
+          "tag": "Vaderdag",
+          "title": "Geef je vader tijd samen",
+          "q": "Waar wil je het met je vader over hebben als je eindelijk even tijd hebt?",
+          "copy": "Waar wil je het met je vader over hebben als je eindelijk even tijd hebt?",
+          "alt": "Sfeerbeeld voor Vaderdag",
+          "detail": "Bij het inleveren van de sleutel krijgen beiden een gesprekskaart. Zij praten bij, wij filmen de wasbeurt. Aan het einde krijgen ze samen de sleutel terug.",
+          "ending": "Samen kiezen we een passend moment voor de opname en voor het cadeau. De ontvanger hoeft niet op de feestdag zelf te komen."
+        },
+        "gift": {
+          "name": "Zijn auto laten wassen terwijl jullie bijpraten",
+          "text": "Een wasbeurt voor vaders auto met tijd om samen bij te praten terwijl de auto wordt verzorgd.",
+          "price": null,
+          "slots": [],
+          "note": "",
+          "discuss": false,
+          "edited": false
+        },
+        "selectedForDiscussion": true
+      }
+    ],
+    "participationConfirmed": false,
+    "publishApproved": false,
+    "contact": {
+      "name": "LocalGifts Partnerteam",
+      "phone": "+31853332115",
+      "email": "info@localgifts.nl"
+    }
+  }
+]

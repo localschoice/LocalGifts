@@ -13,6 +13,8 @@ import { mkdirSync } from 'node:fs';
 const APP = process.env.APP || 'http://localhost:3000';
 const PHASE = process.env.PHASE || '1';
 const SHOTS = process.env.SHOTS || '/tmp/cs1-shots';
+// BUSINESS_BUTTON=on|off: the Admin switch "Show the business button" (client, 28 Dec 2026) as the backend reports it. Default off.
+const BUSINESS_ON = process.env.BUSINESS_BUTTON === 'on';
 mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0, fail = 0;
@@ -86,6 +88,7 @@ try {
           const text = norm(await page.locator('body').innerText());
           for (const [k, v] of Object.entries(want)) {
             if (k === 'email' || k === 'name' || k === 'success') continue;
+            if (k === 'business' && !BUSINESS_ON) { ok(!text.includes(norm(v)), `${tag}: no "${v}" text (switch off)`); continue; }
             for (const s of [v].flat()) ok(text.includes(norm(s)), `${tag}: copy ${k} "${s}"`);
           }
           ok(await page.getByPlaceholder(want.email).isVisible(), `${tag}: email field "${want.email}"`);
@@ -98,11 +101,18 @@ try {
           ok((await privacy.getAttribute('href')) === '/profile/privacy-policy', `${tag}: privacy link`);
         }
 
-        // "Voor ondernemers" directly below the primary button.
         const submit = await page.getByTestId('cs1-submit').boundingBox();
-        const biz = await page.getByTestId('cs1-business').boundingBox();
-        ok(biz.y > submit.y + submit.height && biz.y - (submit.y + submit.height) < 16 && Math.abs(biz.x - submit.x) < 1, `${tag}: business button directly below the sign-up button`);
-        ok((await page.getByTestId('cs1-business').getAttribute('href')) === '/business', `${tag}: business button goes to /business (Business page)`);
+        if (BUSINESS_ON) {
+          // "Voor ondernemers" directly below the primary button.
+          const biz = await page.getByTestId('cs1-business').boundingBox();
+          ok(biz.y > submit.y + submit.height && biz.y - (submit.y + submit.height) < 16 && Math.abs(biz.x - submit.x) < 1, `${tag}: business button directly below the sign-up button`);
+          ok((await page.getByTestId('cs1-business').getAttribute('href')) === '/business', `${tag}: business button goes to /business (Business page)`);
+        } else {
+          // Switch off: no business button and no empty gap, the supporting line follows the sign-up button directly.
+          ok((await page.getByTestId('cs1-business').count()) === 0, `${tag}: business button hidden (switch off)`);
+          const sup = await page.getByTestId('cs1-supporting').boundingBox();
+          ok(sup && sup.y > submit.y + submit.height && sup.y - (submit.y + submit.height) < 16, `${tag}: no gap below the sign-up button (${Math.round(sup ? sup.y - submit.y - submit.height : -1)} px)`);
+        }
         await page.screenshot({ path: `${SHOTS}/phase1-${locale}-${w}x${h}.png` });
         if (h < 844) await page.screenshot({ path: `${SHOTS}/phase1-${locale}-${w}x${h}-full.png`, fullPage: true });
         await ctx.close();
@@ -125,14 +135,20 @@ try {
       const s = signups[0] || {};
       ok(signups.length === 1 && s.email === `test-${locale}@example.com` && s.first_name === 'Noa' && s.consent === true && s.locale === locale, `${locale}: one sign-up request with email, first name, consent and language`);
       ok(norm(await page.getByTestId('early-access-success').innerText()).includes(norm(COPY[locale].success)), `${locale}: success message "${COPY[locale].success}"`);
-      ok(await page.getByTestId('cs1-business').isVisible(), `${locale}: business button still shown after sign-up`);
+      ok(BUSINESS_ON ? await page.getByTestId('cs1-business').isVisible() : (await page.getByTestId('cs1-business').count()) === 0, `${locale}: business button ${BUSINESS_ON ? 'still shown' : 'still hidden'} after sign-up`);
       ok((await page.getByTestId('cs1-supporting').count()) === 0, `${locale}: supporting line hidden after sign-up (no repeat of the message)`);
       await page.screenshot({ path: `${SHOTS}/phase1-${locale}-success.png` });
 
-      // Business button opens the Business page.
-      await page.getByTestId('cs1-business').click();
-      await page.waitForURL('**/business', { timeout: 60000 });
-      ok(new URL(page.url()).pathname === '/business', `${locale}: "${COPY[locale].business}" opens /business`);
+      if (BUSINESS_ON) {
+        // Business button opens the Business page.
+        await page.getByTestId('cs1-business').click();
+        await page.waitForURL('**/business', { timeout: 60000 });
+        ok(new URL(page.url()).pathname === '/business', `${locale}: "${COPY[locale].business}" opens /business`);
+      } else {
+        // The Business page stays reachable directly while the button is hidden.
+        const r = await page.goto(`${APP}/business`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        ok(r && r.status() === 200 && new URL(page.url()).pathname === '/business', `${locale}: /business still reachable with the button hidden`);
+      }
       await ctx.close();
     }
   }

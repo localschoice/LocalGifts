@@ -90,7 +90,7 @@ const CHIP = {
   active: ['Iets actiefs', 'Something Active'], workshop: ['Workshop', 'Workshop'], italian: ['Italiaans', 'Italian'],
   japanese: ['Japans & sushi', 'Japanese & Sushi'], indonesian: ['Indonesisch', 'Indonesian'], surinamese: ['Surinaams', 'Surinamese'],
   indian: ['Indiaas', 'Indian'], turkish: ['Turks', 'Turkish'], dinner: ['Diner', 'Dinner'], massage: ['Massage', 'Massage'],
-  waterfront: ['Aan het water', 'Waterfront'], terrace: ['Terras', 'Outdoor Seating'], private_room: ['Privéruimte', 'Private Space'],
+  waterfront: ['Aan het water', 'Waterfront'], terrace: ['Terras', 'Outdoor Seating'], private_room: ['Privéruimte', 'Private room'],
   experience: ['Belevenissen', 'Experiences'], nature: ['In de natuur', 'Natural Setting'], tangible: ['Iets tastbaars', 'Something Tangible'],
   choice: ['Zelf kiezen', 'Choice'],
 };

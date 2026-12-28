@@ -56,6 +56,13 @@ export function routeForHost({ host, path, search = '', accessRequired, hasAcces
   const h = normaliseHost(host);
   const rest = `${path}${search}`;
 
+  // Selected · Haarlem 30 (28 Dec 2026): personal invitation links live on the business address, need no account and no access code.
+  // On the site address they move to the business address; elsewhere (app, previews, local) they stay open, never indexed.
+  if (under(path, ['/selected'])) {
+    if (SITE_HOSTS.includes(h)) return { type: 'redirect', url: `${BUSINESS_ORIGIN}${rest}` };
+    return { type: 'next', noindex: true };
+  }
+
   if (SITE_HOSTS.includes(h)) {
     if (path === '/') return { type: 'rewrite', path: '/coming-soon' };
     if (under(path, PUBLIC_PAGES)) return { type: 'next' };

@@ -55,6 +55,14 @@
       "schedule": "30 3 * * *"
     },
     {
+      "path": "/api/cron/lg-selected-notifications",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/lg-contact-consent-expiry",
+      "schedule": "45 3 * * *"
+    },
+    {
       "path": "/api/cron/lg-unopened-reminders",
       "schedule": "0 10 * * *"
     }

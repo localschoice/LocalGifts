@@ -303,6 +303,14 @@ export const keys = {
     report:   (params) => ["selectedPartners", "report", params],
   },
 
+  // Selected · Haarlem 30 (BACKEND routes/admin.js /selected*): invitation links and replies
+  selectedHaarlem: {
+    all:     () => ["selectedHaarlem"],
+    list:    () => ["selectedHaarlem", "list"],
+    replies: () => ["selectedHaarlem", "replies"],
+    offerHistory: (slug) => ["selectedHaarlem", "offerHistory", slug],
+  },
+
   // Onboarding Admin (Track 04, TASK 3/4) — Review Queue + Review Detail
   // (BACKEND routes/admin.js /onboarding/reviews[/:partnerId])
   onboardingReviews: {

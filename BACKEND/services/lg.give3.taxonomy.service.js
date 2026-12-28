@@ -114,7 +114,8 @@ export async function getGive3Taxonomy() {
     })),
     cuisines: opt('cuisine').map(plain),
     diets: opt('diet').map(plain),
-    environment: opt('environment').map(plain),
+    // "In de natuur" is hidden in Give Step 2 only (client 24 Dec 2026, answer 6); it stays for Admin, Zaakvoorkeuren and the Store Page.
+    environment: opt('environment').filter((o) => o.key !== 'nature').map(plain),
     accessibility: opt('accessibility').map(plain),
     facilities: opt('facility').map(plain),
     // service.on_site ("In de zaak", migration 235) exists for Zaakvoorkeuren only; it is not one of the approved Give Step 2 filters.

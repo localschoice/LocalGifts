@@ -27,6 +27,7 @@ import * as adminActionsController from "../controllers/admin.actions.controller
 import * as adminTaxonomyImpactController from "../controllers/admin.taxonomyImpact.controller.js";
 import * as adminFeaturedLocationController from "../controllers/admin.featured-location.controller.js";
 import * as websitePhaseController from "../controllers/websitePhase.controller.js";
+import * as selectedController from "../controllers/lg.selected.controller.js";
 import * as adminFeaturedDealsController from "../controllers/admin.featured-deals.controller.js";
 import * as adminFeaturedBenefitController from "../controllers/admin.featured-benefit.controller.js";
 import * as adminCategoryLabelsController from "../controllers/admin.category-labels.controller.js";
@@ -478,6 +479,18 @@ router.put("/cms/:key", requireAdmin, adminCmsController.updateContent);
 // Website launch phase (W04 addendum): the PRE_LAUNCH / LIVE switch.
 router.get("/website-phase", requireAdmin, websitePhaseController.getAdminWebsitePhase);
 router.put("/website-phase", requireAdmin, websitePhaseController.putAdminWebsitePhase);
+router.get("/coming-soon-business-button", requireAdmin, websitePhaseController.getAdminComingSoonBusinessButton);
+router.put("/coming-soon-business-button", requireAdmin, websitePhaseController.putAdminComingSoonBusinessButton);
+// LocalGifts Selected · Haarlem 30 (client, 28 Dec 2026): personal invitation links and replies.
+router.get("/selected", requireAdmin, selectedController.adminList);
+router.post("/selected/:slug/link", requireAdmin, selectedController.adminIssue);
+router.get("/selected/:slug/preview", requireAdmin, selectedController.adminPreview);
+router.post("/selected/:slug/offer", requireAdmin, selectedController.adminChangeOffer);
+router.get("/selected/:slug/offer-history", requireAdmin, selectedController.adminOfferHistory);
+router.post("/selected/links/:id/revoke", requireAdmin, selectedController.adminRevoke);
+router.get("/selected-replies", requireAdmin, selectedController.adminReplies);
+router.patch("/selected-replies/:id", requireAdmin, selectedController.adminUpdateReply);
+router.delete("/selected-test-data", requireAdmin, selectedController.adminDeleteTestData);
 
 router.get("/featured-location", requireAdmin, adminFeaturedLocationController.getFeatured);
 router.put("/featured-location", requireAdmin, adminFeaturedLocationController.setFeatured);

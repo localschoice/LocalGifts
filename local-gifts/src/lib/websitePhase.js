@@ -12,16 +12,27 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const REVALIDATE_SECONDS = 30;
 const TIMEOUT_MS = 2500;
 
-export async function getWebsitePhase() {
+/**
+ * Both public website settings from the one backend call. `showBusinessButton` is the Admin switch for the Coming Soon "For businesses"
+ * button (client, 28 Dec 2026): hidden by default and whenever the backend cannot be reached.
+ */
+export async function getWebsiteSettings() {
   try {
     const res = await fetch(`${API_BASE_URL}/api/lg/website-phase`, {
       next: { revalidate: REVALIDATE_SECONDS },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) return WEBSITE_PHASE.PRE_LAUNCH;
-    const { phase } = await res.json();
-    return phase === WEBSITE_PHASE.LIVE ? WEBSITE_PHASE.LIVE : WEBSITE_PHASE.PRE_LAUNCH;
+    if (!res.ok) return { phase: WEBSITE_PHASE.PRE_LAUNCH, showBusinessButton: false };
+    const body = await res.json();
+    return {
+      phase: body.phase === WEBSITE_PHASE.LIVE ? WEBSITE_PHASE.LIVE : WEBSITE_PHASE.PRE_LAUNCH,
+      showBusinessButton: body.coming_soon_business_button === true,
+    };
   } catch {
-    return WEBSITE_PHASE.PRE_LAUNCH;
+    return { phase: WEBSITE_PHASE.PRE_LAUNCH, showBusinessButton: false };
   }
+}
+
+export async function getWebsitePhase() {
+  return (await getWebsiteSettings()).phase;
 }

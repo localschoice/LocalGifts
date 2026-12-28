@@ -3,7 +3,7 @@
  *
  * Haarlem pilot Q04: an active email permission with no activity for 24 months, and a pending one whose verification link ran out,
  * becomes 'expired' (services/lg.contactConsent.service.js:expireContactConsents). Idempotent: overlapping runs expire each row once
- * and log one 'expired' event. Not scheduled yet: wire it into jobs/index.js / routes/cron.js once the pilot is approved for it.
+ * and log one 'expired' event. Runs daily at 03:45 UTC (vercel.json cron /api/cron/lg-contact-consent-expiry, and jobs/index.js).
  */
 import { expireContactConsents } from '../services/lg.contactConsent.service.js';
 

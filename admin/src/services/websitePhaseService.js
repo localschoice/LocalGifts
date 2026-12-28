@@ -9,3 +9,9 @@ export const websitePhaseService = {
       body: JSON.stringify({ phase, confirm: phase, owner_approved: ownerApproved }),
     }),
 };
+
+/** Coming Soon "For businesses" button (client, 28 Dec 2026): one switch for NL and EN, off by default. */
+export const comingSoonBusinessButtonService = {
+  get: () => apiFetch("/api/admin/coming-soon-business-button"),
+  set: (show) => apiFetch("/api/admin/coming-soon-business-button", { method: "PUT", body: JSON.stringify({ show }) }),
+};

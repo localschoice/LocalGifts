@@ -1,4 +1,5 @@
 import {
+  Send,
   CircleDot,
   BadgeCheck,
   LayoutDashboard,
@@ -92,6 +93,8 @@ export const lgAdminNavGroups = [
       { label: "Partners", href: "/lg-admin/partners", icon: Handshake },
       // Selected Partners (15 Dec 2026): reminders, follow-up and the offer report.
       { label: "Selected Partners", href: "/lg-admin/selected-partners", icon: BadgePercent },
+      // Selected · Haarlem 30 (28 Dec 2026): personal invitation links for prospect businesses and their replies.
+      { label: "Haarlem 30 invitations", href: "/lg-admin/selected", icon: Send },
       { label: "Regions & places", href: "/lg-admin/regions", icon: Map },
       // LocalGifts for Kids (phase 0): on/off, regions and the Kids Gift review.
       { label: "LG for Kids", href: "/lg-admin/kids", icon: Baby },

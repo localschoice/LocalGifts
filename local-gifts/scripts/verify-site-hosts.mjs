@@ -45,6 +45,12 @@ check('app no code set', r('app.localgifts.nl', '/discover', { accessRequired: f
 check('vercel.app gated', r('local-gifts.vercel.app', '/discover'), { type: 'gate' });
 check('localhost never gated', r('localhost:3150', '/discover'), { type: 'next' });
 
+// Selected · Haarlem 30 personal links: business address, no access code, never indexed
+const T = 'A'.repeat(43);
+check('selected on business', r('business.localgifts.nl', `/selected/${T}`), { type: 'next', noindex: true });
+check('selected on site -> business', r('localgifts.nl', `/selected/${T}`), { type: 'redirect', url: `https://business.localgifts.nl/selected/${T}` });
+check('selected on app not gated', r('app.localgifts.nl', `/selected/${T}`, { accessRequired: true, hasAccess: false }), { type: 'next', noindex: true });
+
 // safeNext
 check('safeNext path', { v: safeNext('/discover?a=1') }, { v: '/discover?a=1' });
 check('safeNext protocol-relative', { v: safeNext('//evil.com') }, { v: '/' });
