@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import { CircleHelp, CreditCard, Gift, Tag } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { DemoPhone } from './DemoPhone';
-import { ActionCard, Eyebrow, Price, SignUpButton, Title } from './siteUi';
+import { ActionCard, Eyebrow, SignUpButton, Title } from './siteUi';
 import { serif } from './fonts';
 
 const reveal = { hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } } };
@@ -118,10 +118,10 @@ export function HowItWorksPage() {
           <Image src="/business-home/hero-bokeh.jpg" alt="" fill sizes="(min-width: 896px) 896px, 100vw" loading="lazy" className="-z-20 object-cover" unoptimized />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/90 via-black/70 to-black/30" aria-hidden="true" />
           <Title text={k('031')} className="text-[32px] sm:text-[40px]" />
-          <div className="mt-4"><Price text={k('032')} amountClass="text-4xl" perClass="text-lg" /></div>
+          {/* Client 29 Dec 2026: no platform pricing here; campaigns and collaborations instead. */}
+          <p className="mt-4 max-w-md text-[17px] font-semibold leading-snug">{k('032')}</p>
           <SignUpButton label={k('033')} className="mt-5 sm:w-fit" testId="how-cta" />
           <p className="mt-4 text-sm text-white/90">{k('034')}</p>
-          <p className="mt-1 text-sm text-white/90">{k('035')}</p>
         </div>
       </section>
 

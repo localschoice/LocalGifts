@@ -4,7 +4,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { useLocalization } from '@/providers/LocalizationProvider';
 import { hand, serif } from './fonts';
 
 export const SIGN_UP_HREF = '/sign-up?type=business';
@@ -28,21 +27,6 @@ export function Title({ as: Tag = 'h2', text, className = '', ...rest }) {
   );
 }
 
-/** "€99 / year · excl. VAT" shown as the big price from the mockups; the wording stays the supplied string. */
-export function Price({ text, amountClass = 'text-5xl', perClass = 'text-xl', vatClass = 'text-sm text-white/80' }) {
-  const [main, vat] = text.split(' · ');
-  const [amount, per] = main.split(' / ');
-  return (
-    <div className="leading-none">
-      <p>
-        <span className={`${serif.className} font-bold [font-variant-numeric:lining-nums] ${amountClass}`}>{amount}</span>{' '}
-        <span className={`font-medium ${perClass}`}>/ {per}</span>
-      </p>
-      <p className={`mt-1 ${vatClass}`}>{vat}</p>
-    </div>
-  );
-}
-
 export function SignUpButton({ label, className = '', testId }) {
   return (
     <Link
@@ -61,12 +45,6 @@ export function ArrowLink({ href, children, className = '' }) {
       {children} <ArrowRight className="size-4" aria-hidden="true" />
     </Link>
   );
-}
-
-/** The required companion to every LocalGifts commission or transaction-fee claim. */
-export function ProviderFeeNote({ className = 'text-neutral-500' }) {
-  const { t } = useLocalization();
-  return <p data-testid="provider-fee-note" className={`text-xs leading-snug ${className}`}>{t('shared.provider_fees')}</p>;
 }
 
 /** The soft "Still have a question? / Get in touch" rows. */

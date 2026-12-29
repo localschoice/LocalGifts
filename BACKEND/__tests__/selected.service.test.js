@@ -201,7 +201,7 @@ test('worker mails the Partnerteam once, without contact details, and retries af
   assert.deepEqual(second, { claimed: 1, sent: 1, failed: 0 });
   assert.equal(mails.length, 1);
   const m = mails[0];
-  assert.equal(m.to, 'info@localgifts.nl');
+  assert.equal(m.to, 'delivered@resend.dev', 'a test link mails the test mailbox, never info@');
   assert.equal(m.businessName, 'Toujours');
   assert.equal(m.isTest, true);
   assert.equal(m.idempotencyKey, `selected-reply-${resp[0].id}`);
@@ -327,3 +327,106 @@ test('offers: publicTerms refuses anything but correct terms', () => {
   assert.throws(() => svc.publicTerms({ months: 7, firstYearCents: 4125, annualCents: 9900, version: 2, requested: false }));
 });
 
+
+test('a real (non-test) link mails the Partnerteam inbox', async () => {
+  const t = tokenOf((await svc.issueInvitation({ slug: '01-toujours', admin })).url);
+  await svc.submitForToken(t, { requestId: KEY, body: replyFor('01-toujours') });
+  await svc.deliverSelectedNotifications();
+  assert.equal(mails[0].to, 'info@localgifts.nl');
+  assert.equal(mails[0].isTest, false);
+});
+
+// ── Staff access, recorded replies, retention (migration 279) ─────────────────
+const { MANAGER_ID, STAFF_ID } = fake;
+const call = async (handler, { params = {}, body, query = {}, as = MANAGER_ID } = {}) => {
+  let status = 200; let json;
+  const res = { status(c) { status = c; return this; }, json(b) { json = b; return this; }, set() { return this; }, type() { return this; }, send(b) { json = b; return this; } };
+  await handler({ params, body, query, admin: { sub: as, email: as === MANAGER_ID ? 'staff@example.com' : 'helper@example.com' }, get: () => null, is: () => true }, res, (e) => { throw e; });
+  return { status, json };
+};
+
+test('staff with assigned access see and manage only their businesses', async () => {
+  db.assign.push({ slug: '09-olala-chocola', admin_id: STAFF_ID });
+  const mgr = await call(ctrl.adminList);
+  assert.equal(mgr.json.invitations.length, 30);
+  assert.equal(mgr.json.me.manager, true);
+  const staff = await call(ctrl.adminList, { as: STAFF_ID });
+  assert.deepEqual(staff.json.invitations.map((z) => z.slug), ['09-olala-chocola']);
+  assert.equal(staff.json.me.manager, false);
+  assert.equal((await call(ctrl.adminIssue, { as: STAFF_ID, params: { slug: '01-toujours' }, body: {} })).status, 403);
+  assert.equal((await call(ctrl.adminIssue, { as: STAFF_ID, params: { slug: '09-olala-chocola' }, body: { is_test: true } })).status, 200);
+  assert.equal((await call(ctrl.adminChangeOffer, { as: STAFF_ID, params: { slug: '01-toujours' }, body: { op: 'talk', version: 1 } })).status, 403);
+  assert.equal((await call(ctrl.adminPreview, { as: STAFF_ID, params: { slug: '01-toujours' } })).status, 403);
+  assert.equal((await call(ctrl.adminOfferHistory, { as: STAFF_ID, params: { slug: '01-toujours' } })).status, 403);
+  assert.equal((await call(ctrl.adminDeleteTestData, { as: STAFF_ID })).status, 403);
+  assert.equal((await call(ctrl.adminTeam, { as: STAFF_ID })).status, 403);
+
+  // Replies and links of other businesses stay out of reach.
+  const t = tokenOf((await svc.issueInvitation({ slug: '01-toujours', admin })).url);
+  await svc.submitForToken(t, { requestId: KEY, body: replyFor('01-toujours') });
+  assert.equal((await call(ctrl.adminReplies, { as: STAFF_ID })).json.replies.length, 0);
+  assert.equal((await call(ctrl.adminReplies)).json.replies.length, 1);
+  assert.equal((await call(ctrl.adminUpdateReply, { as: STAFF_ID, params: { id: resp[0].id }, body: { status: 'closed' } })).status, 403);
+  const toujoursLink = inv.find((l) => l.slug === '01-toujours' && !l.revoked_at);
+  assert.equal((await call(ctrl.adminRevoke, { as: STAFF_ID, params: { id: toujoursLink.id } })).status, 403);
+  assert.equal(toujoursLink.revoked_at, null);
+});
+
+test('an unknown account sees nothing', async () => {
+  const r = await call(ctrl.adminList, { as: '00000000-0000-4000-8000-0000000000ff' });
+  assert.equal(r.json.invitations.length, 0);
+});
+
+test('managers assign businesses; nobody can restrict their own account', async () => {
+  const team = await call(ctrl.adminTeam);
+  assert.equal(team.json.team.length, 2);
+  const set = await call(ctrl.adminSetTeamMember, { params: { adminId: STAFF_ID }, body: { access: 'assigned', slugs: ['03-jopenkerk', '03-jopenkerk', '10-mamaloves'] } });
+  assert.equal(set.status, 200);
+  assert.deepEqual(set.json.member.slugs, ['03-jopenkerk', '10-mamaloves']);
+  assert.deepEqual((await call(ctrl.adminList, { as: STAFF_ID })).json.invitations.map((z) => z.slug), ['03-jopenkerk', '10-mamaloves']);
+  assert.equal((await call(ctrl.adminSetTeamMember, { params: { adminId: STAFF_ID }, body: { access: 'assigned', slugs: ['nope'] } })).status, 400);
+  assert.equal((await call(ctrl.adminSetTeamMember, { params: { adminId: MANAGER_ID }, body: { access: 'assigned', slugs: [] } })).json.error, 'cannot_restrict_self');
+  assert.equal((await call(ctrl.adminSetTeamMember, { params: { adminId: 'x' }, body: { access: 'all', slugs: [] } })).status, 400);
+  await call(ctrl.adminSetTeamMember, { params: { adminId: STAFF_ID }, body: { access: 'all', slugs: [] } });
+  assert.equal((await call(ctrl.adminList, { as: STAFF_ID })).json.invitations.length, 30);
+});
+
+test('staff record a phone reply; it is validated and listed', async () => {
+  const ok = await call(ctrl.adminRecordContact, { params: { slug: '01-toujours' }, body: { channel: 'phone', outcome: 'interested', contact_name: '  Test  Persoon ', contact_phone: '+31 6 0000 0000', note: 'Belde terug.\nWil Valentijn.', is_test: true } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.contact.contact_name, 'Test Persoon');
+  assert.equal(ok.json.contact.recorded_by, 'staff@example.com');
+  assert.equal(ok.json.contact.note, 'Belde terug.\nWil Valentijn.');
+  for (const body of [{ channel: 'fax', outcome: 'interested' }, { channel: 'phone', outcome: 'maybe' },
+    { channel: 'phone', outcome: 'other', contact_phone: 'abc' }, { channel: 'email', outcome: 'other', contact_email: 'nope' },
+    { channel: 'phone', outcome: 'other', occurred_at: new Date(Date.now() + 86400_000).toISOString() },
+    { channel: 'phone', outcome: 'other', note: 'x'.repeat(2001) }]) {
+    assert.equal((await call(ctrl.adminRecordContact, { params: { slug: '01-toujours' }, body })).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await call(ctrl.adminRecordContact, { as: STAFF_ID, params: { slug: '01-toujours' }, body: { channel: 'phone', outcome: 'other' } })).status, 403);
+  const list = await call(ctrl.adminReplies);
+  assert.equal(list.json.contacts.length, 1);
+  const row = (await call(ctrl.adminList)).json.invitations.find((z) => z.slug === '01-toujours');
+  assert.equal(row.contacts, 1);
+  assert.ok(Date.parse(row.erase_after) - Date.parse(row.last_interaction_at) === 90 * 86400_000);
+  assert.equal((await svc.deleteTestData()).deleted_contacts, 1);
+});
+
+test('retention erases contact details 90 days after the last interaction, and on request', async () => {
+  const t = tokenOf((await svc.issueInvitation({ slug: '01-toujours', admin })).url);
+  await svc.submitForToken(t, { requestId: KEY, body: { ...callback, name: 'Jan' } });
+  await call(ctrl.adminRecordContact, { params: { slug: '02-hofje-zonder-zorgen' }, body: { channel: 'phone', outcome: 'callback', contact_phone: '0612345678' } });
+  const old = new Date(Date.now() - 91 * 86400_000).toISOString();
+  resp[0].created_at = old;
+  assert.deepEqual(await svc.eraseInactiveContacts(), { businesses: 1, replies: 1, contacts: 0 });
+  assert.equal(resp[0].payload.phone, '');
+  assert.equal(resp[0].payload.name, '');
+  assert.equal(resp[0].payload.kind, 'callback', 'the reply itself stays');
+  assert.equal(db.contacts[0].contact_phone, '0612345678', 'recent contact kept');
+  const row = (await call(ctrl.adminList)).json.invitations.find((z) => z.slug === '01-toujours');
+  assert.equal(row.erase_after, null);
+  const now = await call(ctrl.adminEraseContacts, { params: { slug: '02-hofje-zonder-zorgen' } });
+  assert.deepEqual(now.json.erased, { replies: 0, contacts: 1 });
+  assert.equal(db.contacts[0].contact_phone, null);
+  assert.equal((await call(ctrl.adminEraseContacts, { as: STAFF_ID, params: { slug: '02-hofje-zonder-zorgen' } })).status, 403);
+});

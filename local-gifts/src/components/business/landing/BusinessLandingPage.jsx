@@ -3,24 +3,23 @@
 /**
  * The Business Sales Page: "/" while the website is PRE_LAUNCH, and permanently at /business (W04, mockup 01_Home).
  *
- * Sections in the mockup's order: Hero (price + sign-up) -> Benefits -> Example (Value / Offer) -> How it works (3 steps + Buy /
- * Receive / Redeem phones) -> Annual subscription -> FAQ -> lower links -> footer. All wording is the handoff's website.home.* copy.
- * Sign-up goes straight to business onboarding.
+ * Sections: Hero (campaigns + sign-up) -> Benefits -> Campaigns & collaborations -> Example (Value / Offer) -> How it works
+ * (3 steps + Buy / Receive / Redeem phones) -> FAQ -> lower links -> footer. All wording is website.home.* copy.
  *
- * Website correction 01 (client, 06 Nov 2026): the "Payment provider fees are separate from this subscription" sentence
- * (shared.provider_fees) is removed from this page everywhere - benefits, the EUR 99/year panel and the FAQ. Businesses pay no
- * payment-provider fees (client rule: LocalGifts covers the first EUR 0.50 per transaction, a buyer pays only any excess). Do not add it back.
+ * Client 29 Dec 2026: no platform pricing on the public business pages (NL + EN). The EUR 99/year card, the annual subscription
+ * section and the price questions in the FAQ are gone; campaigns and collaboration opportunities take centre stage instead.
+ * Sign-up goes straight to business onboarding.
  */
 import Image from 'next/image';
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Check, CreditCard, Gift, MessageCircle, Percent, Plus, Ticket, Users } from 'lucide-react';
+import { Check, CreditCard, Gift, Megaphone, MessageCircle, Plus, Ticket, Users } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { DemoPhone } from '@/components/website/DemoPhone';
 import { SiteFooter } from '@/components/website/SiteFooter';
 import { SiteHeader } from '@/components/website/SiteHeader';
 import { useGiftsLink } from '@/components/website/WebsitePhaseProvider';
-import { ActionCard, ArrowLink, Eyebrow, Price, SignUpButton, Title } from '@/components/website/siteUi';
+import { ActionCard, ArrowLink, Eyebrow, SignUpButton, Title } from '@/components/website/siteUi';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -57,15 +56,15 @@ export function BusinessLandingPage() {
   const h = (n) => t(`website.home.${n}`);
 
   const benefits = [
-    [Users, '011', '012', false],
-    [Ticket, '013', '014', false],
-    [Percent, '015', '016', true],
+    [Megaphone, '015', '016'],
+    [Users, '011', '012'],
+    [Ticket, '013', '014'],
   ];
   const steps = [['025', '026'], ['027', '028'], ['029', '030']];
   // Business demo update (30 Nov 2026): one example Gift (Lunchplek's Surprise) through Select -> Redeem -> Confirmation.
   const screens = [['032', 'surprise'], ['033', 'redeem'], ['034', 'redeemed']];
   const included = ['038', '039', '040', '041'];
-  const faq = [['049', '050'], ['051', '052', true], ['053', '054'], ['055', '056'], ['057', '058'], ['059', '060']];
+  const faq = [['049', '050'], ['051', '052'], ['053', '054'], ['055', '056'], ['057', '058']];
   const [questionTitle, questionAction] = h('061').split(' — ');
   const [giftTitle, giftAction] = h('062').split(' — ');
 
@@ -82,12 +81,12 @@ export function BusinessLandingPage() {
           <Title as="h1" text={h('002')} className="mt-3 max-w-2xl text-[46px] sm:text-6xl lg:text-[72px]" data-testid="biz-headline" />
           <p className="mt-5 max-w-xl text-lg leading-snug text-white/95">{h('003')}</p>
 
-          <div className="mt-6 max-w-md rounded-2xl bg-neutral-950/80 p-4 ring-1 ring-white/20 backdrop-blur-sm sm:p-5" data-testid="biz-price-card">
+          <div className="mt-6 max-w-md rounded-2xl bg-neutral-950/80 p-4 ring-1 ring-white/20 backdrop-blur-sm sm:p-5" data-testid="biz-campaign-card">
             <div className="flex items-center gap-4">
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary"><Users className="size-8 text-primary-foreground" strokeWidth={1.5} aria-hidden="true" /></span>
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary"><Megaphone className="size-8 text-primary-foreground" strokeWidth={1.5} aria-hidden="true" /></span>
               <div>
                 <Eyebrow className="text-[10px]">{h('004')}</Eyebrow>
-                <div className="mt-1.5"><Price text={h('005')} amountClass="text-5xl" perClass="text-2xl text-white/90" /></div>
+                <p className="mt-1.5 text-[17px] font-semibold leading-snug">{h('005')}</p>
               </div>
             </div>
             <SignUpButton label={h('006')} className="mt-4 focus-visible:ring-white" testId="biz-cta-hero" />
@@ -113,6 +112,34 @@ export function BusinessLandingPage() {
               </li>
             ))}
           </ul>
+        </Section>
+
+        {/* Campaigns & collaborations (replaces the annual subscription block, client 29 Dec 2026) */}
+        <Section id="campaigns" className="pt-0 sm:pt-0">
+          <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#2A0710] via-[#4A0B18] to-[#1B040A] p-6 text-white ring-1 ring-primary/50 sm:p-10" data-testid="biz-campaigns">
+            <Eyebrow>{h('035')}</Eyebrow>
+            <Title text={h('036')} className="mt-2 max-w-2xl text-[30px] sm:text-[40px]" />
+            <div className="mt-4 grid items-start gap-6 sm:grid-cols-2">
+              <p className="text-[16px] leading-relaxed text-white/90">{h('037')}</p>
+              <ul className="space-y-2.5">
+                {included.map((key) => (
+                  <li key={key} className="flex items-start gap-3 text-[15px] leading-snug">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary"><Check className="size-3.5 text-white" strokeWidth={3} aria-hidden="true" /></span>
+                    <span>{h(key)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-5 flex items-center gap-4 border-t border-white/40 pt-4">
+              <CreditCard className="size-9 shrink-0" strokeWidth={1.4} aria-hidden="true" />
+              <div>
+                <p className="text-[16px] leading-snug">{h('042')}</p>
+                <p className="text-[14px] leading-snug text-white/85">{h('043')}</p>
+              </div>
+            </div>
+            <SignUpButton label={h('044')} className="mt-5 focus-visible:ring-white" testId="biz-cta-campaigns" />
+            <p className="mt-3 text-center text-sm text-white">{h('045')}</p>
+          </div>
         </Section>
 
         {/* 3 - Example */}
@@ -175,35 +202,6 @@ export function BusinessLandingPage() {
             })}
           </div>
           <ArrowLink href="/how-it-works" className="mt-6 text-neutral-900">{h('031')}</ArrowLink>
-        </Section>
-
-        {/* 5 - Annual subscription */}
-        <Section id="pricing" className="pt-0 sm:pt-0">
-          <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#2A0710] via-[#4A0B18] to-[#1B040A] p-6 text-white ring-1 ring-primary/50 sm:p-10" data-testid="biz-subscription">
-            <Eyebrow>{h('035')}</Eyebrow>
-            <Title text={h('036')} className="mt-2 max-w-2xl text-[30px] sm:text-[40px]" />
-            <div className="mt-4 grid items-center gap-6 sm:grid-cols-2">
-              <Price text={h('037')} amountClass="text-[72px] sm:text-[88px]" perClass="text-2xl text-white/90" vatClass="text-sm text-white/85" />
-              <ul className="space-y-2.5">
-                {included.map((key) => (
-                  <li key={key} className="flex items-start gap-3 text-[15px] leading-snug">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary"><Check className="size-3.5 text-white" strokeWidth={3} aria-hidden="true" /></span>
-                    <span>{h(key)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="mt-5 flex items-center gap-4 border-t border-white/40 pt-4">
-              <CreditCard className="size-9 shrink-0" strokeWidth={1.4} aria-hidden="true" />
-              <div>
-                <p className="text-[16px] leading-snug">{h('042')}</p>
-                <p className="text-[14px] leading-snug text-white/85">{h('043')}</p>
-              </div>
-            </div>
-            <SignUpButton label={h('044')} className="mt-5 focus-visible:ring-white" testId="biz-cta-subscription" />
-            <p className="mt-3 text-center text-sm text-white">{h('045')}</p>
-            <p className="mt-1 text-center text-sm text-white/85">{h('046')}</p>
-          </div>
         </Section>
 
         {/* 6 - FAQ and lower links */}

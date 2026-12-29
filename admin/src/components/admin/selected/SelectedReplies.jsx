@@ -10,6 +10,7 @@ import { Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateSelectedReply } from "@/hooks/useSelectedHaarlem";
+import { CHANNELS, OUTCOMES } from "@/components/admin/selected/SelectedContactDialog";
 
 const STATUS = { new: "New", contacted: "Contacted", closed: "Closed" };
 const STATUS_STYLE = {
@@ -70,6 +71,7 @@ function Reply({ reply, highlight }) {
       </header>
 
       <div className="mt-3 grid gap-1 text-sm text-charcoal">
+        {reply.erased_at && <p className="text-xs text-muted-fg" data-testid="selected-reply-erased">Contact details deleted (90 days without contact, or on request).</p>}
         {p.name && <p><span>Name</span>: {p.name}</p>}
         {p.email && <p className="flex items-center gap-1.5"><Mail className="size-4 text-muted-fg" aria-hidden="true" /><a className="underline" href={`mailto:${p.email}`}>{p.email}</a></p>}
         {p.callback && p.phone && (
@@ -120,11 +122,40 @@ function Reply({ reply, highlight }) {
   );
 }
 
-export function SelectedReplies({ replies, highlightId }) {
-  if (!replies.length) return <p className="text-sm text-muted-fg" data-testid="selected-replies-empty">No replies yet.</p>;
+// A reply staff recorded themselves (phone call, email, visit).
+function StaffContact({ contact: c }) {
+  return (
+    <article className="rounded-lg border border-border bg-surface p-4" data-testid="selected-contact">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-semibold text-charcoal">
+            {c.name}
+            {c.is_test && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Test</span>}
+          </p>
+          <p className="text-xs text-muted-fg">{fmt(c.occurred_at)} · <span>{CHANNELS[c.channel]}</span> · <span>recorded by</span> {c.recorded_by}</p>
+        </div>
+        <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-charcoal" data-testid="selected-contact-outcome-badge">{OUTCOMES[c.outcome]}</span>
+      </header>
+      <div className="mt-3 grid gap-1 text-sm text-charcoal">
+        {c.erased_at && <p className="text-xs text-muted-fg">Contact details deleted (90 days without contact, or on request).</p>}
+        {c.contact_name && <p><span>Name</span>: {c.contact_name}</p>}
+        {c.contact_phone && <p className="flex items-center gap-1.5"><Phone className="size-4 text-muted-fg" aria-hidden="true" /><a className="underline" href={`tel:${c.contact_phone}`}>{c.contact_phone}</a></p>}
+        {c.contact_email && <p className="flex items-center gap-1.5"><Mail className="size-4 text-muted-fg" aria-hidden="true" /><a className="underline" href={`mailto:${c.contact_email}`}>{c.contact_email}</a></p>}
+        {c.note && <p className="whitespace-pre-line">{c.note}</p>}
+      </div>
+    </article>
+  );
+}
+
+export function SelectedReplies({ replies, contacts = [], highlightId }) {
+  if (!replies.length && !contacts.length) return <p className="text-sm text-muted-fg" data-testid="selected-replies-empty">No replies yet.</p>;
+  const items = [
+    ...replies.map((r) => ({ at: r.created_at, key: `r:${r.id}:${r.updated_at ?? ""}`, node: <Reply reply={r} highlight={r.id === highlightId} /> })),
+    ...contacts.map((c) => ({ at: c.occurred_at, key: `c:${c.id}`, node: <StaffContact contact={c} /> })),
+  ].sort((a, b) => (a.at < b.at ? 1 : -1));
   return (
     <div className="space-y-3">
-      {replies.map((r) => <Reply key={`${r.id}:${r.updated_at ?? ""}`} reply={r} highlight={r.id === highlightId} />)}
+      {items.map((it) => <div key={it.key}>{it.node}</div>)}
     </div>
   );
 }

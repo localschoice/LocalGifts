@@ -3,7 +3,7 @@
 /** W04 About page. Mockup 02_About; exact wording from the website.about.* copy. */
 import Image from 'next/image';
 import { motion } from 'motion/react';
-import { ArrowRight, CreditCard, Gift, Percent, Tag } from 'lucide-react';
+import { ArrowRight, CreditCard, Gift, Megaphone, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { ChalkPhoto, Eyebrow, SignUpButton, Title } from './siteUi';
@@ -24,9 +24,10 @@ const body = 'mt-4 text-[17px] leading-relaxed text-neutral-600';
 export function AboutPage() {
   const { t } = useLocalization();
   const facts = [
+    // Client 29 Dec 2026: no platform pricing; campaigns and collaborations lead.
+    [Megaphone, t('website.about.013')],
     [Gift, t('website.about.012')],
-    [Tag, t('website.about.013')],
-    [Percent, t('website.about.014')],
+    [Tag, t('website.about.014')],
     [CreditCard, t('website.about.015')],
   ];
 

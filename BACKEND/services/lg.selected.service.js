@@ -22,6 +22,9 @@ import { sendLgSelectedReplyEmail } from '../lib/email.js';
 export const SELECTED_DEFAULT_DAYS = 60;
 export const SELECTED_MAX_DAYS = 180;
 export const PARTNERTEAM_EMAIL = 'info@localgifts.nl';
+// Test links never mail the Partnerteam inbox: their notices go to a test mailbox (Resend's delivery sink unless set).
+export const TEST_NOTIFY_EMAIL = 'delivered@resend.dev';
+export const RETENTION_DAYS = 90;
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const REQUEST_ID_RE = /^[a-zA-Z0-9_-]{16,100}$/;
 // One invitation can store at most this many replies per hour (a stuck retry loop or abuse); the page asks to try later.
@@ -156,28 +159,41 @@ export async function submitForToken(token, { requestId, body, ip } = {}) {
 // ─── Admin ─────────────────────────────────────────────────────────────────────
 
 /** All 30 businesses with their current link state and reply counts (newest link first). */
-export async function listInvitations() {
+export async function listInvitations({ access } = {}) {
   const { data: links, error } = await supabaseAdmin.from('lg_selected_invitations')
     .select('id, slug, revision, expires_at, revoked_at, is_test, issued_by, created_at').order('created_at', { ascending: false });
   if (error) throw error;
-  const { data: replies, error: rErr } = await supabaseAdmin.from('lg_selected_responses').select('invitation_id, status');
+  const { data: replies, error: rErr } = await supabaseAdmin.from('lg_selected_responses').select('*');
   if (rErr) throw rErr;
   const offers = await loadOffers();
+  const contacts = await listContacts({ access });
   const now = Date.now();
   const byInvitation = new Map();
   for (const r of replies || []) {
-    const c = byInvitation.get(r.invitation_id) || { total: 0, new: 0 };
+    const c = byInvitation.get(r.invitation_id) || { total: 0, new: 0, last: 0, pending: false };
     c.total += 1; if (r.status === 'new') c.new += 1;
+    c.last = Math.max(c.last, Date.parse(r.created_at) || 0);
+    if (!r.erased_at) c.pending = true;
     byInvitation.set(r.invitation_id, c);
   }
-  return SELECTED_RECORDS.map((z) => {
+  return SELECTED_RECORDS.filter((z) => canSee(access, z.slug)).map((z) => {
     const own = (links || []).filter((l) => l.slug === z.slug);
     const current = own.find((l) => !l.revoked_at) || null;
     const rev = revision(z);
     const state = !current ? 'none'
       : current.revision !== rev ? 'outdated'
         : Date.parse(current.expires_at) <= now ? 'expired' : 'active';
-    const counts = own.reduce((a, l) => { const c = byInvitation.get(l.id); if (c) { a.total += c.total; a.new += c.new; } return a; }, { total: 0, new: 0 });
+    const counts = own.reduce((a, l) => {
+      const c = byInvitation.get(l.id);
+      if (c) { a.total += c.total; a.new += c.new; a.last = Math.max(a.last, c.last); a.pending ||= c.pending; }
+      return a;
+    }, { total: 0, new: 0, last: 0, pending: false });
+    const mine = contacts.filter((c) => c.slug === z.slug);
+    const o = offers.get(z.slug);
+    // Same rule as lg_selected_last_interaction (migration 279): contact with the business itself, not staff edits.
+    const last = Math.max(counts.last, ...mine.map((c) => Date.parse(c.occurred_at) || 0),
+      Date.parse(o?.talked_at) || 0, Date.parse(o?.requested_at) || 0);
+    const holdsContacts = counts.pending || mine.some((c) => !c.erased_at);
     return {
       slug: z.slug,
       candidate_id: z.candidateId,
@@ -187,7 +203,11 @@ export async function listInvitations() {
       campaign: z.campaign?.name ?? null,
       gifts: z.proposals.map((p) => p.gift.name),
       link: current ? { id: current.id, state, expires_at: current.expires_at, is_test: current.is_test, issued_by: current.issued_by, created_at: current.created_at } : null,
-      replies: counts,
+      replies: { total: counts.total, new: counts.new },
+      contacts: mine.length,
+      last_interaction_at: last > 0 ? new Date(last).toISOString() : null,
+      // Contact details are erased on the first daily run after this moment (null: nothing personal stored).
+      erase_after: holdsContacts && last > 0 ? new Date(last + RETENTION_DAYS * 86400_000).toISOString() : null,
       offer: offerRow(offers.get(z.slug), current && state === 'active' ? current.id : null),
     };
   });
@@ -233,9 +253,10 @@ const OFFER_ERRORS = {
  * Staff offer steps: edit (months 3/6/9/12; hides a visible offer), talk (record the completed conversation, once), publish (show
  * the offer on the current active link; needs the conversation), hide. `version` must be the version the staff member saw.
  */
-export async function changeOffer({ slug, op, version, months, admin }) {
+export async function changeOffer({ slug, op, version, months, admin, access }) {
   const record = bySlug.get(slug);
   if (!record) return { ok: false, status: 404, error: 'unknown_business' };
+  if (!canSee(access, slug)) return ACCESS_ERROR;
   if (!['edit', 'talk', 'publish', 'hide'].includes(op) || !Number.isSafeInteger(version) || version < 1
     || (op === 'edit' ? !levelFor(months) : months != null)) return { ok: false, status: 400, error: 'invalid_offer_action' };
   const actor = admin?.email || admin?.id;
@@ -258,13 +279,14 @@ export async function changeOffer({ slug, op, version, months, admin }) {
     const [status, code] = OFFER_ERRORS[data?.status] || [500, 'offer_not_saved'];
     return { ok: false, status, error: code };
   }
-  const row = (await listInvitations()).find((z) => z.slug === slug);
+  const row = (await listInvitations({ access })).find((z) => z.slug === slug);
   return { ok: true, offer: row?.offer ?? null };
 }
 
 /** The last staff steps for one business's offer (newest first). */
-export async function offerHistory(slug) {
+export async function offerHistory(slug, { access } = {}) {
   if (!bySlug.has(slug)) return { ok: false, status: 404, error: 'unknown_business' };
+  if (!canSee(access, slug)) return ACCESS_ERROR;
   const { data, error } = await supabaseAdmin.from('lg_selected_offer_history')
     .select('version, operation, months, actor, at').eq('slug', slug).order('version', { ascending: false }).limit(30);
   if (error) throw error;
@@ -276,9 +298,10 @@ export async function offerHistory(slug) {
  * previous link. `replace` must be true when a usable link already exists, so a link that was already sent is never retired by a
  * stray click.
  */
-export async function issueInvitation({ slug, days = SELECTED_DEFAULT_DAYS, isTest = false, replace = false, admin }) {
+export async function issueInvitation({ slug, days = SELECTED_DEFAULT_DAYS, isTest = false, replace = false, admin, access }) {
   const record = bySlug.get(slug);
   if (!record) return { ok: false, status: 404, error: 'unknown_business' };
+  if (!canSee(access, slug)) return ACCESS_ERROR;
   const d = Number(days);
   if (!Number.isInteger(d) || d < 1 || d > SELECTED_MAX_DAYS) return { ok: false, status: 400, error: 'invalid_days' };
   const { data: current, error: cErr } = await supabaseAdmin.from('lg_selected_invitations')
@@ -296,7 +319,13 @@ export async function issueInvitation({ slug, days = SELECTED_DEFAULT_DAYS, isTe
   return { ok: true, id, url: linkFor(token), expires_at: expiresAt, is_test: isTest === true, replaced: !!current };
 }
 
-export async function revokeInvitation({ id, admin }) {
+export async function revokeInvitation({ id, admin, access }) {
+  if (access && !access.all) {
+    const { data: link, error: lErr } = await supabaseAdmin.from('lg_selected_invitations').select('slug').eq('id', id).maybeSingle();
+    if (lErr) throw lErr;
+    if (!link) return { ok: false, status: 404, error: 'not_active' };
+    if (!canSee(access, link.slug)) return ACCESS_ERROR;
+  }
   const { data, error } = await supabaseAdmin.from('lg_selected_invitations')
     .update({ revoked_at: new Date().toISOString(), revoked_by: admin?.email ?? null })
     .eq('id', id).is('revoked_at', null).select('id');
@@ -345,14 +374,14 @@ export async function previewForSignedLink(sig) {
   return previewHtml(claim.s, { offer: claim.o === 1 });
 }
 
-export async function listReplies({ slug } = {}) {
+export async function listReplies({ slug, access } = {}) {
   let q = supabaseAdmin.from('lg_selected_responses')
-    .select('id, revision, payload, status, staff_note, updated_by, updated_at, created_at, invitation:lg_selected_invitations!inner(id, slug, is_test, revision)')
+    .select('*, invitation:lg_selected_invitations!inner(id, slug, is_test, revision)')
     .order('created_at', { ascending: false }).limit(500);
   if (slug) q = q.eq('invitation.slug', slug);
   const { data, error } = await q;
   if (error) throw error;
-  return (data || []).map((r) => {
+  return (data || []).filter((r) => canSee(access, r.invitation.slug)).map((r) => {
     const record = bySlug.get(r.invitation.slug);
     return {
       id: r.id,
@@ -362,6 +391,7 @@ export async function listReplies({ slug } = {}) {
       current_revision: !!record && revision(record) === r.revision,
       proposals: record ? Object.fromEntries(record.proposals.map((p) => [p.key, { tag: p.story.tag, title: p.story.title, gift: p.gift.name }])) : {},
       payload: r.payload,
+      erased_at: r.erased_at ?? null,
       status: r.status,
       staff_note: r.staff_note,
       updated_by: r.updated_by,
@@ -371,7 +401,14 @@ export async function listReplies({ slug } = {}) {
   });
 }
 
-export async function updateReply({ id, status, staffNote, admin }) {
+export async function updateReply({ id, status, staffNote, admin, access }) {
+  if (access && !access.all) {
+    const { data: row, error: rErr } = await supabaseAdmin.from('lg_selected_responses')
+      .select('id, invitation:lg_selected_invitations!inner(slug)').eq('id', id).maybeSingle();
+    if (rErr) throw rErr;
+    if (!row) return { ok: false, status: 404, error: 'not_found' };
+    if (!canSee(access, row.invitation.slug)) return ACCESS_ERROR;
+  }
   const patch = { updated_by: admin?.email ?? null, updated_at: new Date().toISOString() };
   if (status !== undefined) {
     if (!['new', 'contacted', 'closed'].includes(status)) return { ok: false, status: 400, error: 'invalid_status' };
@@ -387,10 +424,144 @@ export async function updateReply({ id, status, staffNote, admin }) {
 }
 
 /** Deletes test links and everything stored under them (replies and notifications cascade). */
-export async function deleteTestData() {
+export async function deleteTestData({ access } = {}) {
+  if (access && !access.all) return { ok: false, status: 403, error: 'manager_required' };
   const { data, error } = await supabaseAdmin.from('lg_selected_invitations').delete().eq('is_test', true).select('id');
   if (error) throw error;
-  return { deleted_links: data?.length ?? 0 };
+  const { data: contacts, error: cErr } = await supabaseAdmin.from('lg_selected_contacts').delete().eq('is_test', true).select('id');
+  if (cErr) console.error('[selected] test contacts not deleted:', cErr.message);
+  return { deleted_links: data?.length ?? 0, deleted_contacts: contacts?.length ?? 0 };
+}
+
+// ─── Staff access (client 29 Dec 2026, migration 279) ──────────────────────────
+// selected_access 'all' (default) sees all 30 businesses and manages the team; 'assigned' sees only its assigned businesses.
+// Before migration 279 the column is missing and every account keeps full access, as before.
+
+const ACCESS_ERROR = { ok: false, status: 403, error: 'not_assigned' };
+
+export async function selectedAccess(admin) {
+  const id = admin?.sub || admin?.id;
+  if (!id) return { all: false, slugs: new Set() };
+  const { data, error } = await supabaseAdmin.from('admin_users').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!data) return { all: false, slugs: new Set() };
+  if ((data.selected_access ?? 'all') !== 'assigned') return { all: true, slugs: null };
+  const { data: rows, error: aErr } = await supabaseAdmin.from('lg_selected_assignments').select('slug').eq('admin_id', id);
+  if (aErr) { console.error('[selected] assignments not loaded:', aErr.message); return { all: false, slugs: new Set() }; }
+  return { all: false, slugs: new Set((rows || []).map((r) => r.slug)) };
+}
+
+export const canSee = (access, slug) => !access || access.all || !!access.slugs?.has(slug);
+
+/** The Admin team with each account's Selected access and assigned businesses (managers only). */
+export async function listTeam({ access }) {
+  if (!access?.all) return { ok: false, status: 403, error: 'manager_required' };
+  const { data: users, error } = await supabaseAdmin.from('admin_users').select('*').order('email');
+  if (error) throw error;
+  if (users?.length && !('selected_access' in users[0])) return { ok: false, status: 409, error: 'migration_279_missing' };
+  const { data: rows, error: aErr } = await supabaseAdmin.from('lg_selected_assignments').select('slug, admin_id');
+  if (aErr) throw aErr;
+  return {
+    ok: true,
+    team: (users || []).filter((u) => !u.disabled_at).map((u) => ({
+      id: u.id,
+      email: u.email,
+      access: u.selected_access ?? 'all',
+      slugs: (rows || []).filter((r) => r.admin_id === u.id).map((r) => r.slug).filter((sl) => bySlug.has(sl)),
+    })),
+  };
+}
+
+/** Sets one account's access and assigned businesses (managers only; a manager cannot restrict their own account). */
+export async function setTeamMember({ adminId, level, slugs, access, admin }) {
+  if (!access?.all) return { ok: false, status: 403, error: 'manager_required' };
+  if (!/^[0-9a-f-]{36}$/i.test(String(adminId || '')) || !['all', 'assigned'].includes(level) || !Array.isArray(slugs) || slugs.length > SELECTED_RECORDS.length
+    || slugs.some((sl) => typeof sl !== 'string' || !bySlug.has(sl))) return { ok: false, status: 400, error: 'invalid_team_change' };
+  if (adminId === (admin?.sub || admin?.id) && level !== 'all') return { ok: false, status: 409, error: 'cannot_restrict_self' };
+  const { data: user, error } = await supabaseAdmin.from('admin_users').update({ selected_access: level }).eq('id', adminId).select('id');
+  if (error) throw error;
+  if (!user?.length) return { ok: false, status: 404, error: 'unknown_account' };
+  const wanted = [...new Set(slugs)];
+  const { error: dErr } = await supabaseAdmin.from('lg_selected_assignments').delete().eq('admin_id', adminId);
+  if (dErr) throw dErr;
+  if (wanted.length) {
+    const { error: iErr } = await supabaseAdmin.from('lg_selected_assignments')
+      .insert(wanted.map((slug) => ({ slug, admin_id: adminId, assigned_by: admin?.email ?? null })));
+    if (iErr) throw iErr;
+  }
+  return { ok: true, member: { id: adminId, access: level, slugs: wanted } };
+}
+
+// ─── Replies recorded by staff + retention (client 29 Dec 2026) ───────────────
+
+export const CONTACT_CHANNELS = ['phone', 'email', 'visit', 'other'];
+export const CONTACT_OUTCOMES = ['interested', 'callback', 'more_info', 'not_now', 'declined', 'other'];
+const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
+
+function cleanText(value, max, { multiline = false } = {}) {
+  if (value == null || value === '') return { ok: true, value: null };
+  if (typeof value !== 'string' || CTRL.test(value)) return { ok: false };
+  const v = multiline ? value.replace(/\r\n?/g, '\n').trim() : value.replace(/\s+/g, ' ').trim();
+  if (v.length > max) return { ok: false };
+  return { ok: true, value: v || null };
+}
+
+/** Staff record a reply themselves (phone call, email, visit). `occurredAt` may not be in the future. */
+export async function recordContact({ slug, body, access, admin }) {
+  if (!bySlug.has(slug)) return { ok: false, status: 404, error: 'unknown_business' };
+  if (!canSee(access, slug)) return ACCESS_ERROR;
+  const b = body ?? {};
+  if (!CONTACT_CHANNELS.includes(b.channel) || !CONTACT_OUTCOMES.includes(b.outcome)) return { ok: false, status: 400, error: 'invalid_contact' };
+  const name = cleanText(b.contact_name, 80);
+  const phone = cleanText(b.contact_phone, 30);
+  const email = cleanText(b.contact_email, 254);
+  const note = cleanText(b.note, 2000, { multiline: true });
+  if (![name, phone, email, note].every((x) => x.ok)) return { ok: false, status: 400, error: 'invalid_contact' };
+  if (phone.value && !/^\+?[\d ().-]{6,30}$/.test(phone.value)) return { ok: false, status: 400, error: 'invalid_phone' };
+  if (email.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) return { ok: false, status: 400, error: 'invalid_email' };
+  const at = b.occurred_at ? Date.parse(b.occurred_at) : Date.now();
+  if (!Number.isFinite(at) || at > Date.now() + 5 * 60_000 || at < Date.now() - 365 * 86400_000) return { ok: false, status: 400, error: 'invalid_date' };
+  const actor = admin?.email || admin?.sub || admin?.id;
+  if (!actor) return { ok: false, status: 403, error: 'staff_required' };
+  const { data, error } = await supabaseAdmin.from('lg_selected_contacts').insert({
+    slug, channel: b.channel, outcome: b.outcome, contact_name: name.value, contact_phone: phone.value, contact_email: email.value,
+    note: note.value, occurred_at: new Date(at).toISOString(), is_test: b.is_test === true, recorded_by: String(actor).slice(0, 160),
+  }).select('*');
+  if (error) throw error;
+  return { ok: true, contact: contactRow(data[0]) };
+}
+
+function contactRow(c) {
+  const record = bySlug.get(c.slug);
+  return {
+    id: c.id, slug: c.slug, name: record?.business.name ?? c.slug, channel: c.channel, outcome: c.outcome,
+    contact_name: c.contact_name, contact_phone: c.contact_phone, contact_email: c.contact_email, note: c.note,
+    occurred_at: c.occurred_at, is_test: c.is_test, recorded_by: c.recorded_by, erased_at: c.erased_at, created_at: c.created_at,
+  };
+}
+
+export async function listContacts({ slug, access } = {}) {
+  let q = supabaseAdmin.from('lg_selected_contacts').select('*').order('occurred_at', { ascending: false }).limit(500);
+  if (slug) q = q.eq('slug', slug);
+  const { data, error } = await q;
+  if (error) { console.error('[selected] contacts not loaded:', error.message); return []; }
+  return (data || []).filter((c) => canSee(access, c.slug)).map(contactRow);
+}
+
+/** Erase one business's contact details now ("or sooner"). */
+export async function eraseContactsFor({ slug, access }) {
+  if (!bySlug.has(slug)) return { ok: false, status: 404, error: 'unknown_business' };
+  if (!canSee(access, slug)) return ACCESS_ERROR;
+  const { data, error } = await supabaseAdmin.rpc('lg_selected_erase_contacts', { p_slug: slug, p_days: null });
+  if (error) throw error;
+  return { ok: true, erased: { replies: data?.replies ?? 0, contacts: data?.contacts ?? 0 } };
+}
+
+/** Daily: erase the contact details of every business without a meaningful interaction for RETENTION_DAYS. */
+export async function eraseInactiveContacts({ days = RETENTION_DAYS } = {}) {
+  const { data, error } = await supabaseAdmin.rpc('lg_selected_erase_contacts', { p_slug: null, p_days: days });
+  if (error) throw error;
+  return data;
 }
 
 // ─── Partnerteam notification worker ──────────────────────────────────────────
@@ -410,7 +581,9 @@ export async function deliverSelectedNotifications({ limit = 20 } = {}) {
       if (!reply) throw new Error('reply_missing');
       const record = bySlug.get(reply.invitation.slug);
       await sendLgSelectedReplyEmail({
-        to: process.env.SELECTED_NOTIFY_EMAIL || PARTNERTEAM_EMAIL,
+        to: reply.invitation.is_test
+          ? (process.env.SELECTED_TEST_NOTIFY_EMAIL || TEST_NOTIFY_EMAIL)
+          : (process.env.SELECTED_NOTIFY_EMAIL || PARTNERTEAM_EMAIL),
         businessName: record?.business.name ?? reply.invitation.slug,
         kind: reply.payload?.kind,
         ideas: Array.isArray(reply.payload?.ideas) ? reply.payload.ideas.length : 0,

@@ -8,13 +8,15 @@
  */
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Eye, Link2, RefreshCw, Ban, Trash2, BadgeEuro } from "lucide-react";
+import { Eye, Link2, RefreshCw, Ban, Trash2, BadgeEuro, PhoneCall, Users } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { IssueLinkDialog, RevokeLinkDialog, openPreview } from "@/components/admin/selected/SelectedLinkDialogs";
 import { SelectedReplies } from "@/components/admin/selected/SelectedReplies";
 import { OfferDialog, offerStatus, euro } from "@/components/admin/selected/SelectedOfferDialog";
+import { ContactDialog } from "@/components/admin/selected/SelectedContactDialog";
+import { TeamDialog } from "@/components/admin/selected/SelectedTeamDialog";
 import { useDeleteSelectedTestData, useSelectedInvitations, useSelectedReplies } from "@/hooks/useSelectedHaarlem";
 
 const STATE = {
@@ -49,6 +51,8 @@ function SelectedScreen() {
   const [revokeRow, setRevokeRow] = useState(null);
   const [offerSlug, setOfferSlug] = useState(null);
   const [cleanup, setCleanup] = useState(false);
+  const [contactSlug, setContactSlug] = useState(null);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const del = useDeleteSelectedTestData();
 
@@ -56,6 +60,9 @@ function SelectedScreen() {
   const newReplies = rows.reduce((n, r) => n + r.replies.new, 0);
   const preview = async (slug, opts) => setPreviewError(!(await openPreview(slug, opts)));
   const offerRow = rows.find((r) => r.slug === offerSlug && r.offer);
+  const contactRow = rows.find((r) => r.slug === contactSlug);
+  const manager = list.data?.me?.manager !== false;
+  const replyCount = (replies.data?.replies?.length ?? 0) + (replies.data?.contacts?.length ?? 0);
 
   return (
     <>
@@ -67,17 +74,26 @@ function SelectedScreen() {
             Businesses
           </Button>
           <Button variant={tab === "replies" ? "default" : "outline"} size="sm" onClick={() => setTab("replies")} role="tab" aria-selected={tab === "replies"} data-testid="selected-tab-replies">
-            Replies{newReplies ? ` (${newReplies} new)` : ""}
+            Replies{newReplies ? ` (${newReplies} new)` : replyCount ? ` (${replyCount})` : ""}
           </Button>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setCleanup(true)} data-testid="selected-delete-test">
-            <Trash2 className="size-4" aria-hidden="true" /> Delete test data
-          </Button>
+          {manager && (
+            <>
+              <Button variant="outline" size="sm" className="ml-auto" onClick={() => setTeamOpen(true)} data-testid="selected-team-open">
+                <Users className="size-4" aria-hidden="true" /> Staff access
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setCleanup(true)} data-testid="selected-delete-test">
+                <Trash2 className="size-4" aria-hidden="true" /> Delete test data
+              </Button>
+            </>
+          )}
         </div>
 
         <p className="text-sm text-muted-fg">
           A reply is a request to talk. It never creates an account, listing, order, payment or subscription. The Partnerteam gets an email
-          at info@localgifts.nl for every new reply. Personal offers stay hidden until you record the conversation and show them.
+          at info@localgifts.nl for every new reply; replies through a test link go to a test mailbox instead. Personal offers stay hidden until you record the conversation and show them.
+          Contact details are deleted automatically 90 days after the last contact with a business.
         </p>
+        {!manager && <p className="text-sm text-charcoal" data-testid="selected-assigned-note"><span>You see only the businesses assigned to you</span>: {rows.length}</p>}
         {previewError && <p role="alert" className="text-sm text-red-600">The preview could not be opened. Allow pop-ups for this site and try again.</p>}
 
         {tab === "businesses" && (
@@ -128,7 +144,11 @@ function SelectedScreen() {
                               </>
                             ) : <span className="text-muted-fg">–</span>}
                           </td>
-                          <td className="px-3 py-2 text-charcoal">{r.replies.total ? `${r.replies.total}${r.replies.new ? ` (${r.replies.new} new)` : ""}` : "–"}</td>
+                          <td className="px-3 py-2 text-charcoal">
+                            {r.replies.total ? `${r.replies.total}${r.replies.new ? ` (${r.replies.new} new)` : ""}` : "–"}
+                            {r.contacts > 0 && <p className="text-xs text-muted-fg">+ {r.contacts} <span>recorded</span></p>}
+                            {r.erase_after && <p className="text-xs text-muted-fg" data-testid="selected-erase-after"><span>Details until</span> {fmtDate(r.erase_after)}</p>}
+                          </td>
                           <td className="px-3 py-2">
                             <div className="flex justify-end gap-1.5">
                               <Button size="sm" variant="outline" onClick={() => preview(r.slug)} data-testid="selected-preview">
@@ -139,6 +159,9 @@ function SelectedScreen() {
                                   <BadgeEuro className="size-4" aria-hidden="true" /> Platform offer
                                 </Button>
                               )}
+                              <Button size="sm" variant="outline" onClick={() => setContactSlug(r.slug)} aria-label={`Record a reply for ${r.name}`} data-testid="selected-record">
+                                <PhoneCall className="size-4" aria-hidden="true" />
+                              </Button>
                               <Button size="sm" variant={r.link ? "outline" : "default"} onClick={() => setIssueRow(r)} data-testid="selected-issue">
                                 {r.link ? <RefreshCw className="size-4" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
                                 {r.link ? "Replace" : "Create link"}
@@ -164,23 +187,25 @@ function SelectedScreen() {
           <>
             {replies.isLoading && <p className="text-sm text-muted-fg">Loading…</p>}
             {replies.isError && <p role="alert" className="text-sm text-red-600">The replies could not be loaded.</p>}
-            {replies.data && <SelectedReplies replies={replies.data.replies} highlightId={highlight} />}
+            {replies.data && <SelectedReplies replies={replies.data.replies} contacts={replies.data.contacts ?? []} highlightId={highlight} />}
           </>
         )}
       </div>
 
       {issueRow && <IssueLinkDialog key={issueRow.slug} row={issueRow} defaultDays={list.data?.default_days} maxDays={list.data?.max_days} onClose={() => setIssueRow(null)} />}
       {revokeRow && <RevokeLinkDialog row={revokeRow} onClose={() => setRevokeRow(null)} />}
+      {contactRow && <ContactDialog key={contactRow.slug} row={contactRow} onClose={() => setContactSlug(null)} />}
+      {teamOpen && <TeamDialog businesses={rows} onClose={() => setTeamOpen(false)} />}
       {offerRow && <OfferDialog key={offerRow.slug} row={offerRow} onClose={() => setOfferSlug(null)} onPreview={preview} />}
 
       <Dialog open={cleanup} onOpenChange={setCleanup}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete all test data?</DialogTitle>
-            <DialogDescription>Removes every test link and the replies and notices sent through them. Real links and replies stay.</DialogDescription>
+            <DialogDescription>Removes every test link, the replies and notices sent through them, and replies recorded as test. Real links and replies stay.</DialogDescription>
           </DialogHeader>
           {del.isError && <p role="alert" className="text-sm text-red-600">Could not delete the test data.</p>}
-          {del.isSuccess && <p role="status" className="text-sm text-charcoal" data-testid="selected-deleted">Deleted {del.data.deleted_links} test link(s).</p>}
+          {del.isSuccess && <p role="status" className="text-sm text-charcoal" data-testid="selected-deleted">Deleted {del.data.deleted_links} test link(s) and {del.data.deleted_contacts ?? 0} test record(s).</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setCleanup(false); del.reset(); }}>Close</Button>
             <Button variant="destructive" onClick={() => del.mutate()} disabled={del.isPending} data-testid="selected-delete-confirm">

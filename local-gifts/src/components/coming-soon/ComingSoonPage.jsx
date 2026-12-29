@@ -15,7 +15,7 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { hand, serif } from '@/components/website/fonts';
 import { SiteFooter } from '@/components/website/SiteFooter';
 import { SiteHeader } from '@/components/website/SiteHeader';
-import { ArrowLink, ChalkPhoto, Eyebrow, Price, SignUpButton, Title } from '@/components/website/siteUi';
+import { ArrowLink, ChalkPhoto, Eyebrow, SignUpButton, Title } from '@/components/website/siteUi';
 import { EarlyAccessForm } from './EarlyAccessForm';
 import { LocalTipDialog } from './LocalTipDialog';
 
@@ -140,10 +140,10 @@ export function ComingSoonPage() {
 
           <div className="mt-6 max-w-md border-t border-white/20 pt-5">
             <Eyebrow>{c('049')}</Eyebrow>
-            <div className="mt-2"><Price text={c('050')} amountClass="text-[56px]" perClass={`${serif.className} text-[40px] font-bold`} vatClass="text-[15px] text-white/90" /></div>
+            {/* Client 29 Dec 2026: no platform pricing; campaigns and collaborations instead. */}
+            <p className={`${serif.className} mt-2 text-[26px] font-bold leading-tight`}>{c('050')}</p>
             <SignUpButton label={c('051')} className="mt-4 focus-visible:ring-white" testId="business-cta" />
             <p className="mt-3 text-sm text-white/90">{c('052')}</p>
-            <p className="mt-1 text-sm text-white/90">{c('053')}</p>
             <ArrowLink href="/business" className="mt-3 text-white">{c('054')}</ArrowLink>
           </div>
         </div>

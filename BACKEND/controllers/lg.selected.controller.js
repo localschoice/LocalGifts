@@ -41,33 +41,36 @@ export async function postSelectedReply(req, res, next) {
 
 const send = (res, r) => (r.ok === false ? res.status(r.status).json({ error: r.error }) : res.status(200).json(r));
 
-export async function adminList(req, res, next) {
-  try { return res.status(200).json({ invitations: await svc.listInvitations(), default_days: svc.SELECTED_DEFAULT_DAYS, max_days: svc.SELECTED_MAX_DAYS }); }
+// Every admin handler resolves the account's Selected access first (staff with 'assigned' access see only their businesses).
+const withAccess = (fn) => async (req, res, next) => {
+  try { return await fn(req, res, await svc.selectedAccess(req.admin)); }
   catch (err) { return next(err); }
-}
+};
 
-export async function adminIssue(req, res, next) {
-  try {
-    const { days, is_test: isTest, replace } = req.body ?? {};
-    const r = await svc.issueInvitation({ slug: req.params.slug, days: days ?? svc.SELECTED_DEFAULT_DAYS, isTest, replace, admin: req.admin });
-    res.set('Cache-Control', 'no-store');
-    return send(res, r);
-  } catch (err) { return next(err); }
-}
+export const adminList = withAccess(async (req, res, access) => res.status(200).json({
+  invitations: await svc.listInvitations({ access }),
+  default_days: svc.SELECTED_DEFAULT_DAYS,
+  max_days: svc.SELECTED_MAX_DAYS,
+  retention_days: svc.RETENTION_DAYS,
+  me: { manager: access.all },
+}));
 
-export async function adminRevoke(req, res, next) {
-  try { return send(res, await svc.revokeInvitation({ id: req.params.id, admin: req.admin })); }
-  catch (err) { return next(err); }
-}
+export const adminIssue = withAccess(async (req, res, access) => {
+  const { days, is_test: isTest, replace } = req.body ?? {};
+  const r = await svc.issueInvitation({ slug: req.params.slug, days: days ?? svc.SELECTED_DEFAULT_DAYS, isTest, replace, admin: req.admin, access });
+  res.set('Cache-Control', 'no-store');
+  return send(res, r);
+});
 
-export async function adminPreview(req, res, next) {
-  try {
-    const url = svc.previewLinkFor(req.params.slug, { offer: req.query.offer === '1' });
-    if (!url) return res.status(404).json({ error: 'unknown_business' });
-    res.set('Cache-Control', 'no-store');
-    return res.status(200).json({ url });
-  } catch (err) { return next(err); }
-}
+export const adminRevoke = withAccess(async (req, res, access) => send(res, await svc.revokeInvitation({ id: req.params.id, admin: req.admin, access })));
+
+export const adminPreview = withAccess(async (req, res, access) => {
+  if (!svc.canSee(access, req.params.slug)) return res.status(403).json({ error: 'not_assigned' });
+  const url = svc.previewLinkFor(req.params.slug, { offer: req.query.offer === '1' });
+  if (!url) return res.status(404).json({ error: 'unknown_business' });
+  res.set('Cache-Control', 'no-store');
+  return res.status(200).json({ url });
+});
 
 // GET /selected/preview/:sig - the staff preview behind a signed, short-lived link (no submit script).
 export async function getSelectedPreview(req, res, next) {
@@ -78,32 +81,37 @@ export async function getSelectedPreview(req, res, next) {
   } catch (err) { return next(err); }
 }
 
-export async function adminReplies(req, res, next) {
-  try { return res.status(200).json({ replies: await svc.listReplies({ slug: req.query.slug || undefined }) }); }
-  catch (err) { return next(err); }
-}
+export const adminReplies = withAccess(async (req, res, access) => res.status(200).json({
+  replies: await svc.listReplies({ slug: req.query.slug || undefined, access }),
+  contacts: await svc.listContacts({ slug: req.query.slug || undefined, access }),
+}));
 
-export async function adminUpdateReply(req, res, next) {
-  try {
-    const { status, staff_note: staffNote } = req.body ?? {};
-    return send(res, await svc.updateReply({ id: req.params.id, status, staffNote, admin: req.admin }));
-  } catch (err) { return next(err); }
-}
+export const adminUpdateReply = withAccess(async (req, res, access) => {
+  const { status, staff_note: staffNote } = req.body ?? {};
+  return send(res, await svc.updateReply({ id: req.params.id, status, staffNote, admin: req.admin, access }));
+});
 
-export async function adminDeleteTestData(req, res, next) {
-  try { return res.status(200).json(await svc.deleteTestData()); }
-  catch (err) { return next(err); }
-}
+export const adminDeleteTestData = withAccess(async (req, res, access) => send(res, await svc.deleteTestData({ access })));
 
 // POST /api/admin/selected/:slug/offer - body { op: edit | talk | publish | hide, version, months? }.
-export async function adminChangeOffer(req, res, next) {
-  try {
-    const { op, version, months } = req.body ?? {};
-    return send(res, await svc.changeOffer({ slug: req.params.slug, op, version, months, admin: req.admin }));
-  } catch (err) { return next(err); }
-}
+export const adminChangeOffer = withAccess(async (req, res, access) => {
+  const { op, version, months } = req.body ?? {};
+  return send(res, await svc.changeOffer({ slug: req.params.slug, op, version, months, admin: req.admin, access }));
+});
 
-export async function adminOfferHistory(req, res, next) {
-  try { return send(res, await svc.offerHistory(req.params.slug)); }
-  catch (err) { return next(err); }
-}
+export const adminOfferHistory = withAccess(async (req, res, access) => send(res, await svc.offerHistory(req.params.slug, { access })));
+
+// POST /api/admin/selected/:slug/contacts - a reply recorded by staff (phone call, email, visit, other).
+export const adminRecordContact = withAccess(async (req, res, access) => send(res,
+  await svc.recordContact({ slug: req.params.slug, body: req.body, access, admin: req.admin })));
+
+// POST /api/admin/selected/:slug/erase-contacts - erase this business's contact details now.
+export const adminEraseContacts = withAccess(async (req, res, access) => send(res, await svc.eraseContactsFor({ slug: req.params.slug, access })));
+
+// GET /api/admin/selected-team, PUT /api/admin/selected-team/:adminId - managers only.
+export const adminTeam = withAccess(async (req, res, access) => send(res, await svc.listTeam({ access })));
+
+export const adminSetTeamMember = withAccess(async (req, res, access) => {
+  const { access: level, slugs } = req.body ?? {};
+  return send(res, await svc.setTeamMember({ adminId: req.params.adminId, level, slugs, access, admin: req.admin }));
+});

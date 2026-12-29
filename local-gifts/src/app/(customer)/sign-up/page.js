@@ -207,7 +207,7 @@ function AccountTypeChoice({ onChoose }) {
         title={t('auth.signup.card_business_title', 'Register your business')}
         subtitle={t('auth.signup.card_business_sub', 'Sell Gifts through LocalGifts')}
         tone="navy"
-        benefits={[t('auth.signup.card_business_b1', 'Reach new local customers'), t('auth.signup.card_business_b2', '0% commission on sales'), t('auth.signup.card_business_b3', 'Get live in minutes')]}
+        benefits={[t('auth.signup.card_business_b1', 'Reach new local customers'), t('auth.signup.card_business_campaigns', 'Join local campaigns'), t('auth.signup.card_business_b3', 'Get live in minutes')]}
       />
     </div>
   );

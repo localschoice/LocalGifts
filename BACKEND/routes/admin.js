@@ -491,6 +491,10 @@ router.post("/selected/links/:id/revoke", requireAdmin, selectedController.admin
 router.get("/selected-replies", requireAdmin, selectedController.adminReplies);
 router.patch("/selected-replies/:id", requireAdmin, selectedController.adminUpdateReply);
 router.delete("/selected-test-data", requireAdmin, selectedController.adminDeleteTestData);
+router.post("/selected/:slug/contacts", requireAdmin, selectedController.adminRecordContact);
+router.post("/selected/:slug/erase-contacts", requireAdmin, selectedController.adminEraseContacts);
+router.get("/selected-team", requireAdmin, selectedController.adminTeam);
+router.put("/selected-team/:adminId", requireAdmin, selectedController.adminSetTeamMember);
 
 router.get("/featured-location", requireAdmin, adminFeaturedLocationController.getFeatured);
 router.put("/featured-location", requireAdmin, adminFeaturedLocationController.setFeatured);

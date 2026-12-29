@@ -37,7 +37,7 @@ export const MENU_HREFS = {
   yourWay: YOUR_WAY_HREF,
   tip: '/suggest-a-local-favourite', // the existing "Tip een lokale favoriet" flow (website page)
   bizHow: '/how-it-works', // the website's business explanation ("Hoe werkt het")
-  bizPricing: '/business#pricing', // Business Sales Page, subscription block
+  bizPricing: '/business#campaigns', // Business Sales Page, campaigns & collaborations block (no platform pricing, client 29 Dec 2026)
   bizPartner: '/sign-up?type=business', // business registration (the website's "Sign up my business")
   businessCenter: '/business/home', // the business app; its own sign-in rules apply (AuthGuard)
   faq: '/support', // Help & Support topics (the app's FAQ screen)
@@ -246,7 +246,7 @@ export function ConsumerMenu({ open, onClose, triggerRef }) {
 
           {group('business', t('hdr.menu.business', 'For businesses'), <>
             {navRow({ sub: true, href: MENU_HREFS.bizHow, label: t('hdr.menu.biz_how', 'How it works for businesses'), testId: 'menu-biz-how' })}
-            {navRow({ sub: true, href: MENU_HREFS.bizPricing, label: t('hdr.menu.biz_pricing', 'Pricing & benefits'), testId: 'menu-biz-pricing' })}
+            {navRow({ sub: true, href: MENU_HREFS.bizPricing, label: t('hdr.menu.biz_pricing', 'Campaigns & benefits'), testId: 'menu-biz-pricing' })}
             {navRow({ sub: true, href: MENU_HREFS.bizPartner, label: t('hdr.menu.biz_partner', 'Become a partner'), testId: 'menu-biz-partner' })}
           </>)}
           <Link href={MENU_HREFS.businessCenter} onClick={go(MENU_HREFS.businessCenter)} aria-label={t('hdr.menu.business_center_aria', 'Business Center (leaves the consumer app)')} className={row + pendingCls(MENU_HREFS.businessCenter)} data-testid="menu-business-center">

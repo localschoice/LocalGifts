@@ -13,7 +13,7 @@ const header = {
     'hdr.menu.tip': 'Suggest a local favourite', // 3 Dec 2026 brief "Navigation & profile"
     'hdr.menu.business': 'For businesses',
     'hdr.menu.biz_how': 'How it works for businesses',
-    'hdr.menu.biz_pricing': 'Pricing & benefits',
+    'hdr.menu.biz_pricing': 'Campaigns & benefits',
     'hdr.menu.biz_partner': 'Become a partner',
     'hdr.menu.business_center': 'Business Center',
     'hdr.menu.business_center_aria': 'Business Center (leaves the consumer app)',
@@ -45,7 +45,7 @@ const header = {
     'hdr.menu.tip': 'Tip een lokale favoriet',
     'hdr.menu.business': 'Voor ondernemers',
     'hdr.menu.biz_how': 'Hoe het werkt voor ondernemers',
-    'hdr.menu.biz_pricing': 'Tarieven & voordelen',
+    'hdr.menu.biz_pricing': 'Campagnes & voordelen',
     'hdr.menu.biz_partner': 'Word partner',
     'hdr.menu.business_center': 'Business Center',
     'hdr.menu.business_center_aria': 'Business Center (verlaat de consumentenapp)',

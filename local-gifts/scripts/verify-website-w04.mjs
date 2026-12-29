@@ -5,6 +5,7 @@
 // The phase is read on the server with a 30s cache, so the script waits for that cache after flipping the stub.
 //
 // Run: SHOTS=/some/dir node scripts/verify-website-w04.mjs
+// The Coming Soon checks expect the full page: start the build with COMING_SOON_FULL=1 (the one-screen page is the default since 12 Dec).
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -130,12 +131,33 @@ for (const locale of ['nl', 'en']) {
   await page.locator('[data-testid=biz-faq-item]').nth(1).locator('summary').click();
   ok(!(await page.locator('[data-testid=biz-faq-item]').nth(1).innerText()).includes(note), `${locale}: commission FAQ answer has no provider-fee sentence`);
   const home = await page.locator('body').innerText();
-  ok(/0%/.test(home) && /99/.test(home), `${locale}: 0% commission and the EUR 99 price are still shown`);
+  // Client 29 Dec 2026: no platform pricing on the public business pages; campaigns and collaborations lead instead.
+  ok(!/0%/.test(home) && !/99/.test(home), `${locale}: no 0% commission claim and no EUR 99 price on the Business Page`);
+  ok(await page.locator('[data-testid=biz-price-card], [data-testid=biz-subscription], #pricing').count() === 0, `${locale}: price card and subscription section are gone`);
+  ok(await page.locator('[data-testid=biz-campaign-card]').count() === 1 && await page.locator('#campaigns [data-testid=biz-campaigns]').count() === 1, `${locale}: campaign card and campaigns section shown`);
+  ok(/campagnes|campaigns/i.test(home) && /samenwerking|collaboration/i.test(home), `${locale}: campaigns and collaborations named on the Business Page`);
   // Q-53 (11 Nov): the sentence is gone from About and How it works too (businesses pay no provider fees).
   for (const url of ['/about', '/how-it-works']) {
     await go(page, url);
     ok(!(await page.locator('body').innerText()).includes(note), `${locale} ${url}: no provider-fee sentence`);
   }
+  const PRICE = /€ ?(99|198)|\b99\b|jaartarief|annual (rate|fee)|abonnement|subscription|excl\. (btw|VAT)|0% ?(verkoop)?commissi|0% (sales )?commission|betaalt pas|pay after approval|only pay after|Gratis aanmelden|Free registration|transactiekosten|transaction fees/i;
+  for (const url of ['/', '/business', '/about', '/how-it-works', '/coming-soon']) {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await go(page, url);
+      const all = await page.evaluate(() => document.body.textContent);
+      const hit = all.match(PRICE);
+      ok(!hit, `${locale} ${url} ${width}: no platform pricing (${hit?.[0] ?? 'none'})`);
+      ok(await noOverflow(page), `${locale} ${url} ${width}: no horizontal scroll`);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go(page, '/');
+  await page.locator('[data-testid=site-menu-open]').click();
+  await page.locator('[data-testid=site-menu]').waitFor();
+  ok(!PRICE.test(await page.locator('[data-testid=site-menu]').evaluate((el) => el.textContent)), `${locale}: site menu has no platform pricing`);
+  await page.keyboard.press('Escape');
   await go(page, '/coming-soon');
   const places = await page.locator('[data-testid=cs-cards] [data-testid=cs-card-location]').allInnerTexts();
   ok(places.length === 4, `${locale}: Coming Soon shows four Gift Collection cards (${places.length})`);
@@ -179,7 +201,7 @@ console.log('\n# PRE_LAUNCH navigation');
   ok((await home.locator('[data-testid=biz-phone]').innerText()).includes('Lunch for 2'), 'Offer tab switches the example phone'); // 30 Nov 2026: Lunchplek demo
   await home.locator('[data-testid=biz-kind-value]').click();
   ok((await home.locator('[data-testid=biz-phone]').innerText()).includes('€50'), 'Value tab switches the example phone');
-  ok(await home.locator('[data-testid=biz-faq-item]').count() === 6, 'six FAQ items');
+  ok(await home.locator('[data-testid=biz-faq-item]').count() === 5, 'five FAQ items (price and cancellation questions removed, 29 Dec 2026)');
   await home.context().close();
 
   const business = await open('nl', 390);

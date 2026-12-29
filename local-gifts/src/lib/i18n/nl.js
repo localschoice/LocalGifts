@@ -1654,7 +1654,7 @@ const nl = {
   "auth.signup.card_business_title": "Registreer je zaak",
   "auth.signup.card_business_sub": "Verkoop cadeaus via LocalGifts",
   "auth.signup.card_business_b1": "Bereik nieuwe lokale klanten",
-  "auth.signup.card_business_b2": "0% commissie op verkopen",
+  "auth.signup.card_business_campaigns": "Doe mee met lokale campagnes",
   "auth.signup.card_business_b3": "Sta binnen enkele minuten live",
   "auth.signup.get_started": "Aan de slag",
   "auth.signup.terms_pre": "Ik ga akkoord met de",

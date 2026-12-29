@@ -59,6 +59,10 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/cron/lg-selected-retention",
+      "schedule": "50 3 * * *"
+    },
+    {
       "path": "/api/cron/lg-contact-consent-expiry",
       "schedule": "45 3 * * *"
     },

@@ -30,7 +30,7 @@ import { sendCalendarReminders } from "../jobs/lgCalendarReminders.js";
 import { runSelectedPartnerEmails } from "../services/selectedPartnerEmails.service.js";
 import { ensureMissingRenewals } from "../services/lg.subscriptionRenewal.service.js";
 import { purgeRsvpResponses } from '../jobs/lgRsvpRetention.js';
-import { sendSelectedNotifications } from "../jobs/lgSelectedNotifications.js";
+import { sendSelectedNotifications, eraseSelectedContacts } from "../jobs/lgSelectedNotifications.js";
 import { expireInactiveContactConsents } from '../jobs/lgContactConsentExpiry.js';
 
 const router = Router();
@@ -75,6 +75,8 @@ router.get("/lg-contact-consent-expiry", requireCronSecret, runJob("lg-contact-c
 // LG.pdf point 4 (30 Nov 2026): Admin email when yearly Gift Calendar dates are missing (changed list, or weekly reminder).
 // Selected · Haarlem 30 (28 Dec 2026): Partnerteam notice for each new invitation reply, every 5 minutes, with retry.
 router.get("/lg-selected-notifications", requireCronSecret, runJob("lg-selected-notifications", sendSelectedNotifications));
+// Selected · Haarlem 30 (29 Dec 2026): prospect contact details erased 90 days after the last meaningful interaction, daily.
+router.get("/lg-selected-retention", requireCronSecret, runJob("lg-selected-retention", eraseSelectedContacts));
 router.get("/lg-calendar-date-gaps", requireCronSecret, runJob("lg-calendar-date-gaps", () => sendCalendarDateGapsNotice()));
 
 export default router;

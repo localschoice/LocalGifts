@@ -227,7 +227,7 @@ try {
   // Partnerteam notices: one per reply, to info@, without contact details.
   const delivered = await post('/admin/deliver');
   const mails = await get('/admin/mails');
-  ok(delivered.failed === 0 && mails.length >= 3 && mails.every((m) => m.to === 'info@localgifts.nl' && m.isTest), 'notices sent to info@localgifts.nl, marked as test');
+  ok(delivered.failed === 0 && mails.length >= 3 && mails.every((m) => m.to === 'delivered@resend.dev' && m.isTest), 'test-link notices go to the test mailbox (never info@), marked as test');
   ok(mails.some((m) => m.kind === 'interest' && m.offerMonths === 9), 'interest notice names the offer');
   ok(!JSON.stringify(mails).includes('qa@example.com') && !JSON.stringify(mails).includes('1234 5678'), 'notices carry no contact details');
 } catch (e) {

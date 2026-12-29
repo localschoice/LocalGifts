@@ -21,7 +21,7 @@ import { sendCalendarReminders } from './lgCalendarReminders.js';
 import { sendReviewInvites } from './lgReviewInvites.js';
 import { sendCalendarDateGapsNotice } from './lgCalendarDateGapsNotice.js';
 import { purgeRsvpResponses } from './lgRsvpRetention.js';
-import { sendSelectedNotifications } from './lgSelectedNotifications.js';
+import { sendSelectedNotifications, eraseSelectedContacts } from './lgSelectedNotifications.js';
 import { expireInactiveContactConsents } from './lgContactConsentExpiry.js';
 
 export function startJobs() {
@@ -134,6 +134,11 @@ export function startJobs() {
   // Every 5 minutes (same as the Vercel cron): Partnerteam notices for new Selected · Haarlem 30 replies.
   cron.schedule('*/5 * * * *', () => {
     sendSelectedNotifications().catch((err) => console.error('[jobs] sendSelectedNotifications error:', err));
+  });
+
+  // Daily 03:50 UTC (same as the Vercel cron): Selected prospect contact details past 90 days without contact are erased.
+  cron.schedule('50 3 * * *', () => {
+    eraseSelectedContacts().catch((err) => console.error('[jobs] eraseSelectedContacts error:', err));
   });
 
   // Daily 03:45 UTC (same as the Vercel cron): Voor jou email permissions that lapsed expire.

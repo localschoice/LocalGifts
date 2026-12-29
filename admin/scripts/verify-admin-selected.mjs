@@ -1,5 +1,5 @@
 // Selected · Haarlem 30 (Admin): /lg-admin/selected (30 businesses, create / replace / revoke link, preview, replies with status and
-// note, delete test data, personal offer levels: record conversation, show / hide, interest reply) and the Coming Soon business-button switch on /lg-admin/website-phase. Real browser against the admin
+// note, delete test data, replies recorded by staff, deleting contact details (now and after 90 days), staff access per business, personal offer levels: record conversation, show / hide, interest reply) and the Coming Soon business-button switch on /lg-admin/website-phase. Real browser against the admin
 // `next start` build; /api/admin/selected* is forwarded to the local test server BACKEND/scripts/selected-e2e-harness.test.mjs
 // (real controllers, in-memory database). Run (playwright lives in local-gifts: copy this file there to run):
 //   A_ADMIN=http://localhost:3472 HARNESS=http://127.0.0.1:3998 node scripts/verify-admin-selected.mjs
@@ -23,6 +23,10 @@ const FORWARD = [
   [/^\/api\/admin\/selected-replies$/, () => '/admin/replies'],
   [/^\/api\/admin\/selected-replies\/([^/]+)$/, (m) => `/admin/replies/${m[1]}`],
   [/^\/api\/admin\/selected-test-data$/, () => '/admin/test-data'],
+  [/^\/api\/admin\/selected\/([^/]+)\/contacts$/, (m) => `/admin/selected/${m[1]}/contacts`],
+  [/^\/api\/admin\/selected\/([^/]+)\/erase-contacts$/, (m) => `/admin/selected/${m[1]}/erase-contacts`],
+  [/^\/api\/admin\/selected-team$/, () => '/admin/team'],
+  [/^\/api\/admin\/selected-team\/([^/]+)$/, (m) => `/admin/team/${m[1]}`],
 ];
 
 const browser = await chromium.launch();
@@ -190,6 +194,86 @@ try {
   const st2 = await (await fetch(`${H}/admin/state`)).json();
   check('preview creates no link', !st2.inv.some((l) => l.slug === '09-olala-chocola'));
 
+  // Replies recorded by staff (client 29 Dec 2026).
+  const hofje = page.getByTestId('selected-row-02-hofje-zonder-zorgen');
+  await hofje.getByTestId('selected-record').click();
+  const cd = page.getByTestId('selected-contact-dialog');
+  await cd.waitFor();
+  await cd.getByTestId('selected-contact-channel-phone').click();
+  await cd.getByTestId('selected-contact-outcome-callback').click();
+  await cd.getByTestId('selected-contact-name').fill('Test Persoon');
+  await cd.getByTestId('selected-contact-phone').fill('abc');
+  await cd.getByTestId('selected-contact-save').click();
+  check('bad phone refused in the form', /phone number|telefoonnummer/.test(await cd.getByRole('alert').textContent()));
+  await cd.getByTestId('selected-contact-phone').fill('+31 6 0000 0000');
+  await cd.getByTestId('selected-contact-note').fill('Belde, wil na de feestdagen terugbellen.');
+  await cd.getByTestId('selected-contact-test').check();
+  await page.screenshot({ path: `${SHOTS}/record-reply.png` });
+  await cd.getByTestId('selected-contact-save').click();
+  await cd.waitFor({ state: 'detached' });
+  let st4 = await (await fetch(`${H}/admin/state`)).json();
+  check('phone reply stored with staff name', st4.contacts.length === 1 && st4.contacts[0].channel === 'phone' && st4.contacts[0].outcome === 'callback' && st4.contacts[0].recorded_by === 'staff@example.com' && st4.contacts[0].is_test === true);
+  await page.waitForTimeout(500);
+  check('row shows recorded reply and keep-until date', /1/.test(await hofje.textContent()) && (await hofje.getByTestId('selected-erase-after').count()) === 1);
+  await page.getByTestId('selected-tab-replies').click();
+  const sc = page.getByTestId('selected-contact').first();
+  await sc.waitFor();
+  const sct = await sc.textContent();
+  check('replies tab lists the phone reply', /Hofje/.test(sct) && /Test Persoon/.test(sct) && /0000 0000/.test(sct) && /(Call back later|Later terugbellen)/.test(sct));
+  await page.screenshot({ path: `${SHOTS}/replies-recorded.png`, fullPage: true });
+  await page.getByTestId('selected-tab-businesses').click();
+
+  // 90 days: the daily run erases inactive businesses only.
+  await fetch(`${H}/admin/age/02-hofje-zonder-zorgen/91`, { method: 'POST' });
+  const ret = await (await fetch(`${H}/admin/retention`, { method: 'POST' })).json();
+  st4 = await (await fetch(`${H}/admin/state`)).json();
+  check('retention erases contact details after 90 days', ret.contacts === 1 && st4.contacts[0].contact_phone === null && st4.contacts[0].contact_name === null && st4.contacts[0].erased_at);
+  // Erase now ("or sooner"), for a fresh reply on another business.
+  await fetch(`${H}/admin/selected/03-jopenkerk/contacts`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ channel: 'email', outcome: 'interested', contact_email: 'test@example.invalid', is_test: true }) });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('selected-row-03-jopenkerk').getByTestId('selected-record').click();
+  await page.getByTestId('selected-erase-open').click();
+  await page.getByTestId('selected-erase-confirm').click();
+  await page.getByTestId('selected-erased').waitFor();
+  st4 = await (await fetch(`${H}/admin/state`)).json();
+  check('delete contact details now', st4.contacts.find((c) => c.slug === '03-jopenkerk')?.contact_email === null);
+  await page.keyboard.press('Escape');
+
+  // Staff access per business.
+  await page.getByTestId('selected-team-open').click();
+  const td = page.getByTestId('selected-team-dialog');
+  const helper = td.getByTestId('selected-team-helper@example.com');
+  await helper.waitFor();
+  await helper.getByTestId('selected-team-assigned').click();
+  await helper.getByTestId('selected-team-pick-09-olala-chocola').check();
+  await helper.getByTestId('selected-team-pick-01-toujours').check();
+  await page.screenshot({ path: `${SHOTS}/staff-access.png` });
+  await helper.getByTestId('selected-team-save').click();
+  await page.waitForTimeout(700);
+  st4 = await (await fetch(`${H}/admin/state`)).json();
+  check('assignments saved', st4.assign.filter((a) => a.admin_id === '00000000-0000-4000-8000-000000000002').map((a) => a.slug).sort().join() === '01-toujours,09-olala-chocola');
+  const me = td.getByTestId('selected-team-staff@example.com');
+  await me.getByTestId('selected-team-assigned').click();
+  await me.getByTestId('selected-team-save').click();
+  await me.getByRole('alert').waitFor();
+  check('a manager cannot restrict their own account', /own account|eigen account/.test(await me.getByRole('alert').textContent()));
+  await page.keyboard.press('Escape');
+  // Signed in as the restricted staff member.
+  await fetch(`${H}/admin/as/staff`, { method: 'POST' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('selected-table').waitFor();
+  const visible = await page.locator('[data-testid^="selected-row-"]').evaluateAll((els) => els.map((e) => e.dataset.testid.replace('selected-row-', '')).sort());
+  check('staff see only their assigned businesses', visible.join() === '01-toujours,09-olala-chocola', visible.join());
+  check('staff get no team or test-data buttons', (await page.getByTestId('selected-team-open').count()) === 0 && (await page.getByTestId('selected-delete-test').count()) === 0 && (await page.getByTestId('selected-assigned-note').count()) === 1);
+  await page.getByTestId('selected-tab-replies').click();
+  await page.waitForTimeout(400);
+  check('staff do not see replies of other businesses', (await page.getByTestId('selected-contact').count()) === 0);
+  await page.screenshot({ path: `${SHOTS}/staff-view.png`, fullPage: true });
+  await page.getByTestId('selected-tab-businesses').click();
+  await fetch(`${H}/admin/as/manager`, { method: 'POST' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('selected-table').waitFor();
+
   // Revoke, then delete test data.
   await row.getByTestId('selected-revoke').click();
   await page.getByTestId('selected-revoke-confirm').click();
@@ -199,7 +283,7 @@ try {
   await page.getByTestId('selected-delete-confirm').click();
   await page.getByTestId('selected-deleted').waitFor();
   const st3 = await (await fetch(`${H}/admin/state`)).json();
-  check('test data deleted (links and replies)', st3.inv.length === 0 && st3.responses === 0 && st3.outbox === 0, JSON.stringify(st3).slice(0, 200));
+  check('test data deleted (links, replies and recorded test replies)', st3.inv.length === 0 && st3.responses === 0 && st3.outbox === 0 && st3.contacts.length === 0, JSON.stringify(st3).slice(0, 200));
   check('no script errors', errs.length === 0, errs.join(' | '));
 } catch (e) {
   fail += 1; console.log('FAIL unexpected error:', e.message);

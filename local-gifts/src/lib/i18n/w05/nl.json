@@ -27,7 +27,7 @@
   "common.required": "Verplicht",
   "register.title": "Registreer je zaak",
   "register.intro": "Maak je account aan en voeg de basisgegevens van je zaak toe.",
-  "register.payment_note": "Je betaalt pas na goedkeuring.",
+  "register.payment_note": "We beoordelen je zaak en eerste Gift voordat je live gaat.",
   "register.account_title": "Jouw account",
   "register.name_label": "Je naam",
   "register.name_placeholder": "Voor- en achternaam",

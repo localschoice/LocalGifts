@@ -22,20 +22,20 @@ const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 const L = {
   nl: {
     how: 'Hoe werkt LocalGifts?', about: 'Over LocalGifts', story: 'Het concept', giveExp: 'Voor ieder moment', yourWay: 'Maak iemands dag',
-    tip: 'Tip een lokale favoriet', business: 'Voor ondernemers', bizHow: 'Hoe het werkt voor ondernemers', bizPricing: 'Tarieven & voordelen', bizPartner: 'Word partner',
+    tip: 'Tip een lokale favoriet', business: 'Voor ondernemers', bizHow: 'Hoe het werkt voor ondernemers', bizPricing: 'Campagnes & voordelen', bizPartner: 'Word partner',
     bc: 'Business Center', faq: 'Veelgestelde vragen', help: 'Hulp & contact', lang: 'Taal', darkMode: 'Donkere modus', terms: 'Voorwaarden', privacy: 'Privacy', cookies: 'Cookies',
     none: 'Locatie', region: 'Regio Haarlem', nation: 'Heel Nederland',
   },
   en: {
     how: 'How does LocalGifts work?', about: 'About LocalGifts', story: 'The concept', giveExp: 'For every moment', yourWay: 'Make someone’s day',
-    tip: 'Suggest a local favourite', business: 'For businesses', bizHow: 'How it works for businesses', bizPricing: 'Pricing & benefits', bizPartner: 'Become a partner',
+    tip: 'Suggest a local favourite', business: 'For businesses', bizHow: 'How it works for businesses', bizPricing: 'Campaigns & benefits', bizPartner: 'Become a partner',
     bc: 'Business Center', faq: 'Frequently asked questions', help: 'Help & contact', lang: 'Language', darkMode: 'Dark mode', terms: 'Terms & Conditions', privacy: 'Privacy', cookies: 'Cookies',
     none: 'Location', region: 'Haarlem Area', nation: 'Netherlands',
   },
 };
 const HREFS = {
   'menu-how': '/hoe-localgifts-werkt', 'menu-story': '/ons-verhaal', 'menu-give-experience': '/om-te-geven-en-te-beleven', 'menu-your-way': '/geef-het-op-jouw-manier',
-  'menu-tip': '/suggest-a-local-favourite', 'menu-biz-how': '/how-it-works', 'menu-biz-pricing': '/business#pricing', 'menu-biz-partner': '/sign-up?type=business',
+  'menu-tip': '/suggest-a-local-favourite', 'menu-biz-how': '/how-it-works', 'menu-biz-pricing': '/business#campaigns', 'menu-biz-partner': '/sign-up?type=business',
   'menu-business-center': '/business/home', 'menu-faq': '/support', 'menu-help': '/contact', 'menu-terms': '/profile/terms', 'menu-privacy': '/profile/privacy-policy', 'menu-cookies': '/profile/cookies',
 };
 

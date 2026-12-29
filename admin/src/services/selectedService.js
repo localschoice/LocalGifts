@@ -19,4 +19,11 @@ export const selectedService = {
   replies: () => apiFetch("/api/admin/selected-replies"),
   updateReply: (id, patch) => apiFetch(`/api/admin/selected-replies/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteTestData: () => apiFetch("/api/admin/selected-test-data", { method: "DELETE" }),
+  // Client 29 Dec 2026: replies recorded by staff, erasing contact details now, and staff access per business.
+  recordContact: (slug, body) =>
+    apiFetch(`/api/admin/selected/${encodeURIComponent(slug)}/contacts`, { method: "POST", body: JSON.stringify(body) }),
+  eraseContacts: (slug) => apiFetch(`/api/admin/selected/${encodeURIComponent(slug)}/erase-contacts`, { method: "POST" }),
+  team: () => apiFetch("/api/admin/selected-team"),
+  setTeamMember: (adminId, { access, slugs }) =>
+    apiFetch(`/api/admin/selected-team/${adminId}`, { method: "PUT", body: JSON.stringify({ access, slugs }) }),
 };

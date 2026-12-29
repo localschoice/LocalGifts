@@ -40,7 +40,7 @@ const L = {
 const MENU_IDS = ['menu-how', 'menu-group-about', 'menu-tip', 'menu-group-business', 'menu-business-center', 'menu-faq', 'menu-help', 'menu-theme-toggle', 'menu-language'];
 const MENU_HREFS = {
   'menu-how': '/hoe-localgifts-werkt', 'menu-story': '/ons-verhaal', 'menu-give-experience': '/om-te-geven-en-te-beleven', 'menu-your-way': '/geef-het-op-jouw-manier',
-  'menu-tip': '/suggest-a-local-favourite', 'menu-biz-how': '/how-it-works', 'menu-biz-pricing': '/business#pricing', 'menu-biz-partner': '/sign-up?type=business',
+  'menu-tip': '/suggest-a-local-favourite', 'menu-biz-how': '/how-it-works', 'menu-biz-pricing': '/business#campaigns', 'menu-biz-partner': '/sign-up?type=business',
   'menu-business-center': '/business/home', 'menu-faq': '/support', 'menu-help': '/contact',
 };
 const GONE = ['menu-account', 'menu-profile', 'menu-favorites', 'menu-invites', 'menu-invite-new', 'menu-sign-out'];

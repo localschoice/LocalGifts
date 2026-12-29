@@ -6,6 +6,7 @@ import { selectedService } from "@/services/selectedService";
 
 export const useSelectedInvitations = () => useQuery({ queryKey: keys.selectedHaarlem.list(), queryFn: selectedService.list });
 export const useSelectedReplies = () => useQuery({ queryKey: keys.selectedHaarlem.replies(), queryFn: selectedService.replies });
+export const useSelectedTeam = (enabled) => useQuery({ queryKey: keys.selectedHaarlem.team(), queryFn: selectedService.team, enabled: !!enabled });
 export const useSelectedOfferHistory = (slug) =>
   useQuery({ queryKey: keys.selectedHaarlem.offerHistory(slug), queryFn: () => selectedService.offerHistory(slug), enabled: !!slug });
 
@@ -27,3 +28,6 @@ export const useChangeSelectedOffer = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: keys.selectedHaarlem.all() }),
   });
 };
+export const useRecordSelectedContact = () => useSelectedMutation(({ slug, ...body }) => selectedService.recordContact(slug, body));
+export const useEraseSelectedContacts = () => useSelectedMutation((slug) => selectedService.eraseContacts(slug));
+export const useSetSelectedTeamMember = () => useSelectedMutation(({ adminId, ...body }) => selectedService.setTeamMember(adminId, body));

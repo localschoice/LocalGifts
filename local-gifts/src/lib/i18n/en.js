@@ -1670,7 +1670,7 @@ const en = {
   "auth.signup.card_business_title": "Register your business",
   "auth.signup.card_business_sub": "Sell Gifts through LocalGifts",
   "auth.signup.card_business_b1": "Reach new local customers",
-  "auth.signup.card_business_b2": "0% commission on sales",
+  "auth.signup.card_business_campaigns": "Join local campaigns",
   "auth.signup.card_business_b3": "Get live in minutes",
   "auth.signup.get_started": "Get started",
   "auth.signup.terms_pre": "I agree to the",
