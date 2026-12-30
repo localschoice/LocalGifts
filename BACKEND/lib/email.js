@@ -2383,3 +2383,26 @@ export async function sendLgSelectedReplyEmail({ to, businessName, kind, ideas =
   });
   return sendLgEmail({ to, subject, html, idempotencyKey });
 }
+
+/**
+ * Selected · Haarlem 30 Mailbeheer (client package, 30 Dec 2026): one personal invitation email with inline (Content-ID) artwork.
+ * Returns the provider's answer instead of throwing, so the caller can tell "refused" (nothing was sent) from "no clear answer".
+ * outcome: 'accepted' | 'rejected' (validation-type error, certainly not sent) | 'unknown' (network, timeout, 5xx, rate limit).
+ */
+export async function sendSelectedInvitationEmail({ fromName, to, subject, html, text, replyTo, attachments = [], idempotencyKey, messageId }) {
+  const address = process.env.SELECTED_MAIL_FROM || getSenderAddress();
+  try {
+    const { data, error } = await getResend().emails.send({
+      from: `"${String(fromName).replace(/["\r\n]/g, '')}" <${address}>`,
+      to: [to], subject, html, text, replyTo,
+      headers: messageId ? { 'Message-ID': messageId } : undefined,
+      attachments: attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType, contentId: a.cid })),
+    }, idempotencyKey ? { idempotencyKey } : undefined);
+    if (!error) return { outcome: 'accepted', id: data?.id ?? null };
+    const code = Number(error.statusCode);
+    const certain = Number.isInteger(code) && code >= 400 && code < 500 && code !== 408 && code !== 409 && code !== 429;
+    return { outcome: certain ? 'rejected' : 'unknown', error: `${error.name || 'error'}: ${error.message || ''}`.slice(0, 300) };
+  } catch (err) {
+    return { outcome: 'unknown', error: String(err?.message || err).slice(0, 300) };
+  }
+}

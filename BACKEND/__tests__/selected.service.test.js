@@ -19,7 +19,7 @@ const { db, reset } = fake;
 const { inv, resp, outbox, offers, mails } = db;
 mock.module('../config/supabaseAdmin.js', { defaultExport: { from: fake.from, rpc: fake.rpc } });
 mock.module('../services/rateLimit.service.js', { namedExports: { checkRateLimit: async () => ({ locked: false }), recordFailure: async () => {}, recordSuccess: async () => {} } });
-mock.module('../lib/email.js', { namedExports: { sendLgSelectedReplyEmail: fake.sendMail } });
+mock.module('../lib/email.js', { namedExports: { sendLgSelectedReplyEmail: fake.sendMail, sendSelectedInvitationEmail: fake.sendInvitation } });
 
 const svc = await import('../services/lg.selected.service.js');
 const ctrl = await import('../controllers/lg.selected.controller.js');
@@ -299,7 +299,7 @@ test('offers: replacing, revoking or deleting the link hides the offer; a new li
 });
 
 test('offers: staff preview shows the saved offer with the interest button off and nothing stored', async () => {
-  const sig = svc.previewLinkFor('01-toujours', { offer: true }).split('/selected/preview/')[1];
+  const sig = svc.previewLinkFor('01-toujours', { offer: true }).split('/selected/preview/')[1].split('#')[0];
   const html = await svc.previewForSignedLink(sig);
   assert.ok(!html.includes('direct.js'));
   assert.deepEqual(pageOffer(html), { months: 9, firstYearCents: 2475, annualCents: 9900, version: 1, requested: false });

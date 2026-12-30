@@ -1,6 +1,6 @@
 /**
  * scripts/selected-e2e-harness.test.mjs - local test server for the Selected · Haarlem 30 browser check (local-gifts/scripts/verify-selected-haarlem.mjs).
- * The real Selected routes and controllers on Express, with migrations 277 + 278 replaced by an in-memory stand-in: nothing reaches a real
+ * The real Selected routes and controllers on Express, with migrations 277-280 replaced by an in-memory stand-in: nothing reaches a real
  * database or mail service. Admin helper endpoints have no auth: local use only, never deploy.
  *   PORT=3998 SELECTED_ORIGIN=http://localhost:3191 node --test --experimental-test-module-mocks scripts/selected-e2e-harness.test.mjs
  */
@@ -16,7 +16,7 @@ const { db } = fake;
 const { inv, resp, outbox, offers, mails } = db;
 mock.module('../config/supabaseAdmin.js', { defaultExport: { from: fake.from, rpc: fake.rpc } });
 mock.module('../services/rateLimit.service.js', { namedExports: { checkRateLimit: async () => ({ locked: false }), recordFailure: async () => {}, recordSuccess: async () => {} } });
-mock.module('../lib/email.js', { namedExports: { sendLgSelectedReplyEmail: fake.sendMail } });
+mock.module('../lib/email.js', { namedExports: { sendLgSelectedReplyEmail: fake.sendMail, sendSelectedInvitationEmail: fake.sendInvitation } });
 
 const { default: express } = await import('express');
 const ctrl = await import('../controllers/lg.selected.controller.js');
@@ -43,6 +43,16 @@ app.post('/admin/selected/:slug/contacts', ctrl.adminRecordContact);
 app.post('/admin/selected/:slug/erase-contacts', ctrl.adminEraseContacts);
 app.get('/admin/team', ctrl.adminTeam);
 app.put('/admin/team/:adminId', ctrl.adminSetTeamMember);
+// Mailbeheer (migration 280).
+app.get('/admin/mail/:slug', ctrl.adminMailLoad);
+app.put('/admin/mail/:slug', ctrl.adminMailSave);
+app.post('/admin/mail/:slug/preview', ctrl.adminMailPreview);
+app.get('/admin/mail/:slug/page-preview', ctrl.adminMailPagePreview);
+app.post('/admin/mail/:slug/send', ctrl.adminMailSend);
+app.post('/admin/mail/:slug/reconcile', ctrl.adminMailReconcile);
+// Test helpers: the emails "sent" (no real mail service), and the next answer of the mail service (accepted / rejected / unknown).
+app.get('/admin/invites', (_req, res) => res.json(db.invites.map((m) => ({ to: m.to, subject: m.subject, html: m.html, fromName: m.fromName, attachments: m.attachments.length }))));
+app.post('/admin/invite-outcome/:o', (req, res) => { db.inviteOutcome = req.params.o; res.json({ outcome: db.inviteOutcome }); });
 app.post('/admin/age/:slug/:days', (req, res) => {
   const t = new Date(Date.now() - Number(req.params.days) * 86400_000).toISOString();
   for (const c of db.contacts) if (c.slug === req.params.slug) c.occurred_at = t;

@@ -495,6 +495,13 @@ router.post("/selected/:slug/contacts", requireAdmin, selectedController.adminRe
 router.post("/selected/:slug/erase-contacts", requireAdmin, selectedController.adminEraseContacts);
 router.get("/selected-team", requireAdmin, selectedController.adminTeam);
 router.put("/selected-team/:adminId", requireAdmin, selectedController.adminSetTeamMember);
+// Selected Mailbeheer (client package, 30 Dec 2026): edit, preview and send the personal invitation email per business.
+router.get("/selected-mail/:slug", requireAdmin, selectedController.adminMailLoad);
+router.put("/selected-mail/:slug", requireAdmin, selectedController.adminMailSave);
+router.post("/selected-mail/:slug/preview", requireAdmin, selectedController.adminMailPreview);
+router.get("/selected-mail/:slug/page-preview", requireAdmin, selectedController.adminMailPagePreview);
+router.post("/selected-mail/:slug/send", requireAdmin, selectedController.adminMailSend);
+router.post("/selected-mail/:slug/reconcile", requireAdmin, selectedController.adminMailReconcile);
 
 router.get("/featured-location", requireAdmin, adminFeaturedLocationController.getFeatured);
 router.put("/featured-location", requireAdmin, adminFeaturedLocationController.setFeatured);

@@ -90,9 +90,10 @@ try {
   {
     const { ctx, page, errors } = await open(ol);
     ok((await page.title()).includes('Olala Chocola'), 'Olala Chocola invitation opens');
-    await page.getByText('Ontdek ons idee voor Olala Chocola').click();
+    await page.getByText('Bekijk de twee ideeën voor Olala').click();
     const ideas = await text(page);
     ok(!ideas.includes('Sushi') && !ideas.includes('12,50'), 'no Toujours proposal or edits on Olala Chocola');
+    ok((await page.content()).includes('"printProof":{"limit":20'), 'client 30 Dec: Olala page carries the print proof (try a text on the bar, max 20)');
     await page.screenshot({ path: `${SHOTS}/olala-ideas.png` });
     await page.goto(ol, { waitUntil: 'networkidle' });
     await page.getByText('Laat je terugbellen').click();
@@ -117,7 +118,7 @@ try {
 
   // No promise of free placement anywhere in the invitation (client update, 28 Dec 2026).
   const appJs = await (await fetch(`${APP}/selected/static/app.js`)).text();
-  ok(!/kosteloos|gratis/i.test(appJs) && appJs.includes('Vertel me ook meer over cadeaus verkopen via LocalGifts'), 'invitation no longer promises free placement');
+  ok(!/kosteloos|gratis/i.test(appJs) && appJs.includes('Probeer een tekst op de reep'), 'invitation promises no free placement; client 30 Dec page script (print proof) served');
 
   // Personal offer: hidden until the conversation is recorded AND the offer is shown, then the landing page of the same link.
   const offerOf = async (slug) => (await get('/admin/selected')).invitations.find((r) => r.slug === slug).offer;
@@ -133,8 +134,11 @@ try {
     ok(!(await raw(page)).includes('Persoonlijk aanbod'), 'a recorded conversation alone keeps the offer hidden');
     ok((await staff('publish')).offer.visible === true, 'offer shown');
     await page.reload({ waitUntil: 'networkidle' });
+    ok(!(await raw(page)).includes('Persoonlijk aanbod') && (await raw(page)).includes('Ontdek ons idee voor Toujours'), 'client 30 Dec: the plain link still opens the invitation');
+    await page.goto('about:blank');
+    await page.goto(`${tj}#aanbod`, { waitUntil: 'networkidle' });
     const t = await raw(page);
-    ok(t.includes('Persoonlijk aanbod') && t.includes('Voor Toujours') && t.includes('9 maanden') && t.includes('24,75') && t.includes('99 per jaar') && /Excl\. btw/i.test(t) && /Geen automatische verlenging/i.test(t), 'same link now opens the personal offer: 9 months, €24.75 first year, €99 on renewal, excl. VAT');
+    ok(t.includes('Persoonlijk aanbod') && t.includes('Voor Toujours') && t.includes('9 maanden') && t.includes('24,75') && t.includes('99 per jaar') && /Excl\. btw/i.test(t) && /Geen automatische verlenging/i.test(t), 'the same link with #aanbod opens the personal offer: 9 months, €24.75 first year, €99 on renewal, excl. VAT');
     ok(!/Premium|Founding|Plus Selected/.test(await page.content()), 'no internal level names on the owner page');
     await page.screenshot({ path: `${SHOTS}/toujours-offer-390.png` });
     // Double tap on "Ik heb interesse": one reply with the shown price, one notice.
@@ -157,7 +161,7 @@ try {
     await ctx.close();
   }
   for (const w of [320, 1280]) {
-    const { ctx, page } = await open(tj, w, w === 320 ? 640 : 900);
+    const { ctx, page } = await open(`${tj}#aanbod`, w, w === 320 ? 640 : 900);
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${w}px: offer page has no sideways scrolling`);
     await page.screenshot({ path: `${SHOTS}/toujours-offer-${w}.png`, fullPage: true });
     await ctx.close();
@@ -165,11 +169,11 @@ try {
   {
     // Staff change the level while the owner has the offer open: it hides, and the old price can no longer be sent.
     ok((await staff('edit', 12)).ok === true, 'level changed to Founding Partner (hides the offer)');
-    let r = await open(tj);
+    let r = await open(`${tj}#aanbod`);
     ok(!(await raw(r.page)).includes('Persoonlijk aanbod'), 'after a change the offer is hidden until shown again');
     await r.ctx.close();
     await staff('publish');
-    r = await open(tj);
+    r = await open(`${tj}#aanbod`);
     ok((await raw(r.page)).includes('12 maanden') && (await raw(r.page)).includes('€ 0'), 'shown again with the new level (12 months, €0)');
     await staff('edit', 6);
     await r.page.getByRole('button', { name: 'Ik heb interesse' }).click({ force: true });
@@ -200,7 +204,7 @@ try {
   {
     const { url } = await get('/admin/selected/09-olala-chocola/preview');
     const { ctx, page } = await open(url);
-    await page.getByText('Ontdek ons idee voor Olala Chocola').click();
+    await page.getByText('Bekijk de twee ideeën voor Olala').click();
     const bg = await page.locator('main .shot').first().evaluate((el) => el.style.backgroundImage);
     ok(bg.includes('/selected/static/assets/'), 'invitation preview: photos load from the static folder');
     await ctx.close();

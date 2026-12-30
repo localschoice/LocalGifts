@@ -19,7 +19,7 @@ const Direct=(()=>{
     const callback=only||b.callback
     return {kind:only?'callback':'response',name:b.name.trim(),
       email:callback?'':(b.email||'').trim(),phone:callback?b.phone.trim():'',
-      callback,time:only?b.time.trim():'',comment:only?'':b.comment.trim(),later:only?false:b.later,
+      callback,time:only?b.time.trim():'',comment:only?'':b.comment.trim(),later:false,
       ideas:only?[]:gifts.flatMap((g,i)=>g.skip?[]:[{
         key:keys[i],discuss:!!g.discuss,gift:g.discuss?null:{
           name:g.name,text:g.text,note:g.note,

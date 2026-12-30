@@ -133,9 +133,9 @@ export function OfferDialog({ row, onClose, onPreview }) {
           <h3 className="text-sm font-medium text-charcoal">2. Show the offer</h3>
           {offer.visible ? (
             <>
-              <p className="text-sm text-charcoal">The business sees this offer when it opens its personal link. No email was sent.</p>
+              <p className="text-sm text-charcoal">The business sees this offer when it opens its personal link with #aanbod at the end. No email was sent.</p>
               <p className="text-xs text-muted-fg">
-                Send the personal link you already shared (LocalGifts stores no copy of it). Replacing the link hides the offer.
+                Send the personal link you already shared with #aanbod added at the end (LocalGifts stores no copy of it). Without #aanbod the link opens the invitation. Replacing the link hides the offer.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => onPreview(row.slug, { offer: true })} data-testid="selected-offer-view">

@@ -26,4 +26,15 @@ export const selectedService = {
   team: () => apiFetch("/api/admin/selected-team"),
   setTeamMember: (adminId, { access, slugs }) =>
     apiFetch(`/api/admin/selected-team/${adminId}`, { method: "PUT", body: JSON.stringify({ access, slugs }) }),
+  // Client package 30 Dec 2026: Mailbeheer (edit, preview and send the personal invitation email per business).
+  mail: (slug) => apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}`),
+  saveMail: (slug, { version, values }) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}`, { method: "PUT", body: JSON.stringify({ version, values }) }),
+  previewMail: (slug, values) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/preview`, { method: "POST", body: JSON.stringify({ values }) }),
+  mailPagePreview: (slug, version) => apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/page-preview?version=${version}`),
+  sendMail: (slug, { version, isTest, replace }) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/send`, { method: "POST", body: JSON.stringify({ version, is_test: isTest, replace }) }),
+  reconcileMail: (slug, { version, outcome }) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/reconcile`, { method: "POST", body: JSON.stringify({ version, outcome }) }),
 };

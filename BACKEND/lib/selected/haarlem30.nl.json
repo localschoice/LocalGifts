@@ -471,7 +471,7 @@
     "campaign": {
       "name": "Valentijn",
       "key": "valentine",
-      "title": "Haarlem, zeg het in 20 tekens",
+      "title": "Liefde aan de lijn",
       "preparationStarts": "2026-12-28",
       "eventDateLabel": "14 februari 2027",
       "proposedLead": false
@@ -482,36 +482,38 @@
       "single": false,
       "area": "Schalkwijk",
       "hero": "brief.webp",
-      "greeting": "Team De Molenplas",
-      "intro": "Hoe zou jullie liefde heten als het een film was? Wij openen met die titel en eindigen aan een tafel met uitzicht op de Molenplas.",
-      "cta": "Ontdek ons idee voor De Molenplas",
-      "subtitle": "Van de straat naar jullie tafel",
+      "greeting": "Dedy",
+      "intro": "‘We moeten écht weer eens afspreken.’ Aan dat appje moest ik denken toen je de high tea en high wine noemde. Zullen we zorgen dat het ervan komt?",
+      "cta": "Bekijk de twee ideeën voor De Molenplas",
+      "subtitle": "Eindelijk samen aan tafel",
       "when": "Wanneer zijn gasten welkom?",
-      "noteExample": "Bijv. vooraf reserveren",
-      "ask": "Welke combinatie van diner en filmavond zou voor jullie werken?",
-      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "noteExample": "Bijv. graag vooraf reserveren",
+      "ask": "Wat zetten jullie bij de high wine voor twee op tafel en wanneer komt het uit?",
+      "context": "Een high tea voor twee vrienden die steeds vergeten een datum te prikken. Of met Valentijn eindelijk samen op die ene date, met jullie high wine aan het water.",
       "images": [
         "straat.webp",
         "valentine.webp",
         "a6.webp",
         "s6.webp"
-      ]
+      ],
+      "sender": "Clement",
+      "copyVersion": "v2"
     },
     "proposals": [
       {
         "key": "year-round",
         "story": {
           "tag": "Het hele jaar",
-          "title": "Wat weet jij van films en series?",
-          "q": "In welke film staan Jack en Rose samen op de boeg van een schip?",
-          "copy": "In welke film staan Jack en Rose samen op de boeg van een schip?",
+          "title": "We zouden nog afspreken",
+          "q": "Aan wie heb jij al drie keer “snel afspreken!” gestuurd?",
+          "copy": "Aan wie heb jij al drie keer “snel afspreken!” gestuurd?",
           "alt": "Straatinterview in Haarlem",
-          "detail": "Onze verslaggeefster stelt aan de waterkant een filmvraag. De winnaar kiest met wie de volgende lunch aan de Molenplas is.",
-          "ending": "In beeld laten we het cadeau zien van Restaurant de Molenplas. De winnaar kiest in overleg een geschikt moment."
+          "detail": "Op straat in Haarlem vragen we wie er nog op die afspraak wacht. De winnaar belt diegene meteen en samen prikken ze een datum voor de high tea.",
+          "ending": "Als ze het allebei leuk vinden, filmen we aan het water hoe de thee wordt ingeschonken en ze eindelijk tijd hebben om bij te praten."
         },
         "gift": {
-          "name": "Lunch met uitzicht",
-          "text": "Een lunch voor twee aan de Molenplas, inclusief een drankje per persoon.",
+          "name": "High tea voor twee aan het water",
+          "text": "Samen bijkletsen aan het water met thee en een selectie hartige en zoete hapjes. Jullie kiezen zelf wat er op tafel komt.",
           "price": null,
           "slots": [],
           "note": "",
@@ -524,16 +526,16 @@
         "key": "valentine",
         "story": {
           "tag": "Valentijn",
-          "title": "Haarlem, zeg het in 20 tekens",
-          "q": "Welke filmtitel past bij jullie liefdesverhaal?",
-          "copy": "Welke filmtitel past bij jullie liefdesverhaal?",
+          "title": "Liefde aan de lijn",
+          "q": "Welke afspraak stellen jullie steeds uit?",
+          "copy": "Welke afspraak stellen jullie steeds uit?",
           "alt": "Sfeerbeeld voor Valentijn",
-          "detail": "Een stel bedenkt een eigen filmtitel van maximaal twintig tekens. We laten die als openingsbeeld zien en eindigen aan een tafel bij het water.",
-          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+          "detail": "‘Welk van deze drie cadeaus kiest jouw valentijn?’ Op straat voorspelt een Haarlemmer het antwoord en belt diegene meteen. Klopt de voorspelling? Dan wint de beller dat cadeau om te geven.",
+          "ending": "Kiezen ze allebei voor de high wine? Dan vragen we welke afspraak ze steeds uitstellen. Met hun toestemming filmen we bij jullie hoe ze eindelijk samen proosten."
         },
         "gift": {
-          "name": "Dinner & Movie",
-          "text": "Een diner voor twee met een filmavond. Samen bepalen we of de film thuis of met bioscoopkaarten wordt bekeken.",
+          "name": "High wine voor twee",
+          "text": "Een high wine voor twee volwassenen aan het water. Welke wijnen en hapjes erbij horen en wanneer gasten kunnen reserveren, bepalen jullie.",
           "price": null,
           "slots": [],
           "note": "",
@@ -747,7 +749,7 @@
     "campaign": {
       "name": "Valentijn",
       "key": "valentine",
-      "title": "Haarlem, zeg het in 20 tekens",
+      "title": "Liefde aan de lijn",
       "preparationStarts": "2026-12-28",
       "eventDateLabel": "14 februari 2027",
       "proposedLead": true
@@ -758,36 +760,42 @@
       "single": false,
       "area": "Centrum",
       "hero": "brief.webp",
-      "greeting": "Team Olala Chocola",
-      "intro": "We willen onze Valentijnscampagne bij jullie laten beginnen. Eén zin van een Haarlemmer, maximaal twintig tekens, door jullie op chocolade gezet.",
-      "cta": "Ontdek ons idee voor Olala Chocola",
-      "subtitle": "Van de straat naar jullie winkel",
+      "greeting": "Marleen",
+      "intro": "Bedankt voor je tips over de bonbons en de workshop! Kunnen jullie voor Valentijn een liefdesboodschap van maximaal 20 tekens rechtstreeks op een reep drukken?",
+      "cta": "Bekijk de twee ideeën voor Olala",
+      "subtitle": "Van de straat naar de chocoladereep",
       "when": "Wanneer kan het cadeau worden opgehaald?",
-      "noteExample": "Bijv. twee dagen vooraf bestellen",
-      "ask": "Kunnen we bij jullie één zin van straat tot chocoladereep volgen?",
-      "context": "Twee ideeën voor Haarlem. Bij de straatquiz kan iemand een cadeau winnen. De campagne voor Valentijn bereiden we nu voor.",
+      "noteExample": "Bijv. hoeveel dagen vooraf de tekst nodig is",
+      "ask": "Kunnen jullie de tekst rechtstreeks op de reep drukken? We filmen graag hoe jullie dat doen, als dat uitkomt.",
+      "context": "Een doosje bonbons om weg te geven en voor Valentijn een reep met een zin die alleen zij tweeën begrijpen. Zoals ‘Nog één aflevering?’",
       "images": [
         "straat.webp",
         "valentine.webp",
         "a9.webp",
         "s9.webp"
-      ]
+      ],
+      "sender": "Clement",
+      "copyVersion": "v2",
+      "printProof": {
+        "limit": 20,
+        "example": "Nog één aflevering?"
+      }
     },
     "proposals": [
       {
         "key": "year-round",
         "story": {
           "tag": "Het hele jaar",
-          "title": "Wat weet jij van chocolade?",
-          "q": "Wat zit er in het midden van deze bonbon, karamel of hazelnoot?",
-          "copy": "Wat zit er in het midden van deze bonbon, karamel of hazelnoot?",
+          "title": "Wat zit er in deze bonbon?",
+          "q": "Karamel of hazelnoot?",
+          "copy": "Karamel of hazelnoot?",
           "alt": "Straatinterview in Haarlem",
-          "detail": "Onze verslaggeefster laat de vulling raden. Pas na de laatste gok snijdt de chocolatier de bonbon open.",
-          "ending": "In beeld laten we het cadeau zien van Olala Chocola. De winnaar kiest in overleg een geschikt moment."
+          "detail": "Jullie kiezen twee smaken. Op straat in Haarlem laten we iemand raden wat er in de bonbon zit. Pas na het antwoord snijden we de bonbon open.",
+          "ending": "Wie het goed heeft, wint een doosje bonbons om weg te geven. We vragen meteen wie het doosje krijgt en waarom."
         },
         "gift": {
-          "name": "De bonbonproeverij",
-          "text": "Een doos met zes bonbons en een kaartje met de smaken.",
+          "name": "Een doosje bonbons",
+          "text": "Een doosje bonbons van Olala Chocola. Jullie kiezen de smaken en het aantal bonbons.",
           "price": null,
           "slots": [],
           "note": "",
@@ -800,16 +808,16 @@
         "key": "valentine",
         "story": {
           "tag": "Valentijn",
-          "title": "Haarlem, zeg het in 20 tekens",
-          "q": "Wat zou je in twintig tekens willen zeggen als je wist dat de ander het straks leest?",
-          "copy": "Wat zou je in twintig tekens willen zeggen als je wist dat de ander het straks leest?",
+          "title": "Liefde aan de lijn",
+          "q": "Welke woorden zou jouw valentijn meteen herkennen?",
+          "copy": "Welke woorden zou jouw valentijn meteen herkennen?",
           "alt": "Sfeerbeeld voor Valentijn",
-          "detail": "Onze verslaggeefster verzamelt korte liefdesboodschappen. In de Zijlstraat volgen we één zin tot die op een reep staat.",
-          "ending": "Voor ‘Haarlem, zeg het in 20 tekens’ schrijven de deelnemers een persoonlijke boodschap. Samen bepalen we wat we filmen en wanneer het cadeau gebruikt kan worden."
+          "detail": "‘Welk van deze drie cadeaus kiest jouw valentijn?’ Een Haarlemmer voorspelt het antwoord en belt diegene meteen. Wie goed raadt, wint dat cadeau om te geven.",
+          "ending": "Wint iemand de reep? Dan kiest de winnaar een boodschap van maximaal 20 tekens. Met jullie toestemming filmen we hoe jullie die tekst rechtstreeks op de chocoladereep drukken."
         },
         "gift": {
           "name": "Chocoladereep met liefdesboodschap",
-          "text": "Een reep met een persoonlijke tekst van maximaal twintig tekens.",
+          "text": "Een chocoladereep met een persoonlijke tekst van maximaal 20 tekens, inclusief spaties. De tekst wordt rechtstreeks op de chocolade gedrukt.",
           "price": null,
           "slots": [],
           "note": "",

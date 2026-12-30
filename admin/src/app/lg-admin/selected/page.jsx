@@ -7,8 +7,9 @@
  * offer stays hidden until staff record the conversation and show it (SelectedOfferDialog).
  */
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Eye, Link2, RefreshCw, Ban, Trash2, BadgeEuro, PhoneCall, Users } from "lucide-react";
+import { Eye, Link2, RefreshCw, Ban, Trash2, BadgeEuro, PhoneCall, Users, Mail } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -76,9 +77,12 @@ function SelectedScreen() {
           <Button variant={tab === "replies" ? "default" : "outline"} size="sm" onClick={() => setTab("replies")} role="tab" aria-selected={tab === "replies"} data-testid="selected-tab-replies">
             Replies{newReplies ? ` (${newReplies} new)` : replyCount ? ` (${replyCount})` : ""}
           </Button>
+          <Button asChild variant="outline" size="sm" className="ml-auto" data-testid="selected-mail-open">
+            <Link href="/lg-admin/selected/mail"><Mail className="size-4" aria-hidden="true" /> Invitation emails</Link>
+          </Button>
           {manager && (
             <>
-              <Button variant="outline" size="sm" className="ml-auto" onClick={() => setTeamOpen(true)} data-testid="selected-team-open">
+              <Button variant="outline" size="sm" onClick={() => setTeamOpen(true)} data-testid="selected-team-open">
                 <Users className="size-4" aria-hidden="true" /> Staff access
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setCleanup(true)} data-testid="selected-delete-test">
@@ -135,6 +139,9 @@ function SelectedScreen() {
                                 {r.link.is_test ? "Test · " : ""}until {fmtDate(r.link.expires_at)}
                               </p>
                             )}
+                            {list.data?.mail?.[r.slug]?.last_sent_at && (
+                              <p className="text-xs text-muted-fg" data-testid="selected-mail-sent"><span>Email sent</span> {fmtDate(list.data.mail[r.slug].last_sent_at)}</p>
+                            )}
                           </td>
                           <td className="px-3 py-2">
                             {r.offer ? (
@@ -159,6 +166,9 @@ function SelectedScreen() {
                                   <BadgeEuro className="size-4" aria-hidden="true" /> Platform offer
                                 </Button>
                               )}
+                              <Button asChild size="sm" variant="outline" data-testid="selected-mail">
+                                <Link href={`/lg-admin/selected/mail?zaak=${encodeURIComponent(r.slug)}`} aria-label={`Invitation email for ${r.name}`}><Mail className="size-4" aria-hidden="true" /></Link>
+                              </Button>
                               <Button size="sm" variant="outline" onClick={() => setContactSlug(r.slug)} aria-label={`Record a reply for ${r.name}`} data-testid="selected-record">
                                 <PhoneCall className="size-4" aria-hidden="true" />
                               </Button>

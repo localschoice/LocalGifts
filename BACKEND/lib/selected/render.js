@@ -28,8 +28,9 @@ function handwriting(name) {
 
 /**
  * direct: the personal link (submits to the server). preview: staff preview in the package's offline mode (no submit script; the
- * send buttons only open a mail draft, nothing is stored). offer: the released personal offer terms (publicTerms), shown as the
- * landing page of the personal link; in a staff preview the same page with the interest button disabled.
+ * send buttons only open a mail draft, nothing is stored). offer: the released personal offer terms (publicTerms). Client package
+ * 30 Dec 2026: the terms open only at #aanbod on the personal link; the plain link always opens the invitation. In a staff preview
+ * the same page with the interest button disabled.
  */
 export function renderPage(z, { direct = false, draftId = '', preview = false, offer = null } = {}) {
   const v = { ...z.invitation, formats: z.proposals.map((p) => p.story), gifts: z.proposals.map(({ gift }) => ({ name: gift.name, text: gift.text })) };
@@ -43,7 +44,8 @@ export function renderPage(z, { direct = false, draftId = '', preview = false, o
     TITLE: esc(v.name), BASE, HERO: v.hero,
     ADDRESS: v.hero === 'toujours.webp' ? '' : handwriting(v.name),
     JSON: JSON.stringify(v).replaceAll('<', '\\u003c'),
-    DIRECT: direct && !preview ? `<script defer src="${BASE}direct.js"></script>` : '',
+    // terms.js (the released offer, opened with #aanbod on the personal link) is included only when an offer is released.
+    DIRECT: (direct && !preview ? `<script defer src="${BASE}direct.js"></script>` : '') + (direct && offer ? `<script defer src="${BASE}terms.js"></script>` : ''),
   };
   return PAGE_TEMPLATE.replace(/@@([A-Z]+)@@/g, (_, name) => tags[name]);
 }

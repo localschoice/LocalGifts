@@ -1,21 +1,21 @@
 /**
- * In-memory stand-in for migrations 277 + 278 (Selected · Haarlem 30 links, replies, outbox and personal offers), shared by
+ * In-memory stand-in for migrations 277-280 (Selected · Haarlem 30 links, replies, outbox and personal offers), shared by
  * __tests__/selected.service.test.js and the local browser-test server scripts/selected-e2e-harness.test.mjs. Mirrors the SQL
  * functions' outcomes; the SQL itself is checked on PGlite by scripts/verify-selected-*-migration.mjs.
  */
 import { readFileSync } from 'node:fs';
 
-export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], users: [], assign: [], contacts: [], failRpc: false, mailFails: 0, seq: 0 };
-const { inv, resp, outbox, offers, history, mails, users, assign, contacts } = db;
+export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], users: [], assign: [], contacts: [], mailRows: [], invites: [], inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 };
+const { inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites } = db;
 // Test accounts (migration 279): the manager 'staff@example.com' (all) and a restricted staff member (assigned).
 export const MANAGER_ID = '00000000-0000-4000-8000-000000000001';
 export const STAFF_ID = '00000000-0000-4000-8000-000000000002';
 const DEFAULTS = [...readFileSync(new URL('../../db/migrations/278_selected_offers.sql', import.meta.url), 'utf8')
   .matchAll(/\('([0-9]{2}-[a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
 export const reset = () => {
-  for (const list of [inv, resp, outbox, offers, history, mails, users, assign, contacts]) list.length = 0;
+  for (const list of [inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites]) list.length = 0;
   users.push({ id: MANAGER_ID, email: 'staff@example.com', selected_access: 'all', disabled_at: null }, { id: STAFF_ID, email: 'helper@example.com', selected_access: 'assigned', disabled_at: null });
-  Object.assign(db, { failRpc: false, mailFails: 0, seq: 0 });
+  Object.assign(db, { inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 });
   offers.push(...DEFAULTS.map(([slug, months]) => ({ slug, months, version: 1, talked_at: null, talked_by: null, published_for: null, published_at: null, requested_at: null, updated_at: nowIso() })));
 };
 const terms = (m, v) => ({ months: m, firstYearCents: (12 - m) * 825, annualCents: 9900, version: v });
@@ -32,6 +32,7 @@ const active = (l) => l && !l.revoked_at && Date.parse(l.expires_at) > Date.now(
 export const rpc = async (name, a) => {
   if (db.failRpc) return { data: null, error: new Error('db down') };
   if (name === 'lg_selected_issue') {
+    if (db.failIssue) return { data: null, error: new Error('issue down') };
     for (const l of inv) if (l.slug === a.p_slug && !l.revoked_at) { l.revoked_at = nowIso(); l.revoked_by = a.p_issued_by; unlink(l.id); }
     const row = { id: `inv-${++db.seq}`, token_hash: a.p_token_hash, slug: a.p_slug, revision: a.p_revision, expires_at: a.p_expires_at, revoked_at: null, is_test: a.p_is_test, issued_by: a.p_issued_by, created_at: nowIso() };
     inv.push(row);
@@ -105,18 +106,48 @@ export const rpc = async (name, a) => {
     for (const c of contacts) if (!c.erased_at && slugs.includes(c.slug)) { Object.assign(c, { contact_name: null, contact_phone: null, contact_email: null, note: null, erased_at: nowIso() }); cs += 1; }
     return { data: { businesses: slugs.length, replies, contacts: cs }, error: null };
   }
+  // Migration 280 (Mailbeheer).
+  const latestMail = (slug) => mailRows.filter((m) => m.slug === slug).sort((x, y) => y.version - x.version)[0];
+  if (name === 'lg_selected_mail_save') {
+    const cur = latestMail(a.p_slug);
+    if ((cur?.version ?? 0) !== a.p_version) return { data: { status: 'stale' }, error: null };
+    if (cur && ['sending', 'unknown'].includes(cur.status)) return { data: { status: 'busy' }, error: null };
+    if (cur?.status === 'draft') Object.assign(cur, { version: a.p_version + 1, values: a.p_values, saved_by: a.p_actor, saved_at: nowIso() });
+    else mailRows.push({ slug: a.p_slug, version: a.p_version + 1, values: a.p_values, status: 'draft', saved_by: a.p_actor, saved_at: nowIso(), is_test: false, accepted_at: null });
+    return { data: { status: 'ok', version: a.p_version + 1 }, error: null };
+  }
+  if (name === 'lg_selected_mail_claim') {
+    const cur = latestMail(a.p_slug);
+    if (!cur || cur.version !== a.p_version) return { data: { status: 'stale' }, error: null };
+    if (!['draft', 'failed'].includes(cur.status)) return { data: { status: 'busy' }, error: null };
+    Object.assign(cur, { status: 'sending', values: a.p_values, reference: a.p_reference, recipient: a.p_recipient, is_test: !!a.p_is_test,
+      token_hash: a.p_token_hash, revision: a.p_revision, snapshot: a.p_snapshot, expires_at: a.p_expires_at, sent_by: a.p_actor,
+      claimed_at: nowIso(), accepted_at: null, provider_id: null, error: null, finished_at: null });
+    return { data: { status: 'ok' }, error: null };
+  }
+  if (name === 'lg_selected_mail_finish') {
+    const cur = mailRows.find((m) => m.slug === a.p_slug && m.version === a.p_version);
+    const st = (status) => ({ data: { status }, error: null });
+    if (!cur || cur.reference !== a.p_reference || !['sending', 'unknown'].includes(cur.status)) return st('stale');
+    if (a.p_status === 'failed' && cur.accepted_at) return st('already_accepted');
+    if (a.p_status === 'sent' && !cur.accepted_at) return st('not_accepted');
+    if (a.p_status === 'accepted') cur.accepted_at ||= nowIso(); else Object.assign(cur, { status: a.p_status, finished_at: nowIso() });
+    cur.provider_id = a.p_provider_id ?? cur.provider_id; cur.error = a.p_error ?? null;
+    return st('ok');
+  }
   throw new Error(`unexpected rpc ${name}`);
 };
 
-const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history, admin_users: users, lg_selected_assignments: assign, lg_selected_contacts: contacts });
+const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history, admin_users: users, lg_selected_assignments: assign, lg_selected_contacts: contacts, lg_selected_mail: mailRows });
 export class Q {
   constructor(t) { this.t = t; this.f = []; this.op = 'select'; }
   select(cols, opts) { this.cols = cols; this.head = opts?.head; if (this.op === 'select') this.op = 'select'; this.ret = true; return this; }
   eq(c, v) { if (c === 'invitation.slug') this.f.push((r) => inv.find((l) => l.id === r.invitation_id)?.slug === v); else this.f.push((r) => r[c] === v); return this; }
   is(c, v) { this.f.push((r) => (r[c] ?? null) === v); return this; }
+  not(c, op, v) { if (op !== 'is') throw new Error('unsupported not'); this.f.push((r) => (r[c] ?? null) !== v); return this; }
   gte(c, v) { this.f.push((r) => r[c] >= v); return this; }
   order(c, o) { this.sort = [c, o?.ascending !== false]; return this; }
-  limit() { return this; }
+  limit(n) { this.max = n; return this; }
   update(p) { this.op = 'update'; this.patch = p; return this; }
   delete() { this.op = 'delete'; return this; }
   insert(rows) { this.op = 'insert'; this.rows = [].concat(rows); return this; }
@@ -139,6 +170,7 @@ export class Q {
       }
     }
     if (this.sort) { const [c, asc] = this.sort; rows = [...rows].sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1)); }
+    if (this.max != null) rows = rows.slice(0, this.max);
     if (this.cols && this.cols.includes('invitation:')) rows = rows.map((r) => ({ ...r, invitation: inv.find((l) => l.id === r.invitation_id) }));
     const out = this.head ? { count: rows.length, data: null, error: null } : { data: this.one ? rows[0] ?? null : rows, error: null };
     return Promise.resolve(out).then(res, rej);
@@ -149,5 +181,12 @@ export async function sendMail(m) {
   if (db.mailFails > 0) { db.mailFails -= 1; throw new Error('mail down'); }
   mails.push(m);
   return { messageId: 'x' };
+}
+// Mailbeheer's Resend call (lib/email.js sendSelectedInvitationEmail): records the email, answers with db.inviteOutcome.
+export async function sendInvitation(m) {
+  invites.push(m);
+  const outcome = db.inviteOutcome;
+  if (outcome === 'accepted') return { outcome, id: `re_${++db.seq}` };
+  return { outcome, error: outcome === 'rejected' ? 'validation_error: invalid to' : 'timeout' };
 }
 reset();

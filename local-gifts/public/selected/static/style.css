@@ -274,7 +274,6 @@ details p+p{margin-top:10px}
 .reply{gap:30px 6%}
 .message>label:first-child,.message>div:first-child>label{margin-top:0}
 .message .check{min-height:44px;align-items:center}
-.message .after{align-items:flex-start}
 .readmail{border-bottom:1px solid var(--line);margin-top:16px}
 .readmail summary .icon:first-child{color:var(--gold)}
 .readmail summary .icon:last-child{margin-left:auto}
@@ -514,10 +513,36 @@ dialog{scroll-padding-bottom:95px}
 .termsDone .icon{color:var(--gold)}
 .termsDone p{margin-top:5px;font-size:.95rem}
 #interestIssue{color:#ff9b9b;text-align:center}
-.terms>.linebutton,.termsLink{min-height:44px;display:flex;justify-content:center;margin:10px auto 0;color:var(--gold)}
+.terms>.linebutton{min-height:44px;display:flex;justify-content:center;margin:10px auto 0;color:var(--gold)}
 @media(max-width:370px),(max-height:720px){
  .terms .pageTitle{margin-bottom:15px}.terms .pageTitle p,.termsNote{font-size:.91rem}
  .termsHero{padding:16px 18px}.termsPaper{padding:13px 15px}
  .termsNote{margin:14px 0}.termsPaper small,#interestArea small{font-size:.795rem}
 }
 .terms .pageTitle .kicker{display:flex;margin-bottom:10px}
+
+/* A local sample of the personalised bar, kept out of the response form. */
+button.proofButton{color:var(--gold);align-self:flex-start;border-radius:4px;padding-block:6px;max-width:100%;text-align:left}
+.chocExample{width:98%;max-width:390px;margin:26px auto 28px;border:1px solid #77412d;padding:5px;border-radius:9px;background:linear-gradient(148deg,#5e2e1b,#35140d 54%,#5f301a);box-shadow:inset 0 2px 3px #ae71547d,0 6px 0 #30140e,0 12px 24px #0007}
+.chocTiles{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.chocTiles i,.chocCenter{background:linear-gradient(160deg,#8c5340 -30%,#5f2d1f 57%,#4a2013);border-radius:5px;box-shadow:inset 2px 3px 4px #d28d6452,inset -2px -3px 3px #240a07b8,0 1px 3px #170804}
+.chocTiles i{aspect-ratio:1.55;display:grid;place-items:center}
+.chocTiles i:after{content:"";width:78%;height:68%;border-radius:4px;background:linear-gradient(165deg,#804832,#552718 64%);box-shadow:1px 2px 3px #2c0f07,-1px -1px 1px #b2775766}
+.chocCenter{margin:4px 0}
+.chocCenter svg{display:block;width:100%;overflow:hidden}
+.chocCenter text{font-family:Pen,cursive;fill:#fff0d3;white-space:pre;text-shadow:0 1px 1px #411505}
+.proofLabel{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:4px;font-weight:700}
+.proofLabel output{white-space:nowrap;color:var(--gold);font-size:.94rem;font-variant-numeric:tabular-nums}
+.chocProof small{display:block}
+
+/* Embedded mail previews in older WebViews without aspect-ratio or flex gap. */
+@supports not (aspect-ratio: 1 / 1) {
+ .giftThumb .shot,.offerRow .shot {height:54px;margin-right:10px}
+ .choose input,.direct a,.contact .icon,.primary .icon,.readmail .icon {margin-right:7px}
+ .direct a {margin-left:7px}
+ .vphoto,.modalphoto {height:170px}
+ @media(max-width:760px) {
+  .pitch .visual {margin-right:12px}
+  .giftThumb .shot,.offerRow .shot {height:42px}
+ }
+}

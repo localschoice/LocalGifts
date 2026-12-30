@@ -310,6 +310,7 @@ export const keys = {
     replies: () => ["selectedHaarlem", "replies"],
     offerHistory: (slug) => ["selectedHaarlem", "offerHistory", slug],
     team:    () => ["selectedHaarlem", "team"],
+    mail:    (slug) => ["selectedHaarlem", "mail", slug],
   },
 
   // Onboarding Admin (Track 04, TASK 3/4) — Review Queue + Review Detail

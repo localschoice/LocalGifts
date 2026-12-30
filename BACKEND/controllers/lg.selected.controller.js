@@ -4,6 +4,7 @@
  * proxied by the Next.js app). Admin (requireAdmin): /api/admin/selected/*. See services/lg.selected.service.js.
  */
 import * as svc from '../services/lg.selected.service.js';
+import * as mail from '../services/lg.selected.mail.service.js';
 import { unavailablePage as unavailable } from '../lib/selected/render.js';
 
 const PAGE_HEADERS = {
@@ -52,6 +53,7 @@ export const adminList = withAccess(async (req, res, access) => res.status(200).
   default_days: svc.SELECTED_DEFAULT_DAYS,
   max_days: svc.SELECTED_MAX_DAYS,
   retention_days: svc.RETENTION_DAYS,
+  mail: await mail.mailOverview({ access }),
   me: { manager: access.all },
 }));
 
@@ -114,4 +116,39 @@ export const adminTeam = withAccess(async (req, res, access) => send(res, await 
 export const adminSetTeamMember = withAccess(async (req, res, access) => {
   const { access: level, slugs } = req.body ?? {};
   return send(res, await svc.setTeamMember({ adminId: req.params.adminId, level, slugs, access, admin: req.admin }));
+});
+
+// ─── Mailbeheer (client package 30 Dec 2026, migration 280): /api/admin/selected-mail/:slug ─────
+// Errors carry a Dutch message for field checks and refused sends; a refused send also returns the updated editor state.
+const sendMail = (res, r) => {
+  res.set('Cache-Control', 'no-store');
+  if (r.ok !== false) return res.status(200).json(r);
+  return res.status(r.status).json({ error: r.error, ...(r.message ? { message: r.message } : {}), ...(r.mail ? { mail: r.mail } : {}) });
+};
+const int = (v) => (typeof v === 'number' ? v : Number.NaN);
+
+export const adminMailLoad = withAccess(async (req, res, access) => sendMail(res, await mail.loadMail(req.params.slug, { access })));
+
+export const adminMailSave = withAccess(async (req, res, access) => {
+  const { version, values } = req.body ?? {};
+  return sendMail(res, await mail.saveMail({ slug: req.params.slug, version: int(version), values, admin: req.admin, access }));
+});
+
+export const adminMailPreview = withAccess(async (req, res, access) => sendMail(res,
+  await mail.previewMail({ slug: req.params.slug, values: req.body?.values, access })));
+
+export const adminMailPagePreview = withAccess(async (req, res, access) => sendMail(res,
+  await mail.pagePreviewLink({ slug: req.params.slug, version: Number(req.query.version ?? 0), access })));
+
+export const adminMailSend = withAccess(async (req, res, access) => {
+  const { version, is_test: isTest, replace, days } = req.body ?? {};
+  return sendMail(res, await mail.sendMail({
+    slug: req.params.slug, version: int(version), isTest: isTest === true, replace: replace === true,
+    days: days ?? svc.SELECTED_DEFAULT_DAYS, admin: req.admin, access,
+  }));
+});
+
+export const adminMailReconcile = withAccess(async (req, res, access) => {
+  const { version, outcome } = req.body ?? {};
+  return sendMail(res, await mail.reconcileMail({ slug: req.params.slug, version: int(version), outcome, admin: req.admin, access }));
 });

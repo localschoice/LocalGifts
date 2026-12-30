@@ -1,4 +1,4 @@
-// LocalGifts: client file (Selected 3.0, 28 Dec 2026) with three staff-preview changes marked V.preview.
+// LocalGifts: client file (Selected Haarlem 30, 30 Dec 2026) with two staff-preview changes marked V.preview.
 'use strict'
 const $ = s=>document.querySelector(s)
 const main=$('#main'), modal=$('#modal'), rail=$('#rail')
@@ -16,8 +16,8 @@ const clockPattern=/^([01]\d|2[0-3]):[0-5]\d$/
 const V=JSON.parse(document.getElementById('invitation-data').textContent)
 const formats=V.formats
 const presets=V.gifts.map(g=>({...g,price:'',slots:[],note:'',discuss:false,edited:false}))
-const cache='lg.selected.'+(V.direct?V.draftId:V.key)+'.2027.campaign.v1'
-let gifts=structuredClone(presets),brief={name:'',comment:'',time:'',phone:'',later:false,callback:false}
+const cache='lg.selected.'+(V.direct?V.draftId:V.key)+'.2027.campaign.'+(V.copyVersion||'v1')
+let gifts=structuredClone(presets),brief={name:'',comment:'',time:'',phone:'',callback:false}
 try{
   const prev=JSON.parse(localStorage.getItem(cache))
 
@@ -51,69 +51,7 @@ const start=(k,t,detail='')=>`<div class="pageTitle"><div class="kicker">${k}</d
 
 const summary = () => gifts.filter(g=>!g.skip)
 const contactLink = `<a class="callPartnerTeam" href="tel:+31853332115">${icon('call')} Bel ons</a>`
-function priced(){
- const a=V.offer
- const price=n=>n===0?'€ 0':euro(n/100).replace(',00','')
- return `<section class="wrap terms" aria-label="Persoonlijk aanbod voor ${esc(V.name)}">
- <div class="pageTitle"><div class="kicker">Persoonlijk aanbod</div>
- <h1>Voor ${esc(V.name)}<b>.</b></h1>
- <p>Bedankt voor het fijne gesprek. Zo ${V.single?'kun je':'kunnen jullie'} het hele jaar door cadeaus verkopen via LocalGifts.</p></div>
- <article class="termsCard">
-  <div class="termsHero">${photograph(3,presets[1].name)}
-    <div><div class="status">${icon('gift')} Van LocalGifts</div>
-    <h2>${a.months} maanden<br><em>cadeau</em><b>.</b></h2></div>
-  </div>
-  <div class="termsPaper">
-   <div><strong>Eerste jaar</strong><strong id="termsTotal">${price(a.firstYearCents)}</strong></div>
-   <div><span>Bij verlenging</span><span>${price(a.annualCents)} per jaar</span></div>
-   <small>Excl. btw · Geen automatische verlenging</small>
-  </div>
- </article>
- <p class="termsNote">Wij betalen de productie, promotie en de te winnen cadeaus. Dit aanbod geldt voor verkoop via LocalGifts.</p>
- <div id="interestArea" aria-live="polite">
- ${V.preview?`<button class="primary" disabled>${icon('mail')} Ik heb interesse</button>
- <small>Voorbeeld voor het Partnerteam. Hier wordt niets verstuurd.</small>`:a.requested?`<div class="termsDone" role="status">${icon('check')}<div><strong>Interesse ontvangen.</strong>
- <p>${V.local?'Lokaal opgeslagen. Er is geen e-mail verstuurd.':'Het Partnerteam neemt contact op.'} Er is geen abonnement gestart.</p></div></div>`:
- `<button class="primary" data-do="interest" id="interestGo">${icon('mail')} Ik heb interesse</button>
- <small>Vrijblijvend. Je sluit hiermee geen abonnement af.</small>
- <div role="alert" id="interestIssue"></div>`}
- </div>
- <a href="#uitnodiging" class="linebutton">Bekijk de uitnodiging</a>
- </section>`
-}
-let interestKey,postingInterest=false
-async function sendInterest(){
- if(!V.direct||!V.offer||V.offer.requested||postingInterest)return
- const btn=$('#interestGo'), issue=$('#interestIssue')
- if(!btn||!issue)return
- interestKey ||= crypto.randomUUID()
- const version=V.offer.version,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
- postingInterest=true
- btn.disabled=true;btn.textContent='Bezig met versturen…';issue.textContent=''
- try{
-  const res=await fetch(location.pathname,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
-   signal:ctrl.signal,headers:{'Content-Type':'application/json','Idempotency-Key':interestKey},
-   body:JSON.stringify({kind:'interest',version})})
-  if(res.status===409||res.status===410){
-   delete V.offer
-   if((location.hash==='#aanbod'||!location.hash)&&!Direct.finished){
-    main.innerHTML='<section class="wrap terms"><h1>Dit aanbod is niet meer actueel.</h1><p>Open de uitnodiging opnieuw of neem contact op met het Partnerteam.</p><a class="primary" href="'+location.pathname+'">Opnieuw openen</a></section>'
-    main.focus();window.scrollTo(0,0)
-   }else if(!Direct.finished)render(false)
-   return
-  }
-  if(!res.ok||(await res.json()).saved!==true)throw Error()
-  V.offer.requested=true
-  if(page()===3)render(false)
- }catch{
-  issue.textContent='Nog geen bevestiging. Probeer het opnieuw.'
- }finally{
-  postingInterest=false;clearTimeout(timer)
-  const retry=$('#interestGo')
-  if(retry){retry.disabled=false;retry.textContent='Opnieuw versturen'}
- }
-}
-
+let postingInterest=false
 function home(){
  return `<section class="invite">
  <div class="heroimage" role="img" aria-label="Een persoonlijke uitnodiging voor ${esc(V.name)}">${document.querySelector("#envelope").innerHTML}</div>
@@ -121,10 +59,9 @@ function home(){
  <div class="kicker">Geef Haarlem cadeau</div>
  <h1><span class="addressed" style="--letters:${V.greeting.length}">${esc(V.greeting)},</span><br>${V.single?"jij bent één":"jullie zijn één"}<br>van de <em>30<svg viewBox="0 0 114 20" aria-hidden="true"><path d="M3 11Q43 1 109 4M23 17Q59 9 103 10"/></svg></em><b>.</b></h1>
  <p>${esc(V.intro)}</p>
- <div class="sign"><span>Partnerteam</span>LocalGifts Selected</div>
+ <div class="sign"><span>${esc(V.sender||"Partnerteam")}</span>${esc(V.signature||(V.sender?"Oprichter LocalGifts":"LocalGifts Selected"))}</div>
  <div class="invaction">${next(1,esc(V.cta),'mail')}
  <p class="assurance">${icon('check')}Wij betalen de cadeaus, productie en promotie.</p>
- ${V.offer?'<a class="linebutton termsLink" href="#aanbod">Bekijk het persoonlijke aanbod</a>':''}
  <div class="firstcontact">${contactLink}<a class="linebutton" href="#bellen">Laat je terugbellen</a></div>
  </div>
  </div>
@@ -144,6 +81,7 @@ function pitch(f,i){
  <span><small>${g.discuss?'Nog open':g.edited?'Het cadeau':'Ons voorstel'}</small><strong>${g.discuss?'Samen bedenken':esc(g.name)}</strong></span></button>
  <button class="pencil" data-do="edit" aria-label="Pas cadeau aan voor ${esc(f.tag)}" data-n="${i}">${icon('edit')}</button>
  </div>
+ ${i===1 && V.printProof && !g.discuss && !g.edited?'<button class="linebutton proofButton" type="button" data-do="printProof">Probeer een tekst op de reep</button>':''}
  <label class="choose"><input type="checkbox" class="pick" data-n="${i}" ${g.skip?'':'checked'}><span>Dit idee bespreken</span></label>
  </article>`
 }
@@ -151,13 +89,13 @@ function ideas(){
  return `<div class="wrap storypage">
  ${start(esc(V.name)+' × LocalGifts',esc(V.subtitle),esc(V.context))}
  <div class="columns">${formats.map(pitch).join('')}</div>
- <div class="ribbon">${icon('gift')}<span><strong>Wij kopen de cadeaus bij ${V.single?"jou":"jullie"} in</strong> en betalen de opnames, montage en promotie. ${V.single?"Jij bepaalt":"Jullie bepalen"} zelf welke momenten passen.</span></div>
+ <div class="ribbon">${icon('gift')}<span><strong>LocalGifts betaalt de cadeaus</strong>, de opnames, de montage en de promotie. ${V.single?"Jij bepaalt":"Jullie bepalen"} zelf welke momenten passen.</span></div>
  <details class="faq"><summary>Wat vragen we van ${V.single?"jou":"jullie"}? ${icon('down')}</summary>
  <p>Samen bepalen we het cadeau, de prijs en een rustig moment voor de opnames. ${V.single?"Je hoeft":"Jullie hoeven"} zelf niet in beeld. ${esc(V.ask)}</p>
  <p>De dagen en tijden zijn vrij te kiezen, bijvoorbeeld dinsdag van 12.00 tot 14.00 uur of woensdag van 16.00 tot 18.00 uur. De feestdag zelf houden we desgewenst vrij.</p></details>
- <details class="faq"><summary>Hoe past LocalGifts hierin? ${icon('down')}</summary>
- <p>Op LocalGifts ontdekken mensen wat ze in Haarlem cadeau kunnen geven. ${V.single?"Wil je":"Willen jullie"} de cadeaus ook via ons verkopen? Dan bespreken we graag wat bij ${esc(V.name)} past.</p>
- <p>Na ons gesprek kunnen we een persoonlijk voorstel doen. Pas na afzonderlijk akkoord plaatsen we een cadeau.</p></details>
+ <details class="faq"><summary>Waarom LocalGifts? ${icon('down')}</summary>
+ <p>Juist rond bijzondere dagen pakken lokale ondernemers uit. Daarom brengen we al het moois van Haarlem samen op één plek, het hele jaar door.</p>
+ <p>We stemmen vooraf af wat we filmen. ${V.single?"Je krijgt":"Jullie krijgen"} de video en tekst eerst te zien. Pas na ${V.single?"jouw":"jullie"} akkoord delen we ze.</p></details>
  <div class="dock" id="ideaDock">${ideaLink()}</div>
  </div>`
 }
@@ -171,7 +109,7 @@ function draft(){
  const intro=call?'We bellen graag even over jullie uitnodiging voor '+V.name+'.':'We bespreken graag '+(summary().length===2?'beide ideeën':'dit idee')+' voor Geef Haarlem cadeau. De details stemmen we samen af.'
  const giftsText=call?'':gifts.map((g,i)=>g.skip?'':`${esc(formats[i].tag)} · ${formats[i].title}\n${g.discuss?'Het cadeau bedenken we graag samen.':`${g.edited?'Ons idee':'Jullie voorstel'} – ${g.name}\n${g.text}\n${g.price!==''?'Prijs per cadeau: '+euro(g.price):euro(g.price)}\n${times(g)}`}`).filter(Boolean).join('\n\n')
  const number=(call||brief.callback)&&brief.phone.trim()
- return [`Beste LocalGifts-team,\n\n${intro}`,giftsText,!call&&brief.later?'We horen graag meer over de mogelijkheden om cadeaus via LocalGifts te verkopen.':'',number?'Kunnen jullie ons terugbellen op '+number+'?':'',call?brief.time.trim()?'Belmoment: '+brief.time.trim():'':brief.comment.trim(),`Hartelijke groet,\n${brief.name.trim()?brief.name.trim()+'\n':''}${V.single?V.name:'Team '+V.name}`].filter(Boolean).join('\n\n')
+ return [`Beste LocalGifts-team,\n\n${intro}`,giftsText,number?'Kunnen jullie ons terugbellen op '+number+'?':'',call?brief.time.trim()?'Belmoment: '+brief.time.trim():'':brief.comment.trim(),`Hartelijke groet,\n${brief.name.trim()?brief.name.trim()+'\n':''}${V.single?V.name:'Team '+V.name}`].filter(Boolean).join('\n\n')
 }
 function mailURL(){return 'mailto:info@localgifts.nl?subject='+encodeURIComponent((callbackOnly()?'Terugbelverzoek':'Geef Haarlem cadeau')+' | '+V.name+' × LocalGifts Selected')+'&body='+encodeURIComponent(draft())}
 function react(){
@@ -182,17 +120,16 @@ function react(){
  <div class="rowTitle"><h2>Om te bespreken</h2><a class="linebutton" href="#ideeen">Wijzigen</a></div>
  ${gifts.map((g,i)=>g.skip?'':`<button class="offerRow" data-do="edit" data-n="${i}" aria-label="Wijzig ${esc(formats[i].tag)}">${photograph(i+2,presets[i].name)}
  <span><small>${esc(formats[i].tag)}</small><strong>${g.discuss?'Samen bedenken':esc(g.name)}</strong>${g.discuss?'':`<small>${!g.price&&times(g)==='Momenten in overleg'?'Prijs en momenten in overleg':euro(g.price)+' · '+esc(times(g))}</small>`}</span>${icon('edit')}</button>`).join('')}
- <aside class="fine">${icon('check')}<p>Wij betalen de campagne en kopen de gekozen cadeaus bij ${V.single?"jou":"jullie"} in. Deze reactie is vrijblijvend.</p></aside>
+ <aside class="fine">${icon('check')}<p>Wij betalen de cadeaus en de campagne. Je reactie is vrijblijvend.</p></aside>
  </section>`}
  <section class="message">
  ${call?'':`<label class="check" for="callFirst"><input type="checkbox" id="callFirst" ${brief.callback?'checked':''}><span>Bel me hierover terug</span></label>`}
  ${V.direct&&!call?Direct.emailField(brief):''}
  <div id="phoneBlock" ${call||brief.callback?'':'hidden'}><label for="phone">Telefoonnummer</label><input id="phone" type="tel" autocomplete="tel" maxlength="27" value="${esc(brief.phone)}" placeholder="Bijv. 06 1234 5678" aria-describedby="phoneIssue"><span id="phoneIssue" role="alert"></span></div>
  ${call?`<label for="time">Wanneer kunnen we bellen? <span>(optioneel)</span></label><input id="time" maxlength="90" value="${esc(brief.time)}" placeholder="Bijv. dinsdag tussen 14.00 en 15.00 uur">`:`<label for="comment">Wensen of een geschikt moment <span>(optioneel)</span></label>
- <textarea id="comment" rows="2" maxlength="300" placeholder="Bijv. woensdag van 16.00 tot 18.00 uur">${esc(brief.comment)}</textarea>`}
+ <textarea id="comment" rows="2" maxlength="300" placeholder="${V.printProof&&!gifts[1].skip&&!gifts[1].discuss&&!gifts[1].edited?'Bijv. wat er mogelijk is met de opdruk':'Bijv. woensdag van 16.00 tot 18.00 uur'}">${esc(brief.comment)}</textarea>`}
  <label for="contactName">Voornaam <span>(optioneel)</span></label>
  <input id="contactName" autocomplete="given-name" maxlength="60" placeholder="${esc(V.greeting)}" value="${esc(brief.name)}">
- ${call?'':`<label class="check after"><input type="checkbox" id="later" ${brief.later?'checked':''}><span>Vertel me ook meer over cadeaus verkopen via LocalGifts.</span></label>`}
  </section></div>
  <details class="readmail"><summary>${icon('mail')} ${V.direct?'Controleer je reactie':'Lees de conceptmail'} ${icon('down')}</summary>
  <article class="letterbox"><div class="to">Aan <strong>info@localgifts.nl</strong></div><div class="mailtext">${esc(draft())}</div><button class="linebutton" data-do="copy">${icon('copy')}Kopieer bericht</button></article></details>
@@ -203,7 +140,7 @@ function react(){
 }
 function updateBrief(){
  if(!$('#contactName'))return
- for (let [id,prop] of [['contactName','name'],['replyEmail','email'],['comment','comment'],['time','time'],['phone','phone'],['callFirst','callback'],['later','later']]){
+ for (let [id,prop] of [['contactName','name'],['replyEmail','email'],['comment','comment'],['time','time'],['phone','phone'],['callFirst','callback']]){
   const el=$('#'+id)
   if(el)brief[prop]=el.type==='checkbox'?el.checked:el.value
  }
@@ -224,7 +161,7 @@ function checkPhone(){
  $('#phone').scrollIntoView({block:'center'})
  return false
 }
-function page(){const key=location.hash.slice(1);if((V.direct||V.preview)&&V.offer&&(!key||key==='aanbod'))return 3;return key==='cadeaus'?1:['voorstel','bellen'].includes(key)?2:Math.max(0,routes.indexOf(key))}
+function page(){const key=location.hash.slice(1);if((V.direct||V.preview)&&V.offer&&key==='aanbod'&&typeof priced==='function')return 3;return key==='cadeaus'?1:['voorstel','bellen'].includes(key)?2:Math.max(0,routes.indexOf(key))}
 function render(reset=true){
  if(V.direct && Direct.finished)return
  updateBrief()
@@ -232,9 +169,9 @@ function render(reset=true){
  const n=page(), read=$('.readmail')?.open
  document.body.classList.toggle('welcome',!n)
  rail.innerHTML=n&&n!==3?menu.map((e,i)=>`<a href="#${i===2&&callbackOnly()?'bellen':routes[i]}" ${i===n?'aria-current="step"':''}>${e}</a>`).join(''):''
- main.innerHTML=[home,ideas,react,priced][n]()
+ main.innerHTML=n===3?priced():[home,ideas,react][n]()
  if(!reset&&read&&$('.readmail'))$('.readmail').open=true
- document.title=(n===3?'Persoonlijk aanbod · '+V.name:n?menu[n]+' · '+V.name:'Voor '+V.name)+' | LocalGifts Selected'
+ document.title=(n===3?V.name:n?menu[n]+' · '+V.name:'Voor '+V.name)+' | LocalGifts Selected'
  if(reset){$('#toast').classList.remove('visible');window.scrollTo(0,0);main.focus({preventScroll:true})}
 }
 function show(html,cls=''){
@@ -255,9 +192,46 @@ function preview(i,g=gifts[i]){
  <div class="vphoto">${photograph(i+2,presets[i].name)}<span class="seal">${icon('gift')}</span></div>
  <div class="sheet"><div class="status">${esc(V.name.toUpperCase())} &nbsp;·&nbsp; HAARLEM</div>
  <h3>${esc(g.name)}</h3><p>${esc(g.text)}</p><p class="when">${esc(times(g))}</p><span class="location">${esc(V.area)} · Haarlem</span></div></article>
- <small>De foto is een voorbeeld. Dit cadeau is nog niet te bestellen.</small>
+ <small>De foto is een voorbeeld. Samen stemmen we de details af.</small>
  <button class="primary" data-do="backedit" data-n="${i}">${icon('edit')}Cadeau aanpassen</button></div>`,'preview')
 }
+// Only the merchant's local example uses this limit. No trial text enters a draft or a response.
+function showProof(){
+ const {example,limit}=V.printProof
+ show(`<section class="modalpad">
+  <div class="kicker">Valentijn · ${esc(V.name)}</div>
+  <h2 id="modalTitle">Jouw tekst op de reep<b>.</b></h2>
+  <p>Welke zin begrijpt alleen jouw valentijn?</p>
+  <div class="chocExample" aria-hidden="true">
+    <div class="chocTiles">${'<i></i>'.repeat(6)}</div>
+    <div class="chocCenter"><svg viewBox="0 0 360 74"><text id="chocText" text-anchor="middle" x="180" y="48"></text></svg></div>
+    <div class="chocTiles">${'<i></i>'.repeat(6)}</div>
+  </div>
+  <div class="proofLabel"><label for="trialMessage">Probeer een eigen tekst</label><output id="trialCount" for="trialMessage" aria-live="polite"></output></div>
+  <input id="trialMessage" type="text" autocomplete="off" spellcheck="false" aria-describedby="trialHelp" value="${esc(example)}">
+  <small id="trialHelp">Maximaal ${limit} tekens, inclusief spaties. Dit is een voorbeeld van de opdruk op de chocolade. Je tekst blijft hier en wordt niet verstuurd.</small>
+  <button type="button" class="primary" data-do="close">Terug naar de ideeën</button>
+ </section>`,'chocProof')
+ const input=$('#trialMessage'),print=$('#chocText'),count=$('#trialCount')
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('nl',{granularity:'grapheme'}):null
+ function update(){
+   const value=input.value.normalize('NFC')
+   const symbols=segmenter?Array.from(segmenter.segment(value),z=>z.segment):Array.from(value)
+   const line=symbols.slice(0,limit).join('')
+   if(input.value!==line)input.value=line
+   count.textContent=Math.min(symbols.length,limit)+' / '+limit
+   print.textContent=line
+   print.setAttribute('font-size','38')
+   const width=print.getComputedTextLength()
+   if(width>328)print.setAttribute('font-size',String(38*328/width))
+ }
+ input.addEventListener('input',ev=>{if(!ev.isComposing)update()})
+ input.addEventListener('compositionend',update)
+ input.addEventListener('focus',()=>input.select(),{once:true})
+ update()
+ document.fonts.ready.then(()=>{if(input.isConnected)update()})
+}
+
 function selector(field,list,chosen){
  return `<div class="chips">${list.map(d=>`<label><input type="checkbox" name="${field}" value="${d}" ${chosen.includes(d)?'checked':''}><span>${d}</span></label>`).join('')}</div>`
 }
@@ -376,7 +350,8 @@ document.addEventListener('click',async e=>{
    else row.remove()
    break
   }
-  case 'interest':await sendInterest();break
+  case 'interest':if(page()===3)await sendInterest();break
+  case 'printProof':if(V.printProof)showProof();break
   case 'contact':contact();break
   case 'close':modal.close();break
   case 'story':story(i);break

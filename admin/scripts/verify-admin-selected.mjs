@@ -27,12 +27,15 @@ const FORWARD = [
   [/^\/api\/admin\/selected\/([^/]+)\/erase-contacts$/, (m) => `/admin/selected/${m[1]}/erase-contacts`],
   [/^\/api\/admin\/selected-team$/, () => '/admin/team'],
   [/^\/api\/admin\/selected-team\/([^/]+)$/, (m) => `/admin/team/${m[1]}`],
+  [/^\/api\/admin\/selected-mail\/([^/]+)$/, (m) => `/admin/mail/${m[1]}`],
+  [/^\/api\/admin\/selected-mail\/([^/]+)\/(preview|page-preview|send|reconcile)$/, (m) => `/admin/mail/${m[1]}/${m[2]}`],
 ];
 
 const browser = await chromium.launch();
 const btn = { show: false, puts: [] };
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
-await ctx.addInitScript(() => { localStorage.setItem('admin_token', 'stub'); });
+// try: the init script also runs inside the sandboxed email preview frame, which has no storage.
+await ctx.addInitScript(() => { try { localStorage.setItem('admin_token', 'stub'); } catch { /* sandboxed frame */ } });
 await ctx.route('**/*', async (route) => {
   const req = route.request(); const url = new URL(req.url());
   const headers = { 'access-control-allow-origin': ADMIN, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,authorization', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
@@ -188,7 +191,7 @@ try {
   const html = await popup.content();
   check('preview opens on the app address with a signed link', /^http:\/\/localhost:3191\/selected\/preview\//.test(popup.url()), popup.url());
   check('preview shows Olala Chocola without the submit script', html.includes('Olala Chocola') && !html.includes('direct.js'));
-  check('preview renders the invitation (page files load)', (await popup.locator('main').innerText()).includes('Ontdek ons idee voor Olala Chocola'));
+  check('preview renders the invitation (page files load)', (await popup.locator('main').innerText()).includes('Bekijk de twee ideeën voor Olala'));
   await popup.screenshot({ path: `${SHOTS}/preview.png` });
   await popup.close();
   const st2 = await (await fetch(`${H}/admin/state`)).json();
@@ -284,6 +287,90 @@ try {
   await page.getByTestId('selected-deleted').waitFor();
   const st3 = await (await fetch(`${H}/admin/state`)).json();
   check('test data deleted (links, replies and recorded test replies)', st3.inv.length === 0 && st3.responses === 0 && st3.outbox === 0 && st3.contacts.length === 0, JSON.stringify(st3).slice(0, 200));
+  // Mailbeheer (client package 30 Dec 2026): edit, preview, save, send, unclear answer + manager check.
+  const OL = '09-olala-chocola';
+  await page.keyboard.press('Escape');
+  await page.getByTestId('selected-mail-open').click();
+  await page.waitForURL(/\/lg-admin\/selected\/mail/);
+  await page.getByTestId('mail-editor').waitFor({ timeout: 30000 });
+  check('mail: all 30 businesses in the picker', (await page.locator('[data-testid^="mail-pick-"]').count()) === 30);
+  await page.getByTestId(`mail-pick-${OL}`).click();
+  await page.waitForURL(new RegExp(`zaak=${OL}`));
+  await page.getByTestId('mail-business-name').filter({ hasText: 'Olala' }).waitFor();
+  check('mail: Olala starts unsaved with the print proof switch', /Not saved yet|Nog niet opgeslagen/.test(await page.getByTestId('mail-status').textContent()) && (await page.getByTestId('mail-print-proof-yes').getAttribute('aria-pressed')) === 'true');
+  await page.getByTestId('mail-preview-frame').waitFor();
+  check('mail: email preview shows the subject', /liefdesboodschap/.test(await page.getByTestId('mail-preview-subject').textContent()));
+  const giftField = page.getByTestId('mail-field-proposals.0.gift.name');
+  await giftField.fill('Reep met jouw tekst');
+  check('mail: unsaved changes block page preview and sending', (await page.getByTestId('mail-unsaved').count()) === 1 && await page.getByTestId('mail-page-ideas').isDisabled() && await page.getByTestId('mail-send-open').isDisabled());
+  await page.getByTestId('mail-preview-refresh').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="mail-preview-frame"]')?.getAttribute('srcdoc')?.includes('Reep met jouw tekst'), null, { timeout: 10000 });
+  check('mail: preview refreshes with unsaved texts', true);
+  const srcdoc = await page.getByTestId('mail-preview-frame').getAttribute('srcdoc');
+  check('mail: preview has inline images and no live links', /data:image\/(png|jpeg);base64/.test(srcdoc) && !/cid:|mailto:|tel:/.test(srcdoc));
+  check('mail: preview frame runs no scripts', (await page.getByTestId('mail-preview-frame').getAttribute('sandbox')) === '');
+  await page.getByTestId('mail-field-subject').fill('');
+  await page.getByTestId('mail-save').click();
+  await page.getByTestId('mail-save-error').waitFor();
+  check('mail: empty subject is refused with the field name', /Onderwerp/.test(await page.getByTestId('mail-save-error').textContent()));
+  await page.getByTestId('mail-field-subject').fill('Marleen, een reep met jouw woorden?');
+  await page.getByTestId('mail-save').click();
+  await page.getByTestId('mail-status').filter({ hasText: /Draft|Concept/ }).waitFor();
+  check('mail: saved as draft version 1, send needs a recipient', await page.getByTestId('mail-send-open').isDisabled());
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('mail-page-ideas').click()]);
+  await pop.waitForLoadState('domcontentloaded');
+  await pop.waitForTimeout(800);
+  check('mail: page preview shows the saved gift', (await pop.content()).includes('Reep met jouw tekst') && pop.url().includes('#ideeen'));
+  await pop.close();
+  await page.getByTestId('mail-field-to').fill('team@example.com');
+  await page.getByTestId('mail-save').click();
+  await page.getByTestId('mail-send-open').and(page.locator(':enabled')).waitFor();
+  await page.getByTestId('mail-send-open').click();
+  check('mail: send dialog shows the recipient', (await page.getByTestId('mail-send-to').textContent()) === 'team@example.com');
+  await page.getByTestId('mail-send-test').click();
+  if (await page.getByTestId('mail-send-replace').count()) await page.getByTestId('mail-send-replace').click();
+  await page.screenshot({ path: `${SHOTS}/mail-send-dialog.png` });
+  await page.getByTestId('mail-send-confirm').click();
+  await page.getByTestId('mail-send-sent').waitFor();
+  const invites = await (await fetch(`${H}/admin/invites`)).json();
+  check('mail: one email with 5 inline images', invites.length === 1 && invites[0].to === 'team@example.com' && invites[0].attachments === 5 && invites[0].subject === 'Marleen, een reep met jouw woorden?', JSON.stringify(invites.map((i) => i.subject)));
+  check('mail: Clement signs Olala', /Clement/.test(invites[0]?.fromName ?? ''));
+  await page.keyboard.press('Escape');
+  await page.getByTestId('mail-status').filter({ hasText: /^Sent$|^Verstuurd$/ }).waitFor();
+  check('mail: history lists the send', /team@example\.com/.test(await page.getByTestId('mail-history').textContent()));
+  const token = invites[0].html.match(/selected\/([A-Za-z0-9_-]{43})#ideeen/)?.[1];
+  const owner = await ctx.newPage();
+  await owner.goto(`http://localhost:3191/selected/${token}`, { waitUntil: 'domcontentloaded' });
+  check('mail: the personal link opens the edited page', (await owner.content()).includes('Reep met jouw tekst'));
+  await owner.close();
+  // A second send without a clear answer, settled by the manager.
+  await page.getByTestId('mail-field-invitation.intro').fill('Een korte nieuwe tekst.');
+  await page.getByTestId('mail-save').click();
+  await page.getByTestId('mail-status').filter({ hasText: /Draft|Concept/ }).waitFor();
+  await fetch(`${H}/admin/invite-outcome/unknown`, { method: 'POST' });
+  await page.getByTestId('mail-send-open').click();
+  check('mail: replacing the active link must be confirmed', await page.getByTestId('mail-send-confirm').isDisabled());
+  await page.getByTestId('mail-send-replace').click();
+  await page.getByTestId('mail-send-confirm').click();
+  await page.getByTestId('mail-send-unknown').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('mail-unknown').waitFor();
+  check('mail: unclear answer locks editing and sending', await page.getByTestId('mail-save').isDisabled() && await giftField.isDisabled() && await page.getByTestId('mail-send-open').isDisabled());
+  await page.screenshot({ path: `${SHOTS}/mail-unknown.png`, fullPage: true });
+  await page.getByTestId('mail-reconcile-not-sent').click();
+  await page.getByTestId('mail-status').filter({ hasText: /Not sent|Niet verstuurd/ }).waitFor();
+  await fetch(`${H}/admin/invite-outcome/accepted`, { method: 'POST' });
+  await page.getByTestId('mail-send-open').click();
+  await page.getByTestId('mail-send-replace').click();
+  await page.getByTestId('mail-send-confirm').click();
+  await page.getByTestId('mail-send-sent').waitFor();
+  check('mail: after "not sent" it can be sent again', (await (await fetch(`${H}/admin/invites`)).json()).length === 3);
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: `${SHOTS}/mail-editor.png`, fullPage: true });
+  await page.goto(`${ADMIN}/lg-admin/selected`, { waitUntil: 'networkidle' });
+  await page.getByTestId('selected-table').waitFor();
+  check('mail: the Selected list shows the sent email', (await page.getByTestId(`selected-row-${OL}`).getByTestId('selected-mail-sent').count()) === 1);
+
   check('no script errors', errs.length === 0, errs.join(' | '));
 } catch (e) {
   fail += 1; console.log('FAIL unexpected error:', e.message);

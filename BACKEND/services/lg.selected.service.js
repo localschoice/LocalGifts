@@ -18,6 +18,7 @@ import { SELECTED_RECORDS, bySlug, digest, revision, renderPage, unavailablePage
 import { validate } from '../lib/selected/validate.js';
 import { checkRateLimit, recordFailure } from './rateLimit.service.js';
 import { sendLgSelectedReplyEmail } from '../lib/email.js';
+import { defaultMailValues, materializeMail } from '../lib/selected/mailFields.js';
 
 export const SELECTED_DEFAULT_DAYS = 60;
 export const SELECTED_MAX_DAYS = 180;
@@ -70,6 +71,55 @@ async function offerForLink(tokenHash, rev) {
 
 const draftIdFor = (tokenHash, rev) => digest(`draft/${tokenHash}/${rev}`).slice(0, 32);
 
+// ─── Mailbeheer snapshots (client package 30 Dec 2026, migration 280) ─────────────
+// A link sent from Mailbeheer carries the edited texts: its revision is the digest of the exact record sent with it (stored as
+// text). The page and replies use that record; a link for the unedited record uses the static record, as before.
+// Before migration 280 the table is missing and only static records resolve.
+
+function parseSnapshot(slug, rev, text) {
+  try {
+    if (digest(text) !== rev) return null;
+    const z = JSON.parse(text);
+    return z?.slug === slug && z?.business?.name === bySlug.get(slug)?.business.name ? z : null;
+  } catch { return null; }
+}
+
+async function snapshotRecord(slug, rev) {
+  const { data, error } = await supabaseAdmin.from('lg_selected_mail').select('snapshot')
+    .eq('slug', slug).eq('revision', rev).not('accepted_at', 'is', null).limit(1);
+  if (error) { console.error('[selected] mail snapshot not loaded:', error.message); return null; }
+  return data?.[0]?.snapshot ? parseSnapshot(slug, rev, data[0].snapshot) : null;
+}
+
+/** The invitation record a link was issued for: the static record, or the Mailbeheer snapshot sent with it (else null). */
+export async function recordForLink(link) {
+  const base = link && bySlug.get(link.slug);
+  if (!base) return null;
+  if (revision(base) === link.revision) return base;
+  return snapshotRecord(link.slug, link.revision);
+}
+
+/** Sent snapshot revisions per business, newest first: Map slug -> [{ revision, accepted_at }]. */
+async function sentRevisions() {
+  const { data, error } = await supabaseAdmin.from('lg_selected_mail').select('slug, revision, accepted_at')
+    .not('accepted_at', 'is', null).order('accepted_at', { ascending: false });
+  if (error) return new Map();
+  const map = new Map();
+  for (const r of data || []) { if (!map.has(r.slug)) map.set(r.slug, []); map.get(r.slug).push(r); }
+  return map;
+}
+
+/** A saved Mailbeheer draft as the record it would send (for the staff page preview), or null. */
+async function mailDraftRecord(slug, version) {
+  const { data, error } = await supabaseAdmin.from('lg_selected_mail').select('values').eq('slug', slug).eq('version', version).maybeSingle();
+  if (error || !data) return null;
+  try {
+    const spec = defaultMailValues(slug);
+    const values = Object.fromEntries(Object.keys(spec).map((k) => [k, typeof data.values?.[k] === 'string' ? data.values[k] : spec[k]]));
+    return materializeMail(slug, values);
+  } catch { return null; }
+}
+
 async function resolveLink(tokenHash) {
   const { data, error } = await supabaseAdmin.rpc('lg_selected_resolve', { p_token_hash: tokenHash });
   if (error) throw error;
@@ -90,8 +140,9 @@ export async function pageForToken(token, { ip } = {}) {
   const tokenHash = digest(token);
   let link;
   try { link = await resolveLink(tokenHash); } catch { return { status: 503, html: unavailablePage(true) }; }
-  const record = link && bySlug.get(link.slug);
-  if (!record || revision(record) !== link.revision) {
+  let record;
+  try { record = await recordForLink(link); } catch { return { status: 503, html: unavailablePage(true) }; }
+  if (!record) {
     await noteBadLink(ip);
     return { status: 410, html: unavailablePage() };
   }
@@ -111,8 +162,8 @@ export async function submitForToken(token, { requestId, body, ip } = {}) {
   const tokenHash = digest(token);
   try {
     const link = await resolveLink(tokenHash);
-    const record = link && bySlug.get(link.slug);
-    if (!record || revision(record) !== link.revision) { await noteBadLink(ip); return gone; }
+    const record = await recordForLink(link);
+    if (!record) { await noteBadLink(ip); return gone; }
 
     const isInterest = body?.kind === 'interest';
     let payload;
@@ -167,6 +218,7 @@ export async function listInvitations({ access } = {}) {
   if (rErr) throw rErr;
   const offers = await loadOffers();
   const contacts = await listContacts({ access });
+  const sent = await sentRevisions();
   const now = Date.now();
   const byInvitation = new Map();
   for (const r of replies || []) {
@@ -179,9 +231,9 @@ export async function listInvitations({ access } = {}) {
   return SELECTED_RECORDS.filter((z) => canSee(access, z.slug)).map((z) => {
     const own = (links || []).filter((l) => l.slug === z.slug);
     const current = own.find((l) => !l.revoked_at) || null;
-    const rev = revision(z);
+    const known = new Set([revision(z), ...(sent.get(z.slug) || []).map((r) => r.revision)]);
     const state = !current ? 'none'
-      : current.revision !== rev ? 'outdated'
+      : !known.has(current.revision) ? 'outdated'
         : Date.parse(current.expires_at) <= now ? 'expired' : 'active';
     const counts = own.reduce((a, l) => {
       const c = byInvitation.get(l.id);
@@ -266,7 +318,7 @@ export async function changeOffer({ slug, op, version, months, admin, access }) 
     const { data: link, error } = await supabaseAdmin.from('lg_selected_invitations')
       .select('id, revision, expires_at').eq('slug', slug).is('revoked_at', null).maybeSingle();
     if (error) throw error;
-    if (!link || link.revision !== revision(record) || Date.parse(link.expires_at) <= Date.now()) {
+    if (!link || !(await recordForLink({ slug, revision: link.revision })) || Date.parse(link.expires_at) <= Date.now()) {
       return { ok: false, status: 409, error: 'active_link_required' };
     }
     linkId = link.id;
@@ -337,8 +389,8 @@ export async function revokeInvitation({ id, admin, access }) {
  * Staff preview: the same page with submission off; no link is issued or rotated. With `offer`, the owner's offer page with the
  * saved level (released or not), the interest button disabled.
  */
-export async function previewHtml(slug, { offer = false } = {}) {
-  const record = bySlug.get(slug);
+export async function previewHtml(slug, { offer = false, mailVersion = null } = {}) {
+  const record = mailVersion ? await mailDraftRecord(slug, mailVersion) : bySlug.get(slug);
   if (!record) return null;
   let terms = null;
   if (offer) {
@@ -356,11 +408,12 @@ const PREVIEW_MINUTES = 15;
 const previewSecret = () => `selected-preview:${process.env.JWT_SECRET || ''}`;
 const sign = (body) => createHmac('sha256', previewSecret()).update(body).digest('base64url');
 
-export function previewLinkFor(slug, { offer = false } = {}) {
+export function previewLinkFor(slug, { offer = false, mailVersion = null } = {}) {
   if (!bySlug.has(slug) || !process.env.JWT_SECRET) return null;
-  const claim = { s: slug, e: Date.now() + PREVIEW_MINUTES * 60_000, ...(offer ? { o: 1 } : {}) };
+  const claim = { s: slug, e: Date.now() + PREVIEW_MINUTES * 60_000, ...(offer ? { o: 1 } : {}),
+    ...(Number.isSafeInteger(mailVersion) && mailVersion > 0 ? { m: mailVersion } : {}) };
   const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
-  return `${selectedOrigin()}/selected/preview/${body}.${sign(body)}`;
+  return `${selectedOrigin()}/selected/preview/${body}.${sign(body)}${offer ? '#aanbod' : ''}`;
 }
 
 export async function previewForSignedLink(sig) {
@@ -371,7 +424,7 @@ export async function previewForSignedLink(sig) {
   let claim;
   try { claim = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); } catch { return null; }
   if (typeof claim?.s !== 'string' || !(claim.e > Date.now())) return null;
-  return previewHtml(claim.s, { offer: claim.o === 1 });
+  return previewHtml(claim.s, { offer: claim.o === 1, mailVersion: Number.isSafeInteger(claim.m) ? claim.m : null });
 }
 
 export async function listReplies({ slug, access } = {}) {
@@ -381,14 +434,24 @@ export async function listReplies({ slug, access } = {}) {
   if (slug) q = q.eq('invitation.slug', slug);
   const { data, error } = await q;
   if (error) throw error;
-  return (data || []).filter((r) => canSee(access, r.invitation.slug)).map((r) => {
-    const record = bySlug.get(r.invitation.slug);
+  const sent = await sentRevisions();
+  const records = new Map();
+  const rows = (data || []).filter((r) => canSee(access, r.invitation.slug));
+  for (const r of rows) {
+    const key = `${r.invitation.slug}/${r.revision}`;
+    if (!records.has(key)) records.set(key, await recordForLink({ slug: r.invitation.slug, revision: r.revision }) || bySlug.get(r.invitation.slug) || null);
+  }
+  return rows.map((r) => {
+    const record = records.get(`${r.invitation.slug}/${r.revision}`);
+    const base = bySlug.get(r.invitation.slug);
+    // The reply answered the newest text: the newest sent Mailbeheer version, else the static record.
+    const latest = sent.get(r.invitation.slug)?.[0]?.revision ?? (base ? revision(base) : null);
     return {
       id: r.id,
       slug: r.invitation.slug,
-      name: record?.business.name ?? r.invitation.slug,
+      name: base?.business.name ?? r.invitation.slug,
       is_test: r.invitation.is_test,
-      current_revision: !!record && revision(record) === r.revision,
+      current_revision: !!latest && latest === r.revision,
       proposals: record ? Object.fromEntries(record.proposals.map((p) => [p.key, { tag: p.story.tag, title: p.story.title, gift: p.gift.name }])) : {},
       payload: r.payload,
       erased_at: r.erased_at ?? null,
