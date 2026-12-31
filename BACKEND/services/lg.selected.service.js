@@ -19,6 +19,8 @@ import { validate } from '../lib/selected/validate.js';
 import { checkRateLimit, recordFailure } from './rateLimit.service.js';
 import { sendLgSelectedReplyEmail } from '../lib/email.js';
 import { defaultMailValues, materializeMail } from '../lib/selected/mailFields.js';
+import { textsForInvitation } from '../lib/selected/pageTexts.js';
+import { getSelectedPageTexts } from './siteContent.service.js';
 
 export const SELECTED_DEFAULT_DAYS = 60;
 export const SELECTED_MAX_DAYS = 180;
@@ -146,8 +148,8 @@ export async function pageForToken(token, { ip } = {}) {
     await noteBadLink(ip);
     return { status: 410, html: unavailablePage() };
   }
-  const offer = await offerForLink(tokenHash, link.revision);
-  return { status: 200, html: renderPage(record, { direct: true, draftId: draftIdFor(tokenHash, link.revision), offer }) };
+  const [offer, texts] = await Promise.all([offerForLink(tokenHash, link.revision), getSelectedPageTexts()]);
+  return { status: 200, html: renderPage(record, { direct: true, draftId: draftIdFor(tokenHash, link.revision), offer, texts: textsForInvitation(texts, record.invitation) }) };
 }
 
 /**
@@ -399,7 +401,8 @@ export async function previewHtml(slug, { offer = false, mailVersion = null } = 
     if (!data) return null;
     terms = publicTerms({ months: data.months, firstYearCents: offerFirstYearCents(data.months), annualCents: OFFER_ANNUAL_CENTS, version: data.version, requested: false });
   }
-  return renderPage(record, { direct: true, preview: true, draftId: `preview-${slug}`, offer: terms });
+  const texts = textsForInvitation(await getSelectedPageTexts(), record.invitation);
+  return renderPage(record, { direct: true, preview: true, draftId: `preview-${slug}`, offer: terms, texts });
 }
 
 // Admin opens the preview on the app address (the Admin site's own security rules would block the page's files), through a signed

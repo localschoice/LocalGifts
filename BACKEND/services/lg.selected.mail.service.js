@@ -16,6 +16,7 @@ import { bySlug, digest, renderPage } from '../lib/selected/render.js';
 import { MAIL_FIELDS, MailFieldError, defaultMailValues, normalizeMailValues, materializeMail } from '../lib/selected/mailFields.js';
 import { invitationEmail, invitationPreviewHtml } from '../lib/selected/invitationEmail.js';
 import { sendSelectedInvitationEmail } from '../lib/email.js';
+import { getSiteContact } from './siteContent.service.js';
 import { canSee, linkFor, previewLinkFor, SELECTED_DEFAULT_DAYS, SELECTED_MAX_DAYS } from './lg.selected.service.js';
 
 const ACCESS_ERROR = { ok: false, status: 403, error: 'not_assigned' };
@@ -133,7 +134,7 @@ export async function previewMail({ slug, values, access }) {
   try {
     const record = materializeMail(slug, values);
     renderPage(record); // the page must render with these texts too
-    return { ok: true, preview: invitationPreviewHtml(record) };
+    return { ok: true, preview: invitationPreviewHtml(record, { contact: await getSiteContact() }) };
   } catch (err) { const e = fieldError(err); if (e) return e; throw err; }
 }
 
@@ -206,7 +207,8 @@ export async function sendMail({ slug, version, isTest = false, replace = false,
   if (cErr) throw cErr;
   if (claimed?.status !== 'ok') return { ok: false, status: 409, error: claimed?.status === 'stale' ? 'mail_changed' : 'mail_busy' };
 
-  const email = invitationEmail(record, { link: linkFor(token) });
+  // Never throws: falls back to the default contact details.
+  const email = invitationEmail(record, { link: linkFor(token), contact: await getSiteContact() });
   const result = await sendSelectedInvitationEmail({
     ...email, to: values.to, messageId: reference, idempotencyKey: `selected-mail/${reference.slice(10, 34)}`,
   });

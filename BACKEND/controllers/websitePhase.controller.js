@@ -3,12 +3,13 @@
  * Admin (requireAdmin): GET / PUT /api/admin/website-phase. See services/websitePhase.service.js.
  */
 import { getWebsitePhase, setWebsitePhase, getComingSoonBusinessButton, setComingSoonBusinessButton } from '../services/websitePhase.service.js';
+import { getSiteContact } from '../services/siteContent.service.js';
 
 export async function getPublicWebsitePhase(req, res, next) {
   try {
-    const [{ phase }, { show }] = await Promise.all([getWebsitePhase(), getComingSoonBusinessButton()]);
+    const [{ phase }, { show }, contact] = await Promise.all([getWebsitePhase(), getComingSoonBusinessButton(), getSiteContact()]);
     res.set('Cache-Control', 'no-store');
-    return res.status(200).json({ phase, coming_soon_business_button: show });
+    return res.status(200).json({ phase, coming_soon_business_button: show, contact });
   } catch (err) { return next(err); }
 }
 

@@ -27,6 +27,7 @@ import * as adminActionsController from "../controllers/admin.actions.controller
 import * as adminTaxonomyImpactController from "../controllers/admin.taxonomyImpact.controller.js";
 import * as adminFeaturedLocationController from "../controllers/admin.featured-location.controller.js";
 import * as websitePhaseController from "../controllers/websitePhase.controller.js";
+import * as siteContentController from "../controllers/siteContent.controller.js";
 import * as selectedController from "../controllers/lg.selected.controller.js";
 import * as adminFeaturedDealsController from "../controllers/admin.featured-deals.controller.js";
 import * as adminFeaturedBenefitController from "../controllers/admin.featured-benefit.controller.js";
@@ -481,6 +482,10 @@ router.get("/website-phase", requireAdmin, websitePhaseController.getAdminWebsit
 router.put("/website-phase", requireAdmin, websitePhaseController.putAdminWebsitePhase);
 router.get("/coming-soon-business-button", requireAdmin, websitePhaseController.getAdminComingSoonBusinessButton);
 router.put("/coming-soon-business-button", requireAdmin, websitePhaseController.putAdminComingSoonBusinessButton);
+router.get("/site-contact", requireAdmin, siteContentController.getAdminSiteContact);
+router.put("/site-contact", requireAdmin, siteContentController.putAdminSiteContact);
+router.get("/selected-page-texts", requireAdmin, siteContentController.getAdminSelectedPageTexts);
+router.put("/selected-page-texts", requireAdmin, siteContentController.putAdminSelectedPageTexts);
 // LocalGifts Selected · Haarlem 30 (client, 28 Dec 2026): personal invitation links and replies.
 router.get("/selected", requireAdmin, selectedController.adminList);
 router.post("/selected/:slug/link", requireAdmin, selectedController.adminIssue);

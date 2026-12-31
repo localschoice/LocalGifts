@@ -8,13 +8,16 @@
  */
 export const WEBSITE_PHASE = { PRE_LAUNCH: 'PRE_LAUNCH', LIVE: 'LIVE' };
 
+import { DEFAULT_SITE_CONTACT, siteContactOrDefault } from './siteContact';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const REVALIDATE_SECONDS = 30;
 const TIMEOUT_MS = 2500;
 
 /**
  * Both public website settings from the one backend call. `showBusinessButton` is the Admin switch for the Coming Soon "For businesses"
- * button (client, 28 Dec 2026): hidden by default and whenever the backend cannot be reached.
+ * button (client, 28 Dec 2026): hidden by default and whenever the backend cannot be reached. `contact`: the Admin contact details
+ * (client brief 31 Dec 2026), the defaults when the backend cannot be reached.
  */
 export async function getWebsiteSettings() {
   try {
@@ -22,14 +25,15 @@ export async function getWebsiteSettings() {
       next: { revalidate: REVALIDATE_SECONDS },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) return { phase: WEBSITE_PHASE.PRE_LAUNCH, showBusinessButton: false };
+    if (!res.ok) return { phase: WEBSITE_PHASE.PRE_LAUNCH, showBusinessButton: false, contact: { ...DEFAULT_SITE_CONTACT } };
     const body = await res.json();
     return {
       phase: body.phase === WEBSITE_PHASE.LIVE ? WEBSITE_PHASE.LIVE : WEBSITE_PHASE.PRE_LAUNCH,
       showBusinessButton: body.coming_soon_business_button === true,
+      contact: siteContactOrDefault(body.contact),
     };
   } catch {
-    return { phase: WEBSITE_PHASE.PRE_LAUNCH, showBusinessButton: false };
+    return { phase: WEBSITE_PHASE.PRE_LAUNCH, showBusinessButton: false, contact: { ...DEFAULT_SITE_CONTACT } };
   }
 }
 

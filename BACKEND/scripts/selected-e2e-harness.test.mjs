@@ -22,6 +22,8 @@ const { default: express } = await import('express');
 const ctrl = await import('../controllers/lg.selected.controller.js');
 const svc = await import('../services/lg.selected.service.js');
 const selectedRouter = (await import('../routes/selected.js')).default;
+const siteContent = await import('../controllers/siteContent.controller.js');
+const websitePhase = await import('../controllers/websitePhase.controller.js');
 const app = express();
 app.set('trust proxy', true);
 app.use(express.json());
@@ -50,6 +52,12 @@ app.post('/admin/mail/:slug/preview', ctrl.adminMailPreview);
 app.get('/admin/mail/:slug/page-preview', ctrl.adminMailPagePreview);
 app.post('/admin/mail/:slug/send', ctrl.adminMailSend);
 app.post('/admin/mail/:slug/reconcile', ctrl.adminMailReconcile);
+// Contact details + Selected page texts (client brief 31 Dec 2026), and the public website settings the Coming Soon page reads.
+app.get('/admin/site-contact', siteContent.getAdminSiteContact);
+app.put('/admin/site-contact', siteContent.putAdminSiteContact);
+app.get('/admin/page-texts', siteContent.getAdminSelectedPageTexts);
+app.put('/admin/page-texts', siteContent.putAdminSelectedPageTexts);
+app.get('/api/lg/website-phase', websitePhase.getPublicWebsitePhase);
 // Test helpers: the emails "sent" (no real mail service), and the next answer of the mail service (accepted / rejected / unknown).
 app.get('/admin/invites', (_req, res) => res.json(db.invites.map((m) => ({ to: m.to, subject: m.subject, html: m.html, fromName: m.fromName, attachments: m.attachments.length }))));
 app.post('/admin/invite-outcome/:o', (req, res) => { db.inviteOutcome = req.params.o; res.json({ outcome: db.inviteOutcome }); });

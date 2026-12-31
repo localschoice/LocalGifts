@@ -9,7 +9,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Eye, Link2, RefreshCw, Ban, Trash2, BadgeEuro, PhoneCall, Users, Mail } from "lucide-react";
+import { BadgeEuro, Ban, Eye, FileText, Link2, Mail, PhoneCall, RefreshCw, Trash2, Users } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -79,6 +79,9 @@ function SelectedScreen() {
           </Button>
           <Button asChild variant="outline" size="sm" className="ml-auto" data-testid="selected-mail-open">
             <Link href="/lg-admin/selected/mail"><Mail className="size-4" aria-hidden="true" /> Invitation emails</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" data-testid="selected-page-texts-open">
+            <Link href="/lg-admin/selected/page-texts"><FileText className="size-4" aria-hidden="true" /> Page texts</Link>
           </Button>
           {manager && (
             <>

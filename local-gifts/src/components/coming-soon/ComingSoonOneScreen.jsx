@@ -10,15 +10,20 @@
  *
  * Vertical gaps and the headline size scale with the viewport height (vh clamps) so the page fits one phone screen.
  * Background: COMING_SOON_PHOTO below (for now the existing Haarlem evening photo; the client's own photo replaces it).
+ *
+ * Contact rows (client brief 31 Dec 2026, mandatory): a thin line below the benefits, then email + phone and, smaller, address +
+ * website, aligned with the form edges and wrapping only when needed. Values from Admin (`contact`, same setting as the Selected
+ * emails). The website is in these rows now, so the separate "localgifts.nl" label at the bottom was dropped.
  */
 import { useEffect, useId } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AlertCircle, ArrowRight, Check, Gift, Heart, Leaf, Loader2, Mail, Store, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Gift, Heart, Leaf, Loader2, Mail, Phone, Store, User } from 'lucide-react';
 import { useLocalization } from '@/providers/LocalizationProvider';
 import { CustomerLanguageToggle } from '@/components/shared/CustomerLanguageToggle';
 import { Title } from '@/components/website/siteUi';
 import { CONSUMER_LOGO } from '@/lib/brandAssets';
+import { DEFAULT_SITE_CONTACT, telHref, websiteHref, websiteLabel } from '@/lib/siteContact';
 import { useEarlyAccessSignup } from './useEarlyAccessSignup';
 
 // Until the client supplies the clean Coming Soon photo: the existing Haarlem evening photo (also used by the full Coming Soon page).
@@ -28,6 +33,26 @@ const BUSINESS_HREF = '/business';
 
 const FIELD = 'h-[clamp(42px,5.7vh,50px)] w-full rounded-xl border-0 bg-[#f7f1e6] pl-12 pr-4 text-[16px] text-neutral-900 placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const BUTTON = 'flex h-[clamp(44px,5.9vh,52px)] w-full items-center justify-center gap-2 rounded-xl px-5 text-[16px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 active:scale-[0.99]';
+
+function ContactRows({ contact }) {
+  const c = contact || DEFAULT_SITE_CONTACT;
+  return (
+    <address className="mt-[clamp(12px,2vh,22px)] border-t border-white/30 pt-[clamp(10px,1.6vh,16px)] not-italic" data-testid="cs1-contact">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[clamp(14px,1.9vh,16px)] font-semibold">
+        <a href={`mailto:${c.email}`} className="inline-flex items-center gap-2 hover:underline" data-testid="cs1-contact-email">
+          <Mail className="size-[18px] shrink-0" strokeWidth={1.7} aria-hidden="true" />{c.email}
+        </a>
+        <a href={telHref(c.phone)} className="inline-flex items-center gap-2 whitespace-nowrap hover:underline" data-testid="cs1-contact-phone">
+          <Phone className="size-[18px] shrink-0" strokeWidth={1.7} aria-hidden="true" />{c.phone}
+        </a>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-white/85 sm:text-[13px]">
+        <span data-testid="cs1-contact-address">{c.address}</span>
+        <a href={websiteHref(c.website)} className="whitespace-nowrap hover:underline" data-testid="cs1-contact-website">{websiteLabel(c.website)}</a>
+      </div>
+    </address>
+  );
+}
 
 function Field({ id, icon: Icon, label, ...input }) {
   return (
@@ -40,7 +65,7 @@ function Field({ id, icon: Icon, label, ...input }) {
 }
 
 // showBusinessButton: Admin switch "Show the business button" (client, 28 Dec 2026), off by default. Off removes the button and its gap.
-export function ComingSoonOneScreen({ showBusinessButton = false }) {
+export function ComingSoonOneScreen({ showBusinessButton = false, contact = DEFAULT_SITE_CONTACT }) {
   const { t, locale } = useLocalization();
   const uid = useId();
   const { email, setEmail, firstName, setFirstName, consent, setConsent, trap, setTrap, state, emailSent, error, submit } = useEarlyAccessSignup();
@@ -126,7 +151,8 @@ export function ComingSoonOneScreen({ showBusinessButton = false }) {
             {!finished && <p className="pt-0.5 text-center text-[13px] leading-snug text-white/85" data-testid="cs1-supporting">{c('supporting')}</p>}
           </div>
 
-          <ul className="mt-auto grid grid-cols-3 pt-[clamp(14px,2.6vh,28px)] lg:mt-[clamp(24px,4vh,44px)]" data-testid="cs1-benefits">
+          <div className="mt-auto pt-[clamp(14px,2.6vh,28px)] lg:mt-[clamp(24px,4vh,44px)] lg:pt-0">
+          <ul className="grid grid-cols-3" data-testid="cs1-benefits">
             {benefits.map(([Icon, key], i) => (
               <li key={key} className={`flex flex-col items-center px-1.5 text-center ${i ? 'border-l border-white/25' : ''}`}>
                 <Icon className="size-[clamp(22px,3vh,28px)] text-primary" strokeWidth={1.6} aria-hidden="true" />
@@ -134,12 +160,12 @@ export function ComingSoonOneScreen({ showBusinessButton = false }) {
               </li>
             ))}
           </ul>
+          <ContactRows contact={contact} />
+          </div>
         </div>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl justify-center px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-[clamp(8px,1.8vh,22px)] sm:px-8 lg:justify-start lg:pb-8">
-        <span className="rounded-full border border-white/30 bg-white/10 px-5 py-1.5 text-[14px] font-medium backdrop-blur-sm" data-testid="cs1-site">localgifts.nl</span>
-      </footer>
+      <div className="pb-[max(14px,env(safe-area-inset-bottom))] lg:pb-8" aria-hidden="true" />
     </div>
   );
 }

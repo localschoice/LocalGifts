@@ -82,26 +82,37 @@ function pitch(f,i){
  <button class="pencil" data-do="edit" aria-label="Pas cadeau aan voor ${esc(f.tag)}" data-n="${i}">${icon('edit')}</button>
  </div>
  ${i===1 && V.printProof && !g.discuss && !g.edited?'<button class="linebutton proofButton" type="button" data-do="printProof">Probeer een tekst op de reep</button>':''}
- <label class="choose"><input type="checkbox" class="pick" data-n="${i}" ${g.skip?'':'checked'}><span>Dit idee bespreken</span></label>
+ <label class="choose"><input type="checkbox" class="pick" data-n="${i}" ${g.skip?'':'checked'}><span>${esc(TX().pick)}</span></label>
  </article>`
 }
+// LocalGifts, 31 Dec 2026: the ideas-page questions, answers and buttons come from Admin (V.texts, already in the jij or jullie form).
+// Without V.texts (an older backend) the page keeps the client's own wording below. **text** is bold, a blank line starts a new
+// paragraph and {vraag} is the business's own question.
+function TX(){return Object.assign({
+ ribbon:`**LocalGifts betaalt de cadeaus**, de opnames, de montage en de promotie. ${V.single?"Jij bepaalt":"Jullie bepalen"} zelf welke momenten passen.`,
+ faq1_title:`Wat vragen we van ${V.single?"jou":"jullie"}?`,
+ faq1_body:`Samen bepalen we het cadeau, de prijs en een rustig moment voor de opnames. ${V.single?"Je hoeft":"Jullie hoeven"} zelf niet in beeld. {vraag}\n\nDe dagen en tijden zijn vrij te kiezen, bijvoorbeeld dinsdag van 12.00 tot 14.00 uur of woensdag van 16.00 tot 18.00 uur. De feestdag zelf houden we desgewenst vrij.`,
+ faq2_title:'Waarom LocalGifts?',
+ faq2_body:`Juist rond bijzondere dagen pakken lokale ondernemers uit. Daarom brengen we al het moois van Haarlem samen op één plek, het hele jaar door.\n\nWe stemmen vooraf af wat we filmen. ${V.single?"Je krijgt":"Jullie krijgen"} de video en tekst eerst te zien. Pas na ${V.single?"jouw":"jullie"} akkoord delen we ze.`,
+ btn_both:'Beide ideeën bespreken',btn_one:'Dit idee bespreken',btn_call:'Eerst even bellen',pick:'Dit idee bespreken'
+},V.texts||{})}
+const rich=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+const paras=s=>String(s).split(/\n\s*\n/).filter(p=>p.trim()).map(p=>'<p>'+rich(p.trim()).replace(/\{vraag\}/g,()=>esc(V.ask)).replace(/\n/g,'<br>')+'</p>').join('')
 function ideas(){
  return `<div class="wrap storypage">
  ${start(esc(V.name)+' × LocalGifts',esc(V.subtitle),esc(V.context))}
  <div class="columns">${formats.map(pitch).join('')}</div>
- <div class="ribbon">${icon('gift')}<span><strong>LocalGifts betaalt de cadeaus</strong>, de opnames, de montage en de promotie. ${V.single?"Jij bepaalt":"Jullie bepalen"} zelf welke momenten passen.</span></div>
- <details class="faq"><summary>Wat vragen we van ${V.single?"jou":"jullie"}? ${icon('down')}</summary>
- <p>Samen bepalen we het cadeau, de prijs en een rustig moment voor de opnames. ${V.single?"Je hoeft":"Jullie hoeven"} zelf niet in beeld. ${esc(V.ask)}</p>
- <p>De dagen en tijden zijn vrij te kiezen, bijvoorbeeld dinsdag van 12.00 tot 14.00 uur of woensdag van 16.00 tot 18.00 uur. De feestdag zelf houden we desgewenst vrij.</p></details>
- <details class="faq"><summary>Waarom LocalGifts? ${icon('down')}</summary>
- <p>Juist rond bijzondere dagen pakken lokale ondernemers uit. Daarom brengen we al het moois van Haarlem samen op één plek, het hele jaar door.</p>
- <p>We stemmen vooraf af wat we filmen. ${V.single?"Je krijgt":"Jullie krijgen"} de video en tekst eerst te zien. Pas na ${V.single?"jouw":"jullie"} akkoord delen we ze.</p></details>
+ <div class="ribbon">${icon('gift')}<span>${rich(TX().ribbon)}</span></div>
+ <details class="faq"><summary>${esc(TX().faq1_title)} ${icon('down')}</summary>
+ ${paras(TX().faq1_body)}</details>
+ <details class="faq"><summary>${esc(TX().faq2_title)} ${icon('down')}</summary>
+ ${paras(TX().faq2_body)}</details>
  <div class="dock" id="ideaDock">${ideaLink()}</div>
  </div>`
 }
 function ideaLink(){
  const count=summary().length
- return `<a class="quiet" href="#uitnodiging">Terug</a>${count?next(2,count===2?'Beide ideeën bespreken':'Dit idee bespreken'):'<a href="#bellen" class="primary">Eerst even bellen</a>'}`
+ return `<a class="quiet" href="#uitnodiging">Terug</a>${count?next(2,esc(count===2?TX().btn_both:TX().btn_one)):`<a href="#bellen" class="primary">${esc(TX().btn_call)}</a>`}`
 }
 function callbackOnly(){return location.hash==='#bellen'||!summary().length}
 function draft(){

@@ -66,14 +66,18 @@ test('refuses a non-boolean value', async () => {
   assert.equal(rows.length, 0);
 });
 
+// The contact details (client brief 31 Dec 2026) ride along; no row means the defaults.
+const { DEFAULT_SITE_CONTACT } = await import('../lib/siteContact.js');
+const DEFAULT_CONTACT = { ...DEFAULT_SITE_CONTACT };
+
 test('public endpoint reports the phase and the button', async () => {
   let r = res();
   await ctrl.getPublicWebsitePhase({}, r, (e) => { throw e; });
-  assert.deepEqual(r.body, { phase: 'PRE_LAUNCH', coming_soon_business_button: false });
+  assert.deepEqual(r.body, { phase: 'PRE_LAUNCH', coming_soon_business_button: false, contact: DEFAULT_CONTACT });
   rows.push({ key: 'coming_soon_business_button', value: true });
   r = res();
   await ctrl.getPublicWebsitePhase({}, r, (e) => { throw e; });
-  assert.deepEqual(r.body, { phase: 'PRE_LAUNCH', coming_soon_business_button: true });
+  assert.deepEqual(r.body, { phase: 'PRE_LAUNCH', coming_soon_business_button: true, contact: DEFAULT_CONTACT });
 });
 
 test('admin PUT returns 400 for a bad body and 200 for a boolean', async () => {

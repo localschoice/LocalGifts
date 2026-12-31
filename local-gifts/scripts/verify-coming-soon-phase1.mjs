@@ -6,7 +6,9 @@
 // to any early-access list.
 // PHASE=full: run against a server started with COMING_SOON_FULL=1; checks that the full Coming Soon page renders instead.
 //
-// Usage: APP=http://localhost:3181 [PHASE=1|full] [SHOTS=/tmp/cs1-shots] node scripts/verify-coming-soon-phase1.mjs
+// Contact rows (client brief 31 Dec 2026): line, alignment, links and sizes; API=<backend> reads the Admin values to compare with.
+//
+// Usage: APP=http://localhost:3181 [API=http://127.0.0.1:3998] [PHASE=1|full] [SHOTS=/tmp/cs1-shots] node scripts/verify-coming-soon-phase1.mjs
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
@@ -15,6 +17,11 @@ const PHASE = process.env.PHASE || '1';
 const SHOTS = process.env.SHOTS || '/tmp/cs1-shots';
 // BUSINESS_BUTTON=on|off: the Admin switch "Show the business button" (client, 28 Dec 2026) as the backend reports it. Default off.
 const BUSINESS_ON = process.env.BUSINESS_BUTTON === 'on';
+// API: the backend the app server reads (for the Admin contact details, client brief 31 Dec 2026). Without it the brief defaults apply.
+const API = process.env.API;
+const CONTACT = API ? (await (await fetch(`${API}/api/lg/website-phase`)).json()).contact
+  : { email: 'info@localgifts.nl', phone: '085 333 2115', address: 'Herengracht 449a, 1017 BR Amsterdam', website: 'www.localgifts.nl' };
+const TEL = 'tel:' + CONTACT.phone.replace(/[^\d+]/g, '').replace(/^00/, '+').replace(/^0/, '+31');
 mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0, fail = 0;
@@ -102,6 +109,22 @@ try {
         }
 
         const submit = await page.getByTestId('cs1-submit').boundingBox();
+        // Contact rows: thin line below the benefits, aligned with the form edges, email/phone/website linked.
+        const contact = page.getByTestId('cs1-contact');
+        const cbox = await contact.boundingBox();
+        const ben = await page.getByTestId('cs1-benefits').boundingBox();
+        ok(cbox && cbox.y >= ben.y + ben.height, `${tag}: contact rows below the benefits`);
+        ok(cbox && Math.abs(cbox.x - submit.x) < 1 && Math.abs(cbox.x + cbox.width - (submit.x + submit.width)) < 1, `${tag}: contact rows aligned with the form edges`);
+        ok((await contact.evaluate((el) => getComputedStyle(el).borderTopWidth)) === '1px', `${tag}: thin line above the contact rows`);
+        ok((await page.getByTestId('cs1-contact-email').getAttribute('href')) === `mailto:${CONTACT.email}` && (await page.getByTestId('cs1-contact-email').innerText()).trim() === CONTACT.email, `${tag}: email linked (${CONTACT.email})`);
+        ok((await page.getByTestId('cs1-contact-phone').getAttribute('href')) === TEL && (await page.getByTestId('cs1-contact-phone').innerText()).trim() === CONTACT.phone, `${tag}: phone linked (${TEL})`);
+        ok((await page.getByTestId('cs1-contact-address').innerText()).trim() === CONTACT.address, `${tag}: address "${CONTACT.address}"`);
+        const site = page.getByTestId('cs1-contact-website');
+        ok((await site.getAttribute('href')).replace(/\/$/, '') === ('https://' + CONTACT.website.replace(/^https?:\/\//, '')).replace(/\/$/, '') , `${tag}: website linked`);
+        const fs = async (id) => parseFloat(await page.getByTestId(id).evaluate((el) => getComputedStyle(el).fontSize));
+        ok((await fs('cs1-contact-address')) < (await fs('cs1-contact-email')), `${tag}: address and website in smaller text`);
+        const e = await page.getByTestId('cs1-contact-email').boundingBox(); const ph = await page.getByTestId('cs1-contact-phone').boundingBox();
+        if (w >= 375) ok(Math.abs(e.y - ph.y) < 2, `${tag}: email and phone on one row`);
         if (BUSINESS_ON) {
           // "Voor ondernemers" directly below the primary button.
           const biz = await page.getByTestId('cs1-business').boundingBox();

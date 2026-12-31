@@ -234,6 +234,46 @@ try {
   ok(delivered.failed === 0 && mails.length >= 3 && mails.every((m) => m.to === 'delivered@resend.dev' && m.isTest), 'test-link notices go to the test mailbox (never info@), marked as test');
   ok(mails.some((m) => m.kind === 'interest' && m.offerMonths === 9), 'interest notice names the offer');
   ok(!JSON.stringify(mails).includes('qa@example.com') && !JSON.stringify(mails).includes('1234 5678'), 'notices carry no contact details');
+
+  // Ideas-page texts from Admin (client, 31 Dec 2026): default wording first, then edited texts on links already sent, jij and jullie.
+  {
+    const link = await issue('01-toujours');
+    let { ctx, page, errors } = await open(link + '#ideeen');
+    let body = await text(page);
+    ok(body.includes('Wat vragen we van jullie?') && body.includes('Waarom LocalGifts?') && body.includes('Beide ideeën bespreken'), 'texts: client wording by default');
+    await page.locator('details.faq').first().locator('summary').click();
+    ok((await page.locator('details.faq').first().innerText()).includes('Op welk moment kunnen jullie twee plekken aan de bar vrijhouden?'), 'texts: {vraag} shows the business question');
+    ok((await page.locator('details.faq').first().locator('p').count()) === 2, 'texts: answer keeps its two paragraphs');
+    await ctx.close();
+
+    const current = (await get('/admin/page-texts')).value;
+    const edited = structuredClone(current);
+    Object.assign(edited.plural, { ribbon: '**Wij betalen alles**, jullie kiezen.', faq1_title: 'Wat vragen we van jullie team?', faq1_body: 'Eén ding: {vraag}\n\nVerder niets.', btn_both: 'Allebei bespreken', btn_one: 'Dit ene idee bespreken', btn_call: 'Liever eerst bellen', pick: 'Neem dit idee mee' });
+    edited.single.faq1_title = 'Wat vragen we van jou, Irene?';
+    const put = await fetch(`${H}/admin/page-texts`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: edited }) });
+    ok(put.status === 200, 'texts: manager saves new texts');
+
+    ({ ctx, page, errors } = await open(link + '#ideeen'));
+    body = await text(page);
+    ok(body.includes('Wat vragen we van jullie team?') && body.includes('Allebei bespreken') && !body.includes('Beide ideeën bespreken'), 'texts: link already sent shows the new question and button');
+    ok((await page.locator('.ribbon strong').innerText()) === 'Wij betalen alles', 'texts: **bold** in the ribbon');
+    await page.locator('details.faq').first().locator('summary').click();
+    ok((await page.locator('details.faq').first().innerText()).includes('Eén ding: Op welk moment kunnen jullie twee plekken aan de bar vrijhouden?'), 'texts: {vraag} inside the edited answer');
+    ok((await page.locator('label.choose span').first().innerText()) === 'Neem dit idee mee', 'texts: checkbox label');
+    await page.locator('input.pick').nth(1).uncheck({ force: true });
+    ok((await page.locator('#ideaDock').innerText()).includes('Dit ene idee bespreken'), 'texts: one-idea button');
+    await page.locator('input.pick').nth(0).uncheck({ force: true });
+    ok((await page.locator('#ideaDock').innerText()).includes('Liever eerst bellen'), 'texts: no-idea button');
+    ok(errors.length === 0, 'texts: no script errors');
+    await page.screenshot({ path: `${SHOTS}/page-texts-edited.png`, fullPage: true });
+    await ctx.close();
+
+    ({ ctx, page, errors } = await open((await issue('20-skinproof-by-irene')) + '#ideeen'));
+    body = await text(page);
+    ok(body.includes('Wat vragen we van jou, Irene?') && !body.includes('jullie team'), 'texts: jij form for the one-person invitation');
+    await ctx.close();
+    await fetch(`${H}/admin/page-texts`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: current }) });
+  }
 } catch (e) {
   fail += 1;
   console.log('FAIL  unexpected error:', e.message);

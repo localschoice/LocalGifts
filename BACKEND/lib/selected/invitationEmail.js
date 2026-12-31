@@ -5,8 +5,9 @@
 import { readFileSync } from 'node:fs'
 import { esc } from './render.js'
 import { subjectFor } from './mailFields.js'
+import { DEFAULT_SITE_CONTACT, siteContactOrDefault, siteContactLinks } from '../siteContact.js'
 
-const partner='info@localgifts.nl', phone='+31853332115', dial='085 333 2115'
+// Contact details: one Admin setting for the website and every Selected email (client brief 31 Dec 2026, services/siteContent.service.js).
 const serif="Georgia, 'Times New Roman', serif"
 const sans='Arial, Helvetica, sans-serif'
 const gold='#e6ca9d',paper='#fffdf7',ink='#090909',red='#d90821'
@@ -18,19 +19,20 @@ const art=(filename)=>{
  return ART.get(filename)
 }
 const asset=(filename,cid)=>({filename,cid:cid+'@selected.localgifts.nl',contentType:fmt(filename),content:art(filename)})
-const mail=(subject,body)=>'mailto:'+partner+'?subject='+encodeURIComponent(subject)+(body?'&body='+encodeURIComponent(body):'')
+const mail=(partner,subject,body)=>'mailto:'+partner+'?subject='+encodeURIComponent(subject)+(body?'&body='+encodeURIComponent(body):'')
 const presentation='role="presentation" cellpadding="0" cellspacing="0" border="0"'
 const cidUrl=a=>'cid:'+a.cid
 const inlineUrl=a=>'data:'+a.contentType+';base64,'+a.content.toString('base64')
 const safe=s=>{if(typeof s!=='string'||/[\x00-\x1f\x7f]/.test(s))throw Error('Invalid header');return s}
 
-function template(z,{ideas,call}){
+function template(z,{ideas,call,contact:details=DEFAULT_SITE_CONTACT}){
  const manual=false
+ const info=siteContactOrDefault(details), partner=info.email, dial=info.phone, links=siteContactLinks(info)
  const v=z.invitation, name=v.name
  const greeting=v.greeting+',', line=v.single?'jij bent één':'jullie zijn één'
  const sender=v.sender||'Partnerteam', signature=v.signature||(v.sender?'Oprichter LocalGifts':'LocalGifts Selected')
  const subject=safe(subjectFor(z)), label=manual?'Reageer op de twee ideeën':v.cta
- const contact=mail('Geef Haarlem cadeau | '+name)
+ const contact=mail(partner,'Geef Haarlem cadeau | '+name)
  const intro=v.intro,insert=manual?'In de bijlage vind je de twee ideeën.':''
  const assurance='Wij betalen de cadeaus, productie en promotie.'
  const assets=[asset('localgifts.png','brand'),asset(z.slug+'.jpg','envelope-'+z.candidateId),asset('contact.png','contact'),asset('call.png','call'),asset('mail.png','letter')]
@@ -41,7 +43,8 @@ function template(z,{ideas,call}){
  const text=[`Geef Haarlem cadeau\n\n${greeting} ${line} van de 30.`,intro,giftNames,insert,
   manual?'Je kunt op deze mail reageren. Laat je liever terugbellen? Stuur dan je nummer en een handig moment mee.':`${label}\n${ideas}`,
   assurance,`${sender} · ${signature}`,`Bel ons op ${dial} of mail ${partner}.`,
-  manual?'':`Laat je terugbellen\n${call}`].filter(Boolean).join('\n\n')
+  manual?'':`Laat je terugbellen\n${call}`,
+  `${partner} · ${dial}\n${info.address} · ${links.webLabel}`].filter(Boolean).join('\n\n')
  // Text, button and contact links are independent of images. No CSS backgrounds, forms or scripts.
  const html=`<!doctype html>
 <html lang="nl" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -67,6 +70,7 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
  .cta{font-size:16px!important;line-height:21px!important;padding:16px 8px!important}
  .assure{font-size:13px!important;line-height:19px!important;padding:11px 0 12px!important}
  .links{font-size:15px!important}.bottom{padding-bottom:26px!important}
+ .crow{font-size:15px!important}.cfoot{font-size:12px!important;line-height:17px!important}
 }
 @media screen and (max-width:374px){
  .title{font-size:38px!important;line-height:39px!important;letter-spacing:-1.5px!important}
@@ -98,8 +102,15 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
 </td></tr></table></td></tr>
 <tr><td align="center" class="assure" style="padding:15px 0 16px;color:#d7d1ca;font:400 17px/23px ${sans}"><span style="color:${gold}">&#10003;&nbsp;</span> ${assurance}</td></tr>
 <tr><td><table ${presentation} width="100%"><tr>
-<td align="left"><a class="links" href="tel:${phone}" style="display:inline-block;padding:8px 0;font:700 18px/22px ${sans};color:${gold};text-decoration:none"><img src="${lowerPhone}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; Bel ons</a></td>
+<td align="left"><a class="links" href="${esc(links.tel)}" style="display:inline-block;padding:8px 0;font:700 18px/22px ${sans};color:${gold};text-decoration:none"><img src="${lowerPhone}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; Bel ons</a></td>
 <td align="right"><a class="links" href="${esc(call)}" style="display:inline-block;padding:8px 0;font:700 18px/22px ${sans};color:${gold};text-decoration:none">Laat je terugbellen</a></td>
+</tr></table></td></tr>
+<tr><td style="padding:14px 0 0"><table ${presentation} width="100%" style="border-top:1px solid #4a4540"><tr>
+<td align="left" valign="top" style="padding:16px 8px 0 0"><a class="crow" href="${esc(links.mailto)}" style="font:700 17px/22px ${sans};color:${paper};text-decoration:none"><img src="${envelope}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; ${esc(partner)}</a></td>
+<td align="right" valign="top" style="padding:16px 0 0 8px;white-space:nowrap"><a class="crow" href="${esc(links.tel)}" style="font:700 17px/22px ${sans};color:${paper};text-decoration:none"><img src="${topPhone}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; ${esc(dial)}</a></td>
+</tr><tr>
+<td align="left" valign="top" class="cfoot" style="padding:6px 8px 0 0;font:400 14px/20px ${sans};color:#b5b1ad">${esc(info.address)}</td>
+<td align="right" valign="top" style="padding:6px 0 0 8px;white-space:nowrap"><a class="cfoot" href="${esc(links.web)}" style="font:400 14px/20px ${sans};color:#b5b1ad;text-decoration:none">${esc(links.webLabel)}</a></td>
 </tr></table></td></tr>
 </table></td></tr></table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -107,15 +118,18 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
  return {fromName:`${z.invitation.sender==="Clement"?"Clement":"Partnerteam"} | LocalGifts Selected`,replyTo:partner,subject,text,html,attachments:assets}
 }
 
-/** The invitation email for one invitation record. `ideas` / `call` are the personal link with #ideeen / #bellen. */
-export function invitationEmail(z,{link}){
- return template(z,{ideas:link+'#ideeen',call:link+'#bellen'})
+/**
+ * The invitation email for one invitation record. `ideas` / `call` are the personal link with #ideeen / #bellen. `contact`: the
+ * Admin contact details (defaults when left out).
+ */
+export function invitationEmail(z,{link,contact}){
+ return template(z,{ideas:link+'#ideeen',call:link+'#bellen',contact})
 }
 
 /** Staff preview: inline images as data URLs and every link disabled (nothing can be opened or sent from the preview). */
-export function invitationPreviewHtml(z){
- const m=template(z,{ideas:'#ideeen',call:'#bellen'})
+export function invitationPreviewHtml(z,{contact}={}){
+ const m=template(z,{ideas:'#ideeen',call:'#bellen',contact})
  let html=m.html
  for(const a of m.attachments)html=html.replaceAll(cidUrl(a),inlineUrl(a))
- return {subject:m.subject,html:html.replace(/href="(?:mailto|tel):[^"]*"/g,'href="#contact"')}
+ return {subject:m.subject,html:html.replace(/href="(?:mailto:|tel:|https?:\/\/)[^"]*"/g,'href="#contact"')}
 }

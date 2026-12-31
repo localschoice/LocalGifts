@@ -30,9 +30,10 @@ function handwriting(name) {
  * direct: the personal link (submits to the server). preview: staff preview in the package's offline mode (no submit script; the
  * send buttons only open a mail draft, nothing is stored). offer: the released personal offer terms (publicTerms). Client package
  * 30 Dec 2026: the terms open only at #aanbod on the personal link; the plain link always opens the invitation. In a staff preview
- * the same page with the interest button disabled.
+ * the same page with the interest button disabled. texts: the Admin ideas-page texts (client, 31 Dec 2026); without them app.js keeps
+ * the client's own wording.
  */
-export function renderPage(z, { direct = false, draftId = '', preview = false, offer = null } = {}) {
+export function renderPage(z, { direct = false, draftId = '', preview = false, offer = null, texts = null } = {}) {
   const v = { ...z.invitation, formats: z.proposals.map((p) => p.story), gifts: z.proposals.map(({ gift }) => ({ name: gift.name, text: gift.text })) };
   if (v.name !== z.business.name || v.key !== z.slug) throw Error('Mismatched invitation');
   if (![...v.images, v.hero].every((p) => /^[a-z0-9-]+\.webp$/.test(p))) throw Error('Unexpected image name');
@@ -40,6 +41,8 @@ export function renderPage(z, { direct = false, draftId = '', preview = false, o
   if (direct && !preview) Object.assign(v, { direct: true, local: false, draftId, proposalKeys: z.proposals.map((p) => p.key) });
   if (preview) v.preview = true;
   if (direct && offer) v.offer = offer;
+  // Ideas-page questions, answers and buttons from Admin (lib/selected/pageTexts.js), already in this invitation's jij/jullie form.
+  if (texts) v.texts = texts;
   const tags = {
     TITLE: esc(v.name), BASE, HERO: v.hero,
     ADDRESS: v.hero === 'toujours.webp' ? '' : handwriting(v.name),

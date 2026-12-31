@@ -1,5 +1,5 @@
 // Selected · Haarlem 30 (Admin): /lg-admin/selected (30 businesses, create / replace / revoke link, preview, replies with status and
-// note, delete test data, replies recorded by staff, deleting contact details (now and after 90 days), staff access per business, personal offer levels: record conversation, show / hide, interest reply) and the Coming Soon business-button switch on /lg-admin/website-phase. Real browser against the admin
+// note, delete test data, replies recorded by staff, deleting contact details (now and after 90 days), staff access per business, personal offer levels: record conversation, show / hide, interest reply), the Coming Soon business-button switch and contact details on /lg-admin/website-phase, and the ideas-page texts. Real browser against the admin
 // `next start` build; /api/admin/selected* is forwarded to the local test server BACKEND/scripts/selected-e2e-harness.test.mjs
 // (real controllers, in-memory database). Run (playwright lives in local-gifts: copy this file there to run):
 //   A_ADMIN=http://localhost:3472 HARNESS=http://127.0.0.1:3998 node scripts/verify-admin-selected.mjs
@@ -29,6 +29,8 @@ const FORWARD = [
   [/^\/api\/admin\/selected-team\/([^/]+)$/, (m) => `/admin/team/${m[1]}`],
   [/^\/api\/admin\/selected-mail\/([^/]+)$/, (m) => `/admin/mail/${m[1]}`],
   [/^\/api\/admin\/selected-mail\/([^/]+)\/(preview|page-preview|send|reconcile)$/, (m) => `/admin/mail/${m[1]}/${m[2]}`],
+  [/^\/api\/admin\/site-contact$/, () => '/admin/site-contact'],
+  [/^\/api\/admin\/selected-page-texts$/, () => '/admin/page-texts'],
 ];
 
 const browser = await chromium.launch();
@@ -370,6 +372,50 @@ try {
   await page.goto(`${ADMIN}/lg-admin/selected`, { waitUntil: 'networkidle' });
   await page.getByTestId('selected-table').waitFor();
   check('mail: the Selected list shows the sent email', (await page.getByTestId(`selected-row-${OL}`).getByTestId('selected-mail-sent').count()) === 1);
+
+  // Contact details (client brief 31 Dec 2026) on the Website phase page.
+  await page.goto(`${ADMIN}/lg-admin/website-phase`, { waitUntil: 'networkidle' });
+  await page.getByTestId('site-contact-form').waitFor();
+  check('contact: brief defaults shown', (await page.getByTestId('site-contact-phone').inputValue()) === '085 333 2115' && (await page.getByTestId('site-contact-address').inputValue()) === 'Herengracht 449a, 1017 BR Amsterdam');
+  await page.getByTestId('site-contact-email').fill('geen-email');
+  await page.getByTestId('site-contact-save').click();
+  check('contact: invalid email refused before saving', (await page.getByTestId('site-contact-form').textContent()).match(/Not a valid email address|Geen geldig e-mailadres/) && (await (await fetch(`${H}/admin/site-contact`)).json()).saved === false);
+  await page.getByTestId('site-contact-email').fill('info@localgifts.nl');
+  await page.getByTestId('site-contact-address').fill('Herengracht 449A, 1017 BS Amsterdam');
+  await page.getByTestId('site-contact-save').click();
+  await page.getByTestId('site-contact-saved').waitFor();
+  const contact = await (await fetch(`${H}/admin/site-contact`)).json();
+  check('contact: saved', contact.saved === true && contact.value.address === 'Herengracht 449A, 1017 BS Amsterdam');
+  check('contact: public website settings carry it', (await (await fetch(`${H}/api/lg/website-phase`)).json()).contact.address === 'Herengracht 449A, 1017 BS Amsterdam');
+  await page.screenshot({ path: `${SHOTS}/site-contact.png`, fullPage: true });
+
+  // Haarlem 30 page texts (client, 31 Dec 2026).
+  await page.goto(`${ADMIN}/lg-admin/selected`, { waitUntil: 'networkidle' });
+  await page.getByTestId('selected-page-texts-open').click();
+  await page.getByTestId('page-texts-form').waitFor();
+  check('page texts: client wording shown', (await page.getByTestId('page-text-faq1_title').inputValue()) === 'Wat vragen we van jullie?' && (await page.getByTestId('page-text-btn_both').inputValue()) === 'Beide ideeën bespreken');
+  await page.getByTestId('page-texts-tab-single').click();
+  check('page texts: jij form', (await page.getByTestId('page-text-faq1_title').inputValue()) === 'Wat vragen we van jou?');
+  await page.getByTestId('page-text-btn_call').fill('');
+  await page.getByTestId('page-texts-save').click();
+  check('page texts: empty text refused', /cannot be empty|mag niet leeg/.test(await page.getByTestId('page-texts-form').textContent()));
+  await page.getByTestId('page-text-btn_call').fill('Bel ons eerst');
+  await page.getByTestId('page-texts-tab-plural').click();
+  await page.getByTestId('page-text-faq2_title').fill('Waarom kiezen voor LocalGifts?');
+  await page.getByTestId('page-text-btn_both').fill('Allebei bespreken');
+  await page.getByTestId('page-texts-save').click();
+  await page.getByTestId('page-texts-saved').waitFor();
+  const texts = (await (await fetch(`${H}/admin/page-texts`)).json()).value;
+  check('page texts: both forms saved', texts.plural.btn_both === 'Allebei bespreken' && texts.plural.faq2_title === 'Waarom kiezen voor LocalGifts?' && texts.single.btn_call === 'Bel ons eerst');
+  await page.screenshot({ path: `${SHOTS}/page-texts.png`, fullPage: true });
+  // Staff (assigned access) can read but not change them.
+  await fetch(`${H}/admin/as/staff`, { method: 'POST' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('page-texts-form').waitFor();
+  check('page texts: staff sees them read-only', (await page.getByTestId('page-texts-save').count()) === 0 && (await page.getByTestId('page-text-btn_both').isDisabled()));
+  const refused = await fetch(`${H}/admin/page-texts`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: texts }) });
+  check('page texts: staff save refused by the server', refused.status === 403);
+  await fetch(`${H}/admin/as/manager`, { method: 'POST' });
 
   check('no script errors', errs.length === 0, errs.join(' | '));
 } catch (e) {

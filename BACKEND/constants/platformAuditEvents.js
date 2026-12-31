@@ -74,6 +74,9 @@ export const PLATFORM_AUDIT_ACTION = {
   // Website launch phase PRE_LAUNCH <-> LIVE (services/websitePhase.service.js, client addendum to W04)
   WEBSITE_PHASE_CHANGED:         'website_phase_changed',
   COMING_SOON_BUSINESS_BUTTON_CHANGED: 'coming_soon_business_button_changed',
+  // Contact details and Selected ideas-page texts (services/siteContent.service.js, client brief 31 Dec 2026)
+  SITE_CONTACT_CHANGED:          'site_contact_changed',
+  SELECTED_PAGE_TEXTS_CHANGED:   'selected_page_texts_changed',
 
   // Gift Reveal V10 page-1 copy per occasion (services/adminOccasionReveal.service.js)
   OCCASION_REVEAL_CREATED:       'occasion_reveal_created',
@@ -102,6 +105,7 @@ export const PLATFORM_ENTITY_TYPE = {
   GIVE3_GIFT_WISHES: 'give3_gift_wishes',
   CARD_TEMPLATE: 'card_template',
   WEBSITE_PHASE: 'website_phase',
+  SITE_CONTENT: 'site_content',
   GIVE_OCCASION_REVEAL: 'give_occasion_reveal',
   KIDS_SETTINGS: 'kids_settings',
   KIDS_REGION: 'kids_region',

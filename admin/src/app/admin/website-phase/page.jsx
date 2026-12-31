@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { comingSoonBusinessButtonService, websitePhaseService } from "@/services/websitePhaseService";
+import { SiteContactCard } from "@/components/admin/siteContent/SiteContactCard";
 
 const QUERY_KEY = ["website-phase"];
 const BUTTON_KEY = ["coming-soon-business-button"];
@@ -99,6 +100,8 @@ export default function WebsitePhasePage() {
         {justChanged && <p role="status" data-testid="website-phase-changed" className="text-sm text-charcoal">Phase changed. Visitors see it within a minute.</p>}
 
         <ComingSoonBusinessButtonCard />
+
+        <SiteContactCard />
 
         <p className="text-sm text-muted-fg">
           Switching only changes what the public website shows. It does not publish any business or Gift: those still go through their

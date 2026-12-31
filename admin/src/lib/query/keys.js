@@ -311,7 +311,11 @@ export const keys = {
     offerHistory: (slug) => ["selectedHaarlem", "offerHistory", slug],
     team:    () => ["selectedHaarlem", "team"],
     mail:    (slug) => ["selectedHaarlem", "mail", slug],
+    pageTexts: () => ["selectedHaarlem", "pageTexts"],
   },
+
+  // Contact details shown on the Coming Soon page and in the Selected emails (client brief 31 Dec 2026)
+  siteContact: () => ["siteContact"],
 
   // Onboarding Admin (Track 04, TASK 3/4) — Review Queue + Review Detail
   // (BACKEND routes/admin.js /onboarding/reviews[/:partnerId])

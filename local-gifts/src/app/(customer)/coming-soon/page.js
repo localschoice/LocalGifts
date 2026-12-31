@@ -22,11 +22,11 @@ const showFullComingSoon = () => process.env.COMING_SOON_FULL === '1';
 
 // W04 addendum: public before launch; once the website is LIVE this address goes to the consumer homepage.
 export default async function ComingSoonRoute() {
-  const { phase, showBusinessButton } = await getWebsiteSettings();
+  const { phase, showBusinessButton, contact } = await getWebsiteSettings();
   if (phase === WEBSITE_PHASE.LIVE) {
     // On localgifts.nl "/" is this page (proxy rewrite), so going to "/" there would loop: open the app address instead.
     const host = normaliseHost((await headers()).get('host'));
     redirect(SITE_HOSTS.includes(host) ? `${APP_ORIGIN}/` : '/');
   }
-  return <WebsitePhaseProvider phase={phase}>{showFullComingSoon() ? <ComingSoonPage /> : <ComingSoonOneScreen showBusinessButton={showBusinessButton} />}</WebsitePhaseProvider>;
+  return <WebsitePhaseProvider phase={phase}>{showFullComingSoon() ? <ComingSoonPage /> : <ComingSoonOneScreen showBusinessButton={showBusinessButton} contact={contact} />}</WebsitePhaseProvider>;
 }

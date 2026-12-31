@@ -5,15 +5,15 @@
  */
 import { readFileSync } from 'node:fs';
 
-export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], users: [], assign: [], contacts: [], mailRows: [], invites: [], inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 };
-const { inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites } = db;
+export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], users: [], assign: [], contacts: [], mailRows: [], invites: [], settings: [], audits: [], inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 };
+const { inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites, settings, audits } = db;
 // Test accounts (migration 279): the manager 'staff@example.com' (all) and a restricted staff member (assigned).
 export const MANAGER_ID = '00000000-0000-4000-8000-000000000001';
 export const STAFF_ID = '00000000-0000-4000-8000-000000000002';
 const DEFAULTS = [...readFileSync(new URL('../../db/migrations/278_selected_offers.sql', import.meta.url), 'utf8')
   .matchAll(/\('([0-9]{2}-[a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
 export const reset = () => {
-  for (const list of [inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites]) list.length = 0;
+  for (const list of [inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites, settings, audits]) list.length = 0;
   users.push({ id: MANAGER_ID, email: 'staff@example.com', selected_access: 'all', disabled_at: null }, { id: STAFF_ID, email: 'helper@example.com', selected_access: 'assigned', disabled_at: null });
   Object.assign(db, { inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 });
   offers.push(...DEFAULTS.map(([slug, months]) => ({ slug, months, version: 1, talked_at: null, talked_by: null, published_for: null, published_at: null, requested_at: null, updated_at: nowIso() })));
@@ -138,7 +138,7 @@ export const rpc = async (name, a) => {
   throw new Error(`unexpected rpc ${name}`);
 };
 
-const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history, admin_users: users, lg_selected_assignments: assign, lg_selected_contacts: contacts, lg_selected_mail: mailRows });
+const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history, admin_users: users, lg_selected_assignments: assign, lg_selected_contacts: contacts, lg_selected_mail: mailRows, site_settings: settings, give_admin_audit_events: audits });
 export class Q {
   constructor(t) { this.t = t; this.f = []; this.op = 'select'; }
   select(cols, opts) { this.cols = cols; this.head = opts?.head; if (this.op === 'select') this.op = 'select'; this.ret = true; return this; }
@@ -152,12 +152,24 @@ export class Q {
   delete() { this.op = 'delete'; return this; }
   insert(rows) { this.op = 'insert'; this.rows = [].concat(rows); return this; }
   maybeSingle() { this.one = true; return this; }
+  single() { this.one = true; return this; }
+  // site_settings (contact details, page texts): upsert on `key`.
+  upsert(row, opts) { this.op = 'upsert'; this.rows = [].concat(row); this.conflict = opts?.onConflict; return this; }
   then(res, rej) {
     const list = tables()[this.t];
     if (this.op === 'insert') {
       const added = this.rows.map((r) => ({ ...(this.t === 'lg_selected_contacts' ? { id: `c-${++db.seq}`, erased_at: null, created_at: nowIso() } : {}), ...r }));
       list.push(...added);
       return Promise.resolve({ data: added, error: null }).then(res, rej);
+    }
+    if (this.op === 'upsert') {
+      const out = this.rows.map((r) => {
+        const hit = list.find((x) => x[this.conflict] === r[this.conflict]);
+        const row = Object.assign(hit || {}, structuredClone(r), { updated_at: nowIso() });
+        if (!hit) list.push(row);
+        return structuredClone(row);
+      });
+      return Promise.resolve({ data: this.one ? out[0] : out, error: null }).then(res, rej);
     }
     let rows = list.filter((r) => this.f.every((fn) => fn(r)));
     if (this.op === 'update') rows.forEach((r) => { const was = r.revoked_at; Object.assign(r, this.patch); if (this.t === 'lg_selected_invitations' && !was && r.revoked_at) unlink(r.id); });
