@@ -311,6 +311,8 @@ export const keys = {
     offerHistory: (slug) => ["selectedHaarlem", "offerHistory", slug],
     team:    () => ["selectedHaarlem", "team"],
     mail:    (slug) => ["selectedHaarlem", "mail", slug],
+    followUp: (slug) => ["selectedHaarlem", "followUp", slug],
+    businesses: () => ["selectedHaarlem", "businesses"],
     pageTexts: () => ["selectedHaarlem", "pageTexts"],
   },
 

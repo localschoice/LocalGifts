@@ -26,21 +26,24 @@ const cidUrl=a=>'cid:'+a.cid
 const inlineUrl=a=>'data:'+a.contentType+';base64,'+a.content.toString('base64')
 const safe=s=>{if(typeof s!=='string'||/[\x00-\x1f\x7f]/.test(s))throw Error('Invalid header');return s}
 
-function template(z,{ideas,call,contact:details=DEFAULT_SITE_CONTACT}){
+function template(z,{ideas,call,contact:details=DEFAULT_SITE_CONTACT,followUp=null,envelope:envelopeArt=null}){
  const manual=false
  const info=siteContactOrDefault(details), partner=info.email, dial=info.phone, links=siteContactLinks(info)
  const v=z.invitation, name=v.name
  const greeting=v.greeting+',', line=v.single?'jij bent één':'jullie zijn één'
  const sender=v.sender||'Partnerteam', signature=v.signature||(v.sender?'Oprichter LocalGifts':'LocalGifts Selected')
- const subject=safe(subjectFor(z)), label=manual?'Reageer op de twee ideeën':v.cta
+ // followUp {subject, body}: the same email with its own subject and text in place of the introduction (client, 1 Jan 2027).
+ const subject=safe(followUp?followUp.subject:subjectFor(z)), label=manual?'Reageer op de twee ideeën':v.cta
  const contact=mail(partner,'Geef Haarlem cadeau | '+name)
- const intro=v.intro,insert=manual?'In de bijlage vind je de twee ideeën.':''
+ const intro=followUp?followUp.body:v.intro,insert=manual?'In de bijlage vind je de twee ideeën.':''
  const assurance='Wij betalen de cadeaus, productie en promotie.'
- const assets=[asset('localgifts.png','brand'),asset(z.slug+'.jpg','envelope-'+z.candidateId),asset('contact.png','contact'),asset('call.png','call'),asset('mail.png','letter')]
+ // envelopeArt: the generated named envelope (lib/selected/envelopeArt.js) for a business without the client's own file.
+ const photoAsset=envelopeArt?{filename:'envelope.jpg',cid:'envelope-'+z.candidateId+'@selected.localgifts.nl',contentType:'image/jpeg',content:envelopeArt}:asset(z.slug+'.jpg','envelope-'+z.candidateId)
+ const assets=[asset('localgifts.png','brand'),photoAsset,asset('contact.png','contact'),asset('call.png','call'),asset('mail.png','letter')]
  const [brand,photo,topPhone,lowerPhone,envelope]=assets.map(cidUrl)
  const headerSize=greeting.length<=15?'short':greeting.length<=21?'medium':'long'
  const giftNames=`${z.proposals[0].gift.name} · ${z.proposals[1].gift.name}`
- const preheader=`${giftNames}. ${assurance}`
+ const preheader=followUp?followUp.body.split('\n')[0].slice(0,140):`${giftNames}. ${assurance}`
  const text=[`Geef Haarlem cadeau\n\n${greeting} ${line} van de 30.`,intro,giftNames,insert,
   manual?'Je kunt op deze mail reageren. Laat je liever terugbellen? Stuur dan je nummer en een handig moment mee.':`${label}\n${ideas}`,
   assurance,`${sender} · ${signature}`,`Bel ons op ${dial} of mail ${partner}.`,
@@ -97,7 +100,7 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
 <table ${presentation} width="100%" style="table-layout:fixed">
 <tr><td class="kicker" style="padding:4px 0 20px;font:700 16px/19px ${sans};letter-spacing:2px;color:${gold}"><span style="color:#ff3343;letter-spacing:0">━━</span>&nbsp;&nbsp;GEEF HAARLEM CADEAU</td></tr>
 <tr><td><h1 class="title" style="margin:0;color:${paper};font-family:${serif};font-size:64px;line-height:65px;font-weight:700;letter-spacing:-2.6px;mso-line-height-rule:exactly;overflow-wrap:anywhere"><span class="${headerSize}" style="font-size:${({short:64,medium:50,long:39})[headerSize]}px;line-height:1.02;letter-spacing:${headerSize==='long'?'-1.3':'-2'}px">${esc(greeting)}</span><br>${line}<br>van de <span style="font-style:italic;font-weight:400;color:${gold};border-bottom:4px double #dd1227;line-height:0.92">30</span><span style="color:#f22838">.</span></h1></td></tr>
-<tr><td class="intro" style="padding:25px 0 0;font:400 21px/31px ${sans};color:#e4e0dc">${esc(intro)}${insert?'<br><span style="color:#e6ca9d">'+esc(insert)+'</span>':''}</td></tr>
+<tr><td class="intro" style="padding:25px 0 0;font:400 21px/31px ${sans};color:#e4e0dc">${esc(intro).replace(/\n/g,'<br>')}${insert?'<br><span style="color:#e6ca9d">'+esc(insert)+'</span>':''}</td></tr>
 <tr><td class="signature" style="padding:18px 0 26px;color:#b5b1ad;font:400 17px/23px ${sans}"><strong style="font-weight:700;font-size:22px;color:${paper}">${esc(sender)}</strong>&nbsp;&nbsp; ${esc(signature)}</td></tr>
 <tr><td><table ${presentation} width="100%"><tr><td align="center" bgcolor="${red}" style="border-radius:11px;mso-padding-alt:18px 10px">
 <a class="cta" href="${esc(ideas)}" style="display:block;border-radius:11px;padding:18px 10px;color:#ffffff;font:700 20px/25px ${sans};text-decoration:none;text-align:center"><img src="${envelope}" width="20" height="20" alt="" style="display:inline-block;vertical-align:-4px">&nbsp;&nbsp;${esc(label)}</a>
@@ -127,14 +130,27 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
  * The invitation email for one invitation record. `ideas` / `call` are the personal link with #ideeen / #bellen. `contact`: the
  * Admin contact details (defaults when left out).
  */
-export function invitationEmail(z,{link,contact}){
- return template(z,{ideas:link+'#ideeen',call:link+'#bellen',contact})
+export function invitationEmail(z,{link,contact,envelope=null}){
+ return template(z,{ideas:link+'#ideeen',call:link+'#bellen',contact,envelope})
 }
 
-/** Staff preview: inline images as data URLs and every link disabled (nothing can be opened or sent from the preview). */
-export function invitationPreviewHtml(z,{contact}={}){
- const m=template(z,{ideas:'#ideeen',call:'#bellen',contact})
+/** Follow-up email (client, 1 Jan 2027): the same layout and the same personal link, with its own subject and text. */
+export function followUpEmail(z,{link,contact,subject,body,envelope=null}){
+ return template(z,{ideas:link+'#ideeen',call:link+'#bellen',contact,followUp:{subject,body},envelope})
+}
+
+/** Staff preview of a follow-up: data-URL images, links disabled. */
+export function followUpPreviewHtml(z,{contact,subject,body,envelope=null}={}){
+ return previewOf(template(z,{ideas:'#ideeen',call:'#bellen',contact,followUp:{subject,body},envelope}))
+}
+
+function previewOf(m){
  let html=m.html
  for(const a of m.attachments)html=html.replaceAll(cidUrl(a),inlineUrl(a))
  return {subject:m.subject,html:html.replace(/href="(?:mailto:|tel:|https?:\/\/)[^"]*"/g,'href="#contact"')}
+}
+
+/** Staff preview: inline images as data URLs and every link disabled (nothing can be opened or sent from the preview). */
+export function invitationPreviewHtml(z,{contact,envelope=null}={}){
+ return previewOf(template(z,{ideas:'#ideeen',call:'#bellen',contact,envelope}))
 }

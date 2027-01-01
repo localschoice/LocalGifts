@@ -5,15 +5,15 @@
  */
 import { readFileSync } from 'node:fs';
 
-export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], users: [], assign: [], contacts: [], mailRows: [], invites: [], settings: [], audits: [], inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 };
-const { inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites, settings, audits } = db;
+export const db = { inv: [], resp: [], outbox: [], offers: [], history: [], mails: [], users: [], assign: [], contacts: [], mailRows: [], invites: [], settings: [], audits: [], followups: [], visits: [], businesses: [], inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 };
+const { inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites, settings, audits, followups, visits, businesses } = db;
 // Test accounts (migration 279): the manager 'staff@example.com' (all) and a restricted staff member (assigned).
 export const MANAGER_ID = '00000000-0000-4000-8000-000000000001';
 export const STAFF_ID = '00000000-0000-4000-8000-000000000002';
 const DEFAULTS = [...readFileSync(new URL('../../db/migrations/278_selected_offers.sql', import.meta.url), 'utf8')
   .matchAll(/\('([0-9]{2}-[a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
 export const reset = () => {
-  for (const list of [inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites, settings, audits]) list.length = 0;
+  for (const list of [inv, resp, outbox, offers, history, mails, users, assign, contacts, mailRows, invites, settings, audits, followups, visits, businesses]) list.length = 0;
   users.push({ id: MANAGER_ID, email: 'staff@example.com', selected_access: 'all', disabled_at: null }, { id: STAFF_ID, email: 'helper@example.com', selected_access: 'assigned', disabled_at: null });
   Object.assign(db, { inviteOutcome: 'accepted', failIssue: false, failRpc: false, mailFails: 0, seq: 0 });
   offers.push(...DEFAULTS.map(([slug, months]) => ({ slug, months, version: 1, talked_at: null, talked_by: null, published_for: null, published_at: null, requested_at: null, updated_at: nowIso() })));
@@ -135,17 +135,50 @@ export const rpc = async (name, a) => {
     cur.provider_id = a.p_provider_id ?? cur.provider_id; cur.error = a.p_error ?? null;
     return st('ok');
   }
+  if (name === 'lg_selected_business_save') {
+    // 283: optimistic version, new rows at 0, offer row for a new business, removal stops the current link.
+    const st = (status, extra = {}) => ({ data: { status, ...extra }, error: null });
+    if (a.p_record?.slug !== a.p_slug || !['active', 'removed'].includes(a.p_status) || !a.p_actor || (a.p_months != null && ![3, 6, 9, 12].includes(a.p_months))) return st('invalid');
+    const cur = businesses.find((b) => b.slug === a.p_slug);
+    let version;
+    if (a.p_version === 0) {
+      if (cur) return st('exists');
+      businesses.push({ slug: a.p_slug, record: structuredClone(a.p_record), status: a.p_status, replaced_by: a.p_replaced_by, version: 1, updated_at: nowIso(), updated_by: a.p_actor });
+      version = 1;
+    } else {
+      if (!cur || cur.version !== a.p_version) return st('stale');
+      Object.assign(cur, { record: structuredClone(a.p_record), status: a.p_status, replaced_by: a.p_replaced_by, version: cur.version + 1, updated_at: nowIso(), updated_by: a.p_actor });
+      version = cur.version;
+    }
+    if (a.p_months != null && !offers.some((o) => o.slug === a.p_slug)) offers.push({ slug: a.p_slug, months: a.p_months, version: 1, talked_at: null, talked_by: null, published_for: null, published_at: null, requested_at: null, updated_at: nowIso() });
+    if (a.p_status === 'removed') for (const l of inv) if (l.slug === a.p_slug && !l.revoked_at) { l.revoked_at = nowIso(); l.revoked_by = a.p_actor; unlink(l.id); }
+    return st('ok', { version });
+  }
+  if (name === 'lg_selected_note_visit') {
+    // 282: one row per tab (visit key); the same tab again only moves last_at; at most 30 new visits per link per hour.
+    if (!/^[a-zA-Z0-9_-]{16,100}$/.test(String(a.p_visit_key || ''))) return { data: 'inactive', error: null };
+    const link = inv.find((l) => l.token_hash === a.p_token_hash && active(l));
+    if (!link) return { data: 'inactive', error: null };
+    const seen = visits.find((v) => v.invitation_id === link.id && v.visit_key === a.p_visit_key);
+    if (seen) { seen.last_at = nowIso(); return { data: 'seen', error: null }; }
+    const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+    if (visits.filter((v) => v.invitation_id === link.id && v.first_at > hourAgo).length >= 30) return { data: 'limited', error: null };
+    visits.push({ id: `v-${String(++db.seq).padStart(8, '0')}`, invitation_id: link.id, visit_key: a.p_visit_key, first_at: nowIso(), last_at: nowIso() });
+    return { data: 'counted', error: null };
+  }
   throw new Error(`unexpected rpc ${name}`);
 };
 
-const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history, admin_users: users, lg_selected_assignments: assign, lg_selected_contacts: contacts, lg_selected_mail: mailRows, site_settings: settings, give_admin_audit_events: audits });
+const tables = () => ({ lg_selected_invitations: inv, lg_selected_responses: resp, lg_selected_outbox: outbox, lg_selected_offers: offers, lg_selected_offer_history: history, admin_users: users, lg_selected_assignments: assign, lg_selected_contacts: contacts, lg_selected_mail: mailRows, site_settings: settings, give_admin_audit_events: audits, lg_selected_followups: followups, lg_selected_visits: visits, lg_selected_businesses: businesses });
 export class Q {
   constructor(t) { this.t = t; this.f = []; this.op = 'select'; }
   select(cols, opts) { this.cols = cols; this.head = opts?.head; if (this.op === 'select') this.op = 'select'; this.ret = true; return this; }
   eq(c, v) { if (c === 'invitation.slug') this.f.push((r) => inv.find((l) => l.id === r.invitation_id)?.slug === v); else this.f.push((r) => r[c] === v); return this; }
   is(c, v) { this.f.push((r) => (r[c] ?? null) === v); return this; }
   not(c, op, v) { if (op !== 'is') throw new Error('unsupported not'); this.f.push((r) => (r[c] ?? null) !== v); return this; }
+  in(c, vs) { this.f.push((r) => vs.includes(r[c])); return this; }
   gte(c, v) { this.f.push((r) => r[c] >= v); return this; }
+  gt(c, v) { this.f.push((r) => r[c] > v); return this; }
   order(c, o) { this.sort = [c, o?.ascending !== false]; return this; }
   limit(n) { this.max = n; return this; }
   update(p) { this.op = 'update'; this.patch = p; return this; }
@@ -157,6 +190,15 @@ export class Q {
   upsert(row, opts) { this.op = 'upsert'; this.rows = [].concat(row); this.conflict = opts?.onConflict; return this; }
   then(res, rej) {
     const list = tables()[this.t];
+    if (this.op === 'insert' && this.t === 'lg_selected_followups') {
+      // 281: one 'sending' follow-up per business (partial unique index).
+      if (this.rows.some((r) => r.status === 'sending' && followups.some((f) => f.slug === r.slug && f.status === 'sending'))) {
+        return Promise.resolve({ data: null, error: { code: '23505', message: 'duplicate key' } }).then(res, rej);
+      }
+      const added = this.rows.map((r) => ({ id: `f-${++db.seq}`, created_at: nowIso(), finished_at: null, provider_id: null, error: null, ...r }));
+      followups.push(...added);
+      return Promise.resolve({ data: this.one ? added[0] : added, error: null }).then(res, rej);
+    }
     if (this.op === 'insert') {
       const added = this.rows.map((r) => ({ ...(this.t === 'lg_selected_contacts' ? { id: `c-${++db.seq}`, erased_at: null, created_at: nowIso() } : {}), ...r }));
       list.push(...added);
@@ -178,6 +220,7 @@ export class Q {
       if (this.t === 'lg_selected_invitations') {
         const ids = new Set(rows.map((r) => r.id));
         ids.forEach(unlink);
+        for (const v of [...visits]) if (ids.has(v.invitation_id)) visits.splice(visits.indexOf(v), 1); // 282: ON DELETE CASCADE
         for (const r of [...resp]) if (ids.has(r.invitation_id)) { resp.splice(resp.indexOf(r), 1); const o = outbox.findIndex((x) => x.response_id === r.id); if (o >= 0) outbox.splice(o, 1); }
       }
     }

@@ -29,6 +29,7 @@ import * as adminFeaturedLocationController from "../controllers/admin.featured-
 import * as websitePhaseController from "../controllers/websitePhase.controller.js";
 import * as siteContentController from "../controllers/siteContent.controller.js";
 import * as selectedController from "../controllers/lg.selected.controller.js";
+import { selectedRegistryMiddleware } from "../services/lg.selected.businesses.service.js";
 import * as adminFeaturedDealsController from "../controllers/admin.featured-deals.controller.js";
 import * as adminFeaturedBenefitController from "../controllers/admin.featured-benefit.controller.js";
 import * as adminCategoryLabelsController from "../controllers/admin.category-labels.controller.js";
@@ -487,6 +488,10 @@ router.put("/site-contact", requireAdmin, siteContentController.putAdminSiteCont
 router.get("/selected-page-texts", requireAdmin, siteContentController.getAdminSelectedPageTexts);
 router.put("/selected-page-texts", requireAdmin, siteContentController.putAdminSelectedPageTexts);
 // LocalGifts Selected · Haarlem 30 (client, 28 Dec 2026): personal invitation links and replies.
+// Selected · Haarlem 30: the live business list (client's 30 plus Admin changes, migration 283) is refreshed before these routes.
+router.use(["/selected", "/selected-mail", "/selected-replies", "/selected-team", "/selected-test-data", "/selected-businesses"], selectedRegistryMiddleware);
+router.get("/selected-businesses", requireAdmin, selectedController.adminBusinesses);
+router.post("/selected-businesses", requireAdmin, selectedController.adminChangeBusiness);
 router.get("/selected", requireAdmin, selectedController.adminList);
 router.post("/selected/:slug/link", requireAdmin, selectedController.adminIssue);
 router.get("/selected/:slug/preview", requireAdmin, selectedController.adminPreview);
@@ -507,6 +512,10 @@ router.post("/selected-mail/:slug/preview", requireAdmin, selectedController.adm
 router.get("/selected-mail/:slug/page-preview", requireAdmin, selectedController.adminMailPagePreview);
 router.post("/selected-mail/:slug/send", requireAdmin, selectedController.adminMailSend);
 router.post("/selected-mail/:slug/reconcile", requireAdmin, selectedController.adminMailReconcile);
+router.get("/selected-mail/:slug/follow-up", requireAdmin, selectedController.adminFollowUpState);
+router.post("/selected-mail/:slug/follow-up/preview", requireAdmin, selectedController.adminFollowUpPreview);
+router.post("/selected-mail/:slug/follow-up/send", requireAdmin, selectedController.adminFollowUpSend);
+router.post("/selected-mail/:slug/follow-up/reconcile", requireAdmin, selectedController.adminFollowUpReconcile);
 
 router.get("/featured-location", requireAdmin, adminFeaturedLocationController.getFeatured);
 router.put("/featured-location", requireAdmin, adminFeaturedLocationController.setFeatured);

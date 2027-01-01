@@ -213,6 +213,24 @@ try {
   await staff('publish');
   ok((await offerOf('01-toujours')).visible === true, 'offer visible before the link is replaced');
 
+  // Visits (client, 1 Jan 2027, migration 282): one per tab, reloads in the same tab stay one visit, the owner page is unchanged.
+  {
+    const sk = await issue('05-sukiya');
+    const count = async () => (await get('/admin/state')).visits.filter((v) => v.slug === '05-sukiya').length;
+    ok((await count()) === 0, 'visits: a new link has no visits');
+    const a = await open(sk);
+    await a.page.waitForTimeout(500);
+    ok((await count()) === 1, 'visits: opening the page counts one visit');
+    await a.page.reload({ waitUntil: 'networkidle' });
+    await a.page.waitForTimeout(500);
+    ok((await count()) === 1, 'visits: a reload in the same tab stays one visit');
+    const b = await open(sk);
+    await b.page.waitForTimeout(500);
+    ok((await count()) === 2, 'visits: another browser counts a new visit');
+    ok(a.errors.length === 0 && b.errors.length === 0, 'visits: no script errors');
+    await a.ctx.close(); await b.ctx.close();
+  }
+
   // Unavailable links: replaced, expired, unknown -> neutral page without business details.
   const replaced = tj;
   await issue('01-toujours');

@@ -21,6 +21,7 @@ import { lgCustomerApi } from '@/services/customerApi';
 import { FavoriteHeart } from '@/components/discover/FavoriteHeart';
 import { isVoucherGift, VoucherFill } from '@/components/shared/ValueVoucherVisual';
 import { resolveGiftImageUrl } from '@/lib/giftVoucherImages';
+import { THEME_CALENDAR_V3, THEME_POSITION_BY_PLACEMENT, themeImage } from '@/lib/themeBanners';
 import { giftDetailHref, cardPriceLabel } from '@/lib/giftAmounts';
 import { formatEuro } from '@/lib/formatCustomer';
 import { useLocalization } from '@/providers/LocalizationProvider';
@@ -28,8 +29,9 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 // A small icon before the seasonal heading, per season key (the approved mockup shows a tree for Christmas).
 const SEASON_ICONS = { kerst: TreePine };
 
-export function useHomeCarousels(referencePoint) {
+export function useHomeCarousels(referencePoint, { enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['home-carousels', referencePoint?.lat ?? null, referencePoint?.lng ?? null],
     queryFn: () =>
       lgCustomerApi.homeCarousels({ lat: referencePoint?.lat, lng: referencePoint?.lng }).then((res) => res.data),
@@ -107,7 +109,9 @@ function SeasonalCarousel({ carousel }) {
   const headingId = useId();
   const pick = (o) => o?.[locale] ?? o?.nl ?? o?.en ?? '';
   const Icon = SEASON_ICONS[carousel.key];
-  const bg = carousel.background_image_url;
+  // Theme Calendar V3 (preview flag): the running campaign's banner from the client pack; otherwise Admin's background image.
+  const themeBg = THEME_CALENDAR_V3 ? themeImage(carousel.theme_key, 'home') : null;
+  const bg = themeBg ?? carousel.background_image_url;
   const subtitle = pick(carousel.subtitle);
   return (
     <section className="space-y-3" data-testid="home-carousel-seasonal" data-carousel-key={carousel.key} aria-labelledby={headingId}>
@@ -119,10 +123,13 @@ function SeasonalCarousel({ carousel }) {
             aria-hidden="true"
             fill
             sizes="(min-width: 1024px) 64rem, 100vw"
-            className="object-cover object-[60%_top]"
+            className={`object-cover ${themeBg ? THEME_POSITION_BY_PLACEMENT.home : 'object-[60%_top]'}`}
             data-testid="home-carousel-background"
+            data-theme={themeBg ? carousel.theme_key : undefined}
           />
         )}
+        {/* the pack's artwork has its subject on the right: the soft cream wash keeps the title readable on the left */}
+        {themeBg && <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#FBF5EF]/90 via-[#FBF5EF]/55 to-transparent" />}
         <div className={`relative ${bg ? 'flex min-h-[9.5rem] flex-col justify-end px-4 pb-4 pt-14 sm:min-h-[11rem] sm:px-6 sm:pt-16 lg:min-h-[13rem]' : ''}`}>
           {/* Mockup: "Bekijk alles" on the heading's line, the subtitle below across the full width. */}
           <div className="flex items-end justify-between gap-3">

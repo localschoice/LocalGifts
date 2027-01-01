@@ -4,15 +4,32 @@ import { createHash } from 'node:crypto';
 import records from './haarlem30.nl.json' with { type: 'json' };
 import { PAGE_TEMPLATE } from './pageTemplate.js';
 
-export const SELECTED_RECORDS = records;
+// The client's 30 records, unchanged. The live list (SELECTED_RECORDS / bySlug) is these plus the Admin's changes from
+// lg_selected_businesses (client, 1 Jan 2027, migration 283): edited, added and removed businesses. applyRegistry() refreshes
+// the live list in place (services/lg.selected.businesses.service.js), so every reader keeps the same objects.
+export const STATIC_RECORDS = records;
+export const SELECTED_RECORDS = [...records];
 export const bySlug = new Map(records.map((z) => [z.slug, z]));
+
+/** rows: lg_selected_businesses rows ({ slug, record, status }). Static records without a row stay as they are. */
+export function applyRegistry(rows) {
+  const changed = new Map((rows || []).map((r) => [r.slug, r]));
+  const list = records.filter((z) => !changed.has(z.slug));
+  for (const r of changed.values()) if (r.status === 'active' && r.record?.slug === r.slug) list.push(r.record);
+  list.sort((a, b) => a.candidateId - b.candidateId || a.slug.localeCompare(b.slug));
+  SELECTED_RECORDS.length = 0;
+  SELECTED_RECORDS.push(...list);
+  bySlug.clear();
+  for (const z of list) bySlug.set(z.slug, z);
+}
 export const esc = (x) => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 // Any change to a record's content changes its revision, which retires links issued for the older text.
 export const revision = (z) => digest(JSON.stringify(z));
 const BASE = '/selected/static/';
 
-function handwriting(name) {
+// The name on the envelope: one line, or two balanced lines for names over 19 characters (also used by envelopeArt.js).
+export function handwritingLabels(name) {
   let labels = [name];
   if (name.length > 19 && name.includes(' ')) {
     const words = name.split(' ');
@@ -20,6 +37,11 @@ function handwriting(name) {
     const diff = (p) => Math.abs(p[0].length - p[1].length);
     labels = pairs.sort((a, b) => diff(a) - diff(b))[0];
   }
+  return labels;
+}
+
+function handwriting(name) {
+  const labels = handwritingLabels(name);
   const size = Math.min(labels.length === 1 ? 48 : 34, 432 / Math.max(...labels.map((x) => x.length)));
   return '<svg viewBox="0 0 480 600" aria-hidden="true"><g transform="translate(257,395) rotate(-9) skewX(9)"><g transform="translate(-13,-46)" stroke="#936c35" stroke-width="1.45" fill="none" stroke-linejoin="round"><path d="M1 8H25V14H1ZM3 14V26H23V14M13 8V26M13 8C4 8 3 2 7 2Q11 2 13 8C15 2 19 0 21 3Q23 8 13 8Z"/></g>'
     + labels.map((text, i) => '<text x="0" y="' + (labels.length === 1 ? 24 : 9 + i * size * 0.99).toFixed(1) + '" font-size="' + size.toFixed(1) + '" text-anchor="middle">' + esc(text) + '</text>').join('')

@@ -15,8 +15,9 @@ import { dec22, dec22Patterns } from "./nl.dec22";
 import { dec23 } from "./nl.dec23";
 import { dec28 } from "./nl.dec28";
 import { dec31 } from "./nl.dec31";
+import { jan01 } from "./nl.jan01";
 
-export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25, ...nov30, ...themes, ...nov30Links, ...regions, ...mollie, ...dec22, ...dec23, ...dec28, ...dec31 };
+export const NL = { ...part1, ...part2, ...part3, ...extra, ...a4, ...nov25, ...nov30, ...themes, ...nov30Links, ...regions, ...mollie, ...dec22, ...dec23, ...dec28, ...dec31, ...jan01 };
 
 const MONTHS = { Jan: "jan", Feb: "feb", Mar: "mrt", Apr: "apr", May: "mei", Jun: "jun", Jul: "jul", Aug: "aug", Sep: "sep", Sept: "sep", Oct: "okt", Nov: "nov", Dec: "dec" };
 const mon = (m) => MONTHS[m] ?? m;

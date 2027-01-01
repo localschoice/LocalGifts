@@ -37,4 +37,17 @@ export const selectedService = {
     apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/send`, { method: "POST", body: JSON.stringify({ version, is_test: isTest, replace }) }),
   reconcileMail: (slug, { version, outcome }) =>
     apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/reconcile`, { method: "POST", body: JSON.stringify({ version, outcome }) }),
+  // Client 1 Jan 2027: follow-up emails with the same personal link.
+  followUp: (slug) => apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/follow-up`),
+  previewFollowUp: (slug, { subject, body }) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/follow-up/preview`, { method: "POST", body: JSON.stringify({ subject, body }) }),
+  sendFollowUp: (slug, { mailVersion, subject, body, to }) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/follow-up/send`, {
+      method: "POST", body: JSON.stringify({ mail_version: mailVersion, subject, body, to }),
+    }),
+  reconcileFollowUp: (slug, { id, outcome }) =>
+    apiFetch(`/api/admin/selected-mail/${encodeURIComponent(slug)}/follow-up/reconcile`, { method: "POST", body: JSON.stringify({ id, outcome }) }),
+  // Client 1 Jan 2027: add, edit, replace, remove and restore businesses (managers).
+  businesses: () => apiFetch("/api/admin/selected-businesses"),
+  changeBusiness: (body) => apiFetch("/api/admin/selected-businesses", { method: "POST", body: JSON.stringify(body) }),
 };

@@ -5,6 +5,9 @@
  */
 import * as svc from '../services/lg.selected.service.js';
 import * as mail from '../services/lg.selected.mail.service.js';
+import * as followUp from '../services/lg.selected.followup.service.js';
+import { visitOverview } from '../services/lg.selected.visits.service.js';
+import * as businesses from '../services/lg.selected.businesses.service.js';
 import { unavailablePage as unavailable } from '../lib/selected/render.js';
 
 const PAGE_HEADERS = {
@@ -54,6 +57,8 @@ export const adminList = withAccess(async (req, res, access) => res.status(200).
   max_days: svc.SELECTED_MAX_DAYS,
   retention_days: svc.RETENTION_DAYS,
   mail: await mail.mailOverview({ access }),
+  follow_ups: await followUp.followUpOverview({ access }),
+  visits: await visitOverview({ canSee: (slug) => svc.canSee(access, slug) }),
   me: { manager: access.all },
 }));
 
@@ -151,4 +156,45 @@ export const adminMailSend = withAccess(async (req, res, access) => {
 export const adminMailReconcile = withAccess(async (req, res, access) => {
   const { version, outcome } = req.body ?? {};
   return sendMail(res, await mail.reconcileMail({ slug: req.params.slug, version: int(version), outcome, admin: req.admin, access }));
+});
+
+// ─── Follow-up emails with the same personal link (client, 1 Jan 2027, migration 281): /api/admin/selected-mail/:slug/follow-up ─────
+const sendFollowUp = (res, r) => {
+  res.set('Cache-Control', 'no-store');
+  if (r.ok !== false) return res.status(200).json(r);
+  return res.status(r.status).json({ error: r.error, ...(r.field ? { field: r.field } : {}), ...(r.message ? { message: r.message } : {}), ...(r.state ? { state: r.state } : {}) });
+};
+
+export const adminFollowUpState = withAccess(async (req, res, access) => sendFollowUp(res, await followUp.followUpState({ slug: req.params.slug, access })));
+
+export const adminFollowUpPreview = withAccess(async (req, res, access) => {
+  const { subject, body } = req.body ?? {};
+  return sendFollowUp(res, await followUp.previewFollowUp({ slug: req.params.slug, subject, body, access }));
+});
+
+export const adminFollowUpSend = withAccess(async (req, res, access) => {
+  const { mail_version: mailVersion, subject, body, to } = req.body ?? {};
+  return sendFollowUp(res, await followUp.sendFollowUp({ slug: req.params.slug, mailVersion: int(mailVersion), subject, body, to: to ?? '', admin: req.admin, access }));
+});
+
+export const adminFollowUpReconcile = withAccess(async (req, res, access) => {
+  const { id, outcome } = req.body ?? {};
+  return sendFollowUp(res, await followUp.reconcileFollowUp({ slug: req.params.slug, id, outcome, admin: req.admin, access }));
+});
+
+// ─── Businesses: add, edit, replace, remove, restore (client, 1 Jan 2027, migration 283): /api/admin/selected-businesses ───────────
+const sendBusinesses = (res, r) => {
+  res.set('Cache-Control', 'no-store');
+  if (r.ok !== false) return res.status(200).json(r);
+  return res.status(r.status).json({ error: r.error, ...(r.field ? { field: r.field } : {}), ...(r.message ? { message: r.message } : {}) });
+};
+
+export const adminBusinesses = withAccess(async (req, res, access) => sendBusinesses(res, await businesses.listBusinesses({ access })));
+
+export const adminChangeBusiness = withAccess(async (req, res, access) => {
+  const { op, slug, version, based_on: basedOn, months, ...fields } = req.body ?? {};
+  return sendBusinesses(res, await businesses.changeBusiness({
+    op, slug: typeof slug === 'string' ? slug : null, version: int(version), fields, basedOn: typeof basedOn === 'string' ? basedOn : null,
+    months: int(months), admin: req.admin, access,
+  }));
 });

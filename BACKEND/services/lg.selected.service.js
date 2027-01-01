@@ -21,6 +21,7 @@ import { sendLgSelectedReplyEmail } from '../lib/email.js';
 import { defaultMailValues, materializeMail } from '../lib/selected/mailFields.js';
 import { textsForInvitation } from '../lib/selected/pageTexts.js';
 import { getSelectedPageTexts } from './siteContent.service.js';
+import { noteVisit } from './lg.selected.visits.service.js';
 
 export const SELECTED_DEFAULT_DAYS = 60;
 export const SELECTED_MAX_DAYS = 180;
@@ -162,6 +163,13 @@ export async function submitForToken(token, { requestId, body, ip } = {}) {
   if (!REQUEST_ID_RE.test(String(requestId || ''))) return { status: 400, body: { message: 'Ongeldige aanvraagcode.' } };
   if (await badLinkLocked(ip)) return { status: 429, body: { message: 'Probeer het over een paar minuten opnieuw.' } };
   const tokenHash = digest(token);
+  // Visit signal from the page once it is on screen (migration 282): { kind: 'visit' }, the tab's visit key as the request key.
+  if (body?.kind === 'visit') {
+    if (Object.keys(body).length !== 1) return { status: 400, body: { message: 'Ongeldig verzoek.' } };
+    const outcome = await noteVisit(tokenHash, requestId);
+    if (outcome === 'inactive') { await noteBadLink(ip); return gone; }
+    return { status: 200, body: { ok: true } };
+  }
   try {
     const link = await resolveLink(tokenHash);
     const record = await recordForLink(link);

@@ -20,6 +20,7 @@ import { useOccasionPageQuery } from '@/hooks/useOccasionPages';
 import { useBrowsableCategories } from '@/hooks/useMainCategories';
 import { countdownText, pick, safeImage } from '@/lib/occasionPages';
 import { cn } from '@/lib/utils';
+import { THEME_CALENDAR_V3, THEME_POSITION, resultsThemeImage } from '@/lib/themeBanners';
 
 const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-5 lg:grid-cols-4';
 const SORTS = ['relevant', 'price_asc', 'price_desc', 'newest'];
@@ -46,7 +47,10 @@ export function OccasionTitleRow({ title, onBack, t }) {
 }
 
 export function OccasionBanner({ occasion, locale, t }) {
-  const img = safeImage(occasion.banner_image_url);
+  // Theme Calendar V3 (preview flag): the chosen occasion's results banner from the client pack; an occasion without a theme keeps
+  // Admin's own banner image (or none).
+  const themed = THEME_CALENDAR_V3 ? resultsThemeImage({ pageKey: occasion.key }) : null;
+  const img = themed ?? safeImage(occasion.banner_image_url);
   const [broken, setBroken] = useState(false);
   const days = countdownText(occasion.countdown_days, t);
   const title = pick(occasion.banner_title, locale);
@@ -60,7 +64,7 @@ export function OccasionBanner({ occasion, locale, t }) {
     >
       {showImage && (
         <>
-          <Image src={img} alt="" fill priority sizes="(min-width: 1024px) 1100px, 100vw" className="object-cover object-[70%_50%]" onError={() => setBroken(true)} />
+          <Image src={img} alt="" fill priority sizes="(min-width: 1024px) 1100px, 100vw" className={cn('object-cover', themed ? THEME_POSITION : 'object-[70%_50%]')} data-theme={themed ? themed.split('/')[2] : undefined} onError={() => setBroken(true)} />
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#FBF6EF] via-[#FBF6EF]/85 to-transparent sm:via-[#FBF6EF]/70" />
         </>
       )}

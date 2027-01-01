@@ -28,9 +28,11 @@
     "nanoid": "^5.1.11",
     "node-cron": "^4.5.0",
     "nodemailer": "^8.0.7",
+    "opentype.js": "^2.0.2",
     "qrcode": "^1.5.4",
     "react-chartjs-2": "^5.3.1",
-    "resend": "^6.12.3"
+    "resend": "^6.12.3",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

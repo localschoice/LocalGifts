@@ -15,6 +15,7 @@ import supabaseAdmin from '../config/supabaseAdmin.js';
 import { listDiscoverableGiftsByIds } from './lg.public.service.js';
 import { amsterdamDate, describeLinkedGifts, fail, isMediaUrl, replaceLinkedGifts } from './lg.occasionPages.service.js';
 import { computeHolidaySpan } from '../lib/holidayRules.js';
+import { themeForCarousel } from '../lib/themeBanners.js';
 
 export const CAROUSEL_FIELDS = 'id, kind, key, title_nl, title_en, subtitle_nl, subtitle_en, see_all_href, background_image_url, starts_md, ends_md, active, display_order, created_at, updated_at';
 // Migration 272: a seasonal row may follow a Gift Calendar holiday instead of a fixed window.
@@ -213,6 +214,8 @@ const publicCarousel = (c, gifts) => ({
   subtitle: { nl: c.subtitle_nl ?? null, en: c.subtitle_en ?? null },
   see_all_href: c.see_all_href || '/discover',
   background_image_url: c.background_image_url ?? null,
+  // Theme Calendar V3: the banner theme of this row (null = none); the app shows its images while the V3 preview is switched on.
+  theme_key: themeForCarousel(c),
   gifts,
 });
 

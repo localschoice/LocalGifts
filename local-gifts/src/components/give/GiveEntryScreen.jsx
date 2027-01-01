@@ -22,6 +22,9 @@ import { useLocalization } from '@/providers/LocalizationProvider';
 import { GiveHeroWidgets } from './GiveHeroWidgets';
 import { GiveStoriesRow } from './GiveStoriesRow';
 import { HERO_IMAGES, resolveGiveHero } from '@/lib/giveHero';
+import { THEME_CALENDAR_V3, THEME_POSITION_BY_PLACEMENT, giveThemeImage } from '@/lib/themeBanners';
+import { useHomeCarousels } from '@/components/home/HomeCarousels';
+import { useDiscoverStore } from '@/stores/discoverStore';
 
 const noopSubscribe = () => () => {};
 // The moment depends on today's date, so it is chosen in the browser (the page may have been prerendered on another day); until then the
@@ -33,7 +36,13 @@ function useHeroMoment(weather = null) {
 export function GiveEntryScreen() {
   const { t } = useLocalization();
   const moment = useHeroMoment();
-  const heroImage = moment ? HERO_IMAGES[moment] : null;
+  // Theme Calendar V3 (preview flag): the hero follows the campaign Home shows right now (same request, same place), else the hero
+  // calendar's moment, with the client's banner art. Only the image changes; copy and "Help me kiezen" stay as they are.
+  const referencePoint = useDiscoverStore((s) => s.referencePoint);
+  const { data: carousels } = useHomeCarousels(referencePoint, { enabled: THEME_CALENDAR_V3 });
+  const campaignTheme = carousels?.seasonal?.gifts?.length ? carousels.seasonal.theme_key ?? null : null;
+  const themeSrc = THEME_CALENDAR_V3 && moment && moment !== 'snow' ? giveThemeImage({ campaignTheme, heroMoment: moment }) : null;
+  const heroImage = themeSrc ? { src: themeSrc, position: THEME_POSITION_BY_PLACEMENT.give } : moment ? HERO_IMAGES[moment] : null;
 
   return (
     <div className="flex min-h-full w-full flex-col bg-[#FCF8F3]">
@@ -43,6 +52,7 @@ export function GiveEntryScreen() {
           animate={{ opacity: 1, y: 0 }}
           data-testid="give-hero"
           data-hero-moment={moment ?? ''}
+          data-hero-theme={themeSrc ? themeSrc.split('/')[2] : undefined}
           className="theme-light relative -mx-4 min-h-[224px] overflow-hidden bg-[#FCEEE3] sm:min-h-[272px] lg:mx-0 lg:min-h-[320px] lg:rounded-3xl lg:ring-1 lg:ring-black/5"
         >
           {heroImage && (

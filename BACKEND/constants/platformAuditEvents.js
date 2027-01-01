@@ -77,6 +77,8 @@ export const PLATFORM_AUDIT_ACTION = {
   // Contact details and Selected ideas-page texts (services/siteContent.service.js, client brief 31 Dec 2026)
   SITE_CONTACT_CHANGED:          'site_contact_changed',
   SELECTED_PAGE_TEXTS_CHANGED:   'selected_page_texts_changed',
+  // Selected · Haarlem 30 businesses added, edited, replaced, removed or restored (services/lg.selected.businesses.service.js)
+  SELECTED_BUSINESS_CHANGED:     'selected_business_changed',
 
   // Gift Reveal V10 page-1 copy per occasion (services/adminOccasionReveal.service.js)
   OCCASION_REVEAL_CREATED:       'occasion_reveal_created',
@@ -106,6 +108,7 @@ export const PLATFORM_ENTITY_TYPE = {
   CARD_TEMPLATE: 'card_template',
   WEBSITE_PHASE: 'website_phase',
   SITE_CONTENT: 'site_content',
+  SELECTED_BUSINESS: 'selected_business',
   GIVE_OCCASION_REVEAL: 'give_occasion_reveal',
   KIDS_SETTINGS: 'kids_settings',
   KIDS_REGION: 'kids_region',

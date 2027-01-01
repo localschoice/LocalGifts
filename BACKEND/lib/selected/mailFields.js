@@ -50,7 +50,7 @@ export function defaultMailValues(slug) {
 }
 
 export const RECIPIENT_RE = /^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
-function validRecipient(text) {
+export function validRecipient(text) {
   if (!RECIPIENT_RE.test(text) || text.includes('..')) return false;
   const [user, domain] = text.split('@');
   return user.length <= 64 && !user.startsWith('.') && !user.endsWith('.')

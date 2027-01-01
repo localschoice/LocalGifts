@@ -29,6 +29,9 @@ const FORWARD = [
   [/^\/api\/admin\/selected-team\/([^/]+)$/, (m) => `/admin/team/${m[1]}`],
   [/^\/api\/admin\/selected-mail\/([^/]+)$/, (m) => `/admin/mail/${m[1]}`],
   [/^\/api\/admin\/selected-mail\/([^/]+)\/(preview|page-preview|send|reconcile)$/, (m) => `/admin/mail/${m[1]}/${m[2]}`],
+  [/^\/api\/admin\/selected-mail\/([^/]+)\/follow-up$/, (m) => `/admin/mail/${m[1]}/follow-up`],
+  [/^\/api\/admin\/selected-mail\/([^/]+)\/follow-up\/(preview|send|reconcile)$/, (m) => `/admin/mail/${m[1]}/follow-up/${m[2]}`],
+  [/^\/api\/admin\/selected-businesses$/, () => '/admin/businesses'],
   [/^\/api\/admin\/site-contact$/, () => '/admin/site-contact'],
   [/^\/api\/admin\/selected-page-texts$/, () => '/admin/page-texts'],
 ];
@@ -344,6 +347,7 @@ try {
   const owner = await ctx.newPage();
   await owner.goto(`http://localhost:3191/selected/${token}`, { waitUntil: 'domcontentloaded' });
   check('mail: the personal link opens the edited page', (await owner.content()).includes('Reep met jouw tekst'));
+  await owner.waitForTimeout(600);
   await owner.close();
   // A second send without a clear answer, settled by the manager.
   await page.getByTestId('mail-field-invitation.intro').fill('Een korte nieuwe tekst.');
@@ -369,9 +373,49 @@ try {
   check('mail: after "not sent" it can be sent again', (await (await fetch(`${H}/admin/invites`)).json()).length === 3);
   await page.keyboard.press('Escape');
   await page.screenshot({ path: `${SHOTS}/mail-editor.png`, fullPage: true });
+
+  // Follow-up emails with the same personal link (client, 1 Jan 2027).
+  const fu = page.getByTestId('followup-card');
+  await fu.getByTestId('followup-subject').waitFor({ timeout: 15000 });
+  check('visits: the follow-up card shows the current link is not opened yet', /Not opened yet|Nog niet geopend/.test(await page.getByTestId('followup-visits').textContent()));
+  check('follow-up: defaults filled in (recipient, subject with the name)', (await page.getByTestId('followup-to').inputValue()) === 'team@example.com' && /Olala/.test(await page.getByTestId('followup-subject').inputValue()));
+  await page.getByTestId('followup-body').fill('');
+  await page.getByTestId('followup-send-open').click();
+  check('follow-up: empty text refused before sending', /Fill in the text|Vul de tekst in/.test(await fu.textContent()) && (await page.getByTestId('followup-send-dialog').count()) === 0);
+  await page.getByTestId('followup-body').fill('Hallo Marleen,\nNog even over onze uitnodiging.');
+  await page.getByTestId('followup-preview').click();
+  await page.getByTestId('followup-preview-frame').waitFor();
+  const fuDoc = await page.getByTestId('followup-preview-frame').getAttribute('srcdoc');
+  check('follow-up: preview shows the text with its line break', fuDoc.includes('Hallo Marleen,<br>Nog even over onze uitnodiging.'));
+  await page.getByTestId('followup-send-open').click();
+  check('follow-up: dialog shows the recipient', (await page.getByTestId('followup-send-to').textContent()) === 'team@example.com');
+  await page.screenshot({ path: `${SHOTS}/followup-dialog.png` });
+  await page.getByTestId('followup-send-confirm').click();
+  await page.getByTestId('followup-send-sent').waitFor();
+  const all = await (await fetch(`${H}/admin/invites`)).json();
+  const sentFu = all.at(-1);
+  const linkOf = (html) => html?.match(/selected\/([A-Za-z0-9_-]{43})#ideeen/)?.[1];
+  check('follow-up: one email with the same personal link as the invitation', all.length === 4 && linkOf(sentFu.html) === linkOf(all[2].html) && /Olala/.test(sentFu.subject), `${all.length}`);
+  await page.keyboard.press('Escape');
+  check('follow-up: history lists it as sent', /Sent|Verstuurd/.test(await page.getByTestId('followup-history').textContent()));
+  await fetch(`${H}/admin/invite-outcome/unknown`, { method: 'POST' });
+  await page.getByTestId('followup-send-open').click();
+  await page.getByTestId('followup-send-confirm').click();
+  await page.getByTestId('followup-send-unknown').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('followup-reconcile-sent').waitFor();
+  check('follow-up: unclear answer blocks another send', await page.getByTestId('followup-send-open').isDisabled());
+  await page.screenshot({ path: `${SHOTS}/followup-unknown.png`, fullPage: true });
+  await page.getByTestId('followup-reconcile-sent').click();
+  await page.getByTestId('followup-send-open').and(page.locator(':enabled')).waitFor();
+  check('follow-up: manager settles it, sending possible again', (await page.getByTestId('followup-reconcile-sent').count()) === 0);
+  await fetch(`${H}/admin/invite-outcome/accepted`, { method: 'POST' });
   await page.goto(`${ADMIN}/lg-admin/selected`, { waitUntil: 'networkidle' });
   await page.getByTestId('selected-table').waitFor();
   check('mail: the Selected list shows the sent email', (await page.getByTestId(`selected-row-${OL}`).getByTestId('selected-mail-sent').count()) === 1);
+  check('visits: the Selected list shows the test visit apart', /(Test visits|Testbezoeken): 1/.test(await page.getByTestId(`selected-row-${OL}`).getByTestId('selected-visits').textContent()));
+  check('visits: businesses without visits say so', /Not visited yet|Nog niet bezocht/.test(await page.getByTestId('selected-row-03-jopenkerk').getByTestId('selected-visits').textContent()));
+  check('follow-up: the Selected list shows 2 follow-ups', /2/.test(await page.getByTestId(`selected-row-${OL}`).getByTestId('selected-followups-sent').textContent()));
 
   // Contact details (client brief 31 Dec 2026) on the Website phase page.
   await page.goto(`${ADMIN}/lg-admin/website-phase`, { waitUntil: 'networkidle' });
@@ -415,6 +459,69 @@ try {
   check('page texts: staff sees them read-only', (await page.getByTestId('page-texts-save').count()) === 0 && (await page.getByTestId('page-text-btn_both').isDisabled()));
   const refused = await fetch(`${H}/admin/page-texts`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: texts }) });
   check('page texts: staff save refused by the server', refused.status === 403);
+  await fetch(`${H}/admin/as/manager`, { method: 'POST' });
+
+  // Businesses: add, edit, replace, remove, restore (client, 1 Jan 2027).
+  await page.goto(`${ADMIN}/lg-admin/selected`, { waitUntil: 'networkidle' });
+  await page.getByTestId('selected-businesses-open').click();
+  await page.getByTestId('businesses-table').waitFor();
+  check('businesses: the 30 listed', (await page.locator('[data-testid^="business-row-"]').count()) === 30);
+  await page.getByTestId('business-add').click();
+  await page.getByTestId('business-save').click();
+  check('businesses: empty name and missing offer level refused in the form', /Fill in the name|Vul de naam in/.test(await page.getByTestId('business-dialog').textContent()) && /Choose an offer level|Kies een aanbodniveau/.test(await page.getByTestId('business-dialog').textContent()));
+  await page.getByTestId('business-name').fill('Sushi 日本');
+  await page.getByTestId('business-area').fill('Centrum');
+  await page.getByTestId('business-based-on').selectOption('09-olala-chocola');
+  await page.getByTestId('business-months').selectOption('9');
+  await page.getByTestId('business-save').click();
+  await page.getByText(/Deze tekens kunnen niet op de envelop/).waitFor();
+  check('businesses: letters the envelope cannot draw refused by the server', true);
+  await page.getByTestId('business-name').fill('Café Brinkmann');
+  await page.screenshot({ path: `${SHOTS}/business-add.png` });
+  await page.getByTestId('business-save').click();
+  await page.getByTestId('business-row-31-cafe-brinkmann').waitFor();
+  check('businesses: added as number 31 with the Added mark', /Café Brinkmann/.test(await page.getByTestId('business-row-31-cafe-brinkmann').textContent()) && /Added|Toegevoegd/.test(await page.getByTestId('business-row-31-cafe-brinkmann').textContent()));
+  await page.getByTestId('business-row-31-cafe-brinkmann').getByTestId('business-edit').click();
+  await page.getByTestId('business-name').fill('Café Brinkmann Haarlem');
+  check('businesses: renaming warns about links already sent', (await page.getByTestId('business-rename-warning').count()) === 1);
+  await page.getByTestId('business-name').fill('Café Brinkmann');
+  await page.getByTestId('business-area').fill('Noord');
+  await page.getByTestId('business-save').click();
+  await page.getByTestId('business-row-31-cafe-brinkmann').filter({ hasText: 'Noord' }).waitFor();
+  check('businesses: edit saved', true);
+  // Replace 30 with a new business: it takes number 30, the old one moves to Removed.
+  await page.getByTestId('business-row-30-dc-wash').getByTestId('business-replace').click();
+  check('businesses: replace keeps the number', (await page.getByTestId('business-number').inputValue()) === '30' && await page.getByTestId('business-number').isDisabled());
+  await page.getByTestId('business-name').fill('Wasserette Noord');
+  await page.getByTestId('business-months').selectOption('6');
+  await page.getByTestId('business-save').click();
+  await page.getByTestId('business-removed-30-dc-wash').waitFor();
+  check('businesses: replaced business listed as removed, replaced by the new one', /Wasserette Noord/.test(await page.getByTestId('business-removed-30-dc-wash').textContent()) && (await page.getByTestId('business-row-30-wasserette-noord').count()) === 1);
+  await page.getByTestId('business-removed-30-dc-wash').getByTestId('business-restore').click();
+  await page.getByTestId('businesses-error').waitFor();
+  check('businesses: restore refused while its number is taken', /Nummer 30/.test(await page.getByTestId('businesses-error').textContent()));
+  await page.getByTestId('business-row-05-sukiya').getByTestId('business-remove').click();
+  await page.getByTestId('business-remove-confirm').click();
+  await page.getByTestId('business-removed-05-sukiya').waitFor();
+  check('businesses: removed', (await page.getByTestId('business-row-05-sukiya').count()) === 0);
+  await page.getByTestId('business-removed-05-sukiya').getByTestId('business-restore').click();
+  await page.getByTestId('business-row-05-sukiya').waitFor();
+  check('businesses: restored', (await page.getByTestId('business-removed-05-sukiya').count()) === 0);
+  await page.screenshot({ path: `${SHOTS}/businesses.png`, fullPage: true });
+  // The new business everywhere: the Selected list and Mailbeheer, with a generated envelope in the email preview.
+  await page.goto(`${ADMIN}/lg-admin/selected`, { waitUntil: 'networkidle' });
+  await page.getByTestId('selected-table').waitFor();
+  check('businesses: the Selected list shows the new business, not the replaced one', (await page.getByTestId('selected-row-31-cafe-brinkmann').count()) === 1 && (await page.getByTestId('selected-row-30-dc-wash').count()) === 0);
+  await page.goto(`${ADMIN}/lg-admin/selected/mail?zaak=31-cafe-brinkmann`, { waitUntil: 'networkidle' });
+  await page.getByTestId('mail-business-name').filter({ hasText: 'Café Brinkmann' }).waitFor();
+  await page.getByTestId('mail-preview-frame').waitFor();
+  const newDoc = await page.getByTestId('mail-preview-frame').getAttribute('srcdoc');
+  check('businesses: Mailbeheer email for the new business, with its generated envelope', /Café Brinkmann/.test(newDoc) && /data:image\/jpeg;base64/.test(newDoc));
+  check('businesses: Mailbeheer asks to check the copied texts, greeting reset', /Olala Chocola/.test(await page.getByTestId('mail-copied-from').textContent()) && (await page.getByTestId('mail-field-invitation.greeting').inputValue()) === 'Team Café Brinkmann');
+  await page.screenshot({ path: `${SHOTS}/business-mail.png`, fullPage: true });
+  // Staff cannot open the businesses page.
+  await fetch(`${H}/admin/as/staff`, { method: 'POST' });
+  check('businesses: staff refused by the server', (await fetch(`${H}/admin/businesses`)).status === 403);
   await fetch(`${H}/admin/as/manager`, { method: 'POST' });
 
   check('no script errors', errs.length === 0, errs.join(' | '));

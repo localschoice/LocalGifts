@@ -69,3 +69,31 @@ const Direct=(()=>{
   }
   return {get finished(){return finished},emailField,toggleEmail,footer,payload,send}
 })()
+
+// Visit signal (migration 282): one visit per tab, sent once the page is actually on screen, so automatic link checks by mail
+// programs are mostly not counted. Reloads in the same tab within 30 minutes keep the same visit key. Nothing personal is sent.
+// Runs after app.js (which defines V): all deferred scripts have run by DOMContentLoaded.
+document.addEventListener('DOMContentLoaded',()=>{
+  if(typeof V==='undefined'||V.local||!/^\/selected\/[A-Za-z0-9_-]{43}$/.test(location.pathname))return
+  const slot='lg.selected.visit',idle=30*60*1000
+  function key(){
+    let v=null
+    try{v=JSON.parse(sessionStorage.getItem(slot)||'null')}catch{}
+    if(!v||typeof v.key!=='string'||!(Date.now()-v.at<idle))v={key:crypto.randomUUID()}
+    v.at=Date.now()
+    try{sessionStorage.setItem(slot,JSON.stringify(v))}catch{}
+    return v.key
+  }
+  let sent=false
+  function send(){
+    if(sent||document.visibilityState!=='visible')return
+    sent=true
+    document.removeEventListener('visibilitychange',send)
+    try{
+      fetch(location.pathname,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+        headers:{'Content-Type':'application/json','Idempotency-Key':key()},body:'{"kind":"visit"}'}).then((r)=>r.text()).catch(()=>{})
+    }catch{}
+  }
+  document.addEventListener('visibilitychange',send)
+  send()
+})

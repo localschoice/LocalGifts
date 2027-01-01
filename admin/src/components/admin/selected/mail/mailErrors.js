@@ -19,3 +19,19 @@ export function mailError(err) {
   if (code === "mail_rejected") return "The mail service refused this email, nothing was sent. Check the email address and try again.";
   return MESSAGES[code] ?? "Something went wrong. Try again.";
 }
+
+// Follow-up emails (client, 1 Jan 2027).
+const FOLLOWUP_MESSAGES = {
+  link_changed: "A new invitation was sent in the meantime. The latest state is shown now; check it and try again.",
+  followup_busy: "A follow-up for this business is being sent right now. Wait for it to finish.",
+  followup_changed: "This follow-up was already settled by someone else. The latest state is shown now.",
+  no_link: "This business has no active personal link. Send a new invitation first.",
+  not_emailed: "The current link was not sent with an invitation email from here, so it cannot be repeated.",
+  link_unreadable: "The current link can no longer be read. Send a new invitation instead.",
+  staff_required: "Only staff can send a follow-up.",
+};
+
+export function followUpError(err) {
+  const code = err?.data?.error;
+  return FOLLOWUP_MESSAGES[code] ?? mailError(err);
+}

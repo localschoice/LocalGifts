@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { MailFields } from "@/components/admin/selected/mail/MailFields";
 import { MailSendDialog } from "@/components/admin/selected/mail/MailSendDialog";
 import { mailError } from "@/components/admin/selected/mail/mailErrors";
+import { FollowUpCard } from "@/components/admin/selected/followup/FollowUpCard";
 import {
   usePreviewSelectedMail, useReconcileSelectedMail, useSaveSelectedMail, useSelectedInvitations, useSelectedMail,
 } from "@/hooks/useSelectedHaarlem";
@@ -155,6 +156,12 @@ function Editor({ mail, manager }) {
         </div>
       )}
       {mail.status === "sending" && <p role="status" className="text-sm text-amber-800">This email is being sent right now.</p>}
+      {mail.copied_from && mail.status !== "sent" && (
+        <div role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="mail-copied-from">
+          <p className="font-medium"><span>Texts copied from</span> {mail.copied_from}</p>
+          <p>This business was added based on another business. Check every text, including the greeting, the introduction and both gifts, before sending.</p>
+        </div>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
         <div className="space-y-4">
@@ -219,6 +226,8 @@ function Editor({ mail, manager }) {
           </ul>
         </div>
       )}
+
+      <FollowUpCard slug={mail.slug} manager={manager} />
 
       {sending && <MailSendDialog mail={mail} onClose={() => setSending(false)} />}
     </div>

@@ -9,8 +9,9 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { BadgeEuro, Ban, Eye, FileText, Link2, Mail, PhoneCall, RefreshCw, Trash2, Users } from "lucide-react";
+import { BadgeEuro, Ban, Eye, FileText, Link2, Mail, PhoneCall, RefreshCw, Trash2, Users, Building2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
+import { VisitLine } from "@/components/admin/selected/VisitLine";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { IssueLinkDialog, RevokeLinkDialog, openPreview } from "@/components/admin/selected/SelectedLinkDialogs";
@@ -84,6 +85,11 @@ function SelectedScreen() {
             <Link href="/lg-admin/selected/page-texts"><FileText className="size-4" aria-hidden="true" /> Page texts</Link>
           </Button>
           {manager && (
+            <Button asChild variant="outline" size="sm" data-testid="selected-businesses-open">
+              <Link href="/lg-admin/selected/businesses"><Building2 className="size-4" aria-hidden="true" /> Businesses</Link>
+            </Button>
+          )}
+          {manager && (
             <>
               <Button variant="outline" size="sm" onClick={() => setTeamOpen(true)} data-testid="selected-team-open">
                 <Users className="size-4" aria-hidden="true" /> Staff access
@@ -144,6 +150,10 @@ function SelectedScreen() {
                             )}
                             {list.data?.mail?.[r.slug]?.last_sent_at && (
                               <p className="text-xs text-muted-fg" data-testid="selected-mail-sent"><span>Email sent</span> {fmtDate(list.data.mail[r.slug].last_sent_at)}</p>
+                            )}
+                            <VisitLine visits={list.data?.visits?.[r.slug]} />
+                            {list.data?.follow_ups?.[r.slug]?.sent > 0 && (
+                              <p className="text-xs text-muted-fg" data-testid="selected-followups-sent"><span>Follow-ups sent:</span> {list.data.follow_ups[r.slug].sent} <span>· last</span> {fmtDate(list.data.follow_ups[r.slug].last_sent_at)}</p>
                             )}
                           </td>
                           <td className="px-3 py-2">

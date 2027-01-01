@@ -46,6 +46,8 @@ function useMailMutation(fn) {
     onSettled: (_r, _e, { slug }) => {
       qc.invalidateQueries({ queryKey: keys.selectedHaarlem.list() });
       qc.invalidateQueries({ queryKey: keys.selectedHaarlem.mail(slug) });
+      // A sent invitation gives a new link, which is what a follow-up repeats.
+      qc.invalidateQueries({ queryKey: keys.selectedHaarlem.followUp(slug) });
     },
   });
 }
@@ -54,3 +56,36 @@ export const useSaveSelectedMail = () => useMailMutation(({ slug, ...input }) =>
 export const useSendSelectedMail = () => useMailMutation(({ slug, ...input }) => selectedService.sendMail(slug, input));
 export const useReconcileSelectedMail = () => useMailMutation(({ slug, ...input }) => selectedService.reconcileMail(slug, input));
 export const usePreviewSelectedMail = () => useMutation({ mutationFn: ({ slug, values }) => selectedService.previewMail(slug, values) });
+
+// Follow-up emails with the same personal link (client, 1 Jan 2027). Answers carrying the follow-up state replace the cached copy.
+export const useSelectedFollowUp = (slug) =>
+  useQuery({ queryKey: keys.selectedHaarlem.followUp(slug), queryFn: () => selectedService.followUp(slug), enabled: !!slug });
+
+function useFollowUpMutation(fn) {
+  const qc = useQueryClient();
+  const put = (slug, state) => { if (state?.ok) qc.setQueryData(keys.selectedHaarlem.followUp(slug), state); };
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (r, { slug }) => put(slug, r?.state ?? r),
+    onError: (err, { slug }) => put(slug, err?.data?.state),
+    onSettled: (_r, _e, { slug }) => {
+      qc.invalidateQueries({ queryKey: keys.selectedHaarlem.list() });
+      qc.invalidateQueries({ queryKey: keys.selectedHaarlem.followUp(slug) });
+    },
+  });
+}
+
+export const useSendSelectedFollowUp = () => useFollowUpMutation(({ slug, ...input }) => selectedService.sendFollowUp(slug, input));
+export const useReconcileSelectedFollowUp = () => useFollowUpMutation(({ slug, ...input }) => selectedService.reconcileFollowUp(slug, input));
+export const usePreviewSelectedFollowUp = () => useMutation({ mutationFn: ({ slug, ...texts }) => selectedService.previewFollowUp(slug, texts) });
+
+// Businesses: add, edit, replace, remove, restore (client, 1 Jan 2027). A change moves every Selected screen, so all are refreshed.
+export const useSelectedBusinesses = () => useQuery({ queryKey: keys.selectedHaarlem.businesses(), queryFn: selectedService.businesses });
+export const useChangeSelectedBusiness = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => selectedService.changeBusiness(body),
+    onSuccess: (r) => { if (r?.businesses) qc.setQueryData(keys.selectedHaarlem.businesses(), r); },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.selectedHaarlem.all() }),
+  });
+};

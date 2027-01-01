@@ -22,6 +22,7 @@ const { default: express } = await import('express');
 const ctrl = await import('../controllers/lg.selected.controller.js');
 const svc = await import('../services/lg.selected.service.js');
 const selectedRouter = (await import('../routes/selected.js')).default;
+const { selectedRegistryMiddleware } = await import('../services/lg.selected.businesses.service.js');
 const siteContent = await import('../controllers/siteContent.controller.js');
 const websitePhase = await import('../controllers/websitePhase.controller.js');
 const app = express();
@@ -32,6 +33,10 @@ let as = 'manager';
 app.post('/admin/as/:who', (req, res) => { as = req.params.who; res.json({ as }); });
 app.use((req, _res, next) => { req.admin = as === 'staff' ? { sub: fake.STAFF_ID, email: 'helper@example.com' } : { sub: fake.MANAGER_ID, email: 'staff@example.com' }; next(); });
 app.use('/selected', selectedRouter);
+// Live business list (migration 283), as routes/admin.js does for the Selected Admin routes.
+app.use('/admin', selectedRegistryMiddleware);
+app.get('/admin/businesses', ctrl.adminBusinesses);
+app.post('/admin/businesses', ctrl.adminChangeBusiness);
 app.get('/admin/selected', ctrl.adminList);
 app.post('/admin/selected/:slug/link', ctrl.adminIssue);
 app.post('/admin/selected/links/:id/revoke', ctrl.adminRevoke);
@@ -52,6 +57,10 @@ app.post('/admin/mail/:slug/preview', ctrl.adminMailPreview);
 app.get('/admin/mail/:slug/page-preview', ctrl.adminMailPagePreview);
 app.post('/admin/mail/:slug/send', ctrl.adminMailSend);
 app.post('/admin/mail/:slug/reconcile', ctrl.adminMailReconcile);
+app.get('/admin/mail/:slug/follow-up', ctrl.adminFollowUpState);
+app.post('/admin/mail/:slug/follow-up/preview', ctrl.adminFollowUpPreview);
+app.post('/admin/mail/:slug/follow-up/send', ctrl.adminFollowUpSend);
+app.post('/admin/mail/:slug/follow-up/reconcile', ctrl.adminFollowUpReconcile);
 // Contact details + Selected page texts (client brief 31 Dec 2026), and the public website settings the Coming Soon page reads.
 app.get('/admin/site-contact', siteContent.getAdminSiteContact);
 app.put('/admin/site-contact', siteContent.putAdminSiteContact);
@@ -67,7 +76,7 @@ app.post('/admin/age/:slug/:days', (req, res) => {
   res.json({ ok: true });
 });
 app.post('/admin/retention', async (_req, res) => res.json(await svc.eraseInactiveContacts()));
-app.get('/admin/state', (_req, res) => res.json({ responses: resp.length, outbox: outbox.length, inv: inv.map((l) => ({ id: l.id, slug: l.slug, revoked: !!l.revoked_at })), payloads: resp.map((r) => r.payload), offers: offers.filter((o) => o.talked_at || o.version > 1), contacts: db.contacts, assign: db.assign, users: db.users }));
+app.get('/admin/state', (_req, res) => res.json({ responses: resp.length, outbox: outbox.length, inv: inv.map((l) => ({ id: l.id, slug: l.slug, revoked: !!l.revoked_at })), payloads: resp.map((r) => r.payload), offers: offers.filter((o) => o.talked_at || o.version > 1), contacts: db.contacts, assign: db.assign, users: db.users, visits: db.visits.map((v) => ({ ...v, slug: inv.find((l) => l.id === v.invitation_id)?.slug })) }));
 app.post('/admin/expire/:slug', (req, res) => { for (const l of inv) if (l.slug === req.params.slug) l.expires_at = new Date(Date.now() - 1000).toISOString(); res.json({ ok: true }); });
 app.post('/admin/fail/:on', (req, res) => { db.failRpc = req.params.on === '1'; res.json({ failRpc: db.failRpc }); });
 app.post('/admin/deliver', async (_req, res) => res.json(await svc.deliverSelectedNotifications()));

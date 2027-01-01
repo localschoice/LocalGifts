@@ -17,6 +17,8 @@ import { MAIL_FIELDS, MailFieldError, defaultMailValues, normalizeMailValues, ma
 import { invitationEmail, invitationPreviewHtml } from '../lib/selected/invitationEmail.js';
 import { sendSelectedInvitationEmail } from '../lib/email.js';
 import { getSiteContact } from './siteContent.service.js';
+import { sealToken } from '../lib/selected/tokenVault.js';
+import { envelopeArtFor } from '../lib/selected/envelopeArt.js';
 import { canSee, linkFor, previewLinkFor, SELECTED_DEFAULT_DAYS, SELECTED_MAX_DAYS } from './lg.selected.service.js';
 
 const ACCESS_ERROR = { ok: false, status: 403, error: 'not_assigned' };
@@ -102,6 +104,8 @@ export async function loadMail(slug, { access } = {}) {
       saved_at: current?.saved_at ?? null,
       fields: MAIL_FIELD_SPEC,
       has_print_proof: Object.hasOwn(defaultMailValues(slug), 'printProof'),
+      // An added business starts with another business's texts (services/lg.selected.businesses.service.js).
+      copied_from: bySlug.get(slug).copiedFrom?.name ?? null,
       active_link: link ? { expires_at: link.expires_at, is_test: link.is_test, created_at: link.created_at } : null,
       history: rows.filter((r) => r.status !== 'draft').slice(0, HISTORY_LIMIT).map(historyRow),
       default_days: SELECTED_DEFAULT_DAYS,
@@ -134,7 +138,7 @@ export async function previewMail({ slug, values, access }) {
   try {
     const record = materializeMail(slug, values);
     renderPage(record); // the page must render with these texts too
-    return { ok: true, preview: invitationPreviewHtml(record, { contact: await getSiteContact() }) };
+    return { ok: true, preview: invitationPreviewHtml(record, { contact: await getSiteContact(), envelope: await envelopeArtFor(record) }) };
   } catch (err) { const e = fieldError(err); if (e) return e; throw err; }
 }
 
@@ -150,6 +154,22 @@ export async function pagePreviewLink({ slug, version, access }) {
   }
   const url = previewLinkFor(slug, { mailVersion: version > 0 ? version : null });
   return url ? { ok: true, url } : { ok: false, status: 503, error: 'preview_unavailable' };
+}
+
+/**
+ * Follow-up emails repeat this link (migration 281): keep the token encrypted on the claimed row. Never blocks the invitation
+ * itself: without the column (281 not applied yet) or a key, the link works as before and only follow-ups are unavailable.
+ */
+async function keepToken(claim, token) {
+  try {
+    const sealed = sealToken(token, claim.slug);
+    if (!sealed) return;
+    const { error } = await supabaseAdmin.from('lg_selected_mail').update({ token_enc: sealed })
+      .eq('slug', claim.slug).eq('version', claim.version).eq('reference', claim.reference);
+    if (error) throw error;
+  } catch (err) {
+    console.error('[selected] link token not kept for follow-ups:', err?.message ?? err);
+  }
 }
 
 async function finish(row, status, { providerId = null, error = null } = {}) {
@@ -206,9 +226,10 @@ export async function sendMail({ slug, version, isTest = false, replace = false,
   });
   if (cErr) throw cErr;
   if (claimed?.status !== 'ok') return { ok: false, status: 409, error: claimed?.status === 'stale' ? 'mail_changed' : 'mail_busy' };
+  await keepToken(claim, token);
 
   // Never throws: falls back to the default contact details.
-  const email = invitationEmail(record, { link: linkFor(token), contact: await getSiteContact() });
+  const email = invitationEmail(record, { link: linkFor(token), contact: await getSiteContact(), envelope: await envelopeArtFor(record) });
   const result = await sendSelectedInvitationEmail({
     ...email, to: values.to, messageId: reference, idempotencyKey: `selected-mail/${reference.slice(10, 34)}`,
   });
