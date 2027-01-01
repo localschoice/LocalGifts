@@ -7,6 +7,7 @@ import { esc } from './render.js'
 import { subjectFor } from './mailFields.js'
 import { DEFAULT_SITE_CONTACT, siteContactOrDefault, siteContactLinks } from '../siteContact.js'
 
+// Bel ons anchor and the two-row contact footer follow the client's LocalGifts_Contactblok.html (1 Jan 2027).
 // Contact details: one Admin setting for the website and every Selected email (client brief 31 Dec 2026, services/siteContent.service.js).
 const serif="Georgia, 'Times New Roman', serif"
 const sans='Arial, Helvetica, sans-serif'
@@ -70,8 +71,9 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
  .cta{font-size:16px!important;line-height:21px!important;padding:16px 8px!important}
  .assure{font-size:13px!important;line-height:19px!important;padding:11px 0 12px!important}
  .links{font-size:15px!important}.bottom{padding-bottom:26px!important}
- .crow{font-size:15px!important}.cfoot{font-size:12px!important;line-height:17px!important}
 }
+@media screen and (max-width:367px){.lg-pad{padding-left:3.5%!important;padding-right:3.5%!important}.lg-main{font-size:13px!important}.lg-meta{font-size:11px!important}}
+@media screen and (max-width:305px){.lg-item{display:block!important;text-align:left!important;padding-left:0!important}}
 @media screen and (max-width:374px){
  .title{font-size:38px!important;line-height:39px!important;letter-spacing:-1.5px!important}
  .short{font-size:38px!important;letter-spacing:-1.5px!important}.medium{font-size:30px!important;line-height:33px!important}.long{font-size:23px!important;line-height:26px!important;letter-spacing:-.7px!important}
@@ -102,16 +104,19 @@ body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td
 </td></tr></table></td></tr>
 <tr><td align="center" class="assure" style="padding:15px 0 16px;color:#d7d1ca;font:400 17px/23px ${sans}"><span style="color:${gold}">&#10003;&nbsp;</span> ${assurance}</td></tr>
 <tr><td><table ${presentation} width="100%"><tr>
-<td align="left"><a class="links" href="${esc(links.tel)}" style="display:inline-block;padding:8px 0;font:700 18px/22px ${sans};color:${gold};text-decoration:none"><img src="${lowerPhone}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; Bel ons</a></td>
+<td align="left"><a data-lg-call="direct" href="${esc(links.tel)}" style="display:inline-block;font:700 16px/44px ${sans};color:#f2d9a6;text-decoration:none;white-space:nowrap"><img src="${lowerPhone}" width="17" height="17" border="0" alt="" aria-hidden="true" style="border:0;display:inline-block;vertical-align:-3px;margin-right:8px">Bel ons</a></td>
 <td align="right"><a class="links" href="${esc(call)}" style="display:inline-block;padding:8px 0;font:700 18px/22px ${sans};color:${gold};text-decoration:none">Laat je terugbellen</a></td>
 </tr></table></td></tr>
-<tr><td style="padding:14px 0 0"><table ${presentation} width="100%" style="border-top:1px solid #4a4540"><tr>
-<td align="left" valign="top" style="padding:16px 8px 0 0"><a class="crow" href="${esc(links.mailto)}" style="font:700 17px/22px ${sans};color:${paper};text-decoration:none"><img src="${envelope}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; ${esc(partner)}</a></td>
-<td align="right" valign="top" style="padding:16px 0 0 8px;white-space:nowrap"><a class="crow" href="${esc(links.tel)}" style="font:700 17px/22px ${sans};color:${paper};text-decoration:none"><img src="${topPhone}" width="16" height="16" alt="" style="display:inline-block;vertical-align:-2px">&nbsp; ${esc(dial)}</a></td>
-</tr><tr>
-<td align="left" valign="top" class="cfoot" style="padding:6px 8px 0 0;font:400 14px/20px ${sans};color:#b5b1ad">${esc(info.address)}</td>
-<td align="right" valign="top" style="padding:6px 0 0 8px;white-space:nowrap"><a class="cfoot" href="${esc(links.web)}" style="font:400 14px/20px ${sans};color:#b5b1ad;text-decoration:none">${esc(links.webLabel)}</a></td>
+<tr><td style="padding:11px 0 0"><table ${presentation} width="100%" style="width:100%;border-collapse:collapse">
+<tr><td style="border-top:1px solid #625f5a;padding:9px 0 4px"><table ${presentation} width="100%" style="width:100%;border-collapse:collapse"><tr>
+<td class="lg-item" align="left" valign="middle" style="text-align:left"><a class="lg-main" href="${esc(links.mailto)}" style="display:inline-block;font:600 15px/30px ${sans};color:#ffffff;text-decoration:none;white-space:nowrap"><img src="${envelope}" alt="" aria-hidden="true" width="18" height="18" border="0" style="border:0;display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:6px">${esc(partner)}</a></td>
+<td class="lg-item" align="right" valign="middle" style="text-align:right;padding-left:6px"><a class="lg-main" href="${esc(links.tel)}" style="display:inline-block;font:600 15px/30px ${sans};color:#ffffff;text-decoration:none;white-space:nowrap"><img src="${topPhone}" alt="" aria-hidden="true" width="18" height="18" border="0" style="border:0;display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:6px">${esc(dial)}</a></td>
 </tr></table></td></tr>
+<tr><td><table ${presentation} width="100%" style="width:100%;border-collapse:collapse"><tr>
+<td class="lg-item lg-meta" align="left" valign="top" style="font:400 12px/18px ${sans};color:#d4d1cd;text-align:left">${esc(info.address)}</td>
+<td class="lg-item lg-meta" align="right" valign="top" style="font:400 12px/18px ${sans};color:#d4d1cd;text-align:right;padding-left:6px"><a class="lg-meta" href="${esc(links.web)}" style="font:400 12px/18px ${sans};color:#d4d1cd;text-decoration:none;white-space:nowrap">${esc(links.webLabel)}</a></td>
+</tr></table></td></tr>
+</table></td></tr>
 </table></td></tr></table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`

@@ -61,7 +61,8 @@ test('email: "Bel ons" (icon + label) and the visible number are each one direct
   const tel = [...e.html.matchAll(/<a [^>]*href="(tel:[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
   assert.equal(tel.length, 2);
   assert.ok(tel.every(([, href]) => href === 'tel:+31853332115'));
-  assert.match(tel[0][2], /^<img [^>]*>&nbsp; Bel ons$/, 'icon and label inside one link');
+  assert.match(tel[0][2], /^<img [^>]*>Bel ons$/, 'icon and label inside one link');
+  assert.match(tel[0][0], /style="[^"]*16px\/44px/, 'Bel ons as in the client block: 44 px tall tap target');
   assert.match(tel[1][2], /085 333 2115$/, 'the visible number is linked itself (stays tappable when images are hidden)');
   assert.match(e.html, /href="mailto:info@localgifts\.nl"[^>]*>[\s\S]*?info@localgifts\.nl<\/a>/);
   assert.match(e.html, /href="https:\/\/www\.localgifts\.nl"[^>]*>www\.localgifts\.nl<\/a>/);
